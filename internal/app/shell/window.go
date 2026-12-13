@@ -94,7 +94,8 @@ func openMainWindow() {
 	}
 	switch runtime.GOOS {
 	case "darwin":
-		opts.TitleBarStyle = mygo.TitleBarHiddenInset
+		opts.TitleBarStyle = mygo.TitleBarHidden
+		opts.TrafficLightPosition = &mygo.Point{X: 16, Y: 16}
 		opts.Transparent = true
 		opts.Vibrancy = mygo.VibrancySidebar
 	case "windows":

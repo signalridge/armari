@@ -30,9 +30,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: max(38px, var(--mygo-titlebar-height, 0px));
+  height: var(--shell-header-h);
+  min-height: var(--shell-header-h);
   flex-shrink: 0;
-  padding-block: var(--space-1);
+  padding-block: var(--space-0);
   /* Physical window control insets stay left/right because OS traffic lights/caption buttons never flip. */
   padding-left: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
   padding-right: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3));
