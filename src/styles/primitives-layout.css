@@ -970,11 +970,11 @@
   }
 
   .ui-drawer-side-start .ui-drawer-header {
-    padding-inline-start: max(var(--drawer-padding), var(--mygo-titlebar-inset-left, 0px));
+    padding-inline-start: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3)));
   }
 
   html[data-host="desktop"][data-platform="mac"] .ui-drawer-side-start .ui-drawer-header {
-    padding-inline-start: max(var(--drawer-padding), var(--mygo-titlebar-inset-left, 78px));
+    padding-inline-start: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
   }
 
   .ui-drawer-heading {

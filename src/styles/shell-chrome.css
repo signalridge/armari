@@ -32,7 +32,7 @@ html[data-vibrancy="true"][data-platform="mac"] .rail:not(.is-drawer) {
   align-items: center;
   justify-content: space-between;
   padding-block: var(--space-0);
-  padding-inline-start: max(var(--space-3), var(--mygo-titlebar-inset-left, 0px));
+  padding-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
   padding-inline-end: var(--space-2-5);
   border-bottom: 1px solid var(--line-subtle);
   -webkit-app-region: drag;

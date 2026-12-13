@@ -30,12 +30,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: max(38px, var(--mygo-titlebar-inset-height, 0px));
+  min-height: max(38px, var(--mygo-titlebar-height, 0px));
   flex-shrink: 0;
   padding-block: var(--space-1);
   /* Physical window control insets stay left/right because OS traffic lights/caption buttons never flip. */
-  padding-left: max(12px, var(--mygo-titlebar-inset-left, 0px));
-  padding-right: max(12px, var(--mygo-titlebar-inset-right, 0px));
+  padding-left: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
+  padding-right: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3));
   border-bottom: 1px solid var(--line-subtle);
   background: var(--bg-chrome);
   overflow: hidden;
@@ -43,7 +43,7 @@
 }
 
 html[data-host="desktop"][data-platform="mac"] .reader-tabstrip {
-  padding-left: max(12px, var(--mygo-titlebar-inset-left, 78px));
+  padding-left: calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3));
 }
 
 .reader-tab {
@@ -101,7 +101,7 @@ html[data-host="desktop"][data-platform="mac"] .reader-tabstrip {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--shell-header-h);
+  min-height: var(--topbar-h);
   min-width: 0;
   flex-shrink: 0;
   padding: var(--space-1) var(--space-2);
@@ -117,14 +117,14 @@ html[data-host="desktop"][data-platform="mac"] .reader-tabstrip {
 }
 
 .reader-root > .reader-toolbar:first-child {
-  min-height: max(var(--shell-header-h), var(--mygo-titlebar-inset-height, 0px));
-  padding-left: max(12px, var(--mygo-titlebar-inset-left, 0px));
-  padding-right: max(12px, var(--mygo-titlebar-inset-right, 0px));
+  min-height: var(--shell-header-h);
+  padding-left: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
+  padding-right: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3));
   -webkit-app-region: drag;
 }
 
 html[data-host="desktop"][data-platform="mac"] .reader-root > .reader-toolbar:first-child {
-  padding-left: max(12px, var(--mygo-titlebar-inset-left, 78px));
+  padding-left: calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3));
 }
 
 .reader-root > .reader-toolbar:first-child button,

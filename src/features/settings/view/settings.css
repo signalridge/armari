@@ -76,7 +76,7 @@
 }
 
 html[data-host="desktop"][data-platform="mac"] .breadcrumb-bar.is-narrow-crumb {
-  padding-inline-start: max(var(--page-padding-x), var(--mygo-titlebar-inset-left, 78px));
+  padding-inline-start: max(var(--page-padding-x), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
 }
 
 .breadcrumb-trail {

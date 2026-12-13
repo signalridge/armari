@@ -36,7 +36,7 @@ html[data-vibrancy="true"][data-platform="mac"] .rail {
 }
 
 .rail-top {
-  height: max(var(--topbar-h), var(--mygo-titlebar-inset-height, 0px));
+  height: max(var(--topbar-h), var(--mygo-titlebar-height, 0px));
   flex: none;
   display: flex;
   align-items: center;
@@ -48,7 +48,7 @@ html[data-vibrancy="true"][data-platform="mac"] .rail {
 
 /* Native macOS traffic lights sit at top-left. */
 .rail-top {
-  padding-left: max(14px, var(--mygo-titlebar-inset-left, 0px));
+  padding-left: max(14px, calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3)));
 }
 
 .rail-top button {
@@ -209,7 +209,7 @@ html[data-vibrancy="true"][data-platform="mac"] .rail {
 
 /* Native Windows caption controls sit at top-right. */
 html[data-platform="win"] .topbar {
-  padding-right: max(16px, var(--mygo-titlebar-inset-right, 0px));
+  padding-right: max(16px, calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
 }
 
 .crumb {

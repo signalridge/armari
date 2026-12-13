@@ -292,8 +292,8 @@ describe("design-system CSS token guard & ratchet", () => {
       expect(tokensCss).toContain(required);
     }
 
-    // Must never define --mygo-titlebar-inset-* on :root (clobbers MyGo startup injection, R1/R4).
-    expect(tokensCss).not.toMatch(/--mygo-titlebar-inset-(?:left|right|height)\s*:/);
+    // Must never define --mygo-titlebar-* on :root (clobbers MyGo startup injection, R1/R4).
+    expect(tokensCss).not.toMatch(/--mygo-titlebar-(?:height|inset-(?:left|right|height)|controls-(?:bottom|left|right))\s*:/);
 
     // html[data-appearance="light"] must NOT declare --font-sans or --leading-body,
     // and html:lang(ja) / html:lang(zh-Hant) must override root typography cleanly.

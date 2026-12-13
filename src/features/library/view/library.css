@@ -29,15 +29,15 @@
 }
 
 .topbar.is-rail-collapsed {
-  padding-inline-start: max(var(--space-4), var(--mygo-titlebar-inset-left, 0px));
+  padding-inline-start: max(var(--space-4), calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3)));
 }
 
 html[data-host="desktop"][data-platform="mac"] .topbar.is-rail-collapsed {
-  padding-inline-start: max(var(--space-4), var(--mygo-titlebar-inset-left, 78px));
+  padding-inline-start: max(var(--space-4), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
 }
 
 html[data-platform="win"] .topbar {
-  padding-inline-end: max(var(--space-4), var(--mygo-titlebar-inset-right, 0px));
+  padding-inline-end: max(var(--space-4), calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
 }
 
 .topbar button,
