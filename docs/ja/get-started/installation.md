@@ -1,10 +1,11 @@
 # インストール
 
-armari は macOS および Linux、またはコンテナイメージ上で動作します。デスクトップ版とヘッドレスサーバー版は同一コードベースからビルドされ、リリース配布物は macOS デスクトップ（`arm64`、`amd64`）および Linux ヘッドレス（`amd64`、`arm64`）を対象としています。
+armari は macOS、Windows、Linux、またはコンテナイメージ上で動作します。デスクトップ版とヘッドレスサーバー版は同一コードベースからビルドされ、リリース配布物は macOS デスクトップ（`arm64`、`amd64`）、Windows デスクトップ＆CLI（`amd64`、`arm64`）、Linux ヘッドレス（`amd64`、`arm64`）を対象としています。
 
 ## システム要件
 
 - **macOS デスクトップアプリ**: macOS 12 Monterey 以降。WebView UI は Safari/WebKit 16.2 以降（CSS `:has`、`@container`、`color-mix`）を必要とします。
+- **Windows デスクトップ＆CLI**: Windows 10/11（`amd64` または `arm64`）。デスクトップ版は Microsoft Edge WebView2 Runtime が必要です（Windows 11 は標準搭載）。
 - **Linux ヘッドレスバイナリ**: `amd64` または `arm64`（`CGO_ENABLED=0` によるピュア Go 構成で、C コンパイラ不要で動作します）。
 - **ローカルストレージ**: SQLite データディレクトリはローカルファイルシステム上に配置してください。NFS、SMB、CIFS、9p、sshfs などのネットワークマウントは SQLite のロック破損を防ぐため既定で拒否されます。
 
@@ -41,6 +42,34 @@ xattr -dr com.apple.quarantine /Applications/armari.app
 ```
 
 手動インストール後に CLI を利用するには、`/Applications/armari.app/Contents/MacOS` を `PATH` に追加するか、`~/.local/bin` へシンボリックリンクを作成してください。
+
+## Windows
+
+### Scoop
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # デスクトップアプリ（スタートメニューに登録）
+scoop install signalridge/armari      # コンソール CLI・サーバー・MCP（PATH へ登録）
+```
+
+Scoop 経由で導入すると `scoop update *` で更新でき、ブラウザ由来の Mark-of-the-Web が付かないため SmartScreen の警告も回避しやすくなります。
+
+### インストーラーおよび単体バイナリ
+
+[GitHub Releases](https://github.com/signalridge/armari/releases) から `amd64` または `arm64` 向けファイルと `SHA256SUMS` をダウンロードします。
+
+- `armari_<version>_windows_<arch>_setup.exe`: ユーザー単位の NSIS インストーラー（スタートメニュー・アンインストーラー付き）。
+- `armari_<version>_windows_<arch>.exe`: 単体ポータブル版デスクトップアプリ（GUI サブシステム）。
+- `armari-cli_<version>_windows_<arch>.exe`: ターミナル CLI、`armari serve`、`armari mcp` 向けコンソールバイナリ。
+
+PowerShell でチェックサムを検証します。
+
+```powershell
+Get-FileHash armari_<version>_windows_amd64_setup.exe -Algorithm SHA256
+```
+
+現在の Windows ビルドは未署名のため、ブラウザからダウンロードした `.exe` の初回実行時に SmartScreen が警告を表示する場合があります。`SHA256SUMS` または `gh attestation verify` で検証のうえ、**詳細情報 > 実行** を選択してください。
 
 ## Linux ヘッドレスバイナリ
 

@@ -24,7 +24,7 @@
 
 </div>
 
-armari keeps your PDFs, metadata, notes, and full-text index on your machine in SQLite. Both the macOS desktop app and a headless Linux server ship in one pure-Go binary and share the same operations over the UI, CLI, HTTP, and MCP.
+armari keeps your PDFs, metadata, notes, and full-text index on your machine in SQLite. Desktop apps for macOS and Windows and a headless Linux server all build from the same pure-Go codebase and share the same operations over the UI, CLI, HTTP, and MCP.
 
 ## Highlights
 
@@ -45,6 +45,16 @@ brew install --cask signalridge/tap/armari
 ```
 
 You can also download `armari_<version>_darwin_arm64.zip` or `armari_<version>_darwin_amd64.zip` from [GitHub Releases](https://github.com/signalridge/armari/releases) and verify it against `SHA256SUMS`. Current macOS builds are ad-hoc signed and unnotarized, so on first launch open System Settings, go to Privacy & Security, and click Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/armari.app`. Desktop builds require macOS 12+ with WebKit 16.2 or newer.
+
+Install on Windows (`x64` and `arm64`) with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # desktop app with Start Menu shortcut
+scoop install signalridge/armari      # console CLI, server, and MCP
+```
+
+Or download `armari_<version>_windows_<arch>_setup.exe` (NSIS installer), `armari_<version>_windows_<arch>.exe` (portable desktop app), or `armari-cli_<version>_windows_<arch>.exe` from [GitHub Releases](https://github.com/signalridge/armari/releases). Windows builds are currently unsigned, so SmartScreen may ask you to click **More info → Run anyway** on first launch.
 
 On Linux servers or containers, initialize a library before starting the headless daemon (`ghcr.io/signalridge/armari` or the release `.tar.gz`):
 

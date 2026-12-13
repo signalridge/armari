@@ -1,10 +1,11 @@
 # Installation
 
-Install armari on macOS or Linux, or run the headless server container. Desktop and headless builds come from the same codebase; release artifacts target macOS desktop (`arm64`, `amd64`) and headless Linux (`amd64`, `arm64`).
+Install armari on macOS, Windows, or Linux, or run the headless server container. Desktop and headless builds come from the same codebase; release artifacts target macOS desktop (`arm64`, `amd64`), Windows desktop & CLI (`amd64`, `arm64`), and headless Linux (`amd64`, `arm64`).
 
 ## System requirements
 
 - **macOS desktop app**: macOS 12 Monterey or newer. The WebView UI requires Safari/WebKit 16.2 or newer (for CSS `:has`, `@container`, and `color-mix`).
+- **Windows desktop & CLI**: Windows 10/11 (`amd64` or `arm64`) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11).
 - **Linux headless binary**: `amd64` or `arm64` with glibc (`CGO_ENABLED=0` build using pure Go dynamic loading for libc).
 - **Local storage**: store the SQLite data directory on a local filesystem. Network filesystems (NFS, SMB, CIFS, 9p, sshfs) are rejected by default because SQLite locking can corrupt databases over network mounts.
 
@@ -41,6 +42,34 @@ xattr -dr com.apple.quarantine /Applications/armari.app
 ```
 
 To use the CLI from a manual install, add `/Applications/armari.app/Contents/MacOS` to your `PATH` or symlink `armari` into `~/.local/bin`.
+
+## Windows
+
+### Scoop
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # desktop app with Start Menu shortcut
+scoop install signalridge/armari      # console CLI, server, and MCP (`armari` on PATH)
+```
+
+Installing via Scoop keeps both packages updated via `scoop update *` and avoids browser Mark-of-the-Web SmartScreen prompts.
+
+### Installer and standalone executables
+
+Download the `amd64` or `arm64` assets and `SHA256SUMS` from [GitHub Releases](https://github.com/signalridge/armari/releases):
+
+- `armari_<version>_windows_<arch>_setup.exe`: per-user NSIS installer with Start Menu shortcut and uninstaller.
+- `armari_<version>_windows_<arch>.exe`: standalone portable desktop app (GUI subsystem, no console window).
+- `armari-cli_<version>_windows_<arch>.exe`: console binary for terminal CLI, `armari serve`, and `armari mcp`.
+
+Verify the checksum in PowerShell:
+
+```powershell
+Get-FileHash armari_<version>_windows_amd64_setup.exe -Algorithm SHA256
+```
+
+Because Windows builds are currently unsigned, SmartScreen may warn on first launch of a browser-downloaded `.exe`; click **More info > Run anyway** after verifying `SHA256SUMS` or `gh attestation verify`.
 
 ## Linux headless binary
 

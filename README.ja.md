@@ -24,7 +24,7 @@
 
 </div>
 
-armari は PDF、書誌情報、ノート、全文検索インデックスをすべてローカルの SQLite に保管します。単一の Pure Go バイナリで macOS デスクトップアプリとヘッドレス Linux サーバーの両方を動かし、UI、CLI、HTTP、MCP から同じ操作体系を呼び出せます。
+armari は PDF、書誌情報、ノート、全文検索インデックスをすべてローカルの SQLite に保管します。macOS・Windows デスクトップアプリとヘッドレス Linux サーバーを同一の Pure Go コードベースからビルドし、UI、CLI、HTTP、MCP から同じ操作体系を呼び出せます。
 
 ## 主な機能
 
@@ -45,6 +45,16 @@ brew install --cask signalridge/tap/armari
 ```
 
 手動で導入する場合は [GitHub Releases](https://github.com/signalridge/armari/releases) から `armari_<version>_darwin_arm64.zip` または `armari_<version>_darwin_amd64.zip` を取得し、`SHA256SUMS` で検証してください。現在の macOS 版はアドホック署名のみで公証を行っていないため、初回起動時は「システム設定」の「プライバシーとセキュリティ」から「このまま開く」を選ぶか、`xattr -dr com.apple.quarantine /Applications/armari.app` を実行します。デスクトップ版には macOS 12 以降と WebKit 16.2 以上が必要です。
+
+Windows（`amd64` / `arm64`）では [Scoop](https://scoop.sh) で導入できます。
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # デスクトップアプリ（スタートメニューに登録）
+scoop install signalridge/armari      # コンソール CLI・サーバー・MCP
+```
+
+または [GitHub Releases](https://github.com/signalridge/armari/releases) から `armari_<version>_windows_<arch>_setup.exe`（NSIS インストーラー）、`armari_<version>_windows_<arch>.exe`（ポータブル版）、`armari-cli_<version>_windows_<arch>.exe` を直接ダウンロードできます。現在の Windows ビルドは未署名のため、初回起動時に SmartScreen が表示された場合は「詳細情報 → 実行」を選択してください。
 
 Linux サーバーやコンテナでは、`ghcr.io/signalridge/armari` またはリリースの `.tar.gz` を使い、先にライブラリを初期化してから起動します。
 

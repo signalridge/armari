@@ -24,7 +24,7 @@
 
 </div>
 
-armari 把 PDF、元数据、笔记和全文索引保存在本地 SQLite 中。同一个纯 Go 二进制同时提供 macOS 桌面应用和无头 Linux 服务，桌面端、CLI、HTTP 和 MCP 共用同一组操作。
+armari 把 PDF、元数据、笔记和全文索引保存在本地 SQLite 中。macOS 与 Windows 桌面应用以及无头 Linux 服务均由同一套纯 Go 代码构建，桌面端、CLI、HTTP 和 MCP 共用同一组操作。
 
 ## 特性
 
@@ -45,6 +45,16 @@ brew install --cask signalridge/tap/armari
 ```
 
 也可以到 [GitHub Releases](https://github.com/signalridge/armari/releases) 下载对应架构的 `armari_<版本>_darwin_arm64.zip` 或 `armari_<版本>_darwin_amd64.zip`，配合 `SHA256SUMS` 校验。当前构建仅做 ad-hoc 签名而未公证，首次打开时请在“系统设置 → 隐私与安全性”点击“仍要打开”，或在终端运行 `xattr -dr com.apple.quarantine /Applications/armari.app`。桌面端要求 macOS 12 及以上（自带 WebKit 不低于 16.2）。
+
+Windows（`amd64` / `arm64`）上可用 [Scoop](https://scoop.sh) 安装：
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # 桌面应用（含开始菜单快捷方式）
+scoop install signalridge/armari      # 控制台 CLI、服务端与 MCP
+```
+
+也可以直接从 [GitHub Releases](https://github.com/signalridge/armari/releases) 下载 `armari_<版本>_windows_<架构>_setup.exe`（NSIS 安装包）、`armari_<版本>_windows_<架构>.exe`（便携桌面版）或 `armari-cli_<版本>_windows_<架构>.exe`。当前 Windows 构建尚未签名，首次直接运行如遇 SmartScreen 提示，点击“更多信息 → 仍要运行”即可。
 
 在 Linux 服务器或容器（`ghcr.io/signalridge/armari` 或 Release 中的 `.tar.gz`）中，先初始化库再启动无头服务：
 

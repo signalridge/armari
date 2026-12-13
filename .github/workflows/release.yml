@@ -162,6 +162,133 @@ jobs:
             build/release/*.zip
             build/release/SHA256SUMS.darwin_*
 
+  desktop-windows:
+    name: Windows desktop & CLI (${{ matrix.arch }}, unsigned)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Install NSIS for Windows installer
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+      - name: Build Windows desktop app and NSIS installer (windows/${{ matrix.arch }})
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          MYGO_LDFLAGS: -X main.appVersion=${{ needs.verify.outputs.version }}
+        run: bun run build -- -platform "windows/$ARCH" -version "$VERSION"
+      - name: Build Windows console CLI binary (windows/${{ matrix.arch }})
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          DIST=internal/transport/httpapi/webui/dist
+          trap 'find "$DIST" -mindepth 1 ! -name .placeholder -delete' EXIT
+          bunx vite build --base=/ui/ --outDir "$DIST" --emptyOutDir=false
+          for f in "$DIST"/assets/pdfium-*.wasm; do
+            [ -f "$f" ] && rm -f "$f" && : > "$f.shared"
+          done
+          find "$DIST" -type f ! -name .placeholder ! -name '*.gz' ! -name '*.shared' -exec gzip -9 -n {} +
+          GOOS=windows GOARCH="$ARCH" go build -trimpath -buildvcs=false \
+            -ldflags="-s -w -X main.appVersion=${VERSION}" \
+            -o "build/windows-${ARCH}/armari-cli.exe" .
+      - name: Package Windows assets and checksums
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: ./scripts/release/package-windows.sh "$VERSION" "$ARCH" build/release
+      - name: Attest build provenance of Windows binaries
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: build/release/SHA256SUMS.windows_${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-desktop-windows-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            build/release/*.exe
+            build/release/SHA256SUMS.windows_*
+
+  windows-check:
+    name: Windows smoke check (${{ matrix.arch }})
+    needs: [verify, desktop-windows]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: amd64
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-desktop-windows-${{ matrix.arch }}
+          path: dist
+      - name: Verify checksums and smoke-test Windows binaries
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sumFile = "dist\SHA256SUMS.windows_$env:ARCH"
+          foreach ($line in Get-Content $sumFile) {
+            if (-not $line.Trim()) { continue }
+            $parts = $line -split '\s+', 2
+            $expected = $parts[0].ToLowerInvariant()
+            $file = $parts[1].Trim()
+            $actual = (Get-FileHash -Algorithm SHA256 -Path "dist\$file").Hash.ToLowerInvariant()
+            if ($actual -ne $expected) {
+              throw "${file}: sha256 mismatch (expected $expected, got $actual)"
+            }
+          }
+          foreach ($bin in "armari_${env:VERSION}_windows_${env:ARCH}.exe", "armari_${env:VERSION}_windows_${env:ARCH}_setup.exe", "armari-cli_${env:VERSION}_windows_${env:ARCH}.exe") {
+            $bytes = [System.IO.File]::ReadAllBytes("dist\$bin")
+            if ($bytes.Length -lt 1024 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+              throw "${bin}: not a valid PE executable"
+            }
+          }
+          $cli = "dist\armari-cli_${env:VERSION}_windows_${env:ARCH}.exe"
+          $got = (& $cli --version | Out-String).Trim().Split("`n")[0].Trim()
+          if ($got -ne "armari $env:VERSION") {
+            throw "expected 'armari $env:VERSION', got '$got'"
+          }
+          $smoke = Join-Path $env:RUNNER_TEMP "armari-smoke"
+          New-Item -ItemType Directory -Force -Path $smoke | Out-Null
+          $env:ARMARI_SECRET_STORE = "memory"
+          $env:ARMARI_CONFIG = Join-Path $smoke "config.toml"
+          New-Item -ItemType File -Force -Path $env:ARMARI_CONFIG | Out-Null
+          $env:ARMARI_DATA_DIR = Join-Path $smoke "data"
+          $env:ARMARI_LIBRARY_DIR = Join-Path $smoke "library"
+          & $cli library init
+          if ($LASTEXITCODE -ne 0) { throw "armari-cli library init exited $LASTEXITCODE" }
+          & $cli doctor
+          if ($LASTEXITCODE -ne 0) { throw "armari-cli doctor exited $LASTEXITCODE" }
+          Write-Output "Windows $env:ARCH binaries verified ($got)"
+
   image:
     name: Container image (linux/amd64, linux/arm64)
     needs: verify
@@ -227,7 +354,7 @@ jobs:
   release:
     name: Publish GitHub Release
     if: github.ref_type == 'tag'
-    needs: [verify, tarballs, desktop-macos, image]
+    needs: [verify, tarballs, desktop-macos, desktop-windows, windows-check, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -245,9 +372,9 @@ jobs:
       - name: Merge SHA256SUMS fragments
         working-directory: release
         run: |
-          cat SHA256SUMS SHA256SUMS.darwin_* | LC_ALL=C sort -k2 > SHA256SUMS.merged
+          cat SHA256SUMS SHA256SUMS.darwin_* SHA256SUMS.windows_* | LC_ALL=C sort -k2 > SHA256SUMS.merged
           mv SHA256SUMS.merged SHA256SUMS
-          rm SHA256SUMS.darwin_*
+          rm SHA256SUMS.darwin_* SHA256SUMS.windows_*
           cat SHA256SUMS
       - name: Create GitHub Release
         env:
@@ -322,3 +449,80 @@ jobs:
           name: homebrew-cask
           if-no-files-found: ignore
           path: out/Casks/armari.rb
+
+  windows-packages:
+    name: Update Scoop bucket & render WinGet manifests (best effort)
+    if: github.ref_type == 'tag' && needs.verify.outputs.prerelease == 'false'
+    needs: [verify, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true # package-manager push never fails the release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-desktop-windows-*
+          merge-multiple: true
+          path: windows
+      - name: Render Scoop and WinGet manifests
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          sha() {
+            local arch="$1" file="$2"
+            awk -v f="$file" '$2 == f { print $1 }' "windows/SHA256SUMS.windows_${arch}"
+          }
+          app_amd64="$(sha amd64 "armari_${VERSION}_windows_amd64.exe")"
+          app_arm64="$(sha arm64 "armari_${VERSION}_windows_arm64.exe")"
+          cli_amd64="$(sha amd64 "armari-cli_${VERSION}_windows_amd64.exe")"
+          cli_arm64="$(sha arm64 "armari-cli_${VERSION}_windows_arm64.exe")"
+          ./scripts/release/gen-scoop.sh "$VERSION" "$app_amd64" "$app_arm64" "$cli_amd64" "$cli_arm64" out/scoop
+          ./scripts/release/gen-winget.sh "$VERSION" "$app_amd64" "$app_arm64" "$cli_amd64" "$cli_arm64" out/winget
+          cat out/scoop/armari-app.json
+          cat out/scoop/armari.json
+      - name: Push manifests to signalridge/scoop-bucket
+        env:
+          BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN || secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          if [ -z "$BUCKET_TOKEN" ]; then
+            echo "::notice::SCOOP_BUCKET_TOKEN is not set; skipping scoop-bucket push. Rendered manifests are attached as artifacts."
+            exit 0
+          fi
+          echo "::add-mask::$BUCKET_TOKEN"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BUCKET_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          if ! git -c http.extraheader="$auth" clone --depth 1 https://github.com/signalridge/scoop-bucket.git bucket; then
+            echo "::warning::could not clone signalridge/scoop-bucket; manifests not pushed"
+            exit 0
+          fi
+          cp out/scoop/armari-app.json out/scoop/armari.json bucket/
+          cd bucket
+          if git diff --quiet -- armari-app.json armari.json && [ -z "$(git ls-files --others --exclude-standard armari-app.json armari.json)" ]; then
+            echo "::notice::scoop-bucket already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add armari-app.json armari.json
+          git commit -m "armari $VERSION"
+          if ! git -c http.extraheader="$auth" push origin HEAD; then
+            echo "::warning::push to signalridge/scoop-bucket failed; manifests not updated"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: scoop-manifests
+          if-no-files-found: ignore
+          path: out/scoop/*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: winget-manifests
+          if-no-files-found: ignore
+          path: out/winget/**

@@ -1,0 +1,101 @@
+name: WinGet
+
+# Submits the newest stable release to winget's community repository
+# (microsoft/winget-pkgs) once a day or on manual dispatch, mirroring magpie's
+# release workflow.
+#
+# Needs a WINGET_TOKEN secret (classic PAT with public_repo on an account that
+# has a fork of microsoft/winget-pkgs). Without it, or until the first version
+# of each package is accepted in microsoft/winget-pkgs (wingetcreate update
+# only updates existing packages), the job exits cleanly without error.
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check WINGET_TOKEN
+        id: token
+        shell: bash
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$WINGET_TOKEN" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No WINGET_TOKEN secret; nothing to submit."
+          fi
+
+      - name: Submit newest release to microsoft/winget-pkgs
+        if: steps.token.outputs.set == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rel = gh release view -R $env:GITHUB_REPOSITORY --json tagName,isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($rel.isDraft -or $rel.isPrerelease) {
+            Write-Output "$($rel.tagName) is draft or prerelease; skipping"
+            exit 0
+          }
+          $v = $rel.tagName.TrimStart('v')
+          $names = @($rel.assets | ForEach-Object { $_.name })
+          $required = @(
+            "armari_${v}_windows_amd64.exe",
+            "armari_${v}_windows_arm64.exe",
+            "armari-cli_${v}_windows_amd64.exe",
+            "armari-cli_${v}_windows_arm64.exe"
+          )
+          foreach ($r in $required) {
+            if ($names -notcontains $r) {
+              Write-Output "$($rel.tagName) is missing $r; skipping"
+              exit 0
+            }
+          }
+
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$v"
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $packages = @(
+            @{ Id = 'signalridge.armari';     Path = 'manifests/s/signalridge/armari';     Asset = "armari_${v}_windows" },
+            @{ Id = 'signalridge.armari.CLI'; Path = 'manifests/s/signalridge/armari/CLI'; Asset = "armari-cli_${v}_windows" }
+          )
+          $failed = $false
+          foreach ($p in $packages) {
+            gh api "repos/microsoft/winget-pkgs/contents/$($p.Path)" --silent 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "$($p.Id) is not in microsoft/winget-pkgs yet; submit the first version manually with wingetcreate submit"
+              continue
+            }
+            gh api "repos/microsoft/winget-pkgs/contents/$($p.Path)/$v" --silent 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              Write-Output "$($p.Id) $v is already in winget-pkgs"
+              continue
+            }
+            $open = gh pr list -R microsoft/winget-pkgs --state open --search "$($p.Id) in:title" --json title -q '.[].title'
+            if ($open -match [regex]::Escape("$($p.Id) version")) {
+              Write-Output "$($p.Id) already has an open pull request: $open"
+              continue
+            }
+            .\wingetcreate.exe update $p.Id --version $v `
+              --urls "$base/$($p.Asset)_amd64.exe|x64" "$base/$($p.Asset)_arm64.exe|arm64" `
+              --release-notes-url "https://github.com/$env:GITHUB_REPOSITORY/releases/tag/v$v" `
+              --submit --token $env:WINGET_TOKEN
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::error::wingetcreate update $($p.Id) $v failed"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }

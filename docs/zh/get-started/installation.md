@@ -1,10 +1,11 @@
 # 安装指南
 
-armari 支持在 macOS、Linux 上运行，或通过容器镜像启动无头服务。桌面端与无头版本来自同一套代码；预构建发布包涵盖 macOS 桌面端（`arm64`、`amd64`）以及无头 Linux（`amd64`、`arm64`）。
+armari 支持在 macOS、Windows 和 Linux 上运行，或通过容器镜像启动无头服务。桌面端与无头版本来自同一套代码；预构建发布包涵盖 macOS 桌面端（`arm64`、`amd64`）、Windows 桌面端与控制台 CLI（`amd64`、`arm64`）以及无头 Linux（`amd64`、`arm64`）。
 
 ## 系统要求
 
 - **macOS 桌面应用**：macOS 12 Monterey 或更高版本；WebView 界面依赖 Safari/WebKit 16.2+（需要 `:has`、`@container` 与 `color-mix` 支持）。
+- **Windows 桌面与 CLI**：Windows 10/11（`amd64` 或 `arm64`），桌面端需要 Microsoft Edge WebView2 运行时（Windows 11 默认预装）。
 - **Linux 无头二进制**：`amd64` 或 `arm64`（纯 Go `CGO_ENABLED=0` 构建，无需 C 编译器即可运行）。
 - **本地文件系统**：SQLite 数据目录必须放在本地磁盘。默认拒绝 NFS、SMB、CIFS、9p、sshfs 等网络挂载目录，以免并发加锁损坏数据库。
 
@@ -41,6 +42,34 @@ xattr -dr com.apple.quarantine /Applications/armari.app
 ```
 
 手动安装后如需使用命令行，请将 `/Applications/armari.app/Contents/MacOS` 加入 `PATH`，或把其中的 `armari` 软链接到 `~/.local/bin`。
+
+## Windows
+
+### Scoop
+
+```powershell
+scoop bucket add signalridge https://github.com/signalridge/scoop-bucket
+scoop install signalridge/armari-app  # 桌面应用（含开始菜单快捷方式）
+scoop install signalridge/armari      # 控制台 CLI、服务端与 MCP（自动加入 PATH）
+```
+
+通过 Scoop 安装可直接使用 `scoop update *` 升级，且不会带浏览器 MOTW 标记，通常不会触发 SmartScreen 拦截。
+
+### 安装包与单文件下载
+
+从 [GitHub Releases](https://github.com/signalridge/armari/releases) 下载对应架构（`amd64` 或 `arm64`）的文件及 `SHA256SUMS`：
+
+- `armari_<version>_windows_<arch>_setup.exe`：用户级 NSIS 安装包，含开始菜单快捷方式与卸载入口。
+- `armari_<version>_windows_<arch>.exe`：便携单文件桌面应用（GUI 子系统，无黑框）。
+- `armari-cli_<version>_windows_<arch>.exe`：控制台二进制，供终端 CLI、`armari serve` 与 `armari mcp` 使用。
+
+在 PowerShell 中校验 SHA-256：
+
+```powershell
+Get-FileHash armari_<version>_windows_amd64_setup.exe -Algorithm SHA256
+```
+
+当前 Windows 构建尚未进行 Authenticode 代码签名，直接运行浏览器下载的 `.exe` 可能弹出 SmartScreen 提示；核对 `SHA256SUMS` 或 `gh attestation verify` 后，点击**更多信息 > 仍要运行**即可。
 
 ## Linux 无头二进制
 

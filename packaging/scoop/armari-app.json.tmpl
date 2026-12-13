@@ -1,0 +1,38 @@
+{
+  "version": "@VERSION@",
+  "description": "Local-first reference manager and PDF reader for research papers (desktop app)",
+  "homepage": "https://signalridge.github.io/armari/",
+  "license": "AGPL-3.0-or-later",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/signalridge/armari/releases/download/v@VERSION@/armari_@VERSION@_windows_amd64.exe#/armari.exe",
+      "hash": "@SHA256_APP_AMD64@"
+    },
+    "arm64": {
+      "url": "https://github.com/signalridge/armari/releases/download/v@VERSION@/armari_@VERSION@_windows_arm64.exe#/armari.exe",
+      "hash": "@SHA256_APP_ARM64@"
+    }
+  },
+  "shortcuts": [
+    [
+      "armari.exe",
+      "armari"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/signalridge/armari"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/signalridge/armari/releases/download/v$version/armari_$version_windows_amd64.exe#/armari.exe"
+      },
+      "arm64": {
+        "url": "https://github.com/signalridge/armari/releases/download/v$version/armari_$version_windows_arm64.exe#/armari.exe"
+      }
+    },
+    "hash": {
+      "url": "https://github.com/signalridge/armari/releases/download/v$version/SHA256SUMS"
+    }
+  }
+}
