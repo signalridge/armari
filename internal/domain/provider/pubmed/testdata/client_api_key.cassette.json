@@ -1,0 +1,18 @@
+{
+  "interactions": [
+    {
+      "method": "GET",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?api_key=REDACTED&db=pubmed&field=title&retmax=5&retmode=json&term=anterior+nares+CT+values",
+      "status": 200,
+      "header": {"Content-Type": ["application/json"]},
+      "body": "{\"esearchresult\":{\"count\":\"1\",\"idlist\":[\"35830378\"]}}"
+    },
+    {
+      "method": "GET",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?api_key=REDACTED&db=pubmed&id=35830378&retmode=xml",
+      "status": 200,
+      "header": {"Content-Type": ["application/xml"]},
+      "body_file": "efetch_pmc_mesh.xml"
+    }
+  ]
+}

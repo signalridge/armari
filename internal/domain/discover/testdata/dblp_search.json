@@ -1,0 +1,47 @@
+{
+  "result": {
+    "hits": {
+      "@total": "2",
+      "@computed": "2",
+      "hit": [
+        {
+          "@score": "42",
+          "info": {
+            "authors": {
+              "author": [
+                {"@pid": "148/3492", "text": "Ashish Vaswani"},
+                {"@pid": "173/8420", "text": "Noam Shazeer"},
+                {"@pid": "51/5384", "text": "Niki Parmar"},
+                {"@pid": "12/8041", "text": "Jakob Uszkoreit"}
+              ]
+            },
+            "title": "Attention is All you Need.",
+            "venue": "NIPS",
+            "pages": "5998-6008",
+            "year": "2017",
+            "type": "Conference and Workshop Papers",
+            "key": "conf/nips/VaswaniSPUJGKP17",
+            "doi": "10.5555/3295222.3295349",
+            "ee": "https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
+            "url": "https://dblp.org/rec/conf/nips/VaswaniSPUJGKP17"
+          }
+        },
+        {
+          "@score": "19",
+          "info": {
+            "authors": {
+              "author": {"@pid": "12/34", "text": "Wei Wang 0001"}
+            },
+            "title": "CoRR Attention &amp; Preprint.",
+            "venue": ["CoRR"],
+            "volume": "abs/1706.03762",
+            "year": "2017",
+            "type": "Informal and Other Publications",
+            "key": "journals/corr/abs-1706-03762",
+            "url": "https://dblp.org/rec/journals/corr/abs-1706-03762"
+          }
+        }
+      ]
+    }
+  }
+}

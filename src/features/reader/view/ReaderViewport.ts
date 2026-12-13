@@ -1,0 +1,1002 @@
+import { html, nothing, type TemplateResult } from "lit-html";
+import { ref } from "lit-html/directives/ref.js";
+import {
+  mergeLineRects,
+  normalizeRect,
+  pdfRectToViewport,
+  viewportRectToPdf,
+} from "../engine";
+import type { PDFViewer } from "../engine/embedpdf";
+import type { Annotation, AnnotationType, NormalizedRect, SearchMatch } from "../engine/types";
+import { useMessages } from "../../../i18n/i18n";
+import {
+  annotationColorVar,
+  annotationsStore,
+  createAnnotation,
+  getAnnotationsByAttachment,
+  resolveSemanticHighlight,
+  setAnnotationImagePreview,
+} from "./annotationsState";
+import { captureRegionFromPageFrame } from "./regionCapture";
+import { readerIcon } from "./icons";
+import {
+  autoFitViewportIfNeeded,
+  getActiveTab,
+  getPageLabel,
+  readerStore,
+  recordPageDimensions,
+  reportActionError,
+  reportRenderError,
+  setCurrentVisiblePage,
+} from "./readerState";
+
+interface SelectionDraft {
+  pageNumber: number;
+  text: string;
+  rects: NormalizedRect[];
+  anchorX: number;
+  anchorY: number;
+}
+
+interface ViewportController {
+  rootEl: HTMLElement;
+  observer: IntersectionObserver | null;
+  visiblePages: Set<number>;
+  renderedBitmapKey: Map<number, string>;
+  inFlightBitmapKey: Map<number, string>;
+  renderedTextKey: Map<number, string>;
+  textTimers: Map<number, ReturnType<typeof setTimeout>>;
+  renderTokens: Map<number, number>;
+  lastScrollSeq: number;
+  lastPulseKey: number;
+  rafScroll: number | null;
+  /** Page a programmatic jump is heading to; scroll-derived page updates are held until reached or the user takes over. */
+  pendingTargetPage: number | null;
+  pendingTargetTimer: ReturnType<typeof setTimeout> | null;
+  resizeObserver: ResizeObserver | null;
+  docKey: string;
+  observedDocKey: string;
+}
+
+const controllers = new WeakMap<HTMLElement, ViewportController>();
+let activeViewportEl: HTMLElement | null = null;
+let latestViewportOnChanged: (() => void) | null = null;
+let viewportSyncQueued = false;
+/** Last `attachment:pages:width` the viewport was auto-fitted for; fit never runs on page changes. */
+const fittedViewportKeys = new WeakMap<HTMLElement, string>();
+
+function refitIfViewportChanged(el: HTMLElement): void {
+  const width = el.clientWidth;
+  if (width <= 0) return;
+  const key = `${getActiveTab()?.attachmentId ?? ""}:${readerStore.get().numPages}:${width}`;
+  if (fittedViewportKeys.get(el) === key) return;
+  fittedViewportKeys.set(el, key);
+  autoFitViewportIfNeeded(width);
+}
+
+/** Recomputes the intersecting-page set from geometry (after a programmatic jump). */
+function recomputeVisiblePages(ctrl: ViewportController): void {
+  if (typeof ctrl.rootEl.getBoundingClientRect !== "function") return;
+  const root = ctrl.rootEl.getBoundingClientRect();
+  const margin = 180;
+  ctrl.visiblePages.clear();
+  ctrl.rootEl.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]").forEach((frame) => {
+    const r = frame.getBoundingClientRect();
+    if (r.bottom >= root.top - margin && r.top <= root.bottom + margin) {
+      ctrl.visiblePages.add(Number(frame.getAttribute("data-page")));
+    }
+  });
+}
+
+let selectionDraft: SelectionDraft | null = null;
+let dragPageNumber: number | null = null;
+let dragStart: { x: number; y: number } | null = null;
+let dragCurrent: { x: number; y: number } | null = null;
+let pointerDownInfo: { pageNumber: number; x: number; y: number } | null = null;
+
+export function resetViewportInteractionState(): void {
+  selectionDraft = null;
+  dragPageNumber = null;
+  dragStart = null;
+  dragCurrent = null;
+  pointerDownInfo = null;
+}
+
+function makeRenderKey(attachmentId: string | null, scale: number, numPages: number): string {
+  return `${attachmentId ?? ""}:${numPages}:${scale.toFixed(4)}`;
+}
+
+function clearPageBitmapAndText(ctrl: ViewportController, pageNumber: number): void {
+  const timer = ctrl.textTimers.get(pageNumber);
+  if (timer) {
+    clearTimeout(timer);
+    ctrl.textTimers.delete(pageNumber);
+  }
+  ctrl.renderTokens.set(pageNumber, (ctrl.renderTokens.get(pageNumber) ?? 0) + 1);
+
+  const frame = ctrl.rootEl.querySelector<HTMLElement>(
+    `.reader-page-frame[data-page="${pageNumber}"]`,
+  );
+  if (!frame) return;
+  const canvas = frame.querySelector<HTMLCanvasElement>("canvas.reader-page-canvas");
+  const textLayer = frame.querySelector<HTMLElement>(".reader-text-layer");
+  const viewer = readerStore.get().viewer;
+  if (viewer?.cancelPageRender && canvas) {
+    viewer.cancelPageRender(canvas, textLayer);
+  }
+  if (canvas && (canvas.width > 0 || canvas.height > 0)) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  if (textLayer && textLayer.childElementCount > 0) {
+    textLayer.replaceChildren();
+  }
+  ctrl.renderedBitmapKey.delete(pageNumber);
+  ctrl.inFlightBitmapKey.delete(pageNumber);
+  ctrl.renderedTextKey.delete(pageNumber);
+}
+
+function scheduleTextLayer(
+  ctrl: ViewportController,
+  viewer: PDFViewer,
+  pageNumber: number,
+  scale: number,
+  renderKey: string,
+  token: number,
+): void {
+  const existingTimer = ctrl.textTimers.get(pageNumber);
+  if (existingTimer) clearTimeout(existingTimer);
+
+  const tool = readerStore.get().activeTool;
+  const delay = tool === "highlight" || tool === "underline" ? 0 : 80;
+
+  const mountText = async () => {
+    ctrl.textTimers.delete(pageNumber);
+    if (ctrl.renderTokens.get(pageNumber) !== token) return;
+    const frame = ctrl.rootEl.querySelector<HTMLElement>(
+      `.reader-page-frame[data-page="${pageNumber}"]`,
+    );
+    const textLayer = frame?.querySelector<HTMLElement>(".reader-text-layer");
+    if (!textLayer) return;
+    if (ctrl.renderedTextKey.get(pageNumber) === renderKey) return;
+    try {
+      if (viewer.renderTextLayerInto) {
+        await viewer.renderTextLayerInto(pageNumber, textLayer, scale);
+      }
+      if (ctrl.renderTokens.get(pageNumber) === token) {
+        ctrl.renderedTextKey.set(pageNumber, renderKey);
+      }
+    } catch {
+      // Ignore canceled/off-screen text layer extraction errors.
+    }
+  };
+
+  if (delay === 0) {
+    void mountText();
+  } else {
+    ctrl.textTimers.set(
+      pageNumber,
+      setTimeout(() => {
+        void mountText();
+      }, delay),
+    );
+  }
+}
+
+function renderSinglePage(
+  ctrl: ViewportController,
+  viewer: PDFViewer,
+  pageNumber: number,
+  scale: number,
+  renderKey: string,
+): void {
+  const frame = ctrl.rootEl.querySelector<HTMLElement>(
+    `.reader-page-frame[data-page="${pageNumber}"]`,
+  );
+  const canvas = frame?.querySelector<HTMLCanvasElement>("canvas.reader-page-canvas");
+  if (!frame || !canvas) return;
+
+  if (ctrl.renderedBitmapKey.get(pageNumber) === renderKey && canvas.width > 0) {
+    if (ctrl.renderedTextKey.get(pageNumber) !== renderKey) {
+      const token = ctrl.renderTokens.get(pageNumber) ?? 0;
+      scheduleTextLayer(ctrl, viewer, pageNumber, scale, renderKey, token);
+    }
+    return;
+  }
+  if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+    return;
+  }
+
+  const token = (ctrl.renderTokens.get(pageNumber) ?? 0) + 1;
+  ctrl.renderTokens.set(pageNumber, token);
+  ctrl.inFlightBitmapKey.set(pageNumber, renderKey);
+  const existingTimer = ctrl.textTimers.get(pageNumber);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+    ctrl.textTimers.delete(pageNumber);
+  }
+
+  void viewer
+    .renderPageInto(pageNumber, canvas, null, scale)
+    .then((res) => {
+      if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+        ctrl.inFlightBitmapKey.delete(pageNumber);
+      }
+      if (ctrl.renderTokens.get(pageNumber) !== token) return;
+      ctrl.renderedBitmapKey.set(pageNumber, renderKey);
+      recordPageDimensions(pageNumber, res.widthPoints, res.heightPoints);
+      if (ctrl.visiblePages.has(pageNumber) || ctrl.observer === null) {
+        scheduleTextLayer(ctrl, viewer, pageNumber, scale, renderKey, token);
+      }
+    })
+    .catch((err) => {
+      if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+        ctrl.inFlightBitmapKey.delete(pageNumber);
+      }
+      if (ctrl.renderTokens.get(pageNumber) === token && readerStore.get().viewer === viewer) {
+        reportRenderError(err);
+      }
+    });
+}
+
+function syncVisibleWindow(ctrl: ViewportController): void {
+  const state = readerStore.get();
+  const viewer = state.viewer;
+  const tab = getActiveTab();
+  if (!viewer || !tab || state.numPages <= 0) return;
+
+  const renderKey = makeRenderKey(tab.attachmentId, state.scale, state.numPages);
+  const numPages = state.numPages;
+
+  let minVis = state.currentPage;
+  let maxVis = state.currentPage;
+  if (ctrl.visiblePages.size > 0) {
+    minVis = Math.min(...ctrl.visiblePages);
+    maxVis = Math.max(...ctrl.visiblePages);
+  }
+
+  const renderMin = Math.max(1, minVis - 1);
+  const renderMax = Math.min(numPages, maxVis + 1);
+  const keepMin = Math.max(1, minVis - 2);
+  const keepMax = Math.min(numPages, maxVis + 2);
+
+  for (const [pageNo] of ctrl.renderedBitmapKey) {
+    if (pageNo < keepMin || pageNo > keepMax) {
+      clearPageBitmapAndText(ctrl, pageNo);
+    }
+  }
+
+  for (let p = renderMin; p <= renderMax; p += 1) {
+    renderSinglePage(ctrl, viewer, p, state.scale, renderKey);
+  }
+}
+
+/** Re-aligns the jump target to the viewport top when layout shifted it. */
+function realignPendingTarget(ctrl: ViewportController, frame: HTMLElement): void {
+  if (typeof frame.getBoundingClientRect !== "function" || typeof frame.scrollIntoView !== "function") return;
+  const drift = Math.abs(frame.getBoundingClientRect().top - ctrl.rootEl.getBoundingClientRect().top);
+  if (drift > 2) frame.scrollIntoView({ block: "start", behavior: "auto" });
+}
+
+function scrollLocatorIntoView(ctrl: ViewportController): void {
+  const pulse = readerStore.get().activeHighlight;
+  if (!pulse) return;
+  const target = ctrl.rootEl.querySelector<HTMLElement>(
+    `.reader-page-frame[data-page="${pulse.pageIndex + 1}"] .reader-locator-rect`,
+  );
+  if (target && typeof target.scrollIntoView === "function") {
+    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  }
+}
+
+function disposeViewportController(el: HTMLElement): void {
+  const ctrl = controllers.get(el);
+  if (!ctrl) return;
+  ctrl.observer?.disconnect();
+  ctrl.observer = null;
+  ctrl.resizeObserver?.disconnect();
+  ctrl.resizeObserver = null;
+  fittedViewportKeys.delete(el);
+  for (const timer of ctrl.textTimers.values()) {
+    clearTimeout(timer);
+  }
+  ctrl.textTimers.clear();
+  if (ctrl.rafScroll !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(ctrl.rafScroll);
+    ctrl.rafScroll = null;
+  }
+  controllers.delete(el);
+}
+
+function scheduleViewportSync(el: HTMLElement): void {
+  if (viewportSyncQueued) return;
+  viewportSyncQueued = true;
+  queueMicrotask(() => {
+    viewportSyncQueued = false;
+    if (activeViewportEl !== el) return;
+    attachViewportController(el, latestViewportOnChanged ?? (() => {}));
+  });
+}
+
+function bindViewportRef(el: Element | undefined): void {
+  if (!(el instanceof HTMLElement)) {
+    if (activeViewportEl) {
+      disposeViewportController(activeViewportEl);
+      activeViewportEl = null;
+    }
+    return;
+  }
+  if (activeViewportEl && activeViewportEl !== el) {
+    disposeViewportController(activeViewportEl);
+  }
+  activeViewportEl = el;
+  // lit-html invokes element ref() before child parts (${pages.map(...)}) are
+  // committed; re-run in a microtask when frames are not yet in the DOM.
+  if (el.querySelectorAll(".reader-page-frame[data-page]").length === 0 && readerStore.get().numPages > 0) {
+    scheduleViewportSync(el);
+  } else {
+    attachViewportController(el, latestViewportOnChanged ?? (() => {}));
+  }
+}
+
+function attachViewportController(el: HTMLElement, onChanged: () => void): void {
+  refitIfViewportChanged(el);
+  const state = readerStore.get();
+  const tab = getActiveTab();
+  const renderKey = makeRenderKey(tab?.attachmentId ?? null, state.scale, state.numPages);
+  const observerDocKey = `${tab?.attachmentId ?? ""}:${state.numPages}`;
+
+  let ctrl = controllers.get(el);
+  if (!ctrl) {
+    ctrl = {
+      rootEl: el,
+      observer: null,
+      visiblePages: new Set<number>(),
+      renderedBitmapKey: new Map(),
+      inFlightBitmapKey: new Map(),
+      renderedTextKey: new Map(),
+      textTimers: new Map(),
+      renderTokens: new Map(),
+      lastScrollSeq: -1,
+      lastPulseKey: -1,
+      rafScroll: null,
+      pendingTargetPage: null,
+      pendingTargetTimer: null,
+      resizeObserver: null,
+      docKey: renderKey,
+      observedDocKey: "",
+    };
+
+    if (typeof IntersectionObserver !== "undefined") {
+      ctrl.observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const p = Number((entry.target as HTMLElement).dataset.page);
+            if (!Number.isFinite(p) || p < 1) continue;
+            if (entry.isIntersecting) {
+              ctrl!.visiblePages.add(p);
+            } else {
+              ctrl!.visiblePages.delete(p);
+            }
+          }
+          syncVisibleWindow(ctrl!);
+        },
+        { root: el, rootMargin: "180px 0px" },
+      );
+    }
+
+    // Any user input, or the end of the jump's scroll, hands page tracking back to scrolling.
+    const releaseProgrammaticTarget = () => releasePendingTarget(ctrl!);
+    for (const type of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+      el.addEventListener(type, releaseProgrammaticTarget, { passive: true });
+    }
+    el.addEventListener("scrollend", releaseProgrammaticTarget, { passive: true });
+
+    if (typeof ResizeObserver !== "undefined") {
+      ctrl.resizeObserver = new ResizeObserver(() => refitIfViewportChanged(el));
+      ctrl.resizeObserver.observe(el);
+    }
+
+    el.addEventListener(
+      "scroll",
+      () => {
+        if (ctrl!.rafScroll !== null) return;
+        ctrl!.rafScroll = requestAnimationFrame(() => {
+          ctrl!.rafScroll = null;
+          const frames = el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]");
+          const vpTop = el.getBoundingClientRect().top + 48;
+          let bestPage = 1;
+          let bestDist = Infinity;
+          frames.forEach((f) => {
+            const rect = f.getBoundingClientRect();
+            const dist = Math.abs(rect.top - vpTop);
+            if (rect.bottom >= el.getBoundingClientRect().top + 16 && dist < bestDist) {
+              bestDist = dist;
+              bestPage = Number(f.dataset.page) || 1;
+            }
+          });
+          if (ctrl!.pendingTargetPage !== null) {
+            // Mid-jump scroll events must not rewrite the page being navigated to.
+            if (bestPage !== ctrl!.pendingTargetPage) return;
+            ctrl!.pendingTargetPage = null;
+          }
+          setCurrentVisiblePage(bestPage);
+        });
+      },
+      { passive: true },
+    );
+
+    controllers.set(el, ctrl);
+  }
+
+  if (ctrl.docKey !== renderKey) {
+    ctrl.docKey = renderKey;
+    for (const timer of ctrl.textTimers.values()) {
+      clearTimeout(timer);
+    }
+    ctrl.textTimers.clear();
+    ctrl.renderedBitmapKey.clear();
+    ctrl.inFlightBitmapKey.clear();
+    ctrl.renderedTextKey.clear();
+    selectionDraft = null;
+  }
+
+  if (ctrl.observer && ctrl.observedDocKey !== observerDocKey) {
+    const frames = el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]");
+    if (frames.length > 0 || state.numPages === 0) {
+      ctrl.observedDocKey = observerDocKey;
+      ctrl.visiblePages.clear();
+      ctrl.observer.disconnect();
+      frames.forEach((f) => ctrl!.observer!.observe(f));
+    }
+  }
+
+  if (tab && ctrl.lastScrollSeq !== state.scrollToPageSeq) {
+    const targetFrame = el.querySelector<HTMLElement>(
+      `.reader-page-frame[data-page="${state.currentPage}"]`,
+    );
+    if (targetFrame) {
+      ctrl.lastScrollSeq = state.scrollToPageSeq;
+      ctrl.pendingTargetPage = state.currentPage;
+      const topBefore = el.scrollTop;
+      if (typeof targetFrame.scrollIntoView === "function") {
+        targetFrame.scrollIntoView({ block: "start", behavior: "auto" });
+      }
+      // No movement (already there, or the page cannot reach the top at max scroll) means no
+      // scrollend will fire. Engines without scrollend (WebKit) rely on the timer as a backstop,
+      // including when the user drags the scrollbar, which dispatches none of the input events above.
+      if (el.scrollTop === topBefore) releasePendingTarget(ctrl);
+      else armPendingTargetTimer(ctrl);
+      recomputeVisiblePages(ctrl);
+    }
+  } else if (ctrl.pendingTargetPage !== null) {
+    // Lazily recorded page sizes can shift layout mid-jump; keep the target at the top.
+    const targetFrame = el.querySelector<HTMLElement>(
+      `.reader-page-frame[data-page="${ctrl.pendingTargetPage}"]`,
+    );
+    if (targetFrame) realignPendingTarget(ctrl, targetFrame);
+  }
+
+  syncVisibleWindow(ctrl);
+
+  if (state.activeHighlight && ctrl.lastPulseKey !== state.activeHighlight.pulseKey) {
+    ctrl.lastPulseKey = state.activeHighlight.pulseKey;
+    requestAnimationFrame(() => {
+      scrollLocatorIntoView(ctrl!);
+      onChanged();
+    });
+  }
+}
+
+const PENDING_TARGET_TIMEOUT_MS = 1000;
+
+function releasePendingTarget(ctrl: ViewportController): void {
+  ctrl.pendingTargetPage = null;
+  if (ctrl.pendingTargetTimer !== null) {
+    clearTimeout(ctrl.pendingTargetTimer);
+    ctrl.pendingTargetTimer = null;
+  }
+}
+
+function armPendingTargetTimer(ctrl: ViewportController): void {
+  if (ctrl.pendingTargetTimer !== null) clearTimeout(ctrl.pendingTargetTimer);
+  ctrl.pendingTargetTimer = setTimeout(() => releasePendingTarget(ctrl), PENDING_TARGET_TIMEOUT_MS);
+}
+
+function extractSelectionOnPage(
+  pageWrap: HTMLElement,
+  pageNumber: number,
+  scale: number,
+): SelectionDraft | null {
+  const sel = window.getSelection();
+  const textEl = pageWrap.querySelector<HTMLElement>(".reader-text-layer");
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !textEl) return null;
+
+  const range = sel.getRangeAt(0);
+  if (!textEl.contains(sel.anchorNode) && !textEl.contains(sel.focusNode)) return null;
+
+  const clamped = range.cloneRange();
+  if (!textEl.contains(clamped.startContainer)) clamped.setStart(textEl, 0);
+  if (!textEl.contains(clamped.endContainer)) clamped.setEnd(textEl, textEl.childNodes.length);
+
+  const text = clamped.toString().trim();
+  if (!text) return null;
+
+  const pageBox = pageWrap.getBoundingClientRect();
+  const rawPdfRects: NormalizedRect[] = [];
+  let minVx = Infinity;
+  let minVy = Infinity;
+  let maxVx = 0;
+
+  for (const r of Array.from(clamped.getClientRects())) {
+    if (r.width < 1 || r.height < 1) continue;
+    const vx1 = Math.max(0, r.left - pageBox.left);
+    const vy1 = Math.max(0, r.top - pageBox.top);
+    const vx2 = Math.min(pageBox.width, r.right - pageBox.left);
+    const vy2 = Math.min(pageBox.height, r.bottom - pageBox.top);
+    if (vx2 <= vx1 || vy2 <= vy1) continue;
+    minVx = Math.min(minVx, vx1);
+    minVy = Math.min(minVy, vy1);
+    maxVx = Math.max(maxVx, vx2);
+    rawPdfRects.push(viewportRectToPdf([vx1, vy1, vx2, vy2], scale));
+  }
+
+  const merged = mergeLineRects(rawPdfRects);
+  if (merged.length === 0) return null;
+
+  return {
+    pageNumber,
+    text,
+    rects: merged,
+    anchorX: Math.min(pageBox.width - 140, Math.max(8, (minVx + maxVx) / 2 - 60)),
+    anchorY: Math.max(8, minVy - 38),
+  };
+}
+
+function findAnnotationAtPoint(
+  anns: Annotation[],
+  vx: number,
+  vy: number,
+  scale: number,
+): Annotation | null {
+  const [px, py] = viewportRectToPdf([vx, vy, vx, vy], scale);
+  const tol = 2;
+  for (let i = anns.length - 1; i >= 0; i -= 1) {
+    const ann = anns[i]!;
+    for (const r of ann.rects) {
+      if (px >= r[0] - tol && px <= r[2] + tol && py >= r[1] - tol && py <= r[3] + tol) {
+        return ann;
+      }
+    }
+  }
+  return null;
+}
+
+function annotationStyle(ann: Annotation, rect: NormalizedRect, scale: number): string {
+  const [x1, y1, x2, y2] = pdfRectToViewport(rect, scale);
+  const left = `${x1}px`;
+  const top = `${y1}px`;
+  const width = `${Math.max(2, x2 - x1)}px`;
+  const height = `${Math.max(2, y2 - y1)}px`;
+  const colorVar = annotationColorVar(ann.color);
+  const sem = resolveSemanticHighlight(ann.color);
+  const cssLine = sem.lineStyle === "wavy" ? "wavy" : sem.lineStyle;
+
+  if (ann.type === "highlight") {
+    return `left:${left};top:${top};width:${width};height:${height};background-color:color-mix(in srgb, ${colorVar} 34%, transparent);border-bottom:2px ${cssLine === "wavy" ? "dashed" : cssLine} ${colorVar};`;
+  }
+  if (ann.type === "underline") {
+    const bw = "2px";
+    return `left:${left};top:${top};width:${width};height:${height};text-decoration-line:underline;text-decoration-style:${cssLine};border-bottom:${bw} ${cssLine === "wavy" ? "dotted" : cssLine} ${colorVar};`;
+  }
+  if (ann.type === "image") {
+    return `left:${left};top:${top};width:${width};height:${height};border:2px dashed ${colorVar};background-color:color-mix(in srgb, ${colorVar} 12%, transparent);`;
+  }
+  return `left:${left};top:${top};width:${width};height:${height};background-color:color-mix(in srgb, ${colorVar} 20%, transparent);border-bottom:1.5px dotted ${colorVar};`;
+}
+
+export interface ReaderViewportProps {
+  onSelectAnnotation: (ann: Annotation) => void;
+  onChanged: () => void;
+}
+
+export function renderReaderViewport(props: ReaderViewportProps): TemplateResult {
+  const { m } = useMessages();
+  const state = readerStore.get();
+  annotationsStore.get();
+
+  const tab = getActiveTab();
+
+  if (!tab) {
+    return html`
+      <main class="reader-viewport">
+        <div class="reader-empty-state">
+          <div class="reader-empty-title">
+            ${m.readerEmptyTitle()}
+          </div>
+          <div class="reader-empty-hint">${m.readerEmptyHint()}</div>
+        </div>
+      </main>
+    `;
+  }
+
+  if (state.loading) {
+    return html`
+      <main class="reader-viewport">
+        <div class="reader-empty-state">
+          <div>${m.readerLoading()}</div>
+        </div>
+      </main>
+    `;
+  }
+
+  if (state.loadError) {
+    return html`
+      <main class="reader-viewport">
+        <div class="reader-empty-state" role="alert">
+          <div class="reader-error-banner">
+            ${readerIcon("circle-x", 16)}
+            <span>${m.readerLoadError(state.loadError)}</span>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  latestViewportOnChanged = props.onChanged;
+  // lit-html does not re-invoke ref(bindViewportRef) on re-renders of the same
+  // <main> element; schedule a post-commit sync so scrollToPageSeq, zoom, and
+  // locator updates take effect immediately.
+  if (activeViewportEl && activeViewportEl.isConnected) {
+    scheduleViewportSync(activeViewportEl);
+  }
+  const attAnnotations = getAnnotationsByAttachment(tab.attachmentId);
+  const annsByPage = new Map<number, Annotation[]>();
+  for (const ann of attAnnotations) {
+    const list = annsByPage.get(ann.pageIndex);
+    if (list) list.push(ann);
+    else annsByPage.set(ann.pageIndex, [ann]);
+  }
+  const matchesByPage = new Map<number, Array<{ match: SearchMatch; globalIdx: number }>>();
+  for (let idx = 0; idx < state.searchMatches.length; idx += 1) {
+    const match = state.searchMatches[idx]!;
+    const list = matchesByPage.get(match.pageIndex);
+    if (list) list.push({ match, globalIdx: idx });
+    else matchesByPage.set(match.pageIndex, [{ match, globalIdx: idx }]);
+  }
+  const scale = state.scale;
+  const pages = Array.from({ length: state.numPages }, (_, i) => i + 1);
+
+  const commitAnnotation = async (
+    pageNumber: number,
+    type: AnnotationType,
+    text: string,
+    rects: NormalizedRect[],
+  ) => {
+    try {
+      const created = await createAnnotation({
+        attachmentId: tab.attachmentId,
+        type,
+        text,
+        color: state.activeColor,
+        pageIndex: pageNumber - 1,
+        pageLabel: getPageLabel(pageNumber - 1) ?? undefined,
+        rects,
+      });
+      window.getSelection()?.removeAllRanges();
+      selectionDraft = null;
+      readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
+      if (type === "note") {
+        props.onSelectAnnotation(created);
+      }
+      props.onChanged();
+    } catch (err) {
+      window.getSelection()?.removeAllRanges();
+      selectionDraft = null;
+      reportActionError(err);
+    }
+  };
+
+  return html`
+    <main
+      class="reader-viewport"
+      data-paper=${state.paperSurface}
+      ${ref(bindViewportRef)}
+    >
+      <div class="reader-pages-column">
+        ${pages.map((pageNumber) => {
+          const pageIndex = pageNumber - 1;
+          const dims = state.pageDimensions[pageNumber] ?? state.defaultPageSize;
+          const pageW = Math.max(120, Math.round(dims.width * scale));
+          const pageH = Math.max(160, Math.round(dims.height * scale));
+          const pageAnns = annsByPage.get(pageIndex) ?? [];
+          const pageMatches = matchesByPage.get(pageIndex) ?? [];
+          const locatorRects =
+            state.activeHighlight && state.activeHighlight.pageIndex === pageIndex
+              ? state.activeHighlight.rects.map((r) => pdfRectToViewport(r, scale))
+              : [];
+
+          const dragRect =
+            dragPageNumber === pageNumber && dragStart && dragCurrent
+              ? normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y])
+              : null;
+
+          const activeDraft =
+            selectionDraft && selectionDraft.pageNumber === pageNumber ? selectionDraft : null;
+
+          const isCrosshair = state.activeTool === "image" || state.activeTool === "note";
+
+          return html`
+            <div
+              class="reader-page-frame"
+              data-page=${pageNumber}
+              style=${`width:${pageW}px;height:${pageH}px;cursor:${isCrosshair ? "crosshair" : "auto"};`}
+              @pointerdown=${(ev: PointerEvent) => {
+                if (ev.button !== 0) return;
+                selectionDraft = null;
+                const frame = ev.currentTarget as HTMLElement;
+                const box = frame.getBoundingClientRect();
+                const x = Math.max(0, Math.min(box.width, ev.clientX - box.left));
+                const y = Math.max(0, Math.min(box.height, ev.clientY - box.top));
+                pointerDownInfo = { pageNumber, x, y };
+
+                if (readerStore.get().activeTool === "image") {
+                  ev.preventDefault();
+                  frame.setPointerCapture(ev.pointerId);
+                  dragPageNumber = pageNumber;
+                  dragStart = { x, y };
+                  dragCurrent = { x, y };
+                  props.onChanged();
+                }
+              }}
+              @pointermove=${(ev: PointerEvent) => {
+                if (dragPageNumber !== pageNumber || !dragStart) return;
+                const frame = ev.currentTarget as HTMLElement;
+                const box = frame.getBoundingClientRect();
+                dragCurrent = {
+                  x: Math.max(0, Math.min(box.width, ev.clientX - box.left)),
+                  y: Math.max(0, Math.min(box.height, ev.clientY - box.top)),
+                };
+                props.onChanged();
+              }}
+              @pointercancel=${(ev: PointerEvent) => {
+                const frame = ev.currentTarget as HTMLElement;
+                if (frame.hasPointerCapture(ev.pointerId)) {
+                  frame.releasePointerCapture(ev.pointerId);
+                }
+                dragPageNumber = null;
+                dragStart = null;
+                dragCurrent = null;
+                pointerDownInfo = null;
+                props.onChanged();
+              }}
+              @pointerup=${async (ev: PointerEvent) => {
+                const frame = ev.currentTarget as HTMLElement;
+                const down = pointerDownInfo;
+                pointerDownInfo = null;
+                const curTool = readerStore.get().activeTool;
+
+                if (curTool === "image") {
+                  if (frame.hasPointerCapture(ev.pointerId)) {
+                    frame.releasePointerCapture(ev.pointerId);
+                  }
+                  if (!dragStart || !dragCurrent) return;
+                  const vpRect = normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y]);
+                  dragPageNumber = null;
+                  dragStart = null;
+                  dragCurrent = null;
+                  if (vpRect[2] - vpRect[0] >= 8 && vpRect[3] - vpRect[1] >= 8) {
+                    const capturedDataUrl = captureRegionFromPageFrame(frame, vpRect, pageW, pageH);
+                    const pdfRect = normalizeRect(viewportRectToPdf(vpRect, scale));
+                    try {
+                      const created = await createAnnotation({
+                        attachmentId: tab.attachmentId,
+                        type: "image",
+                        color: readerStore.get().activeColor,
+                        pageIndex,
+                        pageLabel: getPageLabel(pageIndex) ?? undefined,
+                        rects: [pdfRect],
+                      });
+                      if (capturedDataUrl) {
+                        setAnnotationImagePreview(created.id, capturedDataUrl);
+                      }
+                      readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
+                      props.onSelectAnnotation(created);
+                    } catch (err) {
+                      reportActionError(err);
+                    }
+                  }
+                  props.onChanged();
+                  return;
+                }
+
+                const extracted = extractSelectionOnPage(frame, pageNumber, scale);
+                if (extracted) {
+                  if (curTool === "highlight" || curTool === "underline" || curTool === "note") {
+                    await commitAnnotation(pageNumber, curTool, extracted.text, extracted.rects);
+                  } else {
+                    selectionDraft = extracted;
+                    props.onChanged();
+                  }
+                  return;
+                }
+
+                if (curTool === "select" && down && down.pageNumber === pageNumber) {
+                  const box = frame.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(box.width, ev.clientX - box.left));
+                  const y = Math.max(0, Math.min(box.height, ev.clientY - box.top));
+                  if (Math.hypot(x - down.x, y - down.y) < 6) {
+                    const hit = findAnnotationAtPoint(pageAnns, x, y, scale);
+                    if (hit) {
+                      readerStore.update((s) => ({ ...s, selectedAnnotationId: hit.id }));
+                      props.onSelectAnnotation(hit);
+                      props.onChanged();
+                      return;
+                    }
+                  }
+                }
+
+                if (curTool === "note") {
+                  const box = frame.getBoundingClientRect();
+                  const cx = Math.max(8, Math.min(box.width - 8, ev.clientX - box.left));
+                  const cy = Math.max(8, Math.min(box.height - 8, ev.clientY - box.top));
+                  const pinPdf = normalizeRect(
+                    viewportRectToPdf([cx - 8, cy - 8, cx + 8, cy + 8], scale),
+                  );
+                  try {
+                    const created = await createAnnotation({
+                      attachmentId: tab.attachmentId,
+                      type: "note",
+                      color: readerStore.get().activeColor,
+                      pageIndex,
+                      pageLabel: getPageLabel(pageIndex) ?? undefined,
+                      rects: [pinPdf],
+                    });
+                    readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
+                    props.onSelectAnnotation(created);
+                    props.onChanged();
+                  } catch (err) {
+                    reportActionError(err);
+                  }
+                }
+              }}
+            >
+              <canvas class="reader-page-canvas"></canvas>
+
+              <div class="reader-overlay-layer">
+                ${pageMatches.map(({ match, globalIdx }) =>
+                  match.rects.map((rect) => {
+                    const [x1, y1, x2, y2] = pdfRectToViewport(rect, scale);
+                    const isActive = globalIdx === state.activeSearchMatchIndex;
+                    return html`
+                      <div
+                        class=${isActive ? "reader-search-rect is-active" : "reader-search-rect"}
+                        style=${`left:${x1}px;top:${y1}px;width:${Math.max(2, x2 - x1)}px;height:${Math.max(2, y2 - y1)}px;`}
+                      ></div>
+                    `;
+                  }),
+                )}
+
+                ${pageAnns.map((ann) => {
+                  const selected = state.selectedAnnotationId === ann.id;
+                  const pinPoint = ann.type === "note" && ann.rects[0] ? pdfRectToViewport(ann.rects[0], scale) : null;
+                  return html`
+                    ${ann.rects.map(
+                      (rect) => html`
+                        <div
+                          class=${selected ? "reader-ann-rect is-selected" : "reader-ann-rect"}
+                          style=${annotationStyle(ann, rect, scale)}
+                          @click=${(ev: Event) => {
+                            ev.stopPropagation();
+                            readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
+                            props.onSelectAnnotation(ann);
+                          }}
+                        ></div>
+                      `,
+                    )}
+                    ${pinPoint
+                      ? html`
+                          <button
+                            type="button"
+                            class="reader-note-pin"
+                            style=${`left:${pinPoint[0]}px;top:${pinPoint[1]}px;background-color:${annotationColorVar(ann.color)};`}
+                            aria-label=${m.readerAnnotationEdit()}
+                            @click=${(ev: Event) => {
+                              ev.stopPropagation();
+                              readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
+                              props.onSelectAnnotation(ann);
+                            }}
+                          >
+                            ${readerIcon("message-square", 12)}
+                          </button>
+                        `
+                      : nothing}
+                  `;
+                })}
+
+                ${locatorRects.map(([x1, y1, x2, y2]) => {
+                  return html`
+                    <div
+                      class="reader-locator-rect"
+                      role="region"
+                      aria-label=${m.readerLocatorHighlightAria()}
+                      style=${`left:${x1}px;top:${y1}px;width:${Math.max(4, x2 - x1)}px;height:${Math.max(4, y2 - y1)}px;`}
+                    ></div>
+                  `;
+                })}
+
+                ${dragRect
+                  ? html`
+                      <div
+                        class="reader-drag-rect"
+                        style=${`left:${dragRect[0]}px;top:${dragRect[1]}px;width:${Math.max(2, dragRect[2] - dragRect[0])}px;height:${Math.max(2, dragRect[3] - dragRect[1])}px;`}
+                      ></div>
+                    `
+                  : nothing}
+              </div>
+
+              <div class="reader-text-layer textLayer"></div>
+
+              ${activeDraft
+                ? html`
+                    <div
+                      class="reader-selection-bar"
+                      style=${`left:${activeDraft.anchorX}px;top:${activeDraft.anchorY}px;`}
+                      @pointerdown=${(ev: Event) => ev.stopPropagation()}
+                      @pointerup=${(ev: Event) => ev.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        class="reader-tool-btn"
+                        aria-label=${m.readerToolHighlight()}
+                        title=${m.readerToolHighlight()}
+                        @click=${() =>
+                          void commitAnnotation(
+                            pageNumber,
+                            "highlight",
+                            activeDraft.text,
+                            activeDraft.rects,
+                          )}
+                      >
+                        ${readerIcon("highlighter", 14)}
+                      </button>
+                      <button
+                        type="button"
+                        class="reader-tool-btn"
+                        aria-label=${m.readerToolUnderline()}
+                        title=${m.readerToolUnderline()}
+                        @click=${() =>
+                          void commitAnnotation(
+                            pageNumber,
+                            "underline",
+                            activeDraft.text,
+                            activeDraft.rects,
+                          )}
+                      >
+                        ${readerIcon("underline", 14)}
+                      </button>
+                      <button
+                        type="button"
+                        class="reader-tool-btn"
+                        aria-label=${m.readerToolNote()}
+                        title=${m.readerToolNote()}
+                        @click=${() =>
+                          void commitAnnotation(
+                            pageNumber,
+                            "note",
+                            activeDraft.text,
+                            activeDraft.rects,
+                          )}
+                      >
+                        ${readerIcon("message-square-plus", 14)}
+                      </button>
+                    </div>
+                  `
+                : nothing}
+            </div>
+          `;
+        })}
+      </div>
+    </main>
+  `;
+}

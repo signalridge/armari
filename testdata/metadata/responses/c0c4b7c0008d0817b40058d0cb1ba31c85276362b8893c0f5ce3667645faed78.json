@@ -1,0 +1,6 @@
+{
+  "url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.18653%2Fv1%2F2026.acl-long.1519?fields=title%2Cabstract%2Cyear%2CpublicationDate%2Cvenue%2CpublicationVenue%2Cauthors%2CexternalIds%2Cjournal%2CcitationCount%2CisOpenAccess%2CopenAccessPdf%2CpublicationTypes%2Curl",
+  "statusCode": 429,
+  "contentType": "application/json",
+  "body": "{\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-key-form\", \"code\": \"429\"}"
+}

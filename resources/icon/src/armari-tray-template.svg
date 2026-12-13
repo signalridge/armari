@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Monochrome tray / menu bar template glyph (black on transparent): the app mark
+       without its tile. macOS tints it to match the menu bar; Windows and Linux show it
+       light on dark panels. Rasterized to internal/app/shell/tray_icon.png (32x32). -->
+  <path d="M 384,96 H 640 L 960,928 H 768 L 704,736 H 320 L 256,928 H 64 Z M 512,296 L 372,608 H 652 Z" fill="#000" fill-rule="evenodd"/>
+</svg>

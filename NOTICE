@@ -1,0 +1,126 @@
+armari
+Copyright (c) 2026 signalridge
+
+This software is licensed under the GNU Affero General Public License,
+Version 3, or (at your option) any later version (AGPL-3.0-or-later).
+See LICENSE for the full license text.
+
+================================================================================
+Third-Party Asset & Data Attributions
+================================================================================
+
+1. Phosphor Icons (https://phosphoricons.com)
+   Copyright (c) 2023 Phosphor Icons
+   License: MIT
+   UI and PDF reader icons (`src/ui/icons.ts`, `src/features/reader/view/icons.ts`).
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. Citation Style Language (CSL) Styles (https://github.com/citation-style-language/styles)
+   Paths: `internal/domain/cite/styles/*.csl`
+   Commit: `f7085cfce8a86b28c165d7e7607633e60104ebf4`
+   License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC-BY-SA-3.0)
+   https://creativecommons.org/licenses/by-sa/3.0/
+   The bundled CSL 1.0.2 style definitions are included unmodified from the
+   official Citation Style Language repository:
+   - `apa.csl` — APA Style 7th edition, by Brenton M. Wiernik and Andrew Dunning,
+     with contributor Jay Pfaffman (http://www.zotero.org/styles/apa).
+   - `chicago-author-date.csl` — Chicago Manual of Style 18th edition (author-date),
+     by Andrew Dunning (http://www.zotero.org/styles/chicago-author-date).
+   - `china-national-standard-gb-t-7714-2015-numeric.csl` — China National Standard
+     GB/T 7714-2015 (numeric, 中文), by 牛耕田, with contributor Zeping Lee
+     (http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric).
+   - `ieee.csl` — IEEE Reference Guide version 11.29.2023, by Michael Berkowitz,
+     with contributors Julian Onions, Rintze Zelle, Stephen Frank, Sebastian Karcher,
+     Giuseppe Silano, Patrick O'Brien, Brenton M. Wiernik, Oliver Couch, and Andrew Dunning
+     (http://www.zotero.org/styles/ieee).
+
+   Official CSL locale files (`locales-*.xml`, CC-BY-SA-3.0) are embedded via
+   `github.com/signalridge/citeproc-go/locales`. See `THIRD_PARTY_NOTICES.md` for
+   complete dependency license texts and translator credits.
+
+3. PDFium and the libraries statically linked into pdfium.wasm
+   Path: `internal/platform/pdfiumwasm/pdfium.wasm.gz` (a gzip of `@embedpdf/pdfium` 2.15.1,
+   `dist/pdfium.wasm`; see the package documentation of `internal/platform/pdfiumwasm`).
+   - PDFium (https://pdfium.googlesource.com/pdfium/), Copyright 2014 PDFium Authors;
+     BSD-3-Clause style licence, text in `THIRD_PARTY_NOTICES.md` (`LICENSE.pdfium`).
+   - FreeType (https://freetype.org), Copyright The FreeType Project; used under the
+     FreeType Project License (FTL), a BSD-style licence with a credit clause:
+     "Portions of this software are copyright (c) The FreeType Project (www.freetype.org).
+     All rights reserved."
+   - libjpeg-turbo (https://libjpeg-turbo.org), Copyright The libjpeg-turbo Project and
+     contributors and the Independent JPEG Group; licensed under the IJG licence, the
+     Modified (3-clause) BSD licence and the zlib licence.
+   - OpenJPEG (https://www.openjpeg.org), Copyright Universite catholique de Louvain,
+     Centre National d'Etudes Spatiales, Antonin Descampe, Mickael Savinaud and others;
+     BSD-2-Clause.
+   - Little CMS (https://www.littlecms.com), Copyright (c) Marti Maria Saguer; MIT.
+   - zlib (https://zlib.net), Copyright (C) Jean-loup Gailly and Mark Adler; zlib licence.
+   - libpng (https://www.libpng.org/pub/png/libpng.html), Copyright The PNG Reference Library
+     Authors; libpng licence (zlib-style permissive licence).
+   - Anti-Grain Geometry (AGG 2.3), Copyright (C) 2002-2005 Maxim Shemanarev (McSeem);
+     BSD-style permissive licence.
+   - Other third-party code that PDFium's own build pulls in (for example abseil-cpp,
+     Apache-2.0) keeps its upstream licence.
+   The full licence texts of these bundled libraries are included in `THIRD_PARTY_NOTICES.md`,
+   which is generated and checked for drift and licence compatibility by
+   `internal/tools/gen-notices` during `make check` and `make release-check`.
+
+4. Test fixtures (not part of the shipped application)
+   The following test fixtures are third-party works distributed under the Creative
+   Commons Attribution licence. They are kept unmodified or only trimmed, and credit
+   goes to the original authors and publishers named in each record.
+   - `internal/domain/scrape/sites/testdata/frontiers_real.html`: Crouzet, S. M. and
+     Serre, T., "What are the Visual Features Underlying Rapid Object Recognition?",
+     Frontiers in Psychology 2:326 (2011), https://doi.org/10.3389/fpsyg.2011.00326.
+     CC BY (https://creativecommons.org/licenses/by/4.0/).
+   - `internal/domain/scrape/sites/testdata/plos_real.html`: Tauzin, S. et al., "The
+     Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration
+     Pathway", PLOS Biology (2011), https://doi.org/10.1371/journal.pbio.1001090.
+     CC BY (https://creativecommons.org/licenses/by/4.0/).
+   - `internal/domain/scrape/sites/testdata/pmc_real.html` and `pmc_2377243.xml`: Aoki, T.
+     et al., "Effects of long-term low-dose oxygen supplementation on the epithelial
+     function, collagen metabolism and interstitial fibrogenesis in the guinea pig lung",
+     Respiratory Research 9:37 (2008), https://doi.org/10.1186/1465-9921-9-37 (PMC2377243).
+     (c) BioMed Central Ltd, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/).
+   - `internal/domain/scrape/sites/testdata/acl_anthology.html`, `acl_q18_1001.html` and
+     `acl_q18_1001.bib`: Frermann, L., Cohen, S. B. and Lapata, M., "Whodunnit? Crime Drama
+     as a Case for Natural Language Understanding", TACL 6 (2018),
+     https://aclanthology.org/Q18-1001/. CC BY 4.0
+     (https://creativecommons.org/licenses/by/4.0/).
+   - `testdata/metadata/cases.json` keeps the first-page text and layout of CC BY
+     papers published by ACL (https://aclanthology.org; 10.18653/v1/2026.acl-long.275,
+     .acl-long.1519, .acl-long.1834, .acl-long.1075, .eacl-long.77), PLOS ONE
+     (10.1371/journal.pone.0294236, .0279720, .0272405, .0281596, .0294350),
+     Nature Communications (10.1038/s41467-024-44824-z, s41467-022-29939-5,
+     s41467-022-30695-9, s41467-024-45563-x, s41467-022-34630-w), the Journal of
+     Statistical Software (10.18637/jss.v106.i01, v111.i09, v105.i07) and the Journal of
+     Machine Learning Research (papers 18-131 and 18-467, https://jmlr.org). The authors
+     and the publishers hold the copyright; each is licensed under CC BY. First pages of
+     other (non-CC) papers in the same file are trimmed to title, author and
+     identifier lines.
+   - Bibliographic metadata (Crossref, OpenAlex, arXiv, DBLP, Europe PMC, PubMed,
+     Unpaywall) in the recorded API responses is factual metadata made available by those
+     services under CC0 or equivalent terms.
+
+5. LitSearch (https://github.com/princeton-nlp/LitSearch)
+   `eval/search/testdata/litsearch_arxiv_subset.json` is a small subset derived from the
+   LitSearch literature-search benchmark (Ajith et al., "LitSearch: A Retrieval Benchmark
+   for Scientific Literature Search", EMNLP 2024). The dataset is used under its upstream
+   licence; the paper titles and short abstract snippets belong to their authors.

@@ -1,0 +1,291 @@
+@layer features {
+/* ── Top-level Shell: Direction A 3-pane workspace + 28px statusbar ── */
+.shell {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-stage);
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── Left Rail (224px, warm chrome, no app name/logo) ── */
+.rail {
+  width: var(--rail-w);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-chrome);
+  border-inline-end: 1px solid var(--line-subtle);
+  overflow: hidden;
+  user-select: none;
+}
+
+html[data-vibrancy="true"][data-platform="mac"] .rail {
+  background: color-mix(in srgb, var(--bg-chrome) 86%, transparent);
+}
+
+.rail-top {
+  height: max(var(--topbar-h), var(--mygo-titlebar-inset-height, 0px));
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0;
+  padding-inline: 14px 10px;
+  -webkit-app-region: drag;
+}
+
+/* Native macOS traffic lights sit at top-left. */
+.rail-top {
+  padding-left: max(14px, var(--mygo-titlebar-inset-left, 0px));
+}
+
+.rail-top button {
+  -webkit-app-region: no-drag;
+}
+
+.rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rail-group-hd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 11px 6px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.rail-group-hd:first-child {
+  padding-top: 3px;
+}
+
+.nav-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 29px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  font-weight: var(--fw-regular);
+  color: var(--ink-secondary);
+  width: 100%;
+  text-align: start;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.nav-row .arm-ic {
+  color: var(--ink-muted);
+}
+
+.nav-row.sub {
+  padding-inline-start: 24px;
+}
+
+.nav-row:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.nav-row:active {
+  background: var(--bg-active);
+}
+
+.nav-row.active {
+  background: var(--bg-selected);
+  color: var(--ink-primary);
+  font-weight: var(--fw-medium);
+}
+
+.nav-row.active:hover,
+.nav-row.active:focus-visible {
+  background: var(--bg-selected-strong);
+}
+
+.nav-row.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--selected-bar);
+}
+
+.nav-row.active .arm-ic {
+  color: var(--accent);
+}
+
+.nav-count {
+  margin-inline-start: auto;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-row.active .nav-count {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.tag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  margin: 0 3px;
+}
+
+/* ── Main Stage (pure white center work area) ── */
+.main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-stage);
+  overflow: hidden;
+}
+
+.topbar {
+  min-height: var(--topbar-h);
+  height: auto;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg-stage);
+  -webkit-app-region: drag;
+}
+
+.topbar-search {
+  flex: 1 1 200px;
+  min-width: 140px;
+  max-width: 440px;
+}
+
+.topbar button,
+.topbar input,
+.topbar .seg,
+.topbar .cmd-trigger,
+.topbar .popover-anchor {
+  -webkit-app-region: no-drag;
+}
+
+/* Native Windows caption controls sit at top-right. */
+html[data-platform="win"] .topbar {
+  padding-right: max(16px, var(--mygo-titlebar-inset-right, 0px));
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: var(--fw-semibold);
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.crumb .sub-count {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-section-crumb {
+  white-space: nowrap;
+  flex: none;
+}
+
+.subbar {
+  min-height: 34px;
+  height: auto;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  background: var(--bg-stage);
+}
+
+.cmd-trigger {
+  flex: 1;
+  max-width: 440px;
+  min-width: 120px;
+  height: 29px;
+  padding-block: 0;
+  padding-inline: 10px 8px;
+  border-radius: var(--r-sm);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.cmd-trigger:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-secondary);
+}
+
+.cmd-trigger.has-query {
+  background: var(--bg-stage);
+  color: var(--ink-primary);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-halo);
+}
+
+.cmd-trigger .q-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+}

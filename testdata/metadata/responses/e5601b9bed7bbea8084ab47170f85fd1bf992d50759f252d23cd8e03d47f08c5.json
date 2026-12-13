@@ -1,0 +1,6 @@
+{
+  "url": "https://export.arxiv.org/api/query?search_query=ti%3A%22Reading+Group+Notes+on+Category-Theoretic+Semantics+of+Quantum+Circuits%22\u0026max_results=5",
+  "statusCode": 200,
+  "contentType": "application/atom+xml; charset=utf-8",
+  "body": "\u003c?xml version='1.0' encoding='UTF-8'?\u003e\n\u003cfeed xmlns:opensearch=\"http://a9.com/-/spec/opensearch/1.1/\" xmlns:arxiv=\"http://arxiv.org/schemas/atom\" xmlns=\"http://www.w3.org/2005/Atom\"\u003e\n  \u003cid\u003ehttps://arxiv.org/api/IIDqVG4o4Ep6pON/HEwUchD1QKw\u003c/id\u003e\n  \u003ctitle\u003earXiv Query: search_query=ti:\"Reading Group Notes on Category-Theoretic Semantics of Quantum Circuits\"\u0026amp;id_list=\u0026amp;start=0\u0026amp;max_results=5\u003c/title\u003e\n  \u003cupdated\u003e2026-12-04T15:55:34Z\u003c/updated\u003e\n  \u003clink href=\"https://arxiv.org/api/query?search_query=ti:%22Reading+Group+Notes+on+Category-Theoretic+Semantics+of+Quantum+Circuits%22\u0026amp;start=0\u0026amp;max_results=5\u0026amp;id_list=\" type=\"application/atom+xml\"/\u003e\n  \u003copensearch:itemsPerPage\u003e5\u003c/opensearch:itemsPerPage\u003e\n  \u003copensearch:totalResults\u003e0\u003c/opensearch:totalResults\u003e\n  \u003copensearch:startIndex\u003e0\u003c/opensearch:startIndex\u003e\n\u003c/feed\u003e\n"
+}

@@ -1,0 +1,214 @@
+/* armari UI v2 · Dev-only Component Gallery Styles (@layer features)
+   Imported exclusively by src/ui/gallery/GalleryView.ts (tree-shaken out of production builds).
+   Strictly tokenized: zero raw px/hex for spacing/color/radius, strictly logical properties. */
+
+@layer features {
+  .gal-root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-chrome);
+    color: var(--ink-primary);
+    overflow: hidden;
+  }
+
+  .gal-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    background: var(--bg-stage);
+    border-bottom: 1px solid var(--line-subtle);
+    padding: var(--space-3) var(--page-padding-x);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .gal-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .gal-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .gal-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .gal-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--page-padding-y) var(--page-padding-x) var(--space-10);
+  }
+
+  .gal-inner {
+    max-width: calc(var(--dialog-w-lg) + var(--drawer-w-md));
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  .gal-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--drawer-w-sm), 1fr));
+    gap: var(--space-4);
+  }
+
+  .gal-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--rail-w), 1fr));
+    gap: var(--space-4);
+  }
+
+  .gal-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .gal-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .gal-label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--ink-muted);
+    margin-bottom: var(--space-1);
+  }
+
+  .gal-narrow-box {
+    max-width: var(--inspector-w);
+    min-height: calc(var(--space-10) * 4);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-stage);
+    padding: var(--space-2);
+  }
+
+  .gal-narrow-rail {
+    width: var(--rail-w);
+    max-width: 100%;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-chrome);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .gal-token-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .gal-token-name {
+    min-width: var(--field-label-min-w);
+    font-family: var(--font-mono);
+    color: var(--ink-secondary);
+  }
+
+  .gal-space-bar {
+    height: var(--space-3);
+    border-radius: var(--radius-xs);
+    background: var(--accent);
+  }
+
+  .gal-cjk-sample {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--ink-primary);
+  }
+
+  .gal-static-frame {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  /* Simulated visual states for screenshot audits (hover / :focus-visible) */
+  .gal-force-hover.ui-btn-primary {
+    background: var(--accent-hover);
+  }
+
+  .gal-force-hover.ui-btn-secondary {
+    background: var(--bg-subtle);
+    border-color: var(--line-control-hover);
+  }
+
+  .gal-force-hover.ui-btn-ghost {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+  }
+
+  .gal-force-hover.ui-icon-btn {
+    background: var(--bg-hover);
+    color: var(--ink-primary);
+  }
+
+  .gal-force-focus {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .gal-force-focus-inset {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-inset-offset);
+  }
+
+  .gal-overflow-clip-box {
+    overflow: hidden;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-stage);
+  }
+
+  .gal-control-chip {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--ink-primary);
+  }
+
+  .gal-control-xs { height: var(--control-xs); }
+  .gal-control-sm { height: var(--control-sm); }
+  .gal-control-md { height: var(--control-md); }
+  .gal-control-lg { height: var(--control-lg); }
+
+  .gal-loading-placeholder {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8);
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+}

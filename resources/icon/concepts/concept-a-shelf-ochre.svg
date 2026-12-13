@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- macOS HIG squircle drop shadow (contained inside 100px safe margin) -->
+    <filter id="tile-shadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0D0C0A" flood-opacity="0.30"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0D0C0A" flood-opacity="0.20"/>
+    </filter>
+    <filter id="book-shadow" x="-15%" y="-10%" width="135%" height="130%">
+      <feDropShadow dx="0" dy="11" stdDeviation="11" flood-color="#0A0907" flood-opacity="0.36"/>
+    </filter>
+    <filter id="ribbon-shadow" x="-30%" y="-10%" width="160%" height="145%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1A1713" flood-opacity="0.24"/>
+    </filter>
+
+    <!-- Parameterized archival base (neutral graphite by default; replaceable via palette.json) -->
+    <radialGradient id="bg-base" cx="512" cy="140" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34322D"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </radialGradient>
+    <radialGradient id="bg-sheen" cx="512" cy="130" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#786C5E" stop-opacity="0.18"/>
+      <stop offset="68%" stop-color="#171613" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="rim-light" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="20%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <linearGradient id="book1-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F4EC"/>
+      <stop offset="100%" stop-color="#E4E0D5"/>
+    </linearGradient>
+    <linearGradient id="book2-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFECE4"/>
+    </linearGradient>
+    <linearGradient id="book3-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E2DBD0"/>
+      <stop offset="100%" stop-color="#C6BCB0"/>
+    </linearGradient>
+    <linearGradient id="shelf-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF8F2"/>
+      <stop offset="100%" stop-color="#DDD8CC"/>
+    </linearGradient>
+    <linearGradient id="ribbon-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D0603A"/>
+      <stop offset="100%" stop-color="#A44222"/>
+    </linearGradient>
+
+    <!-- Apple macOS continuous squircle (824x824 centered in 1024x1024) -->
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#tile-shadow)">
+    <use href="#squircle" fill="url(#bg-base)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <use href="#squircle" fill="url(#bg-sheen)"/>
+    <use href="#squircle" fill="none" stroke="url(#rim-light)" stroke-width="5"/>
+
+    <ellipse cx="512" cy="764" rx="268" ry="26" fill="#0A0907" opacity="0.38"/>
+
+    <g filter="url(#book-shadow)">
+      <!-- Book 1: Left upright monograph -->
+      <rect x="272" y="294" width="110" height="402" rx="22" fill="url(#book1-grad)"/>
+      <rect x="294" y="352" width="66" height="14" rx="7" fill="#332E28" opacity="0.20"/>
+      <rect x="294" y="624" width="66" height="14" rx="7" fill="#332E28" opacity="0.18"/>
+
+      <!-- Book 2: Center primary folio with replaceable-accent bookmark ribbon -->
+      <rect x="404" y="246" width="126" height="450" rx="24" fill="url(#book2-grad)"/>
+      <rect x="427" y="624" width="80" height="14" rx="7" fill="#332E28" opacity="0.18"/>
+      <g filter="url(#ribbon-shadow)">
+        <path d="M 443,246 H 491 V 402 L 467,377 L 443,402 Z" fill="url(#ribbon-grad)"/>
+        <path d="M 447,246 V 390" stroke="#F3B096" stroke-width="3" opacity="0.35"/>
+      </g>
+
+      <!-- Book 3: Right cloth-bound volume leaning naturally inward -->
+      <g transform="translate(636, 696) rotate(-13)">
+        <rect x="0" y="-392" width="110" height="392" rx="22" fill="url(#book3-grad)"/>
+        <rect x="22" y="-334" width="66" height="14" rx="7" fill="#332E28" opacity="0.24"/>
+        <rect x="22" y="-68" width="66" height="14" rx="7" fill="#332E28" opacity="0.20"/>
+      </g>
+
+      <!-- Archival Shelf Beam -->
+      <rect x="236" y="714" width="552" height="44" rx="18" fill="url(#shelf-grad)"/>
+    </g>
+  </g>
+</svg>

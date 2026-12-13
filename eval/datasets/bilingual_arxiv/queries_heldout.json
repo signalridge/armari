@@ -1,0 +1,1094 @@
+{
+ "version": "1.0-heldout",
+ "queries": [
+  {
+   "id": "h-zh-01",
+   "language": "zh",
+   "category": "keyword",
+   "query": "自注意力 机器翻译",
+   "relevant_papers": [
+    "arxiv-1706.03762"
+   ]
+  },
+  {
+   "id": "h-zh-02",
+   "language": "zh",
+   "category": "question",
+   "query": "为什么 Transformer 可以并行训练而不用循环结构？",
+   "relevant_papers": [
+    "arxiv-1706.03762"
+   ]
+  },
+  {
+   "id": "h-zh-03",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "Transformer 的位置编码为什么用旋转矩阵",
+   "relevant_papers": [
+    "arxiv-2104.09864"
+   ]
+  },
+  {
+   "id": "h-zh-04",
+   "language": "zh",
+   "category": "native_term",
+   "query": "双向预训练语言模型",
+   "relevant_papers": [
+    "arxiv-1810.04805"
+   ]
+  },
+  {
+   "id": "h-zh-05",
+   "language": "zh",
+   "category": "keyword",
+   "query": "掩码语言模型 微调",
+   "relevant_papers": [
+    "arxiv-1810.04805"
+   ]
+  },
+  {
+   "id": "h-zh-06",
+   "language": "zh",
+   "category": "question",
+   "query": "怎样只训练很少的参数就能适配大模型？",
+   "relevant_papers": [
+    "arxiv-2106.09685"
+   ]
+  },
+  {
+   "id": "h-zh-07",
+   "language": "zh",
+   "category": "keyword",
+   "query": "低秩适配 微调",
+   "relevant_papers": [
+    "arxiv-2106.09685"
+   ]
+  },
+  {
+   "id": "h-zh-08",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "用 4-bit 量化加上 adapter 在单卡上微调 65B 模型",
+   "relevant_papers": [
+    "arxiv-2305.14314"
+   ]
+  },
+  {
+   "id": "h-zh-09",
+   "language": "zh",
+   "category": "native_term",
+   "query": "扩散模型",
+   "relevant_papers": [
+    "arxiv-2006.11239"
+   ]
+  },
+  {
+   "id": "h-zh-10",
+   "language": "zh",
+   "category": "question",
+   "query": "如何在隐空间里做图像生成以节省算力？",
+   "relevant_papers": [
+    "arxiv-2112.10752"
+   ]
+  },
+  {
+   "id": "h-zh-11",
+   "language": "zh",
+   "category": "native_term",
+   "query": "对比学习",
+   "relevant_papers": [
+    "arxiv-2002.05709"
+   ]
+  },
+  {
+   "id": "h-zh-12",
+   "language": "zh",
+   "category": "keyword",
+   "query": "图像文本 对齐 零样本分类",
+   "relevant_papers": [
+    "arxiv-2103.00020"
+   ]
+  },
+  {
+   "id": "h-zh-13",
+   "language": "zh",
+   "category": "native_term",
+   "query": "检索增强生成",
+   "relevant_papers": [
+    "arxiv-2005.11401"
+   ]
+  },
+  {
+   "id": "h-zh-14",
+   "language": "zh",
+   "category": "question",
+   "query": "大模型回答时怎么先查资料再作答？",
+   "relevant_papers": [
+    "arxiv-2005.11401"
+   ]
+  },
+  {
+   "id": "h-zh-15",
+   "language": "zh",
+   "category": "keyword",
+   "query": "自我反思 检索 按需",
+   "relevant_papers": [
+    "arxiv-2310.11511"
+   ]
+  },
+  {
+   "id": "h-zh-16",
+   "language": "zh",
+   "category": "question",
+   "query": "模型会忽略长上下文中间位置的信息吗？",
+   "relevant_papers": [
+    "arxiv-2307.03172"
+   ]
+  },
+  {
+   "id": "h-zh-17",
+   "language": "zh",
+   "category": "keyword",
+   "query": "上下文窗口 外推 位置插值",
+   "relevant_papers": [
+    "arxiv-2309.00071"
+   ]
+  },
+  {
+   "id": "h-zh-18",
+   "language": "zh",
+   "category": "native_term",
+   "query": "思维链提示",
+   "relevant_papers": [
+    "arxiv-2201.11903"
+   ]
+  },
+  {
+   "id": "h-zh-19",
+   "language": "zh",
+   "category": "question",
+   "query": "让模型一步一步写出推理过程能提高数学题正确率吗？",
+   "relevant_papers": [
+    "arxiv-2201.11903"
+   ]
+  },
+  {
+   "id": "h-zh-20",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "ReAct 把推理和行动交替进行",
+   "relevant_papers": [
+    "arxiv-2210.03629"
+   ]
+  },
+  {
+   "id": "h-zh-21",
+   "language": "zh",
+   "category": "keyword",
+   "query": "大模型 自学 调用工具 API",
+   "relevant_papers": [
+    "arxiv-2302.04761"
+   ]
+  },
+  {
+   "id": "h-zh-22",
+   "language": "zh",
+   "category": "native_term",
+   "query": "混合专家模型",
+   "relevant_papers": [
+    "arxiv-2401.04088"
+   ]
+  },
+  {
+   "id": "h-zh-23",
+   "language": "zh",
+   "category": "keyword",
+   "query": "稀疏专家 路由 开源 模型",
+   "relevant_papers": [
+    "arxiv-2401.04088"
+   ]
+  },
+  {
+   "id": "h-zh-24",
+   "language": "zh",
+   "category": "native_term",
+   "query": "状态空间模型",
+   "relevant_papers": [
+    "arxiv-2312.00752"
+   ]
+  },
+  {
+   "id": "h-zh-25",
+   "language": "zh",
+   "category": "question",
+   "query": "有没有比注意力更省显存、线性复杂度的序列模型？",
+   "relevant_papers": [
+    "arxiv-2312.00752"
+   ]
+  },
+  {
+   "id": "h-zh-26",
+   "language": "zh",
+   "category": "keyword",
+   "query": "推理 加速 草稿模型 并行验证",
+   "relevant_papers": [
+    "arxiv-2211.17192"
+   ]
+  },
+  {
+   "id": "h-zh-27",
+   "language": "zh",
+   "category": "keyword",
+   "query": "KV 缓存 分页 显存管理 服务",
+   "relevant_papers": [
+    "arxiv-2309.06180"
+   ]
+  },
+  {
+   "id": "h-zh-28",
+   "language": "zh",
+   "category": "question",
+   "query": "如何减少生成时键值缓存占用的显存？",
+   "relevant_papers": [
+    "arxiv-2306.14048"
+   ]
+  },
+  {
+   "id": "h-zh-29",
+   "language": "zh",
+   "category": "native_term",
+   "query": "权重量化",
+   "relevant_papers": [
+    "arxiv-2306.00978"
+   ]
+  },
+  {
+   "id": "h-zh-30",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "GPTQ 训练后量化 到 3 比特",
+   "relevant_papers": [
+    "arxiv-2210.17323"
+   ]
+  },
+  {
+   "id": "h-zh-31",
+   "language": "zh",
+   "category": "keyword",
+   "query": "IO 感知 精确注意力 显存 读写",
+   "relevant_papers": [
+    "arxiv-2205.14135"
+   ]
+  },
+  {
+   "id": "h-zh-32",
+   "language": "zh",
+   "category": "keyword",
+   "query": "偏好优化 无需奖励模型",
+   "relevant_papers": [
+    "arxiv-2305.18290"
+   ]
+  },
+  {
+   "id": "h-zh-33",
+   "language": "zh",
+   "category": "question",
+   "query": "人类反馈强化学习是怎么让模型听懂指令的？",
+   "relevant_papers": [
+    "arxiv-2203.02155"
+   ]
+  },
+  {
+   "id": "h-zh-34",
+   "language": "zh",
+   "category": "keyword",
+   "query": "宪法 无害 AI 反馈",
+   "relevant_papers": [
+    "arxiv-2212.08073"
+   ]
+  },
+  {
+   "id": "h-zh-35",
+   "language": "zh",
+   "category": "native_term",
+   "query": "缩放定律",
+   "relevant_papers": [
+    "arxiv-2001.08361"
+   ]
+  },
+  {
+   "id": "h-zh-36",
+   "language": "zh",
+   "category": "question",
+   "query": "给定算力预算，模型参数和训练数据该怎么分配？",
+   "relevant_papers": [
+    "arxiv-2203.15556"
+   ]
+  },
+  {
+   "id": "h-zh-37",
+   "language": "zh",
+   "category": "keyword",
+   "query": "稠密检索 开放域问答 双编码器",
+   "relevant_papers": [
+    "arxiv-2004.04906"
+   ]
+  },
+  {
+   "id": "h-zh-38",
+   "language": "zh",
+   "category": "question",
+   "query": "没有标注数据时如何做零样本稠密检索？",
+   "relevant_papers": [
+    "arxiv-2212.10496"
+   ]
+  },
+  {
+   "id": "h-zh-39",
+   "language": "zh",
+   "category": "keyword",
+   "query": "晚交互 检索 压缩 残差",
+   "relevant_papers": [
+    "arxiv-2112.01488"
+   ]
+  },
+  {
+   "id": "h-zh-40",
+   "language": "zh",
+   "category": "keyword",
+   "query": "嵌套 表示学习 可截断 维度",
+   "relevant_papers": [
+    "arxiv-2205.13147"
+   ]
+  },
+  {
+   "id": "h-zh-41",
+   "language": "zh",
+   "category": "native_term",
+   "query": "零样本检索评测基准",
+   "relevant_papers": [
+    "arxiv-2104.08663"
+   ]
+  },
+  {
+   "id": "h-zh-42",
+   "language": "zh",
+   "category": "question",
+   "query": "哪个数据集用来评估科学文献检索？",
+   "relevant_papers": [
+    "arxiv-2407.18940"
+   ]
+  },
+  {
+   "id": "h-zh-43",
+   "language": "zh",
+   "category": "keyword",
+   "query": "多语言 嵌入 100 种语言 长文本",
+   "relevant_papers": [
+    "arxiv-2402.03216"
+   ]
+  },
+  {
+   "id": "h-zh-44",
+   "language": "zh",
+   "category": "keyword",
+   "query": "中文 通用 向量 模型 资源",
+   "relevant_papers": [
+    "arxiv-2309.07597"
+   ]
+  },
+  {
+   "id": "h-zh-45",
+   "language": "zh",
+   "category": "question",
+   "query": "哪项工作评测大模型在中文多学科考试上的能力？",
+   "relevant_papers": [
+    "arxiv-2305.08322"
+   ]
+  },
+  {
+   "id": "h-zh-46",
+   "language": "zh",
+   "category": "keyword",
+   "query": "中文 多任务 语言理解 基准",
+   "relevant_papers": [
+    "arxiv-2306.09212"
+   ]
+  },
+  {
+   "id": "h-zh-47",
+   "language": "zh",
+   "category": "native_term",
+   "query": "强化学习 推理能力 激发",
+   "relevant_papers": [
+    "arxiv-2501.12948"
+   ]
+  },
+  {
+   "id": "h-zh-48",
+   "language": "zh",
+   "category": "keyword",
+   "query": "数学 推理 开源 模型 群组相对策略优化",
+   "relevant_papers": [
+    "arxiv-2402.03300"
+   ]
+  },
+  {
+   "id": "h-zh-49",
+   "language": "zh",
+   "category": "question",
+   "query": "经济高效的混合专家 语言模型 多头潜在注意力",
+   "relevant_papers": [
+    "arxiv-2405.04434"
+   ]
+  },
+  {
+   "id": "h-zh-50",
+   "language": "zh",
+   "category": "keyword",
+   "query": "通义千问 技术报告",
+   "relevant_papers": [
+    "arxiv-2309.16609"
+   ]
+  },
+  {
+   "id": "h-zh-51",
+   "language": "zh",
+   "category": "keyword",
+   "query": "百川 开源 大模型",
+   "relevant_papers": [
+    "arxiv-2309.10305"
+   ]
+  },
+  {
+   "id": "h-zh-52",
+   "language": "zh",
+   "category": "native_term",
+   "query": "文档光学识别 学术论文 转换为标记语言",
+   "relevant_papers": [
+    "arxiv-2308.13418"
+   ]
+  },
+  {
+   "id": "h-zh-53",
+   "language": "zh",
+   "category": "keyword",
+   "query": "表格 数据 预训练 Transformer 小数据集 分类",
+   "relevant_papers": [
+    "arxiv-2207.01848"
+   ]
+  },
+  {
+   "id": "h-zh-54",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "图注意力网络 GAT 里的 masked self-attention",
+   "relevant_papers": [
+    "arxiv-1710.10903"
+   ]
+  },
+  {
+   "id": "h-zh-55",
+   "language": "zh",
+   "category": "keyword",
+   "query": "差分隐私 深度学习 梯度裁剪",
+   "relevant_papers": [
+    "arxiv-1607.00133"
+   ]
+  },
+  {
+   "id": "h-zh-56",
+   "language": "zh",
+   "category": "keyword",
+   "query": "随机优化 自适应 矩估计",
+   "relevant_papers": [
+    "arxiv-1412.6980"
+   ]
+  },
+  {
+   "id": "h-zh-57",
+   "language": "zh",
+   "category": "mixed_script",
+   "query": "Few-shot 语言模型 1750 亿参数",
+   "relevant_papers": [
+    "arxiv-2005.14165"
+   ]
+  },
+  {
+   "id": "h-zh-58",
+   "language": "zh",
+   "category": "keyword",
+   "query": "指令微调 零样本 泛化",
+   "relevant_papers": [
+    "arxiv-2109.01652"
+   ]
+  },
+  {
+   "id": "h-zh-59",
+   "language": "zh-native",
+   "category": "native_term",
+   "query": "深度学习 综述 卷积神经网络 发展",
+   "relevant_papers": [
+    "arxiv-1804.01653"
+   ]
+  },
+  {
+   "id": "h-zh-60",
+   "language": "zh-native",
+   "category": "keyword",
+   "query": "视频 单目标 跟踪 孪生网络",
+   "relevant_papers": [
+    "arxiv-2204.11410"
+   ]
+  },
+  {
+   "id": "h-zh-61",
+   "language": "zh-native",
+   "category": "question",
+   "query": "数控机床加工的速度规划和插补方法有哪些？",
+   "relevant_papers": [
+    "arxiv-2303.01368"
+   ]
+  },
+  {
+   "id": "h-ja-01",
+   "language": "ja",
+   "category": "keyword",
+   "query": "自己注意 機械翻訳",
+   "relevant_papers": [
+    "arxiv-1706.03762"
+   ]
+  },
+  {
+   "id": "h-ja-02",
+   "language": "ja",
+   "category": "question",
+   "query": "Transformer はなぜ再帰なしで並列に学習できるのか",
+   "relevant_papers": [
+    "arxiv-1706.03762"
+   ]
+  },
+  {
+   "id": "h-ja-03",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "Transformer の位置埋め込みに回転を使う手法",
+   "relevant_papers": [
+    "arxiv-2104.09864"
+   ]
+  },
+  {
+   "id": "h-ja-04",
+   "language": "ja",
+   "category": "native_term",
+   "query": "双方向事前学習",
+   "relevant_papers": [
+    "arxiv-1810.04805"
+   ]
+  },
+  {
+   "id": "h-ja-05",
+   "language": "ja",
+   "category": "keyword",
+   "query": "マスク言語モデル ファインチューニング",
+   "relevant_papers": [
+    "arxiv-1810.04805"
+   ]
+  },
+  {
+   "id": "h-ja-06",
+   "language": "ja",
+   "category": "question",
+   "query": "少ないパラメータだけで大規模モデルを適応させるには？",
+   "relevant_papers": [
+    "arxiv-2106.09685"
+   ]
+  },
+  {
+   "id": "h-ja-07",
+   "language": "ja",
+   "category": "keyword",
+   "query": "低ランク 適応 微調整",
+   "relevant_papers": [
+    "arxiv-2106.09685"
+   ]
+  },
+  {
+   "id": "h-ja-08",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "4bit 量子化 と LoRA で 65B モデルを1枚のGPUで学習",
+   "relevant_papers": [
+    "arxiv-2305.14314"
+   ]
+  },
+  {
+   "id": "h-ja-09",
+   "language": "ja",
+   "category": "native_term",
+   "query": "拡散モデル",
+   "relevant_papers": [
+    "arxiv-2006.11239"
+   ]
+  },
+  {
+   "id": "h-ja-10",
+   "language": "ja",
+   "category": "question",
+   "query": "画像生成を潜在空間で行って計算量を減らすには",
+   "relevant_papers": [
+    "arxiv-2112.10752"
+   ]
+  },
+  {
+   "id": "h-ja-11",
+   "language": "ja",
+   "category": "native_term",
+   "query": "対照学習",
+   "relevant_papers": [
+    "arxiv-2002.05709"
+   ]
+  },
+  {
+   "id": "h-ja-12",
+   "language": "ja",
+   "category": "keyword",
+   "query": "画像 テキスト 対応付け ゼロショット 分類",
+   "relevant_papers": [
+    "arxiv-2103.00020"
+   ]
+  },
+  {
+   "id": "h-ja-13",
+   "language": "ja",
+   "category": "native_term",
+   "query": "検索拡張生成",
+   "relevant_papers": [
+    "arxiv-2005.11401"
+   ]
+  },
+  {
+   "id": "h-ja-14",
+   "language": "ja",
+   "category": "question",
+   "query": "言語モデルが回答前に外部知識を検索する仕組みは？",
+   "relevant_papers": [
+    "arxiv-2005.11401"
+   ]
+  },
+  {
+   "id": "h-ja-15",
+   "language": "ja",
+   "category": "keyword",
+   "query": "自己省察 検索 必要に応じて",
+   "relevant_papers": [
+    "arxiv-2310.11511"
+   ]
+  },
+  {
+   "id": "h-ja-16",
+   "language": "ja",
+   "category": "question",
+   "query": "長い入力の真ん中にある情報は無視されやすいのか",
+   "relevant_papers": [
+    "arxiv-2307.03172"
+   ]
+  },
+  {
+   "id": "h-ja-17",
+   "language": "ja",
+   "category": "keyword",
+   "query": "文脈長 拡張 位置補間",
+   "relevant_papers": [
+    "arxiv-2309.00071"
+   ]
+  },
+  {
+   "id": "h-ja-18",
+   "language": "ja",
+   "category": "native_term",
+   "query": "思考の連鎖プロンプト",
+   "relevant_papers": [
+    "arxiv-2201.11903"
+   ]
+  },
+  {
+   "id": "h-ja-19",
+   "language": "ja",
+   "category": "question",
+   "query": "段階的に推論させると算数問題の正答率は上がるか",
+   "relevant_papers": [
+    "arxiv-2201.11903"
+   ]
+  },
+  {
+   "id": "h-ja-20",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "ReAct 推論と行動を交互に行うエージェント",
+   "relevant_papers": [
+    "arxiv-2210.03629"
+   ]
+  },
+  {
+   "id": "h-ja-21",
+   "language": "ja",
+   "category": "keyword",
+   "query": "言語モデル ツール 自己学習 API呼び出し",
+   "relevant_papers": [
+    "arxiv-2302.04761"
+   ]
+  },
+  {
+   "id": "h-ja-22",
+   "language": "ja",
+   "category": "native_term",
+   "query": "専門家混合モデル",
+   "relevant_papers": [
+    "arxiv-2401.04088"
+   ]
+  },
+  {
+   "id": "h-ja-23",
+   "language": "ja",
+   "category": "keyword",
+   "query": "スパース 専門家 ルーティング オープンモデル",
+   "relevant_papers": [
+    "arxiv-2401.04088"
+   ]
+  },
+  {
+   "id": "h-ja-24",
+   "language": "ja",
+   "category": "native_term",
+   "query": "状態空間モデル",
+   "relevant_papers": [
+    "arxiv-2312.00752"
+   ]
+  },
+  {
+   "id": "h-ja-25",
+   "language": "ja",
+   "category": "question",
+   "query": "注意機構より省メモリで線形時間の系列モデルはあるか",
+   "relevant_papers": [
+    "arxiv-2312.00752"
+   ]
+  },
+  {
+   "id": "h-ja-26",
+   "language": "ja",
+   "category": "keyword",
+   "query": "推論高速化 下書きモデル 並列検証",
+   "relevant_papers": [
+    "arxiv-2211.17192"
+   ]
+  },
+  {
+   "id": "h-ja-27",
+   "language": "ja",
+   "category": "keyword",
+   "query": "KVキャッシュ ページング メモリ管理 サービング",
+   "relevant_papers": [
+    "arxiv-2309.06180"
+   ]
+  },
+  {
+   "id": "h-ja-28",
+   "language": "ja",
+   "category": "question",
+   "query": "生成時のキーバリューキャッシュのメモリ使用量を減らす方法",
+   "relevant_papers": [
+    "arxiv-2306.14048"
+   ]
+  },
+  {
+   "id": "h-ja-29",
+   "language": "ja",
+   "category": "native_term",
+   "query": "重み量子化",
+   "relevant_papers": [
+    "arxiv-2306.00978"
+   ]
+  },
+  {
+   "id": "h-ja-30",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "GPTQ で学習後に3ビットまで量子化",
+   "relevant_papers": [
+    "arxiv-2210.17323"
+   ]
+  },
+  {
+   "id": "h-ja-31",
+   "language": "ja",
+   "category": "keyword",
+   "query": "IO を考慮した 厳密 注意 メモリ読み書き",
+   "relevant_papers": [
+    "arxiv-2205.14135"
+   ]
+  },
+  {
+   "id": "h-ja-32",
+   "language": "ja",
+   "category": "keyword",
+   "query": "選好 最適化 報酬モデル不要",
+   "relevant_papers": [
+    "arxiv-2305.18290"
+   ]
+  },
+  {
+   "id": "h-ja-33",
+   "language": "ja",
+   "category": "question",
+   "query": "人間のフィードバックで指示に従うよう学習させる方法",
+   "relevant_papers": [
+    "arxiv-2203.02155"
+   ]
+  },
+  {
+   "id": "h-ja-34",
+   "language": "ja",
+   "category": "keyword",
+   "query": "憲法 無害性 AIフィードバック",
+   "relevant_papers": [
+    "arxiv-2212.08073"
+   ]
+  },
+  {
+   "id": "h-ja-35",
+   "language": "ja",
+   "category": "native_term",
+   "query": "スケーリング則",
+   "relevant_papers": [
+    "arxiv-2001.08361"
+   ]
+  },
+  {
+   "id": "h-ja-36",
+   "language": "ja",
+   "category": "question",
+   "query": "計算予算が決まっているとき、モデルサイズと学習データ量はどう配分する？",
+   "relevant_papers": [
+    "arxiv-2203.15556"
+   ]
+  },
+  {
+   "id": "h-ja-37",
+   "language": "ja",
+   "category": "keyword",
+   "query": "密検索 オープンドメイン 質問応答 二重エンコーダ",
+   "relevant_papers": [
+    "arxiv-2004.04906"
+   ]
+  },
+  {
+   "id": "h-ja-38",
+   "language": "ja",
+   "category": "question",
+   "query": "ラベルなしでゼロショット密検索を行うには",
+   "relevant_papers": [
+    "arxiv-2212.10496"
+   ]
+  },
+  {
+   "id": "h-ja-39",
+   "language": "ja",
+   "category": "keyword",
+   "query": "遅延相互作用 検索 圧縮",
+   "relevant_papers": [
+    "arxiv-2112.01488"
+   ]
+  },
+  {
+   "id": "h-ja-40",
+   "language": "ja",
+   "category": "keyword",
+   "query": "入れ子 表現学習 次元 切り詰め",
+   "relevant_papers": [
+    "arxiv-2205.13147"
+   ]
+  },
+  {
+   "id": "h-ja-41",
+   "language": "ja",
+   "category": "native_term",
+   "query": "ゼロショット検索の評価ベンチマーク",
+   "relevant_papers": [
+    "arxiv-2104.08663"
+   ]
+  },
+  {
+   "id": "h-ja-42",
+   "language": "ja",
+   "category": "question",
+   "query": "科学文献検索を評価するデータセットは何か",
+   "relevant_papers": [
+    "arxiv-2407.18940"
+   ]
+  },
+  {
+   "id": "h-ja-43",
+   "language": "ja",
+   "category": "keyword",
+   "query": "多言語 埋め込み 長文 100言語",
+   "relevant_papers": [
+    "arxiv-2402.03216"
+   ]
+  },
+  {
+   "id": "h-ja-44",
+   "language": "ja",
+   "category": "keyword",
+   "query": "多言語 E5 テキスト埋め込み",
+   "relevant_papers": [
+    "arxiv-2402.05672"
+   ]
+  },
+  {
+   "id": "h-ja-45",
+   "language": "ja",
+   "category": "question",
+   "query": "世界中の言語をまたぐ情報検索のベンチマーク",
+   "relevant_papers": [
+    "arxiv-2210.09984"
+   ]
+  },
+  {
+   "id": "h-ja-46",
+   "language": "ja",
+   "category": "native_term",
+   "query": "強化学習による推論能力の向上",
+   "relevant_papers": [
+    "arxiv-2501.12948"
+   ]
+  },
+  {
+   "id": "h-ja-47",
+   "language": "ja",
+   "category": "keyword",
+   "query": "数学 推論 オープン 言語モデル 群相対方策最適化",
+   "relevant_papers": [
+    "arxiv-2402.03300"
+   ]
+  },
+  {
+   "id": "h-ja-48",
+   "language": "ja",
+   "category": "question",
+   "query": "日本語に特化した完全オープンな大規模言語モデルの開発プロジェクト",
+   "relevant_papers": [
+    "arxiv-2407.03963"
+   ]
+  },
+  {
+   "id": "h-ja-49",
+   "language": "ja",
+   "category": "keyword",
+   "query": "日本語 文埋め込み 教師なし コントラスト",
+   "relevant_papers": [
+    "arxiv-2310.19349"
+   ]
+  },
+  {
+   "id": "h-ja-50",
+   "language": "ja",
+   "category": "keyword",
+   "query": "金融 日本語 指示 データセット",
+   "relevant_papers": [
+    "arxiv-2404.09260"
+   ]
+  },
+  {
+   "id": "h-ja-51",
+   "language": "ja",
+   "category": "native_term",
+   "query": "学術文書の光学的認識",
+   "relevant_papers": [
+    "arxiv-2308.13418"
+   ]
+  },
+  {
+   "id": "h-ja-52",
+   "language": "ja",
+   "category": "keyword",
+   "query": "表形式データ 事前学習 少量 分類",
+   "relevant_papers": [
+    "arxiv-2207.01848"
+   ]
+  },
+  {
+   "id": "h-ja-53",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "グラフ注意ネットワーク GAT の自己注意",
+   "relevant_papers": [
+    "arxiv-1710.10903"
+   ]
+  },
+  {
+   "id": "h-ja-54",
+   "language": "ja",
+   "category": "keyword",
+   "query": "差分プライバシー 深層学習 勾配クリッピング",
+   "relevant_papers": [
+    "arxiv-1607.00133"
+   ]
+  },
+  {
+   "id": "h-ja-55",
+   "language": "ja",
+   "category": "mixed_script",
+   "query": "Few-shot 学習する1750億パラメータの言語モデル",
+   "relevant_papers": [
+    "arxiv-2005.14165"
+   ]
+  },
+  {
+   "id": "h-ja-56",
+   "language": "ja",
+   "category": "keyword",
+   "query": "指示チューニング ゼロショット 汎化",
+   "relevant_papers": [
+    "arxiv-2109.01652"
+   ]
+  },
+  {
+   "id": "h-ja-57",
+   "language": "ja-native",
+   "category": "keyword",
+   "query": "湯川秀樹 胸像 高知",
+   "relevant_papers": [
+    "arxiv-1905.07707"
+   ]
+  },
+  {
+   "id": "h-ja-58",
+   "language": "ja-native",
+   "category": "question",
+   "query": "湯川秀樹の胸像除幕式で高知を訪れた三日間の苦悩とは",
+   "relevant_papers": [
+    "arxiv-2512.21858"
+   ]
+  },
+  {
+   "id": "h-ja-59",
+   "language": "ja-native",
+   "category": "question",
+   "query": "テキストと画像では情報を消化する効率がどう違うか",
+   "relevant_papers": [
+    "arxiv-2302.09189"
+   ]
+  },
+  {
+   "id": "h-ja-60",
+   "language": "ja-native",
+   "category": "keyword",
+   "query": "情報消化 効率 媒体 構成因子",
+   "relevant_papers": [
+    "arxiv-2302.09189"
+   ]
+  }
+ ]
+}

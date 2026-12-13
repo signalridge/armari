@@ -1,0 +1,121 @@
+TY  - JOUR
+ID  - he2024deep
+TI  - Deep Residual Learning for ImageNet & LLM Recognition: 100% Accuracy?
+AU  - He, Kaiming
+AU  - Müller, Hans
+AU  - 张, 伟
+PY  - 2024
+DA  - 2024/05/12
+JF  - IEEE Transactions on Pattern Analysis & Machine Intelligence
+JA  - IEEE TPAMI
+VL  - 46
+IS  - 5
+SP  - 100
+EP  - 120
+PB  - IEEE
+SN  - 0162-8828
+DO  - 10.1109/TPAMI.2024.0001
+AN  - PMID:38123456
+UR  - https://example.com/papers/100_percent~test
+LA  - en
+KW  - deep learning
+KW  - computer vision
+AB  - We evaluate PyTorch & ResNet-50 on #1 benchmark ($O(n)$ cost, ~99% recall, ^2 scaling, \test).
+ER  - 
+
+TY  - CONF
+ID  - vaswani2017attention
+TI  - Attention Is All You Need with BERT-based Models
+AU  - Vaswani, Ashish
+AU  - LeCun, Yann
+PY  - 2017
+T2  - Advances in Neural Information Processing Systems (NeurIPS)
+VL  - 30
+SP  - 5998
+EP  - 6008
+PB  - Curran Associates
+CY  - Long Beach, CA
+UR  - https://proceedings.neurips.cc/paper/2017
+ER  - 
+
+TY  - UNPB
+ID  - smith2025bayesian
+TI  - A Bayesian approach to Markov chains in Go and macOS
+AU  - Smith, Alice
+PY  - 2025
+DA  - 2025/02
+DB  - arXiv
+AN  - arXiv:2502.12345
+C2  - cs.LG
+UR  - https://arxiv.org/abs/2502.12345
+AB  - Preprint on arXiv.
+ER  - 
+
+TY  - BOOK
+ID  - hastie2009elements
+TI  - The Elements of Statistical Learning
+AU  - Hastie, Trevor
+AU  - Tibshirani, Robert
+AU  - Friedman, Jerome
+PY  - 2009
+T2  - Springer Series in Statistics
+PB  - Springer
+CY  - New York
+ET  - 2nd
+SN  - 9780387848587
+DO  - 10.1007/978-0-387-84858-7
+ER  - 
+
+TY  - CHAP
+ID  - woo2018convolutional
+TI  - Convolutional Block Attention Module
+AU  - Woo, Sanghyun
+ED  - Ferrari, Vittorio
+TA  - 陈, 静
+PY  - 2018
+T2  - Computer Vision - ECCV 2018
+SP  - 3
+EP  - 19
+PB  - Springer
+SN  - 9783030012342
+DO  - 10.1007/978-3-030-01234-2_1
+ER  - 
+
+TY  - THES
+ID  - ongaro2014distributed
+TI  - Distributed Consensus in Fault-Tolerant Systems
+AU  - Ongaro, Diego
+PY  - 2014
+PB  - Stanford University
+CY  - Stanford, CA
+M3  - PhD thesis
+UR  - https://raft.github.io/raft.pdf
+ER  - 
+
+TY  - RPRT
+ID  - openai2023gpt4
+TI  - GPT-4 Technical Report
+AU  - OpenAI
+PY  - 2023
+PB  - OpenAI Research
+M3  - Technical Report
+UR  - https://openai.com/research/gpt-4
+ER  - 
+
+TY  - ELEC
+ID  - thegoauthors2024go
+TI  - Go Programming Language Specification
+AU  - The Go Authors
+PY  - 2024
+DA  - 2024/08/01
+T2  - go.dev
+UR  - https://go.dev/ref/spec
+ER  - 
+
+TY  - GEN
+ID  - doe2022unpublished
+TI  - Unpublished Laboratory Dataset Notes
+AU  - Doe, Jane
+PY  - 2022
+N1  - Internal archival artifact
+ER  - 

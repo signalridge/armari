@@ -1,0 +1,3 @@
+/* armari UI v2 · Deterministic CSS cascade layers (spec §14 / Phase C)
+   Import this file first so layer precedence is independent of stylesheet import order. */
+@layer tokens, base, primitives, shell, features;

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="96" viewBox="0 0 384 96" role="img" aria-labelledby="wm-light-title wm-light-desc">
+  <title id="wm-light-title">armari</title>
+  <desc id="wm-light-desc">armari wordmark with the archival A monogram and bookmark notch</desc>
+  <defs>
+    <linearGradient id="wm-l-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#312F2A"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </linearGradient>
+    <linearGradient id="wm-l-pl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4E0D5"/>
+    </linearGradient>
+    <linearGradient id="wm-l-pr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDD9CF"/>
+      <stop offset="100%" stop-color="#BEB9AE"/>
+    </linearGradient>
+    <linearGradient id="wm-l-acc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(56 10) scale(0.092233) translate(-100 -100)">
+    <path d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z" fill="url(#wm-l-bg)"/>
+    <rect x="176" y="176" width="672" height="672" rx="132" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="10"/>
+    <path d="M 366,544 H 658 L 680,608 H 344 Z" fill="url(#wm-l-acc)"/>
+    <path d="M 464,244 H 512 V 396 L 372,764 H 274 C 254,764 242,744 250,726 L 434,264 C 440,252 451,244 464,244 Z" fill="url(#wm-l-pl)"/>
+    <path d="M 512,244 H 560 C 573,244 584,252 590,264 L 774,726 C 782,744 770,764 750,764 H 652 L 512,396 Z" fill="url(#wm-l-pr)"/>
+    <path d="M 488,608 H 536 V 698 L 512,676 L 488,698 Z" fill="url(#wm-l-acc)"/>
+  </g>
+
+  <text x="154" y="65" fill="#312F2A" font-family="'Iowan Old Style', 'New York', Georgia, 'Liberation Serif', 'Times New Roman', serif" font-size="58" font-weight="600" letter-spacing="-1.2">armari</text>
+</svg>

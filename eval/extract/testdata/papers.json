@@ -1,0 +1,1434 @@
+{
+  "version": "1.0",
+  "description": "20 manually annotated scientific papers for §10.7 structured extraction baseline evaluation.",
+  "papers": [
+    {
+      "id": "paper-01",
+      "title": "SCARF: Self-Supervised Contrastive Learning using Random Feature Corruption",
+      "year": 2022,
+      "venue": "ICLR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Self-supervised learning has achieved remarkable success on vision and text, yet tabular data remains challenging. We propose SCARF, a contrastive learning method that generates corrupted views by randomly masking and resampling feature columns. Code is released at https://github.com/clabrugere/pytorch-scarf."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 4,
+          "page_end": 4,
+          "text": "On the OpenML-CC18 benchmark suite, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for supervised MLP. On Covertype, SCARF reaches 92.4% Accuracy."
+        },
+        {
+          "section_path": "Conclusion",
+          "page_start": 8,
+          "page_end": 8,
+          "text": "A key limitation is that uniform random corruption ignores strong feature correlations. In future work, we plan to explore dependency-aware masking schedules."
+        }
+      ],
+      "gold": {
+        "tldr": "SCARF applies contrastive learning with random feature corruption to improve tabular classification.",
+        "paper_type": "method",
+        "research_problem": "Self-supervised representation learning on tabular data without domain-specific augmentations.",
+        "contributions": [
+          {"text": "Proposes SCARF, a contrastive learning framework using random feature corruption for tabular views."}
+        ],
+        "methods": [
+          {"name": "SCARF", "description": "Contrastive learning via random feature masking and marginal resampling."}
+        ],
+        "datasets": [
+          {"name": "OpenML-CC18", "role": "eval"},
+          {"name": "Covertype", "role": "eval"}
+        ],
+        "results": [
+          {"task": "tabular classification", "dataset": "OpenML-CC18", "metric": "Accuracy", "system": "SCARF", "value": "89.5%", "unit": "%", "is_proposed": true},
+          {"task": "tabular classification", "dataset": "OpenML-CC18", "metric": "Accuracy", "system": "MLP", "value": "84.1%", "unit": "%", "is_proposed": false},
+          {"task": "tabular classification", "dataset": "Covertype", "metric": "Accuracy", "system": "SCARF", "value": "92.4%", "unit": "%", "is_proposed": true}
+        ],
+        "limitations": [
+          {"text": "Uniform random corruption ignores strong feature correlations."}
+        ],
+        "future_work": [
+          {"text": "Explore dependency-aware masking schedules."}
+        ],
+        "code_url": "https://github.com/clabrugere/pytorch-scarf",
+        "keywords": ["contrastive learning", "tabular data", "self-supervised learning"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "SCARF applies contrastive learning with random feature corruption to improve tabular classification.",
+          "paper_type": "method",
+          "research_problem": "Self-supervised representation learning on tabular data.",
+          "contributions": [
+            {"text": "Proposes SCARF, a contrastive learning method using random feature corruption."}
+          ],
+          "methods": [
+            {"name": "SCARF", "description": "Random feature masking and resampling for contrastive views."}
+          ],
+          "datasets": [
+            {"name": "OpenML-CC18", "role": "eval"},
+            {"name": "Covertype", "role": "eval"}
+          ],
+          "results": [
+            {"task": "tabular classification", "dataset": "OpenML-CC18", "metric": "Accuracy", "system": "SCARF", "value": "89.5%", "unit": "%", "is_proposed": true},
+            {"task": "tabular classification", "dataset": "OpenML-CC18", "metric": "Accuracy", "system": "MLP", "value": "84.1%", "unit": "%", "is_proposed": false},
+            {"task": "tabular classification", "dataset": "Covertype", "metric": "Accuracy", "system": "SCARF", "value": "92.4%", "unit": "%", "is_proposed": true}
+          ],
+          "limitations": [
+            {"text": "Uniform random corruption ignores strong feature correlations."}
+          ],
+          "future_work": [
+            {"text": "Explore dependency-aware masking schedules."}
+          ],
+          "code_url": "https://github.com/clabrugere/pytorch-scarf",
+          "keywords": ["contrastive learning", "tabular data", "self-supervised learning"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We propose SCARF, a contrastive learning method that generates corrupted views by randomly masking and resampling feature columns."},
+          {"path": "methods[0]", "quote": "We propose SCARF, a contrastive learning method that generates corrupted views by randomly masking and resampling feature columns."},
+          {"path": "results[0]", "quote": "On the OpenML-CC18 benchmark suite, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for supervised MLP."},
+          {"path": "results[1]", "quote": "On the OpenML-CC18 benchmark suite, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for supervised MLP."},
+          {"path": "results[2]", "quote": "On Covertype, SCARF reaches 92.4% Accuracy."},
+          {"path": "limitations[0]", "quote": "A key limitation is that uniform random corruption ignores strong feature correlations."},
+          {"path": "future_work[0]", "quote": "In future work, we plan to explore dependency-aware masking schedules."},
+          {"path": "code_url", "quote": "Code is released at https://github.com/clabrugere/pytorch-scarf."}
+        ]
+      }
+    },
+    {
+      "id": "paper-02",
+      "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+      "year": 2023,
+      "venue": "ICLR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Scaling Transformers to long sequences is bottlenecked by attention memory traffic. We introduce FlashAttention-2, which reduces non-matmul FLOPs and parallelizes across the sequence length dimension. Implementation is available at https://github.com/Dao-AILab/flash-attention."
+        },
+        {
+          "section_path": "Evaluation",
+          "page_start": 6,
+          "page_end": 6,
+          "text": "On A100 GPUs with sequence length 4k, FlashAttention-2 achieves 225 TFLOPs/s throughput, whereas FlashAttention-1 attains 124 TFLOPs/s throughput."
+        },
+        {
+          "section_path": "Limitations",
+          "page_start": 9,
+          "page_end": 9,
+          "text": "Current kernels target Ampere and Hopper tensor cores and require custom CUDA tuning for newer architectures."
+        }
+      ],
+      "gold": {
+        "tldr": "FlashAttention-2 improves GPU attention throughput via reduced non-matmul FLOPs and better sequence-length parallelism.",
+        "paper_type": "system",
+        "research_problem": "High memory-bandwidth overhead and suboptimal GPU warp occupancy in exact attention kernels.",
+        "contributions": [
+          {"text": "Reduces non-matmul FLOPs and adds sequence-length parallelism in FlashAttention-2."}
+        ],
+        "methods": [
+          {"name": "FlashAttention-2", "description": "IO-aware exact attention with improved warp work partitioning."}
+        ],
+        "datasets": [
+          {"name": "A100-4k-Benchmark", "role": "eval"}
+        ],
+        "results": [
+          {"task": "attention kernel throughput", "dataset": "A100-4k-Benchmark", "metric": "Throughput", "system": "FlashAttention-2", "value": "225 TFLOPs/s", "unit": "TFLOPs/s", "is_proposed": true},
+          {"task": "attention kernel throughput", "dataset": "A100-4k-Benchmark", "metric": "Throughput", "system": "FlashAttention-1", "value": "124 TFLOPs/s", "unit": "TFLOPs/s", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Requires custom CUDA tuning for newer GPU architectures."}
+        ],
+        "future_work": [],
+        "code_url": "https://github.com/Dao-AILab/flash-attention",
+        "keywords": ["attention", "gpu kernel", "io-aware"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "FlashAttention-2 accelerates exact attention using sequence parallelism and fewer non-matmul operations.",
+          "paper_type": "system",
+          "research_problem": "Memory-bandwidth bottleneck in Transformer attention kernels.",
+          "contributions": [
+            {"text": "Reduces non-matmul FLOPs and parallelizes across sequence length."}
+          ],
+          "methods": [
+            {"name": "FlashAttention-2", "description": "Sequence-parallel exact attention kernel."}
+          ],
+          "datasets": [
+            {"name": "A100-4k-Benchmark", "role": "eval"}
+          ],
+          "results": [
+            {"task": "attention throughput", "dataset": "A100-4k-Benchmark", "metric": "throughput", "system": "FlashAttention-2", "value": "225 TFLOPs/s", "unit": "TFLOPs/s", "is_proposed": true},
+            {"task": "attention throughput", "dataset": "A100-4k-Benchmark", "metric": "throughput", "system": "FlashAttention-1", "value": "124 TFLOPs/s", "unit": "TFLOPs/s", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "Targets Ampere and Hopper tensor cores and needs CUDA tuning for other GPUs."}
+          ],
+          "code_url": "https://github.com/Dao-AILab/flash-attention",
+          "keywords": ["attention", "gpu kernel", "io-aware"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We introduce FlashAttention-2, which reduces non-matmul FLOPs and parallelizes across the sequence length dimension."},
+          {"path": "results[0]", "quote": "On A100 GPUs with sequence length 4k, FlashAttention-2 achieves 225 TFLOPs/s throughput, whereas FlashAttention-1 attains 124 TFLOPs/s throughput."},
+          {"path": "results[1]", "quote": "On A100 GPUs with sequence length 4k, FlashAttention-2 achieves 225 TFLOPs/s throughput, whereas FlashAttention-1 attains 124 TFLOPs/s throughput."},
+          {"path": "limitations[0]", "quote": "Current kernels target Ampere and Hopper tensor cores and require custom CUDA tuning for newer architectures."},
+          {"path": "code_url", "quote": "Implementation is available at https://github.com/Dao-AILab/flash-attention."}
+        ]
+      }
+    },
+    {
+      "id": "paper-03",
+      "title": "LitSearch: A Retrieval Benchmark for Scientific Literature Search",
+      "year": 2024,
+      "venue": "EMNLP",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Evaluating academic search engines requires realistic information-seeking queries grounded in real papers. We release LitSearch, a benchmark of 597 natural scientific literature questions paired with ground-truth cited papers at https://github.com/princeton-nlp/LitSearch."
+        },
+        {
+          "section_path": "Results",
+          "page_start": 5,
+          "page_end": 5,
+          "text": "On LitSearch, BM25 achieves 41.2% Recall@20 while E5-large-v2 reaches 63.8% Recall@20."
+        },
+        {
+          "section_path": "Limitations",
+          "page_start": 7,
+          "page_end": 7,
+          "text": "Queries focus exclusively on English machine learning papers, leaving cross-lingual retrieval unmeasured. Future work should expand coverage to biomedical domains."
+        }
+      ],
+      "gold": {
+        "tldr": "LitSearch introduces a 597-query benchmark for evaluating scientific literature retrieval.",
+        "paper_type": "benchmark",
+        "research_problem": "Lack of realistic natural-language retrieval benchmarks for scientific literature search.",
+        "contributions": [
+          {"text": "Introduces LitSearch with 597 scientific retrieval queries and ground-truth cited papers."}
+        ],
+        "methods": [
+          {"name": "BM25", "description": "Lexical retrieval baseline."},
+          {"name": "E5-large-v2", "description": "Dense embedding retrieval baseline."}
+        ],
+        "datasets": [
+          {"name": "LitSearch", "role": "eval"}
+        ],
+        "results": [
+          {"task": "paper retrieval", "dataset": "LitSearch", "metric": "Recall@20", "system": "BM25", "value": "41.2%", "unit": "%", "is_proposed": false},
+          {"task": "paper retrieval", "dataset": "LitSearch", "metric": "Recall@20", "system": "E5-large-v2", "value": "63.8%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Covers only English machine learning papers."}
+        ],
+        "future_work": [
+          {"text": "Expand coverage to biomedical domains."}
+        ],
+        "code_url": "https://github.com/princeton-nlp/LitSearch",
+        "keywords": ["benchmark", "scientific retrieval", "litsearch"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "LitSearch provides 597 realistic queries for evaluating scientific paper retrieval.",
+          "paper_type": "benchmark",
+          "research_problem": "Evaluating scientific literature search with realistic queries.",
+          "contributions": [
+            {"text": "Releases the LitSearch benchmark of 597 natural scientific questions."}
+          ],
+          "methods": [
+            {"name": "BM25"},
+            {"name": "E5-large-v2"}
+          ],
+          "datasets": [
+            {"name": "LitSearch", "role": "eval"}
+          ],
+          "results": [
+            {"task": "paper retrieval", "dataset": "LitSearch", "metric": "Recall@20", "system": "BM25", "value": "41.2%", "unit": "%", "is_proposed": false},
+            {"task": "paper retrieval", "dataset": "LitSearch", "metric": "Recall@20", "system": "E5-large-v2", "value": "63.8%", "unit": "%", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "Focuses exclusively on English machine learning papers."}
+          ],
+          "future_work": [
+            {"text": "Expand coverage to biomedical domains."}
+          ],
+          "code_url": "https://github.com/princeton-nlp/LitSearch",
+          "keywords": ["benchmark", "scientific retrieval", "litsearch"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We release LitSearch, a benchmark of 597 natural scientific literature questions paired with ground-truth cited papers at https://github.com/princeton-nlp/LitSearch."},
+          {"path": "results[0]", "quote": "On LitSearch, BM25 achieves 41.2% Recall@20 while E5-large-v2 reaches 63.8% Recall@20."},
+          {"path": "results[1]", "quote": "On LitSearch, BM25 achieves 41.2% Recall@20 while E5-large-v2 reaches 63.8% Recall@20."},
+          {"path": "limitations[0]", "quote": "Queries focus exclusively on English machine learning papers, leaving cross-lingual retrieval unmeasured."},
+          {"path": "future_work[0]", "quote": "Future work should expand coverage to biomedical domains."},
+          {"path": "code_url", "quote": "We release LitSearch, a benchmark of 597 natural scientific literature questions paired with ground-truth cited papers at https://github.com/princeton-nlp/LitSearch."}
+        ]
+      }
+    },
+    {
+      "id": "paper-04",
+      "title": "Speculative Decoding with Draft Verification Trees",
+      "year": 2024,
+      "venue": "ICML",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Autoregressive LLM decoding is memory-bound. We propose TreeSpec, a lossless speculative decoding algorithm that verifies candidate token trees in parallel."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 5,
+          "page_end": 5,
+          "text": "On SpecBench, TreeSpec achieves 3.1x Speedup over standard decoding, compared to 2.2x Speedup for Medusa-1."
+        }
+      ],
+      "gold": {
+        "tldr": "TreeSpec accelerates lossless autoregressive decoding using parallel candidate token tree verification.",
+        "paper_type": "method",
+        "research_problem": "Memory-bound latency in sequential autoregressive LLM decoding.",
+        "contributions": [
+          {"text": "Introduces TreeSpec for parallel tree verification in lossless speculative decoding."}
+        ],
+        "methods": [
+          {"name": "TreeSpec", "description": "Parallel tree verification for speculative decoding."}
+        ],
+        "datasets": [
+          {"name": "SpecBench", "role": "eval"}
+        ],
+        "results": [
+          {"task": "llm decoding", "dataset": "SpecBench", "metric": "Speedup", "system": "TreeSpec", "value": "3.1x", "unit": "x", "is_proposed": true},
+          {"task": "llm decoding", "dataset": "SpecBench", "metric": "Speedup", "system": "Medusa-1", "value": "2.2x", "unit": "x", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["speculative decoding", "llm inference", "tree attention"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "TreeSpec speeds up LLM decoding via parallel candidate token tree verification.",
+          "paper_type": "method",
+          "research_problem": "Memory-bound latency of autoregressive LLM decoding.",
+          "contributions": [
+            {"text": "Proposes TreeSpec for lossless parallel verification of token trees."}
+          ],
+          "methods": [
+            {"name": "TreeSpec"}
+          ],
+          "datasets": [
+            {"name": "SpecBench", "role": "eval"}
+          ],
+          "results": [
+            {"task": "llm decoding", "dataset": "SpecBench", "metric": "Speedup", "system": "TreeSpec", "value": "3.1x", "unit": "x", "is_proposed": true},
+            {"task": "llm decoding", "dataset": "SpecBench", "metric": "Speedup", "system": "Medusa-1", "value": "2.2x", "unit": "x", "is_proposed": false}
+          ],
+          "keywords": ["speculative decoding", "llm inference"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We propose TreeSpec, a lossless speculative decoding algorithm that verifies candidate token trees in parallel."},
+          {"path": "results[0]", "quote": "On SpecBench, TreeSpec achieves 3.1x Speedup over standard decoding, compared to 2.2x Speedup for Medusa-1."}
+        ]
+      }
+    },
+    {
+      "id": "paper-05",
+      "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+      "year": 2023,
+      "venue": "NeurIPS",
+      "chunks": [
+        {
+          "section_path": "Introduction",
+          "page_start": 1,
+          "page_end": 1,
+          "text": "Key-value caches grow linearly with sequence length. We observe that a small fraction of heavy-hitter tokens dominate attention scores, and propose H2O eviction policy."
+        },
+        {
+          "section_path": "Results",
+          "page_start": 6,
+          "page_end": 6,
+          "text": "Evaluated on PG-19 at 20% KV budget, H2O obtains 11.4 Perplexity while Local-Window obtains 14.8 Perplexity."
+        }
+      ],
+      "gold": {
+        "tldr": "H2O evicts non-heavy-hitter KV-cache tokens to cut memory while preserving generation perplexity.",
+        "paper_type": "method",
+        "research_problem": "Linear KV-cache memory growth during long-context LLM generation.",
+        "contributions": [
+          {"text": "Identifies heavy-hitter attention sparsity and proposes the H2O KV-cache eviction policy."}
+        ],
+        "methods": [
+          {"name": "H2O", "description": "Heavy-Hitter Oracle KV-cache eviction."}
+        ],
+        "datasets": [
+          {"name": "PG-19", "role": "eval"}
+        ],
+        "results": [
+          {"task": "language modeling", "dataset": "PG-19", "metric": "Perplexity", "system": "H2O", "value": "11.4", "is_proposed": true},
+          {"task": "language modeling", "dataset": "PG-19", "metric": "Perplexity", "system": "Local-Window", "value": "14.8", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["kv-cache", "eviction", "llm inference"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "H2O reduces KV-cache memory by retaining heavy-hitter tokens.",
+          "paper_type": "method",
+          "research_problem": "KV-cache memory growth in long-context decoding.",
+          "contributions": [
+            {"text": "Proposes the H2O heavy-hitter KV-cache eviction policy."}
+          ],
+          "methods": [
+            {"name": "H2O"}
+          ],
+          "datasets": [
+            {"name": "PG-19", "role": "eval"}
+          ],
+          "results": [
+            {"task": "language modeling", "dataset": "PG-19", "metric": "Perplexity", "system": "H2O", "value": "11.4", "is_proposed": true},
+            {"task": "language modeling", "dataset": "PG-19", "metric": "Perplexity", "system": "Local-Window", "value": "14.8", "is_proposed": false}
+          ],
+          "keywords": ["kv-cache", "eviction"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We observe that a small fraction of heavy-hitter tokens dominate attention scores, and propose H2O eviction policy."},
+          {"path": "results[0]", "quote": "Evaluated on PG-19 at 20% KV budget, H2O obtains 11.4 Perplexity while Local-Window obtains 14.8 Perplexity."},
+          {"path": "results[1]", "quote": "Evaluated on PG-19 at 20% KV budget, H2O obtains 11.4 Perplexity while Local-Window obtains 14.8 Perplexity."}
+        ]
+      }
+    },
+    {
+      "id": "paper-06",
+      "title": "A Survey on Retrieval-Augmented Generation for Code Intelligence",
+      "year": 2024,
+      "venue": "ACM Computing Surveys",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "This survey reviews retrieval-augmented generation (RAG) pipelines for code completion, bug fixing, and repository-level question answering. We categorize retrievers into lexical, dense, and AST-structural families."
+        },
+        {
+          "section_path": "Future Directions",
+          "page_start": 21,
+          "page_end": 21,
+          "text": "Current benchmarks rely on static snapshots; future work should evaluate incremental index updates during live editing."
+        }
+      ],
+      "gold": {
+        "tldr": "A survey categorizing lexical, dense, and AST-structural RAG pipelines for code intelligence.",
+        "paper_type": "survey",
+        "research_problem": "Taxonomy and open challenges of retrieval-augmented generation for software engineering.",
+        "contributions": [
+          {"text": "Categorizes code RAG retrievers into lexical, dense, and AST-structural families."}
+        ],
+        "methods": [],
+        "datasets": [],
+        "results": [],
+        "limitations": [
+          {"text": "Current benchmarks rely on static repository snapshots."}
+        ],
+        "future_work": [
+          {"text": "Evaluate incremental index updates during live editing."}
+        ],
+        "code_url": "",
+        "keywords": ["survey", "rag", "code intelligence"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Surveys lexical, dense, and AST-structural RAG methods for code intelligence.",
+          "paper_type": "survey",
+          "research_problem": "Categorizing RAG techniques and open challenges for code intelligence.",
+          "contributions": [
+            {"text": "Categorizes code RAG retrievers into lexical, dense, and AST-structural families."}
+          ],
+          "limitations": [
+            {"text": "Current benchmarks rely on static snapshots."}
+          ],
+          "future_work": [
+            {"text": "Evaluate incremental index updates during live editing."}
+          ],
+          "keywords": ["survey", "rag", "code intelligence"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We categorize retrievers into lexical, dense, and AST-structural families."},
+          {"path": "limitations[0]", "quote": "Current benchmarks rely on static snapshots; future work should evaluate incremental index updates during live editing."},
+          {"path": "future_work[0]", "quote": "Current benchmarks rely on static snapshots; future work should evaluate incremental index updates during live editing."}
+        ]
+      }
+    },
+    {
+      "id": "paper-07",
+      "title": "Docling: Efficient Document Conversion for Scientific PDFs",
+      "year": 2024,
+      "venue": "arXiv",
+      "chunks": [
+        {
+          "section_path": "Overview",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Docling parses scientific PDFs into structured Markdown and JSON documents with table structure recovery. Code is hosted at https://github.com/DS4SD/docling."
+        },
+        {
+          "section_path": "Benchmarks",
+          "page_start": 3,
+          "page_end": 3,
+          "text": "On DocLayNet, Docling achieves 84.7% F1 on table detection, outperforming Nougat at 76.2% F1."
+        }
+      ],
+      "gold": {
+        "tldr": "Docling converts scientific PDFs into structured JSON and Markdown with strong table detection.",
+        "paper_type": "system",
+        "research_problem": "Accurate layout and table structure conversion for complex scientific PDFs.",
+        "contributions": [
+          {"text": "Provides Docling for structured PDF-to-JSON/Markdown conversion with table recovery."}
+        ],
+        "methods": [
+          {"name": "Docling", "description": "Layout and table structure PDF parser."}
+        ],
+        "datasets": [
+          {"name": "DocLayNet", "role": "eval"}
+        ],
+        "results": [
+          {"task": "table detection", "dataset": "DocLayNet", "metric": "F1", "system": "Docling", "value": "84.7%", "unit": "%", "is_proposed": true},
+          {"task": "table detection", "dataset": "DocLayNet", "metric": "F1", "system": "Nougat", "value": "76.2%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/DS4SD/docling",
+        "keywords": ["pdf parsing", "document layout", "table extraction"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Docling parses scientific PDFs into structured JSON and Markdown.",
+          "paper_type": "system",
+          "research_problem": "Converting scientific PDFs into structured text and tables.",
+          "contributions": [
+            {"text": "Introduces Docling for PDF conversion with table structure recovery."}
+          ],
+          "methods": [
+            {"name": "Docling"}
+          ],
+          "datasets": [
+            {"name": "DocLayNet", "role": "eval"}
+          ],
+          "results": [
+            {"task": "table detection", "dataset": "DocLayNet", "metric": "F1", "system": "Docling", "value": "84.7%", "unit": "%", "is_proposed": true},
+            {"task": "table detection", "dataset": "DocLayNet", "metric": "F1", "system": "Nougat", "value": "76.2%", "unit": "%", "is_proposed": false}
+          ],
+          "code_url": "https://github.com/DS4SD/docling",
+          "keywords": ["pdf parsing", "document layout"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On DocLayNet, Docling achieves 84.7% F1 on table detection, outperforming Nougat at 76.2% F1."},
+          {"path": "results[1]", "quote": "On DocLayNet, Docling achieves 84.7% F1 on table detection, outperforming Nougat at 76.2% F1."},
+          {"path": "code_url", "quote": "Code is hosted at https://github.com/DS4SD/docling."}
+        ]
+      }
+    },
+    {
+      "id": "paper-08",
+      "title": "ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction",
+      "year": 2022,
+      "venue": "NAACL",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Late interaction models deliver strong retrieval quality at the cost of large vector storage. ColBERTv2 combines denoised supervision with residual centroid compression to cut index footprint by 6-10x."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 5,
+          "page_end": 5,
+          "text": "On MS MARCO Passage, ColBERTv2 attains 39.7 MRR@10, beating ColBERTv1 at 36.0 MRR@10."
+        }
+      ],
+      "gold": {
+        "tldr": "ColBERTv2 cuts late-interaction index size using residual compression while boosting passage retrieval MRR.",
+        "paper_type": "method",
+        "research_problem": "Large storage footprint of token-level late-interaction retrieval indexes.",
+        "contributions": [
+          {"text": "Combines denoised supervision and residual compression in ColBERTv2."}
+        ],
+        "methods": [
+          {"name": "ColBERTv2", "description": "Compressed late-interaction neural retriever."}
+        ],
+        "datasets": [
+          {"name": "MS MARCO Passage", "role": "eval"}
+        ],
+        "results": [
+          {"task": "passage retrieval", "dataset": "MS MARCO Passage", "metric": "MRR@10", "system": "ColBERTv2", "value": "39.7", "is_proposed": true},
+          {"task": "passage retrieval", "dataset": "MS MARCO Passage", "metric": "MRR@10", "system": "ColBERTv1", "value": "36.0", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["late interaction", "passage retrieval", "vector compression"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "ColBERTv2 compresses late-interaction indexes using residual centroids.",
+          "paper_type": "method",
+          "research_problem": "Reducing storage overhead of late-interaction retrieval.",
+          "contributions": [
+            {"text": "Combines denoised supervision with residual centroid compression."}
+          ],
+          "methods": [
+            {"name": "ColBERTv2"}
+          ],
+          "datasets": [
+            {"name": "MS MARCO Passage", "role": "eval"}
+          ],
+          "results": [
+            {"task": "passage retrieval", "dataset": "MS MARCO Passage", "metric": "MRR@10", "system": "ColBERTv2", "value": "39.7", "is_proposed": true},
+            {"task": "passage retrieval", "dataset": "MS MARCO Passage", "metric": "MRR@10", "system": "ColBERTv1", "value": "36.0", "is_proposed": false}
+          ],
+          "keywords": ["late interaction", "passage retrieval", "vector compression"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "ColBERTv2 combines denoised supervision with residual centroid compression to cut index footprint by 6-10x."},
+          {"path": "results[0]", "quote": "On MS MARCO Passage, ColBERTv2 attains 39.7 MRR@10, beating ColBERTv1 at 36.0 MRR@10."},
+          {"path": "results[1]", "quote": "On MS MARCO Passage, ColBERTv2 attains 39.7 MRR@10, beating ColBERTv1 at 36.0 MRR@10."}
+        ]
+      }
+    },
+    {
+      "id": "paper-09",
+      "title": "Empirical Analysis of Chunking Granularity in Hybrid Scientific Search",
+      "year": 2025,
+      "venue": "SIGIR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "We present an empirical study comparing fixed 512-token windows against structure-aware 400-token chunks with 15% overlap across scientific PDFs."
+        },
+        {
+          "section_path": "Findings",
+          "page_start": 4,
+          "page_end": 4,
+          "text": "On SciFact, structure-aware 400-token chunking reaches 78.4% nDCG@10 versus 73.1% nDCG@10 for naive fixed windows."
+        },
+        {
+          "section_path": "Discussion",
+          "page_start": 7,
+          "page_end": 7,
+          "text": "However, OCR errors in scanned tables still degrade recall significantly."
+        }
+      ],
+      "gold": {
+        "tldr": "An empirical study showing structure-aware 400-token chunking outperforms naive fixed windows on SciFact.",
+        "paper_type": "empirical",
+        "research_problem": "Understanding how PDF chunking granularity affects hybrid scientific retrieval.",
+        "contributions": [
+          {"text": "Compares structure-aware 400-token chunks with overlap against fixed 512-token windows."}
+        ],
+        "methods": [
+          {"name": "Structure-aware 400-token", "description": "Structure-preserving chunking with 15% overlap."}
+        ],
+        "datasets": [
+          {"name": "SciFact", "role": "eval"}
+        ],
+        "results": [
+          {"task": "scientific retrieval", "dataset": "SciFact", "metric": "nDCG@10", "system": "Structure-aware 400-token", "value": "78.4%", "unit": "%", "is_proposed": true},
+          {"task": "scientific retrieval", "dataset": "SciFact", "metric": "nDCG@10", "system": "Fixed-512", "value": "73.1%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "OCR errors in scanned tables degrade recall."}
+        ],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["chunking", "hybrid search", "empirical study"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Empirical comparison showing structure-aware 400-token chunks outperform fixed windows.",
+          "paper_type": "empirical",
+          "research_problem": "Impact of chunking strategies on hybrid scientific search.",
+          "contributions": [
+            {"text": "Compares fixed 512-token windows against structure-aware 400-token chunks."}
+          ],
+          "methods": [
+            {"name": "Structure-aware 400-token"}
+          ],
+          "datasets": [
+            {"name": "SciFact", "role": "eval"}
+          ],
+          "results": [
+            {"task": "scientific retrieval", "dataset": "SciFact", "metric": "nDCG@10", "system": "Structure-aware 400-token", "value": "78.4%", "unit": "%", "is_proposed": true},
+            {"task": "scientific retrieval", "dataset": "SciFact", "metric": "nDCG@10", "system": "Fixed-512", "value": "73.1%", "unit": "%", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "OCR errors in scanned tables degrade recall."}
+          ],
+          "keywords": ["chunking", "hybrid search"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We present an empirical study comparing fixed 512-token windows against structure-aware 400-token chunks with 15% overlap across scientific PDFs."},
+          {"path": "results[0]", "quote": "On SciFact, structure-aware 400-token chunking reaches 78.4% nDCG@10 versus 73.1% nDCG@10 for naive fixed windows."},
+          {"path": "results[1]", "quote": "On SciFact, structure-aware 400-token chunking reaches 78.4% nDCG@10 versus 73.1% nDCG@10 for naive fixed windows."},
+          {"path": "limitations[0]", "quote": "However, OCR errors in scanned tables still degrade recall significantly."}
+        ]
+      }
+    },
+    {
+      "id": "paper-10",
+      "title": "On the Sample Complexity of Private Stochastic Convex Optimization",
+      "year": 2023,
+      "venue": "COLT",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "We prove tight upper and lower bounds for differentially private stochastic convex optimization under heavy-tailed gradients. Our theoretical analysis closes the polynomial gap in dimension dependence."
+        }
+      ],
+      "gold": {
+        "tldr": "Establishes tight theoretical bounds for differentially private stochastic convex optimization with heavy-tailed gradients.",
+        "paper_type": "theory",
+        "research_problem": "Tight sample complexity bounds for differentially private SCO under heavy-tailed gradients.",
+        "contributions": [
+          {"text": "Proves tight upper and lower bounds closing the dimension-dependence gap."}
+        ],
+        "methods": [],
+        "datasets": [],
+        "results": [],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["differential privacy", "convex optimization", "sample complexity"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Proves tight bounds for differentially private stochastic convex optimization.",
+          "paper_type": "theory",
+          "research_problem": "Sample complexity of private SCO with heavy-tailed gradients.",
+          "contributions": [
+            {"text": "Proves tight upper and lower bounds closing the dimension gap."}
+          ],
+          "keywords": ["differential privacy", "convex optimization"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "We prove tight upper and lower bounds for differentially private stochastic convex optimization under heavy-tailed gradients."}
+        ]
+      }
+    },
+    {
+      "id": "paper-11",
+      "title": "Why Local-First Software Needs Verifiable Citations",
+      "year": 2025,
+      "venue": "CHI",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "In this position paper, we argue that AI research assistants must anchor every extracted claim to verbatim local quotes and reject opaque cloud-only storage."
+        }
+      ],
+      "gold": {
+        "tldr": "Argues that local-first AI research assistants must ground extracted claims in verbatim local quotes.",
+        "paper_type": "position",
+        "research_problem": "Trustworthiness and provenance in AI-assisted literature tools.",
+        "contributions": [
+          {"text": "Argues for mandatory verbatim quote grounding and local-first storage."}
+        ],
+        "methods": [],
+        "datasets": [],
+        "results": [],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["local-first", "provenance", "position paper"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Argues AI research assistants must anchor claims to verbatim local quotes.",
+          "paper_type": "position",
+          "research_problem": "Trustworthiness and provenance in AI research tools.",
+          "contributions": [
+            {"text": "Advocates local-first storage and verbatim quote anchoring."}
+          ],
+          "keywords": ["local-first", "provenance"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "In this position paper, we argue that AI research assistants must anchor every extracted claim to verbatim local quotes and reject opaque cloud-only storage."}
+        ]
+      }
+    },
+    {
+      "id": "paper-12",
+      "title": "GROBID: Combining Automatic Bibliographic Data Recognition and TEI Structuring",
+      "year": 2009,
+      "venue": "JCDL",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "GROBID extracts headers, citations, and structured body sections from scholarly PDFs into TEI XML. Open-source code is maintained at https://github.com/kermitt2/grobid."
+        },
+        {
+          "section_path": "Evaluation",
+          "page_start": 5,
+          "page_end": 5,
+          "text": "On Cora-Ref, GROBID achieves 91.5% F1 on reference field segmentation, compared to 85.0% F1 for ParsCit."
+        }
+      ],
+      "gold": {
+        "tldr": "GROBID parses scholarly PDFs into TEI XML with CRF-based header and reference extraction.",
+        "paper_type": "system",
+        "research_problem": "Structured bibliographic and fulltext extraction from scholarly PDFs.",
+        "contributions": [
+          {"text": "Presents GROBID for end-to-end PDF-to-TEI XML bibliographic and body extraction."}
+        ],
+        "methods": [
+          {"name": "GROBID", "description": "Cascade of sequence-labeling models producing TEI XML."}
+        ],
+        "datasets": [
+          {"name": "Cora-Ref", "role": "eval"}
+        ],
+        "results": [
+          {"task": "reference segmentation", "dataset": "Cora-Ref", "metric": "F1", "system": "GROBID", "value": "91.5%", "unit": "%", "is_proposed": true},
+          {"task": "reference segmentation", "dataset": "Cora-Ref", "metric": "F1", "system": "ParsCit", "value": "85.0%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/kermitt2/grobid",
+        "keywords": ["tei xml", "pdf extraction", "citation parsing"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "GROBID extracts headers, references, and sections from PDFs into TEI XML.",
+          "paper_type": "system",
+          "research_problem": "Extracting structured bibliographic and body data from PDFs.",
+          "contributions": [
+            {"text": "Presents GROBID for PDF-to-TEI XML extraction."}
+          ],
+          "methods": [
+            {"name": "GROBID"}
+          ],
+          "datasets": [
+            {"name": "Cora-Ref", "role": "eval"}
+          ],
+          "results": [
+            {"task": "reference segmentation", "dataset": "Cora-Ref", "metric": "F1", "system": "GROBID", "value": "91.5%", "unit": "%", "is_proposed": true},
+            {"task": "reference segmentation", "dataset": "Cora-Ref", "metric": "F1", "system": "ParsCit", "value": "85.0%", "unit": "%", "is_proposed": false}
+          ],
+          "code_url": "https://github.com/kermitt2/grobid",
+          "keywords": ["tei xml", "pdf extraction", "citation parsing"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On Cora-Ref, GROBID achieves 91.5% F1 on reference field segmentation, compared to 85.0% F1 for ParsCit."},
+          {"path": "results[1]", "quote": "On Cora-Ref, GROBID achieves 91.5% F1 on reference field segmentation, compared to 85.0% F1 for ParsCit."},
+          {"path": "code_url", "quote": "Open-source code is maintained at https://github.com/kermitt2/grobid."}
+        ]
+      }
+    },
+    {
+      "id": "paper-13",
+      "title": "Subgraph-Aware Message Passing Beyond 1-WL Expressivity",
+      "year": 2023,
+      "venue": "ICLR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Standard message-passing GNNs are bounded by 1-WL. We introduce SubGNN-ID, which injects rooted subgraph counts into node updates."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 6,
+          "page_end": 6,
+          "text": "On ZINC-12k, SubGNN-ID lowers MAE to 0.082 compared to 0.145 MAE for GIN."
+        },
+        {
+          "section_path": "Conclusion",
+          "page_start": 9,
+          "page_end": 9,
+          "text": "Counting subgraphs adds O(d^3) preprocessing cost on dense graphs."
+        }
+      ],
+      "gold": {
+        "tldr": "SubGNN-ID boosts GNN expressivity beyond 1-WL by injecting rooted subgraph counts.",
+        "paper_type": "method",
+        "research_problem": "Expressivity bottleneck of 1-WL-bounded message-passing GNNs.",
+        "contributions": [
+          {"text": "Injects rooted subgraph counts into message passing to surpass 1-WL."}
+        ],
+        "methods": [
+          {"name": "SubGNN-ID", "description": "Subgraph-count-augmented GNN."}
+        ],
+        "datasets": [
+          {"name": "ZINC-12k", "role": "both"}
+        ],
+        "results": [
+          {"task": "molecular regression", "dataset": "ZINC-12k", "metric": "MAE", "system": "SubGNN-ID", "value": "0.082", "is_proposed": true},
+          {"task": "molecular regression", "dataset": "ZINC-12k", "metric": "MAE", "system": "GIN", "value": "0.145", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Subgraph counting incurs O(d^3) preprocessing overhead on dense graphs."}
+        ],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["graph neural networks", "expressivity", "subgraph"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "SubGNN-ID surpasses 1-WL limits using rooted subgraph counts.",
+          "paper_type": "method",
+          "research_problem": "Limited expressivity of 1-WL message-passing GNNs.",
+          "contributions": [
+            {"text": "Introduces SubGNN-ID injecting rooted subgraph counts."}
+          ],
+          "methods": [
+            {"name": "SubGNN-ID"}
+          ],
+          "datasets": [
+            {"name": "ZINC-12k", "role": "eval"}
+          ],
+          "results": [
+            {"task": "molecular regression", "dataset": "ZINC-12k", "metric": "MAE", "system": "SubGNN-ID", "value": "0.082", "is_proposed": true},
+            {"task": "molecular regression", "dataset": "ZINC-12k", "metric": "MAE", "system": "GIN", "value": "0.145", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "O(d^3) preprocessing cost on dense graphs."}
+          ],
+          "keywords": ["graph neural networks", "expressivity"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On ZINC-12k, SubGNN-ID lowers MAE to 0.082 compared to 0.145 MAE for GIN."},
+          {"path": "results[1]", "quote": "On ZINC-12k, SubGNN-ID lowers MAE to 0.082 compared to 0.145 MAE for GIN."},
+          {"path": "limitations[0]", "quote": "Counting subgraphs adds O(d^3) preprocessing cost on dense graphs."}
+        ]
+      }
+    },
+    {
+      "id": "paper-14",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "year": 2022,
+      "venue": "ICLR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Fine-tuning full LLM weights is expensive. LoRA freezes pretrained weights and injects trainable rank-decomposition matrices into Transformer layers. Code: https://github.com/microsoft/LoRA."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 6,
+          "page_end": 6,
+          "text": "On WikiSQL with GPT-3 175B, LoRA achieves 74.0% Accuracy while full fine-tuning reaches 73.8% Accuracy."
+        }
+      ],
+      "gold": {
+        "tldr": "LoRA freezes pretrained weights and trains low-rank adapter matrices for parameter-efficient LLM fine-tuning.",
+        "paper_type": "method",
+        "research_problem": "High memory and storage cost of full parameter fine-tuning for large language models.",
+        "contributions": [
+          {"text": "Introduces trainable low-rank decomposition matrices while keeping pretrained weights frozen."}
+        ],
+        "methods": [
+          {"name": "LoRA", "description": "Low-rank adaptation matrices injected into attention projections."}
+        ],
+        "datasets": [
+          {"name": "WikiSQL", "role": "both"}
+        ],
+        "results": [
+          {"task": "text-to-sql", "dataset": "WikiSQL", "metric": "Accuracy", "system": "LoRA", "value": "74.0%", "unit": "%", "is_proposed": true},
+          {"task": "text-to-sql", "dataset": "WikiSQL", "metric": "Accuracy", "system": "Fine-Tuning", "value": "73.8%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/microsoft/LoRA",
+        "keywords": ["lora", "fine-tuning", "parameter-efficient"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "LoRA fine-tunes LLMs efficiently using frozen weights and low-rank adapter matrices.",
+          "paper_type": "method",
+          "research_problem": "Cost of full fine-tuning for large language models.",
+          "contributions": [
+            {"text": "Injects trainable rank-decomposition matrices into frozen Transformer layers."}
+          ],
+          "methods": [
+            {"name": "LoRA"}
+          ],
+          "datasets": [
+            {"name": "WikiSQL", "role": "eval"}
+          ],
+          "results": [
+            {"task": "text-to-sql", "dataset": "WikiSQL", "metric": "Accuracy", "system": "LoRA", "value": "74.0%", "unit": "%", "is_proposed": true},
+            {"task": "text-to-sql", "dataset": "WikiSQL", "metric": "Accuracy", "system": "Fine-Tuning", "value": "73.8%", "unit": "%", "is_proposed": false}
+          ],
+          "code_url": "https://github.com/microsoft/LoRA",
+          "keywords": ["lora", "fine-tuning"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "LoRA freezes pretrained weights and injects trainable rank-decomposition matrices into Transformer layers."},
+          {"path": "results[0]", "quote": "On WikiSQL with GPT-3 175B, LoRA achieves 74.0% Accuracy while full fine-tuning reaches 73.8% Accuracy."},
+          {"path": "results[1]", "quote": "On WikiSQL with GPT-3 175B, LoRA achieves 74.0% Accuracy while full fine-tuning reaches 73.8% Accuracy."},
+          {"path": "code_url", "quote": "Code: https://github.com/microsoft/LoRA."}
+        ]
+      }
+    },
+    {
+      "id": "paper-15",
+      "title": "DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Diffusion models require hundreds of sampling steps. DPM-Solver exploits the semi-linear structure of diffusion ODEs for fast sampling in 10 to 20 steps. Available at https://github.com/LuChengTHU/dpm-solver."
+        },
+        {
+          "section_path": "Results",
+          "page_start": 7,
+          "page_end": 7,
+          "text": "On CIFAR-10 in 10 steps, DPM-Solver achieves 4.70 FID whereas DDIM obtains 13.36 FID."
+        }
+      ],
+      "gold": {
+        "tldr": "DPM-Solver solves diffusion ODEs analytically in the linear part to generate high-quality samples in 10-20 steps.",
+        "paper_type": "method",
+        "research_problem": "Slow multi-step sampling in diffusion probabilistic models.",
+        "contributions": [
+          {"text": "Formulates a dedicated high-order ODE solver exploiting semi-linear diffusion structure."}
+        ],
+        "methods": [
+          {"name": "DPM-Solver", "description": "Exponential-integrator solver for diffusion ODEs."}
+        ],
+        "datasets": [
+          {"name": "CIFAR-10", "role": "eval"}
+        ],
+        "results": [
+          {"task": "image generation", "dataset": "CIFAR-10", "metric": "FID", "system": "DPM-Solver", "value": "4.70", "is_proposed": true},
+          {"task": "image generation", "dataset": "CIFAR-10", "metric": "FID", "system": "DDIM", "value": "13.36", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/LuChengTHU/dpm-solver",
+        "keywords": ["diffusion models", "ode solver", "fast sampling"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "DPM-Solver enables 10-20 step diffusion sampling via semi-linear ODE integration.",
+          "paper_type": "method",
+          "research_problem": "Slow sampling speed of diffusion models.",
+          "contributions": [
+            {"text": "Exploits semi-linear diffusion ODE structure for fast sampling."}
+          ],
+          "methods": [
+            {"name": "DPM-Solver"}
+          ],
+          "datasets": [
+            {"name": "CIFAR-10", "role": "eval"}
+          ],
+          "results": [
+            {"task": "image generation", "dataset": "CIFAR-10", "metric": "FID", "system": "DPM-Solver", "value": "4.70", "is_proposed": true},
+            {"task": "image generation", "dataset": "CIFAR-10", "metric": "FID", "system": "DDIM", "value": "13.36", "is_proposed": false}
+          ],
+          "code_url": "https://github.com/LuChengTHU/dpm-solver",
+          "keywords": ["diffusion models", "ode solver"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On CIFAR-10 in 10 steps, DPM-Solver achieves 4.70 FID whereas DDIM obtains 13.36 FID."},
+          {"path": "results[1]", "quote": "On CIFAR-10 in 10 steps, DPM-Solver achieves 4.70 FID whereas DDIM obtains 13.36 FID."},
+          {"path": "code_url", "quote": "Available at https://github.com/LuChengTHU/dpm-solver."}
+        ]
+      }
+    },
+    {
+      "id": "paper-16",
+      "title": "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods",
+      "year": 2009,
+      "venue": "SIGIR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Reciprocal Rank Fusion (RRF) combines rankings from multiple retrieval systems using 1/(60+rank) without tuning parameters."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 2,
+          "page_end": 2,
+          "text": "On TREC Robust04, RRF reaches 0.279 MAP compared to 0.258 MAP for CombMNZ."
+        }
+      ],
+      "gold": {
+        "tldr": "RRF combines ranked lists via 1/(60+rank) without training, beating CombMNZ on TREC Robust04.",
+        "paper_type": "method",
+        "research_problem": "Robust parameter-free fusion of heterogeneous retrieval result lists.",
+        "contributions": [
+          {"text": "Proposes Reciprocal Rank Fusion using 1/(k+rank) with k=60."}
+        ],
+        "methods": [
+          {"name": "RRF", "description": "Reciprocal Rank Fusion."}
+        ],
+        "datasets": [
+          {"name": "TREC Robust04", "role": "eval"}
+        ],
+        "results": [
+          {"task": "ad-hoc retrieval", "dataset": "TREC Robust04", "metric": "MAP", "system": "RRF", "value": "0.279", "is_proposed": true},
+          {"task": "ad-hoc retrieval", "dataset": "TREC Robust04", "metric": "MAP", "system": "CombMNZ", "value": "0.258", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["rank fusion", "rrf", "information retrieval"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Reciprocal Rank Fusion merges retrieval rankings via 1/(60+rank).",
+          "paper_type": "method",
+          "research_problem": "Combining ranked retrieval lists without parameter tuning.",
+          "contributions": [
+            {"text": "Introduces Reciprocal Rank Fusion using 1/(60+rank)."}
+          ],
+          "methods": [
+            {"name": "RRF"}
+          ],
+          "datasets": [
+            {"name": "TREC Robust04", "role": "eval"}
+          ],
+          "results": [
+            {"task": "ad-hoc retrieval", "dataset": "TREC Robust04", "metric": "MAP", "system": "RRF", "value": "0.279", "is_proposed": true},
+            {"task": "ad-hoc retrieval", "dataset": "TREC Robust04", "metric": "MAP", "system": "CombMNZ", "value": "0.258", "is_proposed": false}
+          ],
+          "keywords": ["rank fusion", "rrf"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "Reciprocal Rank Fusion (RRF) combines rankings from multiple retrieval systems using 1/(60+rank) without tuning parameters."},
+          {"path": "results[0]", "quote": "On TREC Robust04, RRF reaches 0.279 MAP compared to 0.258 MAP for CombMNZ."}
+        ]
+      }
+    },
+    {
+      "id": "paper-17",
+      "title": "SQLite WAL Concurrency Under Embedded Analytics Workloads",
+      "year": 2024,
+      "venue": "CIDR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "We evaluate single-writer WAL mode in SQLite with bounded reader pools for hybrid OLTP and vector workloads."
+        },
+        {
+          "section_path": "Results",
+          "page_start": 4,
+          "page_end": 4,
+          "text": "On HybridBench-10k, 4-reader WAL achieves 0.275 ms/op latency compared to 1.593 ms/op latency with 1 reader."
+        },
+        {
+          "section_path": "Conclusion",
+          "page_start": 6,
+          "page_end": 6,
+          "text": "WAL locking still forbids deployment over NFS or SMB network filesystems."
+        }
+      ],
+      "gold": {
+        "tldr": "Demonstrates sub-millisecond read latency in SQLite WAL with a 4-reader connection pool.",
+        "paper_type": "empirical",
+        "research_problem": "Evaluating embedded SQLite WAL read concurrency for hybrid workloads.",
+        "contributions": [
+          {"text": "Measures SQLite WAL read-pool scaling on HybridBench-10k."}
+        ],
+        "methods": [
+          {"name": "4-reader WAL", "description": "Single writer with 4 concurrent WAL readers."}
+        ],
+        "datasets": [
+          {"name": "HybridBench-10k", "role": "eval"}
+        ],
+        "results": [
+          {"task": "concurrent reads", "dataset": "HybridBench-10k", "metric": "latency", "system": "4-reader WAL", "value": "0.275 ms/op", "unit": "ms/op", "is_proposed": true},
+          {"task": "concurrent reads", "dataset": "HybridBench-10k", "metric": "latency", "system": "1-reader WAL", "value": "1.593 ms/op", "unit": "ms/op", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "WAL locking cannot safely operate over NFS or SMB network filesystems."}
+        ],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["sqlite", "wal", "concurrency"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Evaluates SQLite WAL concurrency with a 4-reader pool on HybridBench-10k.",
+          "paper_type": "empirical",
+          "research_problem": "Embedded SQLite read concurrency under hybrid workloads.",
+          "contributions": [
+            {"text": "Evaluates 4-reader WAL scaling on HybridBench-10k."}
+          ],
+          "methods": [
+            {"name": "4-reader WAL"}
+          ],
+          "datasets": [
+            {"name": "HybridBench-10k", "role": "eval"}
+          ],
+          "results": [
+            {"task": "concurrent reads", "dataset": "HybridBench-10k", "metric": "latency", "system": "4-reader WAL", "value": "0.275 ms/op", "unit": "ms/op", "is_proposed": true},
+            {"task": "concurrent reads", "dataset": "HybridBench-10k", "metric": "latency", "system": "1-reader WAL", "value": "1.593 ms/op", "unit": "ms/op", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "WAL locking forbids deployment over NFS or SMB."}
+          ],
+          "keywords": ["sqlite", "wal"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On HybridBench-10k, 4-reader WAL achieves 0.275 ms/op latency compared to 1.593 ms/op latency with 1 reader."},
+          {"path": "results[1]", "quote": "On HybridBench-10k, 4-reader WAL achieves 0.275 ms/op latency compared to 1.593 ms/op latency with 1 reader."},
+          {"path": "limitations[0]", "quote": "WAL locking still forbids deployment over NFS or SMB network filesystems."}
+        ]
+      }
+    },
+    {
+      "id": "paper-18",
+      "title": "Matryoshka Representation Learning for Compact Retrieval",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Matryoshka Representation Learning (MRL) nests coarse-to-fine information in a single embedding vector so prefixes like 256 dimensions retain high accuracy. Code: https://github.com/RAIVNLab/MRL."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 5,
+          "page_end": 5,
+          "text": "On ImageNet-1K at 256d, MRL achieves 76.6% Top-1 compared to 74.2% Top-1 for fixed-dim baseline."
+        }
+      ],
+      "gold": {
+        "tldr": "MRL trains nested multi-granularity embeddings whose 256-dim prefixes retain strong accuracy.",
+        "paper_type": "method",
+        "research_problem": "Adapting embedding dimensionality to resource budgets without retraining separate models.",
+        "contributions": [
+          {"text": "Trains nested coarse-to-fine embeddings supporting zero-cost prefix truncation."}
+        ],
+        "methods": [
+          {"name": "MRL", "description": "Matryoshka Representation Learning."}
+        ],
+        "datasets": [
+          {"name": "ImageNet-1K", "role": "both"}
+        ],
+        "results": [
+          {"task": "image classification", "dataset": "ImageNet-1K", "metric": "Top-1", "system": "MRL", "value": "76.6%", "unit": "%", "is_proposed": true},
+          {"task": "image classification", "dataset": "ImageNet-1K", "metric": "Top-1", "system": "Fixed-256", "value": "74.2%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/RAIVNLab/MRL",
+        "keywords": ["embeddings", "truncation", "matryoshka"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "MRL encodes coarse-to-fine representations allowing accurate 256-dim prefix truncation.",
+          "paper_type": "method",
+          "research_problem": "Flexible-dimension embeddings without retraining.",
+          "contributions": [
+            {"text": "Nests multi-scale information inside a single embedding vector."}
+          ],
+          "methods": [
+            {"name": "MRL"}
+          ],
+          "datasets": [
+            {"name": "ImageNet-1K", "role": "eval"}
+          ],
+          "results": [
+            {"task": "image classification", "dataset": "ImageNet-1K", "metric": "Top-1", "system": "MRL", "value": "76.6%", "unit": "%", "is_proposed": true},
+            {"task": "image classification", "dataset": "ImageNet-1K", "metric": "Top-1", "system": "Fixed-256", "value": "74.2%", "unit": "%", "is_proposed": false}
+          ],
+          "code_url": "https://github.com/RAIVNLab/MRL",
+          "keywords": ["embeddings", "matryoshka"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On ImageNet-1K at 256d, MRL achieves 76.6% Top-1 compared to 74.2% Top-1 for fixed-dim baseline."},
+          {"path": "results[1]", "quote": "On ImageNet-1K at 256d, MRL achieves 76.6% Top-1 compared to 74.2% Top-1 for fixed-dim baseline."},
+          {"path": "code_url", "quote": "Code: https://github.com/RAIVNLab/MRL."}
+        ]
+      }
+    },
+    {
+      "id": "paper-19",
+      "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple Sparsity",
+      "year": 2022,
+      "venue": "JMLR",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Switch Transformers simplify Mixture-of-Experts routing by routing each token to a single top-1 expert with an auxiliary load-balancing loss."
+        },
+        {
+          "section_path": "Experiments",
+          "page_start": 8,
+          "page_end": 8,
+          "text": "On C4, Switch-Base achieves 1.54 NegLogPPL while T5-Base obtains 1.63 NegLogPPL at matched FLOPs."
+        },
+        {
+          "section_path": "Future Work",
+          "page_start": 16,
+          "page_end": 16,
+          "text": "Future work will explore distilling sparse experts into compact dense models for serving."
+        }
+      ],
+      "gold": {
+        "tldr": "Switch Transformers route each token to one expert with load-balancing loss for FLOP-efficient scaling.",
+        "paper_type": "method",
+        "research_problem": "Scaling Transformer capacity without proportional per-token compute overhead.",
+        "contributions": [
+          {"text": "Simplifies MoE routing to top-1 expert assignment with auxiliary load balancing."}
+        ],
+        "methods": [
+          {"name": "Switch-Base", "description": "Top-1 sparse Mixture-of-Experts Transformer."}
+        ],
+        "datasets": [
+          {"name": "C4", "role": "both"}
+        ],
+        "results": [
+          {"task": "pretraining", "dataset": "C4", "metric": "NegLogPPL", "system": "Switch-Base", "value": "1.54", "is_proposed": true},
+          {"task": "pretraining", "dataset": "C4", "metric": "NegLogPPL", "system": "T5-Base", "value": "1.63", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [
+          {"text": "Distill sparse experts into compact dense models for serving."}
+        ],
+        "code_url": "",
+        "keywords": ["mixture-of-experts", "sparse routing", "transformers"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Switch Transformers use top-1 expert routing for FLOP-matched language model scaling.",
+          "paper_type": "method",
+          "research_problem": "Scaling model parameters without raising per-token FLOPs.",
+          "contributions": [
+            {"text": "Uses top-1 expert routing with an auxiliary load-balancing loss."}
+          ],
+          "methods": [
+            {"name": "Switch-Base"}
+          ],
+          "datasets": [
+            {"name": "C4", "role": "both"}
+          ],
+          "results": [
+            {"task": "pretraining", "dataset": "C4", "metric": "NegLogPPL", "system": "Switch-Base", "value": "1.54", "is_proposed": true},
+            {"task": "pretraining", "dataset": "C4", "metric": "NegLogPPL", "system": "T5-Base", "value": "1.63", "is_proposed": false}
+          ],
+          "future_work": [
+            {"text": "Distill sparse experts into compact dense models."}
+          ],
+          "keywords": ["mixture-of-experts", "transformers"]
+        },
+        "evidence": [
+          {"path": "results[0]", "quote": "On C4, Switch-Base achieves 1.54 NegLogPPL while T5-Base obtains 1.63 NegLogPPL at matched FLOPs."},
+          {"path": "results[1]", "quote": "On C4, Switch-Base achieves 1.54 NegLogPPL while T5-Base obtains 1.63 NegLogPPL at matched FLOPs."},
+          {"path": "future_work[0]", "quote": "Future work will explore distilling sparse experts into compact dense models for serving."}
+        ]
+      }
+    },
+    {
+      "id": "paper-20",
+      "title": "Nova: Recursive Zero-Knowledge Arguments from Folding Schemes",
+      "year": 2022,
+      "venue": "CRYPTO",
+      "chunks": [
+        {
+          "section_path": "Abstract",
+          "page_start": 0,
+          "page_end": 0,
+          "text": "Nova introduces a folding scheme for relaxed R1CS that achieves recursive proof verification with the smallest verifier circuit known. Code is at https://github.com/microsoft/Nova."
+        },
+        {
+          "section_path": "Benchmarks",
+          "page_start": 12,
+          "page_end": 12,
+          "text": "On SHA256-IVC, Nova requires 10,000 Constraints per step versus 250,000 Constraints for Halo2."
+        },
+        {
+          "section_path": "Scope",
+          "page_start": 15,
+          "page_end": 15,
+          "text": "Note that Nova folding assumes uniform step circuits across iterations."
+        }
+      ],
+      "gold": {
+        "tldr": "Nova introduces relaxed R1CS folding to minimize verifier circuit size in recursive zero-knowledge proofs.",
+        "paper_type": "method",
+        "research_problem": "High verifier overhead in recursive SNARK proof composition.",
+        "contributions": [
+          {"text": "Defines a folding scheme for relaxed R1CS avoiding full SNARK verification per step."}
+        ],
+        "methods": [
+          {"name": "Nova", "description": "Relaxed R1CS incremental verifiable computation folding."}
+        ],
+        "datasets": [
+          {"name": "SHA256-IVC", "role": "eval"}
+        ],
+        "results": [
+          {"task": "recursive proving", "dataset": "SHA256-IVC", "metric": "Constraints", "system": "Nova", "value": "10,000", "is_proposed": true},
+          {"task": "recursive proving", "dataset": "SHA256-IVC", "metric": "Constraints", "system": "Halo2", "value": "250,000", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Assumes uniform step circuits across iterations."}
+        ],
+        "future_work": [],
+        "code_url": "https://github.com/microsoft/Nova",
+        "keywords": ["zero-knowledge", "folding scheme", "r1cs"]
+      },
+      "offline_llm_response": {
+        "data": {
+          "tldr": "Nova uses relaxed R1CS folding to shrink recursive proof verifier circuits.",
+          "paper_type": "method",
+          "research_problem": "Recursive SNARK verifier circuit overhead.",
+          "contributions": [
+            {"text": "Introduces a folding scheme for relaxed R1CS."}
+          ],
+          "methods": [
+            {"name": "Nova"}
+          ],
+          "datasets": [
+            {"name": "SHA256-IVC", "role": "eval"}
+          ],
+          "results": [
+            {"task": "recursive proving", "dataset": "SHA256-IVC", "metric": "Constraints", "system": "Nova", "value": "10,000", "is_proposed": true},
+            {"task": "recursive proving", "dataset": "SHA256-IVC", "metric": "Constraints", "system": "Halo2", "value": "250,000", "is_proposed": false}
+          ],
+          "limitations": [
+            {"text": "Assumes uniform step circuits."}
+          ],
+          "code_url": "https://github.com/microsoft/Nova",
+          "keywords": ["zero-knowledge", "folding scheme", "r1cs"]
+        },
+        "evidence": [
+          {"path": "tldr", "quote": "Nova introduces a folding scheme for relaxed R1CS that achieves recursive proof verification with the smallest verifier circuit known."},
+          {"path": "results[0]", "quote": "On SHA256-IVC, Nova requires 10,000 Constraints per step versus 250,000 Constraints for Halo2."},
+          {"path": "results[1]", "quote": "On SHA256-IVC, Nova requires 10,000 Constraints per step versus 250,000 Constraints for Halo2."},
+          {"path": "limitations[0]", "quote": "Note that Nova folding assumes uniform step circuits across iterations."},
+          {"path": "code_url", "quote": "Code is at https://github.com/microsoft/Nova."}
+        ]
+      }
+    }
+  ]
+}

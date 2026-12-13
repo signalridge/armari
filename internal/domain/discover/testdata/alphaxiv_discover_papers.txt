@@ -1,0 +1,19 @@
+Found 3 papers for "speculative decoding".
+
+1. [ID=0190a7c3-1111-7000-8000-000000000001] Fast Inference from Transformers via Speculative Decoding
+   Link: https://www.alphaxiv.org/abs/2211.17192
+   First published: 2022-11-30
+   Organizations: Google Research
+   Votes: 41 | Views: 5230
+   Abstract: Inference from large autoregressive models like Transformers is slow - decoding K tokens takes K serial runs of the model. In this work we introduce speculative decoding - an algorithm to sample from autoregressive models faster without any changes to the outputs, by computing several tokens in parallel.
+
+2. [ID=0190a7c3-1111-7000-8000-000000000002] **Accelerating Large Language Model Decoding with Speculative Sampling**
+   https://www.alphaxiv.org/abs/2302.01318v1
+   First published: 2023-02-02
+   Organizations: DeepMind, Google
+   Votes: 12 | Views: 1900
+   We present speculative sampling, an algorithm for accelerating transformer decoding by enabling the generation of multiple tokens from each transformer call, with a draft model that is faster to evaluate than the target model.
+
+3. [ID=0190a7c3-1111-7000-8000-000000000003] A page without a usable link
+   First published: 2024-01-01
+   Abstract: This entry has no arXiv identifier and must be dropped.

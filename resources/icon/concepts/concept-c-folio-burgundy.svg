@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="tile-shadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1B090E" flood-opacity="0.34"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1B090E" flood-opacity="0.22"/>
+    </filter>
+    <filter id="folio-shadow" x="-12%" y="-10%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+
+    <radialGradient id="bg-charcoal" cx="512" cy="150" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#612737"/>
+      <stop offset="100%" stop-color="#32111B"/>
+    </radialGradient>
+
+    <linearGradient id="rim-dark" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="24%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.25"/>
+    </linearGradient>
+
+    <linearGradient id="cover-jacket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DBAD58"/>
+      <stop offset="100%" stop-color="#AE802F"/>
+    </linearGradient>
+
+    <linearGradient id="page-left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FAF9F5"/>
+      <stop offset="86%" stop-color="#F6F4ED"/>
+      <stop offset="100%" stop-color="#DCD8CE"/>
+    </linearGradient>
+
+    <linearGradient id="page-right" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D6D2C7"/>
+      <stop offset="14%" stop-color="#EFECE4"/>
+      <stop offset="100%" stop-color="#ECE9E0"/>
+    </linearGradient>
+
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#tile-shadow)">
+    <use href="#squircle" fill="url(#bg-charcoal)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <use href="#squircle" fill="none" stroke="url(#rim-dark)" stroke-width="5"/>
+
+    <g filter="url(#folio-shadow)">
+      <!-- Hardcover binding behind pages (subtle dark neutral slate) -->
+      <rect x="216" y="286" width="592" height="444" rx="34" fill="#CCB7BE" opacity="0.55"/>
+
+      <!-- Stacked page block underside thickness -->
+      <path d="M 244,644 H 434 C 474,644 498,654 512,674 C 526,654 550,644 590,644 H 780 V 666 C 780,682 766,694 748,694 H 590 C 550,694 526,704 512,720 C 498,704 474,694 434,694 H 276 C 258,694 244,682 244,666 Z" fill="#CFCAC0"/>
+
+      <!-- Left Open Page -->
+      <path d="M 244,292 C 244,270 262,252 284,252 H 434 C 478,252 502,268 512,290 V 696 C 498,676 474,666 434,666 H 284 C 262,666 244,648 244,626 Z" fill="url(#page-left)"/>
+
+      <!-- Right Open Page -->
+      <path d="M 780,292 C 780,270 762,252 740,252 H 590 C 546,252 522,268 512,290 V 696 C 526,676 550,666 590,666 H 740 C 762,666 780,648 780,626 Z" fill="url(#page-right)"/>
+
+      <!-- Left page lines & replaceable highlight strip -->
+      <rect x="286" y="324" width="166" height="22" rx="11" fill="#C9C4B8"/>
+      <rect x="286" y="380" width="174" height="36" rx="9" fill="#DBAD58" opacity="0.22"/>
+      <rect x="286" y="410" width="174" height="6" rx="3" fill="#DBAD58"/>
+      <rect x="286" y="450" width="144" height="20" rx="10" fill="#CFCAC0"/>
+      <rect x="286" y="498" width="160" height="20" rx="10" fill="#CFCAC0"/>
+      <rect x="286" y="546" width="112" height="20" rx="10" fill="#D8D4CA"/>
+
+      <!-- Right page lines & warm parchment secondary note -->
+      <rect x="562" y="324" width="166" height="22" rx="11" fill="#C4BFB3"/>
+      <rect x="562" y="376" width="146" height="20" rx="10" fill="#CBC6BA"/>
+      <rect x="562" y="430" width="166" height="36" rx="9" fill="#E6E1D6"/>
+      <rect x="562" y="460" width="166" height="6" rx="3" fill="#7D786E"/>
+      <rect x="562" y="500" width="154" height="20" rx="10" fill="#CBC6BA"/>
+      <rect x="562" y="546" width="124" height="20" rx="10" fill="#D5D1C7"/>
+
+      <!-- Center spine crease -->
+      <line x1="512" y1="288" x2="512" y2="696" stroke="#252420" stroke-width="5" opacity="0.32"/>
+
+      <!-- Replaceable Accent Silk Bookmark -->
+      <path d="M 488,688 H 536 V 812 L 512,788 L 488,812 Z" fill="url(#cover-jacket)"/>
+    </g>
+  </g>
+</svg>

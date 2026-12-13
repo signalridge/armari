@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- macOS 26 Icon Composer Layer 2: Replaceable accent crossbar bridge + bookmark notch -->
+  <defs>
+    <linearGradient id="ic-bridge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+    <linearGradient id="ic-notch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(512,512) scale(1.16) translate(-512,-512)">
+    <path d="M 366,544 H 658 L 680,608 H 344 Z" fill="url(#ic-bridge)"/>
+    <path d="M 488,608 H 536 V 698 L 512,676 L 488,698 Z" fill="url(#ic-notch)"/>
+  </g>
+</svg>

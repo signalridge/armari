@@ -1,0 +1,124 @@
+@layer features {
+/* ── Sidebar Nested Trees & Item Menus ── */
+.nav-row-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-row-wrap > .nav-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-more-anchor {
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.nav-row-wrap:hover .nav-more-anchor,
+.nav-row-wrap:focus-within .nav-more-anchor,
+.nav-row-wrap.active .nav-more-anchor {
+  opacity: 1;
+}
+
+.tree-caret {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--ink-muted);
+  border-radius: var(--r-xs);
+}
+
+.tree-caret:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.tree-caret-spacer {
+  width: 14px;
+  flex: none;
+}
+
+/* ── Library Batch Action Bar ── (row checkbox visibility lives in library.css) */
+.batch-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 16px;
+  background: var(--bg-selected);
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 12px;
+}
+
+.batch-count {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: 2px;
+}
+
+/* ── DetailPane Quick Organization & Metadata Editor ── */
+.org-controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.star-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-xs);
+  color: var(--ink-muted);
+}
+
+.star-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--warn);
+}
+
+.star-btn.active {
+  color: var(--warn);
+}
+
+.meta-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.meta-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.creator-edit-main {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr) 26px;
+  gap: 4px;
+  align-items: center;
+}
+
+}

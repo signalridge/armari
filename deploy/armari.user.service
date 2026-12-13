@@ -1,0 +1,44 @@
+# systemd user unit for headless armari daemon.
+# Install to: ~/.config/systemd/user/armari.service
+# Enable:     systemctl --user daemon-reload && systemctl --user enable --now armari.service
+# Logs:       journalctl --user -u armari.service -f
+#
+# Initialize the library before first start (matches ARMARI_DATA_DIR=%S/armari = ~/.local/state/armari):
+#   armari library init --data ~/.local/state/armari --library-dir ~/armari
+# Or in a custom path matching ARMARI_DATA_DIR below.
+
+[Unit]
+Description=Armari headless literature daemon
+Documentation=https://github.com/signalridge/armari
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/armari serve --runtime-dir %t/armari
+Restart=on-failure
+RestartSec=3s
+KillSignal=SIGTERM
+TimeoutStopSec=15s
+
+# Data, runtime socket, and config directories managed by systemd user instance.
+# Uses default %E/armari/config.toml (~/.config/armari/config.toml) when present without forcing MustExist.
+StateDirectory=armari
+RuntimeDirectory=armari
+ConfigurationDirectory=armari
+UMask=0077
+
+Environment=ARMARI_DATA_DIR=%S/armari
+
+# Optional systemd credential loading for secrets (read via {file="..."} or
+# headless_readonly secret store from %d):
+# LoadCredential=mcp_http_token:%E/armari/mcp_http_token
+
+# Hardening (compatible with systemd user manager >= 239).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%S/armari %t/armari -%h/armari
+
+[Install]
+WantedBy=default.target

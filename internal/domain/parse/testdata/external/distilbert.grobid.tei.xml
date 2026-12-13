@@ -1,0 +1,765 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct status="extracted">
+					<analytic>
+						<author>
+							<persName coords="1,154.30,181.86,53.36,8.96"><forename type="first">Victor</forename><surname>Sanh</surname></persName>
+							<email>author@example.org</email>
+						</author>
+						<author>
+							<persName coords="1,216.19,181.86,72.15,8.96"><forename type="first">Lysandre</forename><surname>Debut</surname></persName>
+							<email>author@example.org</email>
+						</author>
+						<author>
+							<persName coords="1,296.83,181.86,84.24,8.96"><forename type="first">Julien</forename><surname>Chaumond</surname></persName>
+							<email>author@example.org</email>
+						</author>
+						<author>
+							<persName coords="1,390.54,181.86,67.16,8.96"><forename type="first">Thomas</forename><surname>Wolf</surname></persName>
+							<email>author@example.org</email>
+						</author>
+						<title level="a" type="main">DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date/>
+						</imprint>
+					</monogr>
+					<idno type="MD5">AA9B50A2F01BC99DA267B1A57BEEFDA7</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.9.1" ident="GROBID" when="2026-12-04T15:35+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<label type="revision">0.9.1</label>
+					<label type="parameters">startPage=-1, endPage=-1, consolidateCitations=0, consolidateHeader=0, consolidateFunders=0, includeRawAffiliations=true, includeRawCitations=true, includeRawCopyrights=false, generateTeiIds=false, generateTeiCoordinates=[persName, figure, ref, biblStruct, formula, s, p, head], flavor=null, debugLabelingCollector=disabled</label>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p coords="1,143.87,268.14,324.26,8.64;1,143.87,279.05,325.92,8.64;1,143.87,289.96,324.27,8.64;1,143.87,300.87,325.92,8.64;1,143.87,311.78,325.92,8.64;1,143.87,322.69,326.01,8.64;1,143.40,333.60,324.74,8.64;1,143.87,344.51,324.63,8.64;1,143.87,355.41,325.10,8.64;1,143.87,366.32,324.26,8.64;1,143.87,377.23,324.27,8.64;1,143.87,388.14,324.44,8.64;1,143.87,399.05,324.26,8.64;1,143.87,409.96,324.26,8.64;1,143.87,420.87,116.29,8.64">Shape gamma trace frame window pivot order sigma value filter output gamma margin sample record kernel sigma kernel token train window parser metric block sparse input score beta train value token filter layer layer metric sigma bridge margin sigma delta field shape score beta frame dense group fixture cluster gamma score token sparse vector block value value level sample sigma group field sparse layer score value fixture filter shape group gamma output shape static cluster anchor pivot metric score dense alpha score parser module frame trace field score sparse sigma beta count token window gamma layer output margin train group level shape margin trace margin fixture frame pivot sigma order group record cluster static cluster vector kernel level module layer sigma gamma train count index beta kernel delta sparse frame input frame dense fixture delta static gamma level stage bridge value static input layer module value signal fixture value alpha score input gamma anchor input train input kernel signal value vector block cluster token delta module record record signal alpha count output value score stage value sigma shape metric kernel count delta</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<facsimile>
+		<surface n="1" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="2" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="3" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="4" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="5" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+	</facsimile>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p coords="1,108.00,451.51,82.81,10.75;1,108.00,476.12,144.48,8.64;1,108.00,487.03,144.48,8.64;1,108.00,497.94,145.15,8.64;1,107.64,508.85,144.84,8.64;1,108.00,519.76,144.48,8.64;1,108.00,530.67,64.84,8.64;1,250.01,541.58,4.20,8.64;1,107.53,552.49,146.59,8.64;1,108.00,563.40,144.48,8.64;1,108.00,574.31,144.48,8.64;1,108.00,585.22,81.39,8.64;1,195.88,585.22,56.60,8.64;1,108.00,596.12,144.48,8.64;1,108.00,607.03,146.13,8.64;1,108.00,617.94,129.79,8.64">Frame score stage frame level fixture signal sparse gamma index gamma stage gamma cluster record output trace group delta anchor score static vector trace fixture shape order filter level token stage signal <ref type="bibr" coords="1,175.32,530.67,73.99,8.64" target="#b0">[Devlin et al., 2018</ref><ref type="bibr" coords="1,249.31,530.67,4.42,8.64;1,108.00,541.58,75.20,8.64" target="#b1">, Radford et al., 2019</ref><ref type="bibr" coords="1,183.20,541.58,66.82,8.64">, Liu et al., 2019]</ref>Gamma bridge count model count shape sparse bridge signal frame anchor model delta window metric input block field parser out<ref type="foot" coords="1,189.39,583.55,3.49,6.05" target="#foot_0">foot_0</ref> Metric token sample group score trace token stage train field record kernel window beta margin fixture score count order</p><p coords="1,107.69,634.33,144.79,8.64;1,108.00,645.24,144.48,8.64;1,108.00,656.15,396.00,8.64;1,108.00,667.06,7.91,8.64;1,207.56,667.06,4.23,8.64;1,297.92,667.06,206.08,8.64;1,108.00,677.97,396.00,8.64;1,108.00,688.88,378.28,8.64">Metric trace shape output model window output sparse static dense input group bridge parser token value index window dense kernel bridge parser vector pivot margin stage <ref type="bibr" coords="1,118.74,667.06,88.82,8.64" target="#b3">Schwartz et al. [2019]</ref>, <ref type="bibr" coords="1,214.63,667.06,83.29,8.64" target="#b4">Strubell et al. [2019]</ref>Index bridge output kernel model pivot layer kernel filter beta module filter model frame cluster index sparse count frame beta kernel anchor shape shape block static cluster input cluster signal level index vector block shape vector bet</p><p coords="2,108.00,75.48,396.00,8.64;2,108.00,86.39,396.00,8.64;2,108.00,97.30,396.00,8.64;2,108.00,108.20,396.00,8.64;2,108.00,119.11,396.00,8.64;2,108.00,130.02,239.69,8.64">Anchor record token token shape order order dense score metric block delta block index filter score alpha model alpha field parser signal kernel gamma gamma metric index static index token beta vector gamma field vector sparse token pivot vector gamma field input anchor window group fixture trace output margin frame filter beta input static model trace filter pivot value pivot window module window metric alpha gamma token static block shape gamma kernel margin vector pivot index cluster cluster train dense signal beta gamma filter fixture fixture v</p><p coords="2,108.00,146.41,250.84,8.64;2,452.04,146.41,51.96,8.64;2,108.00,157.32,396.17,8.64;2,108.00,168.23,396.17,8.64;2,108.00,179.14,397.74,8.64">Cluster pivot anchor value order signal vector window metri <ref type="bibr" coords="2,361.86,146.41,90.17,8.64" target="#b5">(Vaswani et al. [2017]</ref>Signal block static stage block fixture trace count bridge margin static pivot parser sigma delta metric vector beta shape input kernel delta group parser frame parser frame beta order model sigma stage block output index train score level signal index module record window index record beta model level shape bridg</p><p coords="2,107.53,195.53,392.49,8.70;2,500.02,193.86,3.49,6.05;2,108.00,206.44,104.44,8.64;2,286.21,206.44,4.29,8.64">Layer field window module filter alpha field module gamma record pivot order stage count ou<ref type="foot" coords="2,500.02,193.86,3.49,6.05" target="#foot_1">foot_1</ref> library from HuggingFace <ref type="bibr" coords="2,214.93,206.44,71.28,8.64" target="#b6">[Wolf et al., 2019]</ref>.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2" coords="2,108.00,232.95,132.40,10.75">Knowledge distillation</head><p coords="2,108.00,257.32,95.23,8.96;2,362.74,257.71,141.26,8.64;2,108.00,268.62,397.65,8.64;2,108.00,279.53,104.87,8.64">Knowledge distillation <ref type="bibr" coords="2,205.56,257.71,72.28,8.64" target="#b7">[Bucila et al., 2006</ref><ref type="bibr" coords="2,277.83,257.71,82.59,8.64" target="#b8">, Hinton et al., 2015]</ref> Kernel output fixture bridge module level filter group order train vector input value sparse static shape module model stage layer block vector trace parser sp</p><p coords="2,108.00,295.91,396.34,8.64;2,108.00,306.82,396.00,8.64;2,108.00,317.73,396.00,8.64;2,108.00,328.64,396.00,8.64;2,108.00,339.55,396.17,8.64;2,108.00,350.46,396.00,8.64;2,108.00,361.37,330.69,8.64;2,438.69,359.70,3.49,6.05;2,442.67,361.37,2.49,8.64">Kernel order level window vector index filter sparse input kernel train static train static static filter frame margin anchor anchor level vector pivot shape window index frame fixture fixture input fixture layer input pivot sparse module alpha cluster cluster frame model group train order field alpha group bridge value group gamma filter delta pivot train delta gamma alpha sample input shape group index group output shape frame shape margin shape block stage order model window field value anchor metric score metric token input signal filter layer token filter window delta gamma record kernel sigma cluster output stage frame output layer window stage kernel group anchor g<ref type="foot" coords="2,438.69,359.70,3.49,6.05" target="#foot_2">foot_2</ref> .</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="2,107.67,377.37,56.03,8.96">Training loss</head><p coords="2,167.32,377.76,336.68,8.64;2,108.00,388.35,79.18,9.65;2,201.95,393.38,2.82,6.12;2,206.93,388.35,297.24,9.65;2,107.67,399.58,396.50,8.64;2,108.00,412.79,95.77,8.64;2,292.22,412.61,131.52,8.82">Static sigma fixture parser model fixture vector static gamma stage group alpha score parser input sigma input level frame bridge anchor trace stage model parser filter static beta static trace sparse filter metric module layer sigma index order alpha sparse bridge fixture window alpha sigma alpha static train s <ref type="bibr" coords="2,206.96,412.79,82.09,8.64" target="#b8">Hinton et al. [2015]</ref> Order frame shape pivot stage</p><formula xml:id="formula_0" coords="2,428.23,409.68,74.58,16.24">p i = exp(zi/T ) j exp(zj /T )</formula><p coords="2,107.64,426.92,398.10,9.65;2,107.69,437.83,397.56,8.96;2,108.00,448.74,169.05,8.96">Model dense pivot sample filter block score parser metric model score count beta delta train shape record sparse train bridge model fixture input filter anchor group count train shape value score index sample delta pivot sparse count value field bloc</p><p coords="2,107.69,465.13,396.31,9.65;2,108.00,476.04,262.67,9.65;2,450.73,476.36,53.27,8.64;2,108.00,487.09,396.00,9.51;2,108.00,498.17,133.48,8.64">Metric shape gamma filter input trace model stage beta filter index window kernel dense fixture stage vector beta field group sample signal dense block layer delta signa <ref type="bibr" coords="2,373.66,476.36,77.07,8.64" target="#b0">[Devlin et al., 2018]</ref>Module frame delta delta window window filter index sparse parser margin anchor layer output train value field parser trace static margin order sample cou</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3" coords="2,108.00,524.69,220.90,10.75">DistilBERT: a distilled version of BERT</head><p coords="2,108.00,549.06,397.66,9.03;2,108.00,560.18,396.00,8.82;2,108.00,571.26,396.00,8.64;2,108.00,581.99,396.17,8.82;2,108.00,593.08,396.00,8.64;2,108.00,603.99,396.16,8.64;2,108.00,614.90,329.64,8.64">Sample parser group model beta input pivot fixture parser bridge group module block model field alpha output sigma dense stage dense frame score index signal metric margin output cluster fixture order pivot sample block margin field anchor shape record module sparse dense output metric delta pivot pivot beta kernel train filter filter sigma token anchor count margin signal module block record block frame index signal fixture fixture sparse block vector beta model window layer window level count train delta field alpha vector module pivot filter kernel dense field score group sparse trace train dense cluster stage parser stage fixture input cluster static windo</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="2,108.00,630.90,89.40,8.96">Student initialization</head><p coords="2,199.90,631.29,305.34,8.64;2,108.00,642.20,396.00,8.64;2,108.00,653.11,397.25,8.64;2,107.64,664.02,287.66,8.64;3,108.00,333.27,329.89,9.03;3,501.67,333.66,4.07,8.64">Block model sample signal sigma layer dense delta input static kernel block cluster record level vector record metric cluster pivot score metric layer shape beta index kernel vector anchor vector window kernel input gamma token record signal module input index kernel sample module pivot sparse index count sigma index score gamma alpha cluster gamma filter pivot order level level pivot field order signal sample level metric fixture ord <ref type="bibr" coords="3,440.21,333.66,61.46,8.64" target="#b2">Liu et al. [2019]</ref>.</p><p coords="3,107.64,344.57,396.72,8.64;3,108.00,355.48,381.98,8.64">Sigma train parser field static delta block sigma cluster layer alpha kernel index input frame record anchor alpha layer alpha metric record sparse beta static vector layer signal delta kerne</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="3,108.00,371.47,107.78,8.96">Data and compute power</head><p coords="3,218.53,371.86,286.85,8.64;3,108.00,382.77,270.30,8.70;3,449.24,382.77,55.07,8.64;3,107.64,393.68,396.36,8.64;3,108.00,404.59,67.52,8.64;3,247.74,404.59,190.10,8.64">Train count value field group record field input anchor record kernel token window sample score input parser sigma gamma vector <ref type="bibr" coords="3,380.80,382.77,68.44,8.64" target="#b9">[Zhu et al., 2015]</ref>Delta order index vector order delta beta signal cluster pivot index kernel bridge margin level group order sample ker <ref type="bibr" coords="3,178.01,404.59,67.24,8.64" target="#b2">[Liu et al., 2019]</ref> Train index input token layer delta window fr</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4" coords="3,108.00,431.85,83.02,10.75">Experiments</head><p coords="3,108.00,456.72,397.65,9.03;3,108.00,467.84,396.24,8.82;3,181.89,478.93,323.86,8.64;3,107.53,489.83,396.47,8.64;3,108.00,500.74,396.00,8.64;3,107.64,511.65,365.87,8.64;3,155.47,522.56,150.58,8.64;3,107.69,538.95,224.73,8.64;3,343.25,538.95,160.75,8.64;3,108.00,549.86,396.00,8.64;3,108.00,560.77,396.00,8.64;3,108.00,571.68,278.13,8.64">Group filter vector vector sparse sparse value kernel sparse signal parser record module level frame block signal token delta bridge kernel model window vector cluster parser stat <ref type="bibr" coords="3,108.00,478.93,73.89,8.64" target="#b10">[Wang et al., 2018]</ref>Margin anchor frame level count module metric layer filter sigma bridge cluster trace pivot sample fixture token index bridge stage score group alpha layer kernel order index shape layer kernel order anchor anchor order count record module stage beta model parser beta token group field group record score alpha shape sample vector output filter shape layer beta co <ref type="bibr" coords="3,476.00,511.65,28.00,8.64;3,108.00,522.56,47.47,8.64" target="#b11">(Peters et al. [2018]</ref>Group field stage stage trace alph <ref type="foot" coords="3,306.05,520.89,3.49,6.05" target="#foot_3">4</ref>Stage window gamma module parser model pivot signal de <ref type="table" coords="3,335.30,538.95,5.08,8.64" target="#tab_0">1</ref> Beta vector static module sigma shape parser dense block sample token shape cluster parser signal bridge count margin input metric beta dense metric value trace filter anchor parser token pivot level order metric count pivot output trace dense gamma signal frame group gamma vector field frame</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.1" coords="3,108.00,596.38,147.77,8.96">Downstream task benchmark</head><p coords="3,108.00,616.61,396.00,9.03;3,108.00,627.90,352.45,8.64;3,133.61,638.81,189.93,8.64;3,414.50,638.81,8.09,8.64">Delta beta parser signal alpha index sparse value alpha level value group input group input record anchor pivot score frame metric record fixture field token input parser alpha stage sam <ref type="bibr" coords="3,462.93,627.90,42.81,8.64;3,108.00,638.81,25.61,8.64" target="#b13">Maas et al. [2011]</ref>Window shape dense input level margin filter <ref type="bibr" coords="3,326.03,638.81,88.47,8.64" target="#b14">Rajpurkar et al. [2016]</ref>).</p><p coords="3,107.64,655.20,76.21,8.64;3,190.46,655.20,313.54,8.64;3,108.00,666.11,397.74,8.64">As shown in Table <ref type="table" coords="3,186.65,655.20,3.81,8.64">2</ref>Token train train beta beta parser pivot anchor count pivot token shape delta sparse trace input order cluster static layer dense trace field shape sigma stage train s</p><p coords="3,107.53,682.50,396.82,8.64;3,108.00,693.41,396.00,8.64;4,108.00,188.84,396.00,8.64;4,108.00,199.75,397.74,8.64">Alpha window sigma order bridge parser score window score vector frame token sigma metric signal sigma layer layer delta margin gamma beta bridge alpha output stage index module gamma layer signal cluster delta metric index token dense margin beta group train gamma alpha kernel order trace input beta frame anchor static pivot output level parser sample group layer cluster kernel shape field</p><p coords="4,108.00,210.66,396.00,8.64;4,107.75,221.57,186.57,8.64">Index token margin layer gamma parser alpha input alpha sparse dense frame layer vector index gamma alpha block trace dense dense metric input block m</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="4,108.00,237.57,103.59,8.96">Size and inference speed</head><p coords="4,107.69,254.35,338.93,8.64;4,453.20,254.35,50.97,8.64;4,108.00,265.26,397.65,8.64;4,108.00,276.17,397.75,8.64">Block frame order sample sparse delta value vector model group field filter static lay <ref type="table" coords="4,449.12,254.35,4.08,8.64">3</ref>Value sample trace frame count shape filter bridge signal field bridge delta sigma kernel dense stage record metric layer index module model output record delta static pivot value filter signal la</p><p coords="4,108.00,287.08,321.69,8.64">Filter module shape metric bridge module frame kernel kernel window field</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="4,108.00,303.08,98.36,8.96">On device computation</head><p coords="4,208.85,303.46,295.14,8.64;4,108.00,314.37,396.00,8.64;4,108.00,325.28,396.00,8.64;4,108.00,336.19,396.00,8.64;4,108.00,347.10,386.13,8.64;4,494.13,345.43,3.49,6.05;4,498.11,347.10,2.49,8.64">Order window module signal kernel input vector pivot sigma trace signal trace pivot cluster parser sigma frame order filter output delta frame sigma window input input anchor layer level anchor gamma fixture block level block parser signal index order margin sigma value sparse output block module trace token static layer train order sigma value trace field filter dense token anchor sample shape count sparse value shape anchor group token module bridge vec<ref type="foot" coords="4,494.13,345.43,3.49,6.05" target="#foot_4">foot_4</ref> .</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.2" coords="4,108.00,371.28,85.25,8.96">Ablation study</head><p coords="4,108.00,391.69,396.00,8.64;4,108.00,402.60,389.00,8.64;4,108.00,413.33,396.00,8.82;4,108.00,424.42,343.93,8.64">Vector value token trace static dense stage output level vector delta module count field sample block layer count sparse static record cluster field train field module static stage model score stage sco <ref type="table" coords="4,499.12,402.60,4.88,8.64" target="#tab_1">4</ref> Input bridge train model dense sigma index shape module alpha trace parser sparse record fixture static alpha stage shape score frame model pivot token pivot delta sample signal layer metri</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5" coords="4,108.00,451.16,86.54,10.75">Related work</head><p coords="4,107.67,475.71,397.99,9.03;4,108.00,487.01,19.48,8.64;4,205.23,487.01,300.52,8.64;4,181.13,497.92,324.52,8.64;4,108.00,508.83,396.00,8.64;4,108.00,519.74,252.30,8.64;4,440.32,519.74,63.67,8.64;4,108.00,530.65,397.65,8.64;4,108.00,541.56,396.00,8.64;4,108.00,552.46,71.41,8.64">Filter score layer block beta score train parser token sigma count cluster trace count window vector la <ref type="bibr" coords="4,130.70,487.01,71.99,8.64" target="#b15">Tang et al. [2019]</ref> Value score frame value fixture fixture gamma margin anchor alpha sparse <ref type="bibr" coords="4,108.00,497.92,70.66,8.64" target="#b16">Chatterjee [2019]</ref> Sigma dense input vector sigma layer sample sigma value token train sample token output dense trace stage parser sample filter sparse order metric index alpha bridge delta layer pivot output cluster sparse filter module level dense static i <ref type="bibr" coords="4,365.06,519.74,72.20,8.64" target="#b17">Turc et al. [2019]</ref> Dense pivot fixture order window output order cluster count input sigma record field level train output kernel level output level index block level signal train dense window signal level window count sparse layer window group dense anchor</p><p coords="4,108.00,568.46,72.52,8.96;4,263.61,568.85,240.39,8.64;4,108.00,579.58,396.00,8.82;4,108.00,590.67,396.00,8.64;4,108.00,601.58,199.98,8.64;4,381.17,601.58,122.82,8.64;4,108.00,612.49,396.00,8.64;4,108.00,623.40,396.00,8.64;4,108.00,634.31,78.82,8.64">Multi-distillation <ref type="bibr" coords="4,184.07,568.85,75.98,8.64" target="#b18">Yang et al. [2019]</ref> Input kernel anchor filter score beta frame sigma block delta model signal shape metric level frame anchor vector count bridge shape train group anchor bridge fixture kernel sigma sigma shape layer anchor dense beta delta margin trace filter signal layer count beta fixture kernel index field gamma alpha pa <ref type="bibr" coords="4,311.08,601.58,67.60,8.64" target="#b19">Tsai et al. [2019]</ref> Module frame anchor sample alpha level shape dense group signal record bridge filter gamma value count module beta shape score kernel count stage alpha level frame model sample train anchor frame stage group input level stage block fixture record value sig</p><p coords="4,108.00,650.31,396.00,9.03;4,108.00,661.61,396.00,8.64;4,107.64,672.51,194.97,8.64;4,383.76,672.51,120.24,8.64;4,108.00,683.42,344.70,8.64;4,132.28,694.33,253.19,8.64">Parser parser parser sample static output gamma vector block shape level static static gamma cluster vector level count field level order level signal block order field field margin module filter output alpha gamma count token cluster group f <ref type="bibr" coords="4,305.10,672.51,78.66,8.64" target="#b20">Michel et al. [2019]</ref>Anchor signal value output level window cluster count shape window gamma shape input delta metric parser order ker <ref type="bibr" coords="4,455.24,683.42,50.50,8.64;4,108.00,694.33,24.28,8.64" target="#b21">(Gupta et al. [2015]</ref>Window count train signal score group signal score parser value</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6" coords="5,108.00,73.71,161.41,10.75">Conclusion and future work</head><p coords="5,107.53,97.70,397.71,8.64;5,108.00,108.61,396.00,8.64;5,108.00,119.52,396.00,8.64;5,107.64,130.43,396.36,8.64;5,108.00,141.34,50.64,8.64">Count gamma alpha module sigma count static frame index token filter beta sparse static frame layer shape gamma kernel sigma sparse group token alpha beta window value output value train value cluster frame score block bridge module output output sigma level signal filter value input window shape order pivot model static count anchor count module level layer vector value level filter sparse stat</p></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0" coords="1,262.44,626.40,241.56,9.03;1,262.44,637.31,120.76,8.96;1,262.44,478.32,241.56,142.05"><head>Figure 1 :</head><label>1</label><figDesc>Gamma module index sigma module token static dense signal group anchor cluster grou</figDesc><graphic coords="1,262.44,478.32,241.56,142.05" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_0" coords="3,107.69,71.99,397.96,234.07"><head>Table 1 :</head><label>1</label><figDesc>Gamma kernel order signal index sigma model input stage score gamma vector count shape anchor module block stage gamma order value margin level alpha record value model index vector filter output block delta co</figDesc><table coords="3,107.69,112.85,397.96,193.21"><row><cell>Model</cell><cell cols="9">Score CoLA MNLI MRPC QNLI QQP RTE SST-2 STS-B WNLI</cell></row><row><cell>ELMo</cell><cell>68.7</cell><cell>44.1</cell><cell>68.6</cell><cell>76.6</cell><cell>71.1</cell><cell>86.2 53.4</cell><cell>91.5</cell><cell>70.4</cell><cell>56.3</cell></row><row><cell>BERT-base</cell><cell>79.5</cell><cell>56.3</cell><cell>86.7</cell><cell>88.6</cell><cell>91.8</cell><cell>89.6 69.3</cell><cell>92.7</cell><cell>89.0</cell><cell>53.5</cell></row><row><cell>DistilBERT</cell><cell>77.0</cell><cell>51.3</cell><cell>82.2</cell><cell>87.5</cell><cell>89.2</cell><cell>88.5 59.9</cell><cell>91.3</cell><cell>86.9</cell><cell>56.3</cell></row><row><cell cols="5">Table 2: DistilBERT yields to comparable performance on downstream tasks. Com-parison on downstream tasks: IMDb (test ac-curacy) and SQuAD 1.1 (EM/F1 on dev set). D: with a second step of distillation during fine-tuning.</cell><cell cols="5">Table 3: DistilBERT is significantly smaller while being constantly faster. Inference time of a full pass of GLUE task STS-B (sen-timent analysis) on CPU with a batch size of 1.</cell></row><row><cell>Model</cell><cell></cell><cell cols="2">IMDb SQuAD (acc.) (EM/F1)</cell><cell></cell><cell></cell><cell>Model</cell><cell cols="3"># param. (Millions) (seconds) Inf. time</cell></row><row><cell cols="2">BERT-base DistilBERT DistilBERT (D)</cell><cell cols="2">93.46 81.2/88.5 92.82 77.7/85.8 -79.1/86.9</cell><cell></cell><cell></cell><cell>ELMo BERT-base DistilBERT</cell><cell>180 110 66</cell><cell></cell><cell>895 668 410</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_1" coords="4,107.64,71.99,396.52,89.72"><head>Table 4 :</head><label>4</label><figDesc>Anchor gamma filter kernel pivot model fixture cluster input output module sample filter trace module window vect</figDesc><table coords="4,146.11,104.25,319.79,57.46"><row><cell>Ablation</cell><cell>Variation on GLUE macro-score</cell></row><row><cell>∅ -L cos -L mlm</cell><cell>-2.96</cell></row><row><cell>L ce -∅ -L mlm</cell><cell>-1.46</cell></row><row><cell>L ce -L cos -∅</cell><cell>-0.31</cell></row><row><cell>Triple loss + random weights initialization</cell><cell>-3.69</cell></row></table></figure>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="1" xml:id="foot_0" coords="1,124.14,707.94,361.71,7.77;1,108.00,735.78,178.34,7.77"><p>Group alpha gamma sigma stage alpha trace record delta module module anchor fixture shape dense order parser layer layer input score s</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="2" xml:id="foot_1" coords="2,124.14,683.39,159.69,7.77"><p>Kernel module sample score count beta shape</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="3" xml:id="foot_2" coords="2,124.14,694.24,379.86,7.83;2,108.00,704.04,396.00,7.99;2,107.70,714.00,88.13,7.94"><p>Margin sigma module shape bridge block sparse layer delta bridge beta sparse filter group module score shape beta alpha filter shape window sigma index value stage layer parser trace static index sparse output level gamma p</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="4" xml:id="foot_3" coords="3,124.14,714.16,212.09,7.83"><p>We use jiant<ref type="bibr" coords="3,178.08,714.16,68.75,7.77" target="#b12">[Wang et al., 2019]</ref> to compute the baseline.</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="5" xml:id="foot_4" coords="4,124.14,714.16,208.50,7.77"><p>Value model train window frame window block anchor field</p></note>
+		</body>
+		<back>
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct coords="5,108.00,182.90,396.00,7.77;5,117.96,191.70,232.15,7.94" status="extracted" xml:id="b0">
+	<analytic>
+		<title level="a" type="main">Bert: Pre-training of deep bidirectional transformers for language understanding</title>
+		<author>
+			<persName coords=""><forename type="first">Jacob</forename><surname>Devlin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ming-Wei</forename><surname>Chang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kenton</forename><surname>Lee</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kristina</forename><surname>Toutanova</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">NAACL-HLT</title>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. Bert: Pre-training of deep bidirectional transformers for language understanding. In NAACL-HLT, 2018.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,206.82,396.00,7.77;5,117.96,215.79,139.20,7.77" status="extracted" xml:id="b1">
+	<monogr>
+		<title level="m" type="main">Language models are unsupervised multitask learners</title>
+		<author>
+			<persName coords=""><forename type="first">Alec</forename><surname>Radford</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jeffrey</forename><surname>Wu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Rewon</forename><surname>Child</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">David</forename><surname>Luan</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Dario</forename><surname>Amodei</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ilya</forename><surname>Sutskever</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Alec Radford, Jeffrey Wu, Rewon Child, David Luan, Dario Amodei, and Ilya Sutskever. Language models are unsupervised multitask learners. 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,230.75,397.12,7.77;5,117.96,239.55,387.16,7.94;5,117.96,248.68,81.69,7.77" status="extracted" xml:id="b2">
+	<monogr>
+		<title level="m" type="main">Roberta: A robustly optimized bert pretraining approach</title>
+		<author>
+			<persName coords=""><forename type="first">Yinhan</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Myle</forename><surname>Ott</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Naman</forename><surname>Goyal</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jingfei</forename><surname>Du</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Mandar</forename><forename type="middle">S</forename><surname>Joshi</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Danqi</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Omer</forename><surname>Levy</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Mike</forename><surname>Lewis</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Luke</forename><forename type="middle">S</forename><surname>Zettlemoyer</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Veselin</forename><surname>Stoyanov</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1907.11692</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar S. Joshi, Danqi Chen, Omer Levy, Mike Lewis, Luke S. Zettlemoyer, and Veselin Stoyanov. Roberta: A robustly optimized bert pretraining approach. ArXiv, abs/1907.11692, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,263.48,372.35,7.94" status="extracted" xml:id="b3">
+	<monogr>
+		<title/>
+		<author>
+			<persName coords=""><forename type="first">Roy</forename><surname>Schwartz</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jesse</forename><surname>Dodge</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Noah</forename><forename type="middle">A</forename><surname>Smith</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Oren</forename><forename type="middle">Etzioni</forename><surname>Green Ai</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1907.10597</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Roy Schwartz, Jesse Dodge, Noah A. Smith, and Oren Etzioni. Green ai. ArXiv, abs/1907.10597, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,278.60,396.00,7.77;5,117.96,287.40,67.47,7.94" status="extracted" xml:id="b4">
+	<analytic>
+		<title level="a" type="main">Energy and policy considerations for deep learning in nlp</title>
+		<author>
+			<persName coords=""><forename type="first">Emma</forename><surname>Strubell</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ananya</forename><surname>Ganesh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Andrew</forename><surname>Mccallum</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">ACL</title>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Emma Strubell, Ananya Ganesh, and Andrew McCallum. Energy and policy considerations for deep learning in nlp. In ACL, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,302.52,397.12,7.77;5,117.96,311.33,224.63,7.94" status="extracted" xml:id="b5">
+	<analytic>
+		<title level="a" type="main">Attention is all you need</title>
+		<author>
+			<persName coords=""><forename type="first">Ashish</forename><surname>Vaswani</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Noam</forename><surname>Shazeer</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Niki</forename><surname>Parmar</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jakob</forename><surname>Uszkoreit</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Llion</forename><surname>Jones</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Aidan</forename><forename type="middle">N</forename><surname>Gomez</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Lukasz</forename><surname>Kaiser</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Illia</forename><surname>Polosukhin</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">NIPS</title>
+		<imprint>
+			<date type="published" when="2017">2017</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, and Illia Polosukhin. Attention is all you need. In NIPS, 2017.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,326.45,397.12,7.77;5,117.69,335.41,386.31,7.77;5,117.96,344.38,63.01,7.77" status="extracted" xml:id="b6">
+	<monogr>
+		<title level="m" type="main">Transformers: State-of-the-art natural language processing</title>
+		<author>
+			<persName coords=""><forename type="first">Thomas</forename><surname>Wolf</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Lysandre</forename><surname>Debut</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Victor</forename><surname>Sanh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Julien</forename><surname>Chaumond</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Clement</forename><surname>Delangue</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Anthony</forename><surname>Moi</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Pierric</forename><surname>Cistac</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Tim</forename><surname>Rault</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Rémi</forename><surname>Louf</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Morgan</forename><surname>Funtowicz</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jamie</forename><surname>Brew</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Thomas Wolf, Lysandre Debut, Victor Sanh, Julien Chaumond, Clement Delangue, Anthony Moi, Pierric Cistac, Tim Rault, Rémi Louf, Morgan Funtowicz, and Jamie Brew. Transformers: State-of-the-art natural language processing, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,359.18,360.70,7.94" status="extracted" xml:id="b7">
+	<analytic>
+		<title level="a" type="main">Rich Caruana, and Alexandru Niculescu-Mizil. Model compression</title>
+		<author>
+			<persName coords=""><forename type="first">Cristian</forename><surname>Bucila</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">KDD</title>
+		<imprint>
+			<date type="published" when="2006">2006</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Cristian Bucila, Rich Caruana, and Alexandru Niculescu-Mizil. Model compression. In KDD, 2006.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,374.14,397.12,7.94;5,117.96,383.26,81.69,7.77" status="extracted" xml:id="b8">
+	<monogr>
+		<title level="m" type="main">Distilling the knowledge in a neural network</title>
+		<author>
+			<persName coords=""><forename type="first">Geoffrey</forename><forename type="middle">E</forename><surname>Hinton</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Oriol</forename><surname>Vinyals</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jeffrey</forename><surname>Dean</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1503.02531</idno>
+		<imprint>
+			<date type="published" when="2015">2015</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Geoffrey E. Hinton, Oriol Vinyals, and Jeffrey Dean. Distilling the knowledge in a neural network. ArXiv, abs/1503.02531, 2015.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,398.22,396.00,7.77;5,117.96,407.19,386.03,7.77;5,117.96,415.99,335.96,7.94" status="extracted" xml:id="b9">
+	<analytic>
+		<title level="a" type="main">Aligning books and movies: Towards story-like visual explanations by watching movies and reading books</title>
+		<author>
+			<persName coords=""><forename type="first">Yukun</forename><surname>Zhu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ryan</forename><surname>Kiros</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Richard</forename><forename type="middle">S</forename><surname>Zemel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ruslan</forename><surname>Salakhutdinov</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Raquel</forename><surname>Urtasun</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Antonio</forename><surname>Torralba</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Sanja</forename><surname>Fidler</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">IEEE International Conference on Computer Vision (ICCV)</title>
+		<imprint>
+			<date type="published" when="2015">2015. 2015</date>
+			<biblScope unit="page" from="19" to="27" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Yukun Zhu, Ryan Kiros, Richard S. Zemel, Ruslan Salakhutdinov, Raquel Urtasun, Antonio Torralba, and Sanja Fidler. Aligning books and movies: Towards story-like visual explanations by watching movies and reading books. 2015 IEEE International Conference on Computer Vision (ICCV), pages 19-27, 2015.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,431.11,396.32,7.77;5,117.96,439.92,344.65,7.94" status="extracted" xml:id="b10">
+	<monogr>
+		<title level="m" type="main">Glue: A multi-task benchmark and analysis platform for natural language understanding</title>
+		<author>
+			<persName coords=""><forename type="first">Alex</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Amanpreet</forename><surname>Singh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Julian</forename><surname>Michael</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Felix</forename><surname>Hill</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Omer</forename><surname>Levy</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Samuel</forename><forename type="middle">R</forename><surname>Bowman</surname></persName>
+		</author>
+		<editor>ICLR</editor>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Alex Wang, Amanpreet Singh, Julian Michael, Felix Hill, Omer Levy, and Samuel R. Bowman. Glue: A multi-task benchmark and analysis platform for natural language understanding. In ICLR, 2018.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,455.04,396.00,7.77;5,117.96,463.84,266.36,7.94" status="extracted" xml:id="b11">
+	<analytic>
+		<title level="a" type="main">Deep contextualized word representations</title>
+		<author>
+			<persName coords=""><forename type="first">Matthew</forename><forename type="middle">E</forename><surname>Peters</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Mark</forename><surname>Neumann</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Mohit</forename><surname>Iyyer</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Matt</forename><surname>Gardner</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Christopher</forename><surname>Clark</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kenton</forename><surname>Lee</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Luke</forename><surname>Zettlemoyer</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">NAACL</title>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Matthew E. Peters, Mark Neumann, Mohit Iyyer, Matt Gardner, Christopher Clark, Kenton Lee, and Luke Zettlemoyer. Deep contextualized word representations. In NAACL, 2018.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,478.96,396.00,7.77;5,117.79,487.93,386.20,7.77;5,117.96,496.90,386.03,7.77;5,117.96,505.86,386.04,7.83;5,117.96,514.83,209.34,7.83" status="extracted" xml:id="b12">
+	<monogr>
+		<author>
+			<persName coords=""><forename type="first">Alex</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ian</forename><forename type="middle">F</forename><surname>Tenney</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Yada</forename><surname>Pruksachatkun</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Katherin</forename><surname>Yu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jan</forename><surname>Hula</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Patrick</forename><surname>Xia</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Raghu</forename><surname>Pappagari</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jin</forename><surname>Shuning</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><forename type="middle">Thomas</forename><surname>Mccoy</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Roma</forename><surname>Patel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Yinghui</forename><surname>Huang</surname></persName>
+		</author>
+		<ptr target="http://jiant.info/" />
+		<title level="m">jiant 1.1: A software toolkit for research on general-purpose text understanding models</title>
+		<editor>
+			<persName><forename type="first">Edouard</forename><surname>Phang</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Najoung</forename><surname>Grave</surname></persName>
+		</editor>
+		<editor>
+			<persName><surname>Kim</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Mon</forename><surname>Phu</surname></persName>
+		</editor>
+		<editor>
+			<persName><surname>Htut</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Berlin</forename><surname>Thibault F'evry</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Nikita</forename><surname>Chen</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Haokun</forename><surname>Nangia</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Anhad</forename><surname>Liu</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Shikha</forename><surname>Mohananey</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Nicolas</forename><surname>Bordia</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Ellie</forename><surname>Patry</surname></persName>
+		</editor>
+		<editor>
+			<persName><forename type="first">Samuel</forename><forename type="middle">R</forename><surname>Pavlick</surname></persName>
+		</editor>
+		<editor>
+			<persName><surname>Bowman</surname></persName>
+		</editor>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Alex Wang, Ian F. Tenney, Yada Pruksachatkun, Katherin Yu, Jan Hula, Patrick Xia, Raghu Pappagari, Shuning Jin, R. Thomas McCoy, Roma Patel, Yinghui Huang, Jason Phang, Edouard Grave, Najoung Kim, Phu Mon Htut, Thibault F&apos;evry, Berlin Chen, Nikita Nangia, Haokun Liu, Anhad Mohananey, Shikha Bordia, Nicolas Patry, Ellie Pavlick, and Samuel R. Bowman. jiant 1.1: A software toolkit for research on general-purpose text understanding models. http://jiant.info/, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,529.79,396.00,7.77;5,117.64,538.59,183.29,7.94" status="extracted" xml:id="b13">
+	<analytic>
+		<title level="a" type="main">Learning word vectors for sentiment analysis</title>
+		<author>
+			<persName coords=""><forename type="first">Andrew</forename><forename type="middle">L</forename><surname>Maas</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Raymond</forename><forename type="middle">E</forename><surname>Daly</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Peter</forename><forename type="middle">T</forename><surname>Pham</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Dan</forename><surname>Huang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Andrew</forename><forename type="middle">Y</forename><surname>Ng</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Christopher</forename><surname>Potts</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">ACL</title>
+		<imprint>
+			<date type="published" when="2011">2011</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Andrew L. Maas, Raymond E. Daly, Peter T. Pham, Dan Huang, Andrew Y. Ng, and Christopher Potts. Learning word vectors for sentiment analysis. In ACL, 2011.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,553.71,396.00,7.77;5,117.96,562.52,149.28,7.94" status="extracted" xml:id="b14">
+	<analytic>
+		<title level="a" type="main">Squad: 100, 000+ questions for machine comprehension of text</title>
+		<author>
+			<persName coords=""><forename type="first">Pranav</forename><surname>Rajpurkar</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jian</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Konstantin</forename><surname>Lopyrev</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Percy</forename><surname>Liang</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">EMNLP</title>
+		<imprint>
+			<date type="published" when="2016">2016</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Pranav Rajpurkar, Jian Zhang, Konstantin Lopyrev, and Percy Liang. Squad: 100, 000+ questions for machine comprehension of text. In EMNLP, 2016.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,577.64,396.00,7.77;5,117.96,586.44,289.56,7.94" status="extracted" xml:id="b15">
+	<monogr>
+		<title level="m" type="main">Distilling task-specific knowledge from bert into simple neural networks</title>
+		<author>
+			<persName coords=""><forename type="first">Raphael</forename><surname>Tang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Yao</forename><surname>Lu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Linqing</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Lili</forename><surname>Mou</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Olga</forename><surname>Vechtomova</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jimmy</forename><surname>Lin</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1903.12136</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Raphael Tang, Yao Lu, Linqing Liu, Lili Mou, Olga Vechtomova, and Jimmy Lin. Distilling task-specific knowledge from bert into simple neural networks. ArXiv, abs/1903.12136, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,601.40,385.38,7.94" status="extracted" xml:id="b16">
+	<monogr>
+		<title level="m" type="main">Making neural machine reading comprehension faster</title>
+		<author>
+			<persName coords=""><forename type="first">Debajyoti</forename><surname>Chatterjee</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1904.00796</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Debajyoti Chatterjee. Making neural machine reading comprehension faster. ArXiv, abs/1904.00796, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,616.52,396.00,7.77;5,117.96,625.33,288.93,7.94" status="extracted" xml:id="b17">
+	<monogr>
+		<title level="m" type="main">Well-read students learn better: The impact of student initialization on knowledge distillation</title>
+		<author>
+			<persName coords=""><forename type="first">Iulia</forename><surname>Turc</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ming-Wei</forename><surname>Chang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kenton</forename><surname>Lee</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kristina</forename><surname>Toutanova</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1908.08962</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Iulia Turc, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. Well-read students learn better: The impact of student initialization on knowledge distillation. ArXiv, abs/1908.08962, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,640.45,396.00,7.77;5,117.96,649.25,300.59,7.94" status="extracted" xml:id="b18">
+	<monogr>
+		<title level="m" type="main">Model compression with multi-task knowledge distillation for web-scale question answering system</title>
+		<author>
+			<persName coords=""><forename type="first">Ze</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Linjun</forename><surname>Shou</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ming</forename><surname>Gong</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Wutao</forename><surname>Lin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Daxin</forename><surname>Jiang</surname></persName>
+		</author>
+		<idno>ArXiv, abs/1904.09636</idno>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Ze Yang, Linjun Shou, Ming Gong, Wutao Lin, and Daxin Jiang. Model compression with multi-task knowledge distillation for web-scale question answering system. ArXiv, abs/1904.09636, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,664.37,396.00,7.77;5,117.96,673.18,222.62,7.94" status="extracted" xml:id="b19">
+	<analytic>
+		<title level="a" type="main">Small and practical bert models for sequence labeling</title>
+		<author>
+			<persName coords=""><forename type="first">Henry</forename><surname>Tsai</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Jason</forename><surname>Riesa</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Melvin</forename><surname>Johnson</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Naveen</forename><surname>Arivazhagan</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Xin</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Amelia</forename><surname>Archer</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">EMNLP-IJCNLP</title>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Henry Tsai, Jason Riesa, Melvin Johnson, Naveen Arivazhagan, Xin Li, and Amelia Archer. Small and practical bert models for sequence labeling. In EMNLP-IJCNLP, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,688.14,385.79,7.94" status="extracted" xml:id="b20">
+	<analytic>
+		<title level="a" type="main">Are sixteen heads really better than one?</title>
+		<author>
+			<persName coords=""><forename type="first">Paul</forename><surname>Michel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Omer</forename><surname>Levy</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Graham</forename><surname>Neubig</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">NeurIPS</title>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Paul Michel, Omer Levy, and Graham Neubig. Are sixteen heads really better than one? In NeurIPS, 2019.</note>
+</biblStruct>
+
+<biblStruct coords="5,108.00,703.25,396.00,7.77;5,117.96,712.06,132.23,7.94" status="extracted" xml:id="b21">
+	<analytic>
+		<title level="a" type="main">Deep learning with limited numerical precision</title>
+		<author>
+			<persName coords=""><forename type="first">Suyog</forename><surname>Gupta</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Ankur</forename><surname>Agrawal</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Kailash</forename><surname>Gopalakrishnan</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Pritish</forename><surname>Narayanan</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">ICML</title>
+		<imprint>
+			<date type="published" when="2015">2015</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Suyog Gupta, Ankur Agrawal, Kailash Gopalakrishnan, and Pritish Narayanan. Deep learning with limited numerical precision. In ICML, 2015.</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>

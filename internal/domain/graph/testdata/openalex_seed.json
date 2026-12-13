@@ -1,0 +1,20 @@
+{
+  "id": "https://openalex.org/W2741809807",
+  "doi": "https://doi.org/10.1000/seed-attention",
+  "title": "Attention Is All You Need",
+  "display_name": "Attention Is All You Need",
+  "publication_year": 2017,
+  "cited_by_count": 120000,
+  "referenced_works": [
+    "https://openalex.org/W2100000001",
+    "https://openalex.org/W2100000002"
+  ],
+  "authorships": [
+    {"author": {"display_name": "Ashish Vaswani"}},
+    {"author": {"display_name": "Noam Shazeer"}}
+  ],
+  "primary_location": {
+    "landing_page_url": "https://papers.nips.cc/paper/7181",
+    "source": {"display_name": "NeurIPS"}
+  }
+}

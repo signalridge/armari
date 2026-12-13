@@ -1,0 +1,12 @@
+.git
+.github
+.artideck
+node_modules
+/dist
+build
+.mygo
+eval
+docs
+*.test
+coverage.*
+.DS_Store

@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "url": "https://www.alphaxiv.org/abs/2211.17192",
+      "published_date": "2022-11-30",
+      "organizations": ["Google Research"],
+      "abstract": "Inference from large autoregressive models like Transformers is slow. We introduce speculative decoding."
+    },
+    {
+      "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+      "arxiv_id": "2302.01318",
+      "published_date": "2023-02-02",
+      "abstract": "We present speculative sampling."
+    }
+  ]
+}

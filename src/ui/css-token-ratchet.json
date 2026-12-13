@@ -1,0 +1,13 @@
+{
+  "note": "Raw px/hex spacing, color, and radius violations outside src/styles/tokens.css. Counts may only decrease as legacy stylesheets migrate to tokens.",
+  "files": {
+    "src/styles/app-shell.css": 19,
+    "src/features/library/view/libraryRows.css": 10,
+    "src/features/library/view/inspector.css": 13,
+    "src/styles/chrome-responsive.css": 20,
+    "src/styles/sidebar-batch.css": 11,
+    "src/features/library/view/detail.css": 3,
+    "src/features/library/view/library.css": 1,
+    "src/features/settings/view/settings.css": 2
+  }
+}

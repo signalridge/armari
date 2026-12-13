@@ -1,0 +1,18 @@
+{
+  "results": [
+    {
+      "id": "https://openalex.org/W3000000001",
+      "doi": "https://doi.org/10.1000/cite-bert",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers",
+      "publication_year": 2019,
+      "cited_by_count": 90000,
+      "authorships": [
+        {"author": {"display_name": "Jacob Devlin"}}
+      ],
+      "primary_location": {
+        "landing_page_url": "https://aclanthology.org/N19-1423",
+        "source": {"display_name": "NAACL"}
+      }
+    }
+  ]
+}

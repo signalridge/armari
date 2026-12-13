@@ -1,0 +1,526 @@
+/* armari UI v2 · Design Tokens (Archival Burgundy · Warm Neutral Surface System)
+   Rules:
+   - Pure white main stage + subtle warm-gray chrome + neutral warm-gray hover
+   - Two-level burgundy selection (--bg-selected / --bg-selected-strong) + focus ring
+   - 4px base spacing scale (--space-1..--space-10) + generous macOS HIG / Fluent / Linear whitespace
+   - Toggle off/on track, border, and knob satisfy >= 3:1 WCAG non-text contrast in light & dark
+   - PDF paper defaults to pure white (--paper-bg) in dark mode with one-click dim toggle (--paper-bg-dim) */
+
+@layer tokens {
+  /* ── Theme-Invariant Typography, Scale, Spacing, Radii, Elevation Timing, Z-Index & Layout ── */
+  :root {
+    /* ── Focus Ring Geometry (brand accent — never browser blue) ── */
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
+    --focus-ring-inset-offset: -2px;
+    --focus-outline: var(--focus-ring-width) solid var(--focus-ring);
+
+    /* ── Typography Scale (with CJK line-height, regional stacks & typography protection) ── */
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "PingFang SC", monospace;
+
+    --text-xs: 11.5px;
+    --text-sm: 12.5px;
+    --text-base: 13.5px;
+    --text-body: 14.5px;
+    --text-lg: 17px;
+    --text-xl: 20px;
+
+    --leading-tight: 1.3;
+    --leading-ui: 1.45;
+    --leading-snug: 1.4;
+    --leading-normal: 1.55;
+    --leading-relaxed: 1.65;
+    --leading-cjk: 1.65;
+    --leading-body: var(--leading-normal);
+
+    /* Strict 3-weight scale (400 / 500 / 600 — no synthetic bold or non-standard weights) */
+    --fw-regular: 400;
+    --fw-medium: 500;
+    --fw-semibold: 600;
+    --weight-medium: var(--fw-medium);
+    --weight-semibold: var(--fw-semibold);
+
+    font-synthesis: none;
+    text-autospace: normal;
+
+    /* ── Spacing Scale (4px base: --space-1..--space-12, plus 2/6/10px half-steps) ── */
+    --space-0: 0px;
+    --space-0-5: 2px;
+    --space-half: var(--space-0-5);
+    --space-1: 4px;
+    --space-1-5: 6px;
+    --space-2: 8px;
+    --space-2-5: 10px;
+    --space-3: 12px;
+    --space-3-5: 14px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 28px;
+    --space-8: 32px;
+    --space-9: 36px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+    /* ── Semantic Whitespace & Density (macOS HIG / Fluent / Linear breathing room) ── */
+    --page-padding-x: var(--space-6);
+    --page-padding-y: var(--space-5);
+    --section-padding-x: var(--space-5);
+    --section-padding-y: var(--space-4);
+    --section-gap: var(--space-6);
+    --card-padding: var(--space-4);
+    --row-padding-x: var(--space-4);
+    --row-padding-y: var(--space-3);
+    --row-padding-x-compact: var(--space-3);
+    --row-padding-y-compact: var(--space-2);
+    --toolbar-padding-x: var(--space-4);
+    --toolbar-padding-y: var(--space-2);
+    --drawer-padding: var(--space-5);
+    --dialog-padding: var(--space-5);
+    --field-label-min-w: 112px;
+    --list-gutter-w: var(--space-4);
+
+    /* ── Control Heights (Primer 24/28/32/36 scale) ── */
+    --control-xs: 24px;
+    --control-sm: 28px;
+    --control-md: 32px;
+    --control-lg: 36px;
+    --ctrl-h-sm: var(--control-sm);
+    --control-h-sm: var(--control-sm);
+    --control-h-md: var(--control-md);
+    --control-h-lg: var(--control-lg);
+
+    /* ── List & Field Row Heights per Density ── */
+    --row-nav: 30px;
+    --row-field: 28px;
+    --row-table-compact: 36px;
+    --row-list-comfort: 76px;
+    --row-h-search: 108px;
+    --list-row-h-compact: var(--row-table-compact);
+    --list-row-h-comfortable: var(--row-list-comfort);
+    --list-row-h-spacious: 88px;
+
+    /* ── Radii (macOS default; win/linux overridden below) ── */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-pill: 999px;
+
+    /* Legacy short radius aliases */
+    --r-xs: var(--radius-xs);
+    --r-sm: var(--radius-sm);
+    --r-md: var(--radius-md);
+    --r-lg: var(--radius-lg);
+    --r-pill: var(--radius-pill);
+
+    /* ── Motion ── */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 110ms;
+    --dur-base: 170ms;
+
+    /* ── Z-Index Layers (strict hierarchy; raw numeric z-index forbidden outside tokens.css) ── */
+    --z-base: 0;
+    --z-reader-overlay: 1;
+    --z-reader-text: 2;
+    --z-reader-pin: 4;
+    --z-sticky: 10;
+    --z-sash: 20;
+    --z-dropdown: 100;
+    --z-popover: var(--z-dropdown);
+    --z-drawer-backdrop: 190;
+    --z-drawer-scrim: var(--z-drawer-backdrop);
+    --z-drawer: 200;
+    --z-modal-backdrop: 290;
+    --z-dialog-scrim: var(--z-modal-backdrop);
+    --z-modal: 300;
+    --z-toast: 400;
+
+    /* ── Direction A 3-Pane Shell Dimensions (safe across EN/ZH/JA/DE) ── */
+    --rail-w: 232px;
+    --set-nav-w: 256px;
+    --inspector-w: 368px;
+    --drawer-w-sm: 320px;
+    --drawer-w-md: 400px;
+    --drawer-w-lg: 520px;
+    --dialog-w-sm: 400px;
+    --dialog-w-md: 540px;
+    --dialog-w-lg: 720px;
+    --venue-badge-max-w: 180px;
+    --topbar-h: 44px;
+    --statusbar-h: 28px;
+    /* NOTE: Never define --mygo-titlebar-inset-* on :root — MyGo injects them on startup (R1/R4). */
+    --titlebar-safe-inline-start: var(--mygo-titlebar-inset-left, 0px);
+    --shell-header-h: max(var(--topbar-h), var(--mygo-titlebar-inset-height, 0px));
+  }
+
+  /* ── Light Theme Colors & Surfaces (non-color tokens stay on :root so :lang() is never overridden) ── */
+  :root,
+  html[data-appearance="light"] {
+    color-scheme: light;
+
+    /* ── Warm Neutral Surfaces & Two-Level Selection (hover stays neutral, never accent-tinted) ── */
+    --bg-stage: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-inspector: #FFFFFF;
+    --bg-chrome: #F7F6F2;
+    --bg-elevated: #FFFFFF;
+    --bg-subtle: #EFEDE8;
+    --bg-hover: #EAE8E2;
+    --bg-active: #E1DED6;
+    --bg-selected: #FAF0F3;
+    --bg-selected-strong: #F3DFE5;
+    --bg-selected-inactive: #ECEAE4;
+    --bg-backdrop: rgba(25, 24, 21, 0.30);
+
+    /* ── Dividers, Control Borders (>= 3:1 WCAG 1.4.11) & Focus Border ── */
+    --line-subtle: #EAE8E3;
+    --line-strong: #D6D3CB;
+    --line-control: #85807A;
+    --line-control-hover: #5B5851;
+    --line-focus: #6E1F36;
+
+    /* ── Warm Ink Text Hierarchy (>= 5.0:1 across stage, chrome, and selected surfaces) ── */
+    --ink-primary: #312F2A;
+    --ink-secondary: #5B5851;
+    --ink-muted: #625F58;
+    --ink-disabled: #625F58;
+
+    /* ── Dedicated Disabled Control Tokens (>= 4.5:1 text contrast on neutral disabled surface; no opacity dimming) ── */
+    /* #625F58 on #EFEDE8 = 5.44:1; on #FFFFFF = 6.29:1 */
+    --bg-disabled: #EFEDE8;
+    --fg-disabled: #625F58;
+    --border-disabled: #EAE8E3;
+
+    /* ── Brand Accent: Archival Burgundy ── */
+    --accent: #6E1F36;
+    --accent-hover: #58172A;
+    --accent-active: #451020;
+    --accent-soft: rgba(110, 31, 54, 0.1);
+    --accent-fg: #FAF7F8;
+    --selected-bar: var(--accent);
+
+    /* ── Focus Ring (:focus-visible only, brand accent — never browser blue) ── */
+    --focus-ring: var(--accent);
+    --focus-halo: rgba(110, 31, 54, 0.2);
+    accent-color: var(--accent);
+
+    /* ── Toggle Non-Text Contrast Tokens (WCAG 2.1 >= 3:1 in both off & on states) ── */
+    /* Off border #85807A vs #FFFFFF = 3.91:1; off knob #5B5851 vs #DFDDD6 = 5.30:1 */
+    --switch-off-bg: #DFDDD6;
+    --toggle-track-off: #DFDDD6;
+    --toggle-border-off: #85807A;
+    --toggle-knob-off: #5B5851;
+    --toggle-track-on: var(--accent);
+    --toggle-border-on: var(--accent);
+    --toggle-knob-on: var(--accent-fg);
+
+    /* ── Dedicated Semantic Accents (10% alpha soft fills, hue-separated from accent & danger) ── */
+    --unread: #5F3B84;
+    --unread-soft: rgba(95, 59, 132, 0.1);
+
+    --search-bg: #F6E199;
+    --search-ink: #523804;
+    --search-border: #9A6B10;
+
+    --agent: #235E64;
+    --agent-fg: #F7FAFA;
+    --agent-soft: rgba(35, 94, 100, 0.1);
+
+    /* ── System Status Colors (danger always paired with circle-x icon; ΔL* >= 15 from accent) ── */
+    --ok: #246644;
+    --ok-soft: rgba(36, 102, 68, 0.1);
+    --warn: #785E00;
+    --warn-soft: rgba(120, 94, 0, 0.1);
+    --danger: #BD3610;
+    --danger-soft: rgba(189, 54, 16, 0.1);
+
+    /* ── PDF Four-Color Semantic Highlights (L* stepped + redundant underline style) ── */
+    --hl-key-bg: #FAF0C6;      --hl-key-ink: #553E06;      --hl-key-line: #A87D14;
+    --hl-method-bg: #D6E6DA;   --hl-method-ink: #204D35;   --hl-method-line: #3F7456;
+    --hl-question-bg: #EFCAC0; --hl-question-ink: #722316; --hl-question-line: #AE412C;
+    --hl-def-bg: #ADC8CB;      --hl-def-ink: #163B3F;      --hl-def-line: #3A6E73;
+
+    /* ── PDF Paper Surface & White-Paper Highlights ── */
+    --paper-hl-key: #FAF0C6;
+    --paper-hl-method: #D6E6DA;
+    --paper-hl-question: #EFCAC0;
+    --paper-hl-def: #ADC8CB;
+    --paper-search-bg: #F6E199;
+    --paper-search-line: #9A6B10;
+
+    --reader-stage: #EFEDE7;
+    --paper-bg: #FFFFFF;
+    --paper-bg-dim: #24221E;
+    --paper-shadow: 0 2px 10px rgba(25, 24, 21, 0.08), 0 0 0 1px rgba(25, 24, 21, 0.08);
+
+    /* ── User Tag Dot Colors ── */
+    /* ── Citation Graph year ramp (older -> newer, teal -> blue -> violet -> magenta; OKLCH-derived, equal chroma, >= 3:1 vs --bg-stage so every node reads without its outline) ── */
+    --graph-year-1: #009D9E; --graph-year-2: #008BB9; --graph-year-3: #4573C0;
+    --graph-year-4: #6F5FB4; --graph-year-5: #894D97; --graph-year-6: #973F6E;
+
+    --tag-1: #6E1F36; --tag-2: #785E00; --tag-3: #235E64;
+    --tag-4: #246644; --tag-5: #5F3B84; --tag-6: #7A5B44;
+
+    /* ── Elevation Shadows ── */
+    --shadow-sm: 0 1px 2px rgba(25, 24, 21, 0.06), 0 0 0 1px rgba(25, 24, 21, 0.06);
+    --shadow-pop: 0 10px 28px rgba(25, 24, 21, 0.12), 0 2px 6px rgba(25, 24, 21, 0.05), 0 0 0 1px rgba(25, 24, 21, 0.08);
+    --shadow-modal: 0 20px 50px rgba(25, 24, 21, 0.18), 0 4px 12px rgba(25, 24, 21, 0.06), 0 0 0 1px rgba(25, 24, 21, 0.09);
+  }
+
+  /* ── Dark Theme (3-step warm charcoal; PDF paper remains white by default) ── */
+  html[data-appearance="dark"] {
+    color-scheme: dark;
+
+    --bg-stage: #201F1C;
+    --bg-surface: #252420;
+    --bg-inspector: #1C1B18;
+    --bg-chrome: #181714;
+    --bg-elevated: #292824;
+    --bg-subtle: #2B2A26;
+    --bg-hover: #2F2D29;
+    --bg-active: #393731;
+    --bg-selected: #302126;
+    --bg-selected-strong: #402A31;
+    --bg-selected-inactive: #272622;
+    --bg-backdrop: rgba(8, 8, 7, 0.58);
+
+    --line-subtle: #302E2A;
+    --line-strong: #44413B;
+    --line-control: #837D72;
+    --line-control-hover: #ACA699;
+    --line-focus: #F2B4C4;
+
+    --ink-primary: #ECE8E0;
+    --ink-secondary: #BEB8AC;
+    --ink-muted: #A8A296;
+    --ink-disabled: #A8A296;
+
+    /* #958F84 on #22211E = 4.99:1; on #201F1C = 5.08:1; on #292824 = 4.61:1 */
+    --bg-disabled: #22211E;
+    --fg-disabled: #958F84;
+    --border-disabled: #33312C;
+
+    --accent: #F2B4C4;
+    --accent-hover: #F8C6D3;
+    --accent-active: #DF9CAE;
+    --accent-soft: rgba(242, 180, 196, 0.16);
+    --accent-fg: #211015;
+    --focus-ring: #F2B4C4;
+    --focus-halo: rgba(242, 180, 196, 0.25);
+    --selected-bar: var(--accent);
+
+    /* Off border #837D72 vs #201F1C = 4.04:1; off knob #EDE9E0 vs #383630 = 9.48:1 */
+    --switch-off-bg: #383630;
+    --toggle-track-off: #383630;
+    --toggle-border-off: #837D72;
+    --toggle-knob-off: #EDE9E0;
+    --toggle-track-on: var(--accent);
+    --toggle-border-on: var(--accent);
+    --toggle-knob-on: var(--accent-fg);
+
+    --unread: #C8A6EA;
+    --unread-soft: rgba(200, 166, 234, 0.16);
+
+    --search-bg: #4C3B12;
+    --search-ink: #FAE6A8;
+    --search-border: #D4A53C;
+
+    --agent: #84C6CC;
+    --agent-fg: #102123;
+    --agent-soft: rgba(132, 198, 204, 0.16);
+
+    --ok: #78C79B;
+    --ok-soft: rgba(120, 199, 155, 0.16);
+    --warn: #F2DC74;
+    --warn-soft: rgba(242, 220, 116, 0.16);
+    --danger: #F27456;
+    --danger-soft: rgba(242, 116, 86, 0.16);
+
+    --hl-key-bg: #4A3C16;      --hl-key-ink: #F8E6AA;      --hl-key-line: #CFA43F;
+    --hl-method-bg: #1F3629;   --hl-method-ink: #AAD7BA;   --hl-method-line: #5D9A75;
+    --hl-question-bg: #47251E; --hl-question-ink: #E38E7C; --hl-question-line: #C4624E;
+    --hl-def-bg: #1E3436;      --hl-def-ink: #96CBD0;      --hl-def-line: #5A969C;
+
+    --reader-stage: #141311;
+    --paper-bg: #FFFFFF;
+    --paper-bg-dim: #24221E;
+    --paper-shadow: 0 6px 24px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+    /* Citation Graph year ramp (dark: newer = brighter) */
+    --graph-year-1: #16BBBC; --graph-year-2: #43B6E3; --graph-year-3: #81AEFA;
+    --graph-year-4: #B3A7FB; --graph-year-5: #DDA1EA; --graph-year-6: #FBA0CC;
+
+    --tag-1: #F2B4C4; --tag-2: #F2DC74; --tag-3: #84C6CC;
+    --tag-4: #78C79B; --tag-5: #C8A6EA; --tag-6: #C8A68A;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.11);
+  }
+
+  /* System dark mode follow when data-appearance is not explicitly light */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-appearance="light"]) {
+      color-scheme: dark;
+
+      --bg-stage: #201F1C;
+      --bg-surface: #252420;
+      --bg-inspector: #1C1B18;
+      --bg-chrome: #181714;
+      --bg-elevated: #292824;
+      --bg-subtle: #2B2A26;
+      --bg-hover: #2F2D29;
+      --bg-active: #393731;
+      --bg-selected: #302126;
+      --bg-selected-strong: #402A31;
+      --bg-selected-inactive: #272622;
+      --bg-backdrop: rgba(8, 8, 7, 0.58);
+
+      --line-subtle: #302E2A;
+      --line-strong: #44413B;
+      --line-control: #837D72;
+      --line-control-hover: #ACA699;
+      --line-focus: #F2B4C4;
+
+      --ink-primary: #ECE8E0;
+      --ink-secondary: #BEB8AC;
+      --ink-muted: #A8A296;
+      --ink-disabled: #A8A296;
+
+      --bg-disabled: #22211E;
+      --fg-disabled: #958F84;
+      --border-disabled: #33312C;
+
+      --accent: #F2B4C4;
+      --accent-hover: #F8C6D3;
+      --accent-active: #DF9CAE;
+      --accent-soft: rgba(242, 180, 196, 0.16);
+      --accent-fg: #211015;
+      --focus-ring: #F2B4C4;
+      --focus-halo: rgba(242, 180, 196, 0.25);
+      --selected-bar: var(--accent);
+
+      --switch-off-bg: #383630;
+      --toggle-track-off: #383630;
+      --toggle-border-off: #837D72;
+      --toggle-knob-off: #EDE9E0;
+      --toggle-track-on: var(--accent);
+      --toggle-border-on: var(--accent);
+      --toggle-knob-on: var(--accent-fg);
+
+      --unread: #C8A6EA;
+      --unread-soft: rgba(200, 166, 234, 0.16);
+
+      --search-bg: #4C3B12;
+      --search-ink: #FAE6A8;
+      --search-border: #D4A53C;
+
+      --agent: #84C6CC;
+      --agent-fg: #102123;
+      --agent-soft: rgba(132, 198, 204, 0.16);
+
+      --ok: #78C79B;
+      --ok-soft: rgba(120, 199, 155, 0.16);
+      --warn: #F2DC74;
+      --warn-soft: rgba(242, 220, 116, 0.16);
+      --danger: #F27456;
+      --danger-soft: rgba(242, 116, 86, 0.16);
+
+      --hl-key-bg: #4A3C16;      --hl-key-ink: #F8E6AA;      --hl-key-line: #CFA43F;
+      --hl-method-bg: #1F3629;   --hl-method-ink: #AAD7BA;   --hl-method-line: #5D9A75;
+      --hl-question-bg: #47251E; --hl-question-ink: #E38E7C; --hl-question-line: #C4624E;
+      --hl-def-bg: #1E3436;      --hl-def-ink: #96CBD0;      --hl-def-line: #5A969C;
+
+      --reader-stage: #141311;
+      --paper-bg: #FFFFFF;
+      --paper-bg-dim: #24221E;
+      --paper-shadow: 0 6px 24px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+      --graph-year-1: #16BBBC; --graph-year-2: #43B6E3; --graph-year-3: #81AEFA;
+      --graph-year-4: #B3A7FB; --graph-year-5: #DDA1EA; --graph-year-6: #FBA0CC;
+
+      --tag-1: #F2B4C4; --tag-2: #F2DC74; --tag-3: #84C6CC;
+      --tag-4: #78C79B; --tag-5: #C8A6EA; --tag-6: #C8A68A;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.09);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.11);
+    }
+  }
+
+  /* Inactive desktop window selection dimming */
+  html[data-mygo-window-inactive] {
+    --bg-selected: var(--bg-selected-inactive);
+    --bg-selected-strong: var(--bg-selected-inactive);
+    --selected-bar: var(--line-strong);
+  }
+
+  /* Reader warm-dim paper surface override */
+  [data-paper="dim"] {
+    --paper-bg: var(--paper-bg-dim);
+    --paper-hl-key: #4A3C16;
+    --paper-hl-method: #1F3629;
+    --paper-hl-question: #47251E;
+    --paper-hl-def: #1E3436;
+    --paper-search-bg: #4C3B12;
+    --paper-search-line: #D4A53C;
+  }
+
+  /* Platform overrides injected by Go host (html[data-platform]) */
+  html[data-platform="win"] {
+    --font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
+  }
+
+  html[data-platform="linux"] {
+    --font-sans: "Inter", "Cantarell", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    --radius-xs: 3px;
+    --radius-sm: 5px;
+    --radius-md: 7px;
+    --radius-lg: 9px;
+    --radius-xl: 11px;
+  }
+
+  /* ── CJK Regional Font Stacks, Line-Height & German Hyphenation (P46, P47, P48) ── */
+  /* Placed after appearance & platform blocks with html:lang() so <html data-appearance="light" lang="ja"> resolves cleanly. */
+  html:lang(zh),
+  html:lang(zh-Hans),
+  html:lang(zh-Hant),
+  html:lang(ja),
+  html:lang(ko),
+  :lang(zh),
+  :lang(zh-Hans),
+  :lang(zh-Hant),
+  :lang(ja),
+  :lang(ko) {
+    --leading-ui: 1.45;
+    --leading-body: var(--leading-cjk);
+    line-break: strict;
+  }
+
+  html:lang(zh-Hant),
+  :lang(zh-Hant) {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", system-ui, sans-serif;
+  }
+
+  html:lang(ja),
+  :lang(ja) {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", system-ui, sans-serif;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  html:lang(de) :where(p, blockquote, .ui-field-label),
+  :lang(de) :where(p, blockquote, .ui-field-label) {
+    hyphens: auto;
+  }
+}

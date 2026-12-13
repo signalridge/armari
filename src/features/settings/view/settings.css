@@ -1,0 +1,723 @@
+@layer features {
+/* ── Settings View (UI v2 Section + Card + NavList primitives) ── */
+.set-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.set-nav {
+  width: var(--set-nav-w);
+  flex: none;
+  background: var(--bg-chrome);
+  border-inline-end: 1px solid var(--line-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.set-nav-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-2-5) var(--space-4);
+}
+
+.set-nav .ui-nav-item {
+  height: auto;
+  min-height: var(--row-nav);
+  padding-block: var(--space-1-5);
+  align-items: flex-start;
+}
+
+.set-nav .ui-nav-ic {
+  margin-block-start: var(--space-half);
+}
+
+.set-nav .ui-nav-label,
+.set-nav .ui-nav-heading-text {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: var(--leading-snug);
+}
+
+.set-stage {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-stage);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.breadcrumb-bar {
+  height: var(--shell-header-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-0) var(--page-padding-x);
+  border-bottom: 1px solid var(--line-subtle);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  -webkit-app-region: drag;
+}
+
+.breadcrumb-bar button {
+  -webkit-app-region: no-drag;
+}
+
+.breadcrumb-bar.is-narrow-crumb {
+  padding-inline-start: max(var(--page-padding-x), var(--titlebar-safe-inline-start));
+}
+
+html[data-host="desktop"][data-platform="mac"] .breadcrumb-bar.is-narrow-crumb {
+  padding-inline-start: max(var(--page-padding-x), var(--mygo-titlebar-inset-left, 78px));
+}
+
+.breadcrumb-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.breadcrumb-root {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.breadcrumb-sep {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  flex: none;
+}
+
+.settings-section-crumb {
+  color: var(--ink-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-web-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--page-padding-x);
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg-chrome);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+}
+
+.set-stage > .daemon-strip {
+  margin: var(--space-0);
+  padding-inline: var(--page-padding-x);
+  border-radius: var(--space-0);
+  border-inline: 0;
+  border-block-start: 0;
+}
+
+.set-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--page-padding-y) var(--page-padding-x) var(--space-10);
+  overflow-y: auto;
+  /* A focused control scrolled to the edge keeps room for its focus ring. */
+  scroll-padding-block: var(--space-2);
+}
+
+.set-inner {
+  max-width: 880px;
+  margin: var(--space-0);
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+.set-entry {
+  padding: var(--row-padding-y) var(--row-padding-x);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.set-entry-stack {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-2-5);
+}
+
+.set-copy {
+  min-width: 0;
+  flex: 1 1 calc(var(--space-10) * 5);
+}
+
+.set-title {
+  font-size: var(--text-base);
+  font-weight: var(--fw-medium);
+  color: var(--ink-primary);
+  line-height: var(--leading-snug);
+}
+
+.set-desc {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  margin-top: var(--space-0-5);
+  line-height: var(--leading-normal);
+}
+
+/* Long unbroken paths (backup result) must wrap inside the copy column, not run under the control.
+   Not on every .set-desc: "anywhere" lowers min-content width in auto-sized table/grid cells. */
+.set-desc-path {
+  overflow-wrap: anywhere;
+}
+
+.ui-card-warn .set-desc,
+.ui-card-danger .set-desc {
+  color: var(--ink-primary);
+}
+
+.set-cluster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.set-cluster-wrap {
+  flex-wrap: wrap;
+}
+
+.set-cluster-end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.set-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.set-input-error {
+  flex: 1 1 100%;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--danger);
+}
+
+.set-form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.set-lang-select {
+  min-width: calc(var(--space-10) * 5);
+}
+
+.set-shortcut-list.ui-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.set-shortcut.ui-list-item {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.set-shortcut .ui-list-trailing {
+  margin-inline-start: var(--space-0);
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.set-shortcut .ui-list-subtitle {
+  white-space: normal;
+}
+
+.set-shortcut-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.set-shortcut-input {
+  width: calc(var(--space-10) * 4 + var(--space-4));
+}
+
+.set-unbound {
+  font-size: var(--text-xs);
+}
+
+.set-mailto-box {
+  min-width: calc(var(--space-10) * 6 + var(--space-5));
+  max-width: calc(var(--space-10) * 9);
+  flex: 1 1 calc(var(--space-10) * 6 + var(--space-5));
+  flex-wrap: nowrap;
+}
+
+.set-secret-controls {
+  max-width: calc(var(--space-10) * 10 + var(--space-5));
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+
+.set-secret-controls > .ui-input {
+  flex: 1 1 calc(var(--space-10) * 5);
+  width: auto;
+  min-width: calc(var(--space-10) * 4);
+}
+
+.set-num-box {
+  width: calc(var(--space-10) * 3 + var(--space-2));
+}
+
+.set-token-value {
+  font-size: var(--text-xs);
+  word-break: break-all;
+  margin-top: var(--space-1);
+}
+
+.set-subhead {
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-secondary);
+}
+
+.set-inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-sm);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-xs);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+}
+
+.set-inline-link:hover {
+  background: var(--bg-hover);
+}
+
+.statusbar .st-link {
+  text-decoration: underline;
+  text-underline-offset: var(--space-half);
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.statusbar .st-link:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+.set-links-bar {
+  margin-top: var(--space-1-5);
+  gap: var(--space-3);
+}
+
+/* Ghost "link-like" actions beside real links share the link colour so the pair reads as one row. */
+.set-links-bar .ui-btn-ghost {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+.set-notices-meta {
+  margin-bottom: var(--space-2);
+}
+
+.set-notices-pre {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  margin: var(--space-0);
+  padding: var(--space-3);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.set-table-wrap {
+  overflow-x: auto;
+}
+
+.set-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.set-table thead tr {
+  border-bottom: 1px solid var(--line-subtle);
+  text-align: start;
+  color: var(--ink-muted);
+}
+
+.set-table th {
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--fw-semibold);
+}
+
+.set-table tbody tr {
+  border-top: 1px solid var(--line-subtle);
+}
+
+.set-table td {
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-secondary);
+}
+
+.set-table td.set-table-feature {
+  color: var(--ink-primary);
+  font-weight: var(--fw-medium);
+}
+
+/* CJK titles must break at punctuation, not mid-term: keep-all drops the per-character break
+   opportunities (the ja stack's overflow-wrap: anywhere also shrinks the column to one glyph). */
+.set-table td.set-table-feature:lang(ja),
+.set-table td.set-table-feature:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  min-inline-size: 9em;
+}
+
+.set-snippet {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.set-snippet-pre {
+  margin: var(--space-0);
+  font-size: var(--text-xs);
+  overflow-x: auto;
+  color: var(--ink-secondary);
+}
+
+.set-derive-box {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+}
+
+.set-audit-grid {
+  padding: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: 140px 140px 110px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: var(--space-2-5);
+  font-size: var(--text-xs);
+}
+
+.set-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1-5);
+  width: 100%;
+}
+
+.mode-card {
+  padding: var(--space-2) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-chrome);
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.mode-card:hover {
+  border-color: var(--line-strong);
+}
+
+.mode-card.active {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+}
+
+.mode-card strong {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mode-card span {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  line-height: var(--leading-snug);
+}
+
+.set-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mcp-cell {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-chrome);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2-5);
+}
+
+.mcp-cell .set-copy {
+  flex: 1 1 0;
+}
+
+.mcp-cell.on {
+  background: var(--bg-stage);
+}
+
+.set-flows-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.set-flows-note > svg {
+  flex-shrink: 0;
+  margin-block-start: var(--space-0-5);
+}
+
+.set-switch-grid .mcp-cell.is-suspended {
+  background: var(--bg-chrome);
+  border-style: dashed;
+}
+
+.set-switch-grid .mcp-cell.is-suspended > * {
+  opacity: 0.55;
+}
+
+.set-cell-label {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  color: var(--ink-primary);
+  line-height: var(--leading-snug);
+}
+
+.set-appr-grid {
+  padding: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(96px, 140px) 84px minmax(104px, max-content);
+  align-items: center;
+  gap: var(--space-2-5);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 960px) {
+  .set-mode-grid,
+  .set-switch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .set-audit-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1-5) var(--space-2-5);
+  }
+  /* Approval row: purpose + status on the first line, the origin on its own line, library + action last,
+     so the action keeps its full width instead of being squeezed into a spare grid cell. */
+  .set-appr-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "purpose state"
+      "origin origin"
+      "library action";
+    gap: var(--space-1-5) var(--space-2-5);
+  }
+  .set-appr-grid > :nth-child(1) { grid-area: purpose; }
+  .set-appr-grid > :nth-child(2) { grid-area: origin; }
+  .set-appr-grid > :nth-child(3) { grid-area: library; }
+  .set-appr-grid > :nth-child(4) { grid-area: state; justify-self: end; }
+  .set-appr-grid > :nth-child(5) { grid-area: action; justify-self: end; min-width: max-content; }
+}
+
+@media (max-width: 560px) {
+  .set-entry {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+  /* In a column the 1 1 <width> basis of .set-copy would become a minimum height (a tall empty gap). */
+  .set-entry > .set-copy {
+    flex: 0 1 auto;
+  }
+  .set-mode-grid,
+  .set-switch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.set-ai-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.set-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.set-ai-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* A secret input next to its status badge keeps room for its placeholder and wraps the badge instead of shrinking. */
+.set-ai-inline > .ui-input {
+  flex: 1 1 calc(var(--space-10) * 5);
+  min-width: min(calc(var(--space-10) * 6), 100%);
+}
+
+.set-ai-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2-5);
+}
+
+.set-ai-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.set-ai-progress {
+  width: 100%;
+  height: var(--space-1-5);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--bg-chrome);
+  accent-color: var(--accent);
+}
+
+.set-ai-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+/* ── Sync Settings Section (spec §19.8, UI v2 tokenized) ── */
+.sync-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.sync-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sync-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sync-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sync-remote-title {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-primary);
+  min-width: 0;
+}
+
+.sync-meta {
+  font-size: var(--text-xs);
+}
+
+.sync-code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--text-xs);
+}
+
+.sync-progress-track {
+  width: 100%;
+  height: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--bg-chrome);
+  overflow: hidden;
+}
+
+.sync-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width var(--dur-fast) var(--ease);
+}
+
+@media (max-width: 960px) {
+  .set-scroll {
+    padding: 14px 18px;
+  }
+}
+
+@media (max-width: 799px) {
+  .topbar,
+  .breadcrumb-bar {
+    -webkit-app-region: no-drag;
+    padding: 6px 12px;
+    height: auto;
+    min-height: var(--topbar-h);
+    flex-wrap: wrap;
+  }
+}
+}

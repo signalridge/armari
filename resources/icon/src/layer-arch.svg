@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- macOS 26 Icon Composer Layer 1: Monogram Arch "A" glass pillars (transparent background) -->
+  <defs>
+    <linearGradient id="ic-pillar-l" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4E0D5"/>
+    </linearGradient>
+    <linearGradient id="ic-pillar-r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDD9CF"/>
+      <stop offset="100%" stop-color="#BEB9AE"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(512,512) scale(1.16) translate(-512,-512)">
+    <path d="M 464,244 H 512 V 396 L 372,764 H 274 C 254,764 242,744 250,726 L 434,264 C 440,252 451,244 464,244 Z" fill="url(#ic-pillar-l)"/>
+    <path d="M 512,244 H 560 C 573,244 584,252 590,264 L 774,726 C 782,744 770,764 750,764 H 652 L 512,396 Z" fill="url(#ic-pillar-r)"/>
+    <line x1="512" y1="244" x2="512" y2="396" stroke="#2B2925" stroke-width="4" opacity="0.28"/>
+  </g>
+</svg>

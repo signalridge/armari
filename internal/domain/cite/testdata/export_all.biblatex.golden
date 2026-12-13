@@ -1,0 +1,101 @@
+@article{he2024deep,
+  author = {He, Kaiming and Müller, Hans and 张, 伟},
+  title = {Deep Residual Learning for {ImageNet} \& {LLM} Recognition: 100\% Accuracy?},
+  journaltitle = {IEEE Transactions on Pattern Analysis \& Machine Intelligence},
+  shortjournal = {IEEE TPAMI},
+  date = {2024-05-12},
+  volume = {46},
+  number = {5},
+  pages = {100--120},
+  publisher = {IEEE},
+  doi = {10.1109/TPAMI.2024.0001},
+  pmid = {38123456},
+  issn = {0162-8828},
+  url = {https://example.com/papers/100_percent~test},
+  langid = {en},
+  keywords = {deep learning, computer vision},
+  abstract = {We evaluate PyTorch \& ResNet-50 on \#1 benchmark (\$O(n)\$ cost, \textasciitilde{}99\% recall, \textasciicircum{}2 scaling, \textbackslash{}test).}
+}
+
+@inproceedings{vaswani2017attention,
+  author = {Vaswani, Ashish and LeCun, Yann},
+  title = {Attention Is All You Need with {BERT}-based Models},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year = {2017},
+  volume = {30},
+  pages = {5998--6008},
+  publisher = {Curran Associates},
+  location = {Long Beach, CA},
+  url = {https://proceedings.neurips.cc/paper/2017}
+}
+
+@online{smith2025bayesian,
+  author = {Smith, Alice},
+  title = {A {Bayesian} approach to {Markov} chains in {Go} and {macOS}},
+  date = {2025-02},
+  eprinttype = {arXiv},
+  eprint = {2502.12345},
+  eprintclass = {cs.LG},
+  url = {https://arxiv.org/abs/2502.12345},
+  abstract = {Preprint on arXiv.}
+}
+
+@book{hastie2009elements,
+  author = {Hastie, Trevor and Tibshirani, Robert and Friedman, Jerome},
+  title = {The Elements of Statistical Learning},
+  series = {Springer Series in Statistics},
+  year = {2009},
+  edition = {2nd},
+  publisher = {Springer},
+  location = {New York},
+  doi = {10.1007/978-0-387-84858-7},
+  isbn = {9780387848587}
+}
+
+@incollection{woo2018convolutional,
+  author = {Woo, Sanghyun},
+  editor = {Ferrari, Vittorio},
+  translator = {陈, 静},
+  title = {Convolutional Block Attention Module},
+  booktitle = {Computer Vision - ECCV 2018},
+  year = {2018},
+  pages = {3--19},
+  chapter = {1},
+  publisher = {Springer},
+  doi = {10.1007/978-3-030-01234-2_1},
+  isbn = {9783030012342}
+}
+
+@thesis{ongaro2014distributed,
+  author = {Ongaro, Diego},
+  title = {Distributed Consensus in Fault-Tolerant Systems},
+  institution = {Stanford University},
+  type = {phdthesis},
+  year = {2014},
+  location = {Stanford, CA},
+  url = {https://raft.github.io/raft.pdf}
+}
+
+@report{openai2023gpt4,
+  author = {{OpenAI}},
+  title = {{GPT}-4 Technical Report},
+  institution = {OpenAI Research},
+  type = {Technical Report},
+  year = {2023},
+  url = {https://openai.com/research/gpt-4}
+}
+
+@online{thegoauthors2024go,
+  author = {{The Go Authors}},
+  title = {Go Programming Language Specification},
+  organization = {go.dev},
+  date = {2024-08-01},
+  url = {https://go.dev/ref/spec}
+}
+
+@misc{doe2022unpublished,
+  author = {Doe, Jane},
+  title = {Unpublished Laboratory Dataset Notes},
+  year = {2022},
+  note = {Internal archival artifact}
+}

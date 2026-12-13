@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: Cohere Rerank API v2 response schema (https://docs.cohere.com/v2/reference/rerank, aligned with aisdk-go/testdata/cassettes/cohere/rerank.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v2/rerank"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "X-Endpoint-Monthly-Call-Limit": ["1000"]
+        },
+        "body": {
+          "id": "07734bd2-2473-4f07-94e1-0d9f0e6843cf",
+          "results": [
+            {
+              "index": 1,
+              "relevance_score": 0.9412
+            },
+            {
+              "index": 0,
+              "relevance_score": 0.1835
+            }
+          ],
+          "meta": {
+            "api_version": {
+              "version": "2"
+            },
+            "billed_units": {
+              "search_units": 1
+            }
+          }
+        }
+      }
+    }
+  ]
+}

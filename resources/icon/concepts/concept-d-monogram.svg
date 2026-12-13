@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- macOS HIG squircle drop shadow (contained inside 100px safe margin) -->
+    <filter id="tile-shadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0D0C0A" flood-opacity="0.30"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0D0C0A" flood-opacity="0.20"/>
+    </filter>
+    <!-- Soft physical elevation under architectural monogram A -->
+    <filter id="mark-shadow" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#0A0907" flood-opacity="0.38"/>
+    </filter>
+    <filter id="notch-shadow" x="-30%" y="-10%" width="160%" height="145%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1A1713" flood-opacity="0.26"/>
+    </filter>
+
+    <!-- Parameterized archival base (neutral graphite by default; replaceable via palette.json) -->
+    <radialGradient id="bg-base" cx="512" cy="140" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34322D"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </radialGradient>
+    <radialGradient id="bg-sheen" cx="512" cy="130" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6E695E" stop-opacity="0.18"/>
+      <stop offset="68%" stop-color="#171613" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="rim-light" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="20%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <linearGradient id="pillar-l" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4E0D5"/>
+    </linearGradient>
+    <linearGradient id="pillar-r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDD9CF"/>
+      <stop offset="100%" stop-color="#BEB9AE"/>
+    </linearGradient>
+    <linearGradient id="bridge-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+    <linearGradient id="notch-accent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+
+    <!-- Apple macOS continuous squircle (824x824 centered in 1024x1024) -->
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#tile-shadow)">
+    <use href="#squircle" fill="url(#bg-base)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <use href="#squircle" fill="url(#bg-sheen)"/>
+    <use href="#squircle" fill="none" stroke="url(#rim-light)" stroke-width="5"/>
+
+    <!-- Subtle recessed ex-libris architectural bookplate border -->
+    <rect x="176" y="176" width="672" height="672" rx="132" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3"/>
+
+    <!-- Sculptural Monogram Arch "A" (Concept D deepened master) -->
+    <g filter="url(#mark-shadow)">
+      <!-- Integrated crossbar bridge spanning inner archway -->
+      <path d="M 366,544 H 658 L 680,608 H 344 Z" fill="url(#bridge-accent)"/>
+      <line x1="372" y1="546" x2="652" y2="546" stroke="#BE9AA5" stroke-width="3" opacity="0.34"/>
+
+      <!-- Left warm-paper leaf pillar -->
+      <path d="M 464,244 H 512 V 396 L 372,764 H 274 C 254,764 242,744 250,726 L 434,264 C 440,252 451,244 464,244 Z" fill="url(#pillar-l)"/>
+
+      <!-- Right cloth-leaf pillar meeting at beveled keystone apex -->
+      <path d="M 512,244 H 560 C 573,244 584,252 590,264 L 774,726 C 782,744 770,764 750,764 H 652 L 512,396 Z" fill="url(#pillar-r)"/>
+
+      <!-- Precision vertical book-spine crease at apex -->
+      <line x1="512" y1="244" x2="512" y2="396" stroke="#2B2925" stroke-width="4" opacity="0.28"/>
+
+      <!-- Signature dovetail bookmark notch hanging beneath the bridge -->
+      <g filter="url(#notch-shadow)">
+        <path d="M 488,608 H 536 V 698 L 512,676 L 488,698 Z" fill="url(#notch-accent)"/>
+        <path d="M 492,608 V 688" stroke="#BE9AA5" stroke-width="2.5" opacity="0.30"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,91 @@
+/* armari UI v2 · Subscriptions split workspace (imported by SubscriptionsView.ts) */
+
+@layer features {
+  /* ── Subscriptions Split Workspace (SB1) ── */
+  .subs-split {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .subs-rail {
+    width: calc(var(--space-10) * 6);
+    flex: none;
+    padding: var(--space-2-5);
+    border-inline-end: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    overflow-y: auto;
+  }
+
+  .subs-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .subs-unread-gutter {
+    width: var(--space-3);
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .subs-form-name {
+    flex: 1 1 calc(var(--space-10) * 4);
+    min-width: calc(var(--space-10) * 3 + var(--space-5));
+  }
+
+  .subs-form-kind.ui-select-wrap {
+    width: calc(var(--space-10) * 3 + var(--space-5));
+    flex: none;
+  }
+
+  .subs-form-target {
+    flex: 2 1 calc(var(--space-10) * 5 + var(--space-5));
+    min-width: calc(var(--space-10) * 4 + var(--space-5));
+  }
+
+  .subs-form-interval {
+    width: calc(var(--space-10) * 2 + var(--space-8));
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+
+  .subs-form-interval > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .subs-form-interval-unit {
+    flex: none;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .subs-entry-detail {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+
+  @media (max-width: 799px) {
+    .subs-split {
+      flex-direction: column;
+    }
+    .subs-rail {
+      width: 100%;
+      max-height: calc(var(--space-10) * 4 + var(--space-5));
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+  }
+}

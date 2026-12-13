@@ -1,0 +1,85 @@
+{
+  "_backend": "vlm",
+  "_version_name": "2.5.4",
+  "pdf_info": [
+    {
+      "page_idx": 0,
+      "page_size": [612, 792],
+      "discarded_blocks": [
+        {
+          "type": "header",
+          "bbox": [72, 20, 540, 36],
+          "index": 0,
+          "lines": [{ "bbox": [72, 20, 540, 36], "spans": [{ "type": "text", "content": "Running header text" }] }]
+        }
+      ],
+      "para_blocks": [
+        {
+          "type": "title",
+          "level": 1,
+          "bbox": [72, 60, 540, 96],
+          "index": 1,
+          "lines": [{ "spans": [{ "type": "text", "content": "A Sample Systems Paper" }] }]
+        },
+        {
+          "type": "title",
+          "level": 1,
+          "bbox": [72, 120, 220, 140],
+          "index": 2,
+          "lines": [{ "spans": [{ "type": "text", "content": "2 Algorithm" }] }]
+        },
+        {
+          "type": "code",
+          "sub_type": "algorithm",
+          "bbox": [72, 200, 540, 330],
+          "index": 3,
+          "blocks": [
+            {
+              "type": "code_caption",
+              "bbox": [72, 180, 320, 196],
+              "index": 4,
+              "lines": [{ "spans": [{ "type": "text", "content": "Algorithm 1: Greedy merge." }] }]
+            },
+            {
+              "type": "code_body",
+              "bbox": [72, 200, 540, 330],
+              "index": 5,
+              "lines": [
+                { "spans": [{ "type": "text", "content": "while queue not empty do" }] },
+                { "spans": [{ "type": "text", "content": "    merge(a, b)" }] },
+                { "spans": [{ "type": "text", "content": "end while" }] }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "sub_type": "code",
+          "guess_lang": "python",
+          "bbox": [72, 350, 540, 420],
+          "index": 6,
+          "blocks": [
+            {
+              "type": "code_body",
+              "bbox": [72, 350, 540, 420],
+              "index": 7,
+              "lines": [{ "spans": [{ "type": "text", "content": "print(sum(range(10)))" }] }]
+            },
+            {
+              "type": "code_footnote",
+              "bbox": [72, 424, 540, 440],
+              "index": 8,
+              "lines": [{ "spans": [{ "type": "text", "content": "Listing runs unmodified." }] }]
+            }
+          ]
+        },
+        {
+          "type": "ref_text",
+          "bbox": [72, 460, 540, 490],
+          "index": 9,
+          "lines": [{ "spans": [{ "type": "text", "content": "[1] A. Author. A cited work. 2020." }] }]
+        }
+      ]
+    }
+  ]
+}

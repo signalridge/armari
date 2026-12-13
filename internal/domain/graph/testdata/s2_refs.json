@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "contexts": ["We build upon the encoder-decoder attention architecture of Bahdanau et al. (2015)."],
+      "intents": ["methodology", "background"],
+      "isInfluential": true,
+      "citedPaper": {
+        "paperId": "s2-bahdanau-001",
+        "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+        "year": 2015,
+        "venue": "ICLR",
+        "url": "https://www.semanticscholar.org/paper/s2-bahdanau-001",
+        "citationCount": 32500,
+        "externalIds": {
+          "DOI": "10.1000/ref-bahdanau",
+          "ArXiv": "1409.0473"
+        },
+        "authors": [
+          {"name": "Dzmitry Bahdanau"},
+          {"name": "Kyunghyun Cho"}
+        ]
+      }
+    }
+  ]
+}

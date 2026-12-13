@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="tile-shadow-t" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+    <radialGradient id="bg-tint" cx="512" cy="140" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#383735"/>
+      <stop offset="100%" stop-color="#1D1C1B"/>
+    </radialGradient>
+    <linearGradient id="rim-tint" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="t-pillar-l" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D6D5D1"/>
+    </linearGradient>
+    <linearGradient id="t-pillar-r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C9C8C4"/>
+      <stop offset="100%" stop-color="#9A9995"/>
+    </linearGradient>
+    <linearGradient id="t-bridge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#767572"/>
+      <stop offset="100%" stop-color="#52514E"/>
+    </linearGradient>
+
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#tile-shadow-t)">
+    <use href="#squircle" fill="url(#bg-tint)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <use href="#squircle" fill="none" stroke="url(#rim-tint)" stroke-width="5"/>
+    <rect x="176" y="176" width="672" height="672" rx="132" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="3"/>
+
+    <path d="M 366,544 H 658 L 680,608 H 344 Z" fill="url(#t-bridge)"/>
+    <path d="M 464,244 H 512 V 396 L 372,764 H 274 C 254,764 242,744 250,726 L 434,264 C 440,252 451,244 464,244 Z" fill="url(#t-pillar-l)"/>
+    <path d="M 512,244 H 560 C 573,244 584,252 590,264 L 774,726 C 782,744 770,764 750,764 H 652 L 512,396 Z" fill="url(#t-pillar-r)"/>
+    <line x1="512" y1="244" x2="512" y2="396" stroke="#2A2927" stroke-width="4" opacity="0.28"/>
+    <path d="M 488,608 H 536 V 698 L 512,676 L 488,698 Z" fill="#52514E"/>
+  </g>
+</svg>

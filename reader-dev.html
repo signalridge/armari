@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>armari reader-dev (V1)</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-rows: auto 1fr 180px;
+        height: 100vh;
+        background: #1c1c1e;
+        color: #f2f2f7;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px;
+        background: #2c2c2e;
+        border-bottom: 1px solid #3a3a3c;
+      }
+      input[type="text"] {
+        min-width: 280px;
+        flex: 1;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #48484a;
+        background: #1c1c1e;
+        color: inherit;
+      }
+      input[type="number"] {
+        width: 84px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #48484a;
+        background: #1c1c1e;
+        color: inherit;
+      }
+      button {
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid #5a5a5e;
+        background: #3a3a3c;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #48484a;
+      }
+      #status {
+        font-size: 12px;
+        color: #aeaeb2;
+        margin-left: auto;
+      }
+      #viewer {
+        overflow: auto;
+        padding: 16px;
+        background: #242426;
+      }
+      #log {
+        overflow: auto;
+        padding: 8px 14px;
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        line-height: 1.45;
+        background: #141416;
+        border-top: 1px solid #3a3a3c;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <input id="pdf-url" type="text" value="armari-pdf://localhost/v1" />
+      <button id="btn-open" type="button">打开</button>
+      <input id="page-num" type="number" min="1" value="1" />
+      <button id="btn-go" type="button">跳转</button>
+      <button id="btn-last" type="button">末页</button>
+      <button id="btn-close" type="button">关闭</button>
+      <span id="status">Idle</span>
+    </header>
+    <main id="viewer"></main>
+    <pre id="log"></pre>
+    <script type="module" src="/src/features/reader/dev/dev.ts"></script>
+  </body>
+</html>

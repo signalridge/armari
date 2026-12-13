@@ -1,0 +1,58 @@
+node_modules/
+/dist/
+/build/
+/.mygo/
+/.artideck/
+/.artifacts/
+mygo_windows_*.syso
+.DS_Store
+*.test
+/coverage.*
+/internal/transport/httpapi/webui/dist/*
+!/internal/transport/httpapi/webui/dist/.placeholder
+docs/**/*.png
+!docs/assets/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.gif
+docs/**/*.webp
+docs/**/*.bmp
+docs/**/*.ico
+docs/**/*.tiff
+docs/**/*.avif
+
+# Python bytecode from eval unittests
+__pycache__/
+*.pyc
+
+# Internal process notes and design spec (local-only, not published)
+/spec.md
+/LESSONS.md
+/docs/tasks/
+/docs/reviews/
+/docs/research/
+/docs/design/
+/docs/m0/
+/docs/perf/
+/docs/eval/retrieval-results.md
+
+# Local agent configs and skills
+.agents/
+.claude/
+.cursor/
+.codex/
+.gemini/
+
+# Third-party paper full texts (local-only; rebuild with eval/datasets/bilingual_arxiv/fetch_pdfs.py + parse_pdfs.go)
+/eval/datasets/bilingual_arxiv/papers/
+/eval/extract/testdata/papers_real/
+/eval/extract/testdata/papers_real.json
+/eval/extract/testdata/README_real.md
+
+# Optional publisher-page fixtures fetched by internal/domain/scrape/sites/testdata/fetch_fixtures.sh
+# (only the CC-BY pages and the trimmed iop_real.html are tracked)
+/internal/domain/scrape/sites/testdata/*_real.html
+!/internal/domain/scrape/sites/testdata/frontiers_real.html
+!/internal/domain/scrape/sites/testdata/plos_real.html
+!/internal/domain/scrape/sites/testdata/pmc_real.html
+!/internal/domain/scrape/sites/testdata/iop_real.html

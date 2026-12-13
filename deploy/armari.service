@@ -1,0 +1,47 @@
+# systemd system unit example for dedicated headless armari server.
+# Install to: /etc/systemd/system/armari.service
+# Create dedicated user first:
+#   sudo useradd --system --home-dir /var/lib/armari --create-home --shell /usr/sbin/nologin armari
+# Initialize library as armari user before starting:
+#   sudo -u armari ARMARI_DATA_DIR=/var/lib/armari armari library init --library-dir /var/lib/armari/library
+
+[Unit]
+Description=Armari headless literature server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=armari
+Group=armari
+ExecStart=/usr/local/bin/armari serve --runtime-dir /run/armari
+Restart=on-failure
+RestartSec=3s
+KillSignal=SIGTERM
+TimeoutStopSec=15s
+
+StateDirectory=armari
+RuntimeDirectory=armari
+UMask=0077
+
+Environment=ARMARI_DATA_DIR=/var/lib/armari
+
+# Load secrets read-only via systemd credentials ($CREDENTIALS_DIRECTORY):
+# LoadCredential=mcp_http_token:/etc/armari/secrets/mcp_http_token
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+# ProtectSystem=strict mounts the filesystem read-only except StateDirectory
+# (/var/lib/armari) and RuntimeDirectory (/run/armari). If --library-dir is
+# outside /var/lib/armari, list it here so attachments remain writable:
+# ReadWritePaths=/srv/armari/library
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: Anthropic Messages API v1 response schema (https://docs.anthropic.com/en/api/messages, aligned with aisdk-go/testdata/cassettes/anthropic/messages_thinking_pdf.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "Request-Id": ["REDACTED"]
+        },
+        "body": {
+          "id": "msg_01XFDUDYJgAACzvnptvVoYEL",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "Verify fields match requested schema.",
+              "signature": "REDACTED"
+            },
+            {
+              "type": "text",
+              "text": "{\"tldr\":\"Anthropic native JSON card\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 80,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 20
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: OpenAI Chat Completions API v1 structured-output response schema (https://platform.openai.com/docs/api-reference/chat/object, aligned with aisdk-go/testdata/cassettes/openai/chat_generate.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "Openai-Organization": ["REDACTED"],
+          "Openai-Processing-Ms": ["412"],
+          "Openai-Version": ["2020-10-01"],
+          "X-Request-Id": ["REDACTED"]
+        },
+        "body": {
+          "id": "chatcmpl-B7x9kL2mQ4pR8sT1vW3yZ5",
+          "object": "chat.completion",
+          "created": 1765000000,
+          "model": "gpt-4o-mini-2024-07-18",
+          "system_fingerprint": "fp_06737a9306",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"tldr\":\"OpenAI strict summary\",\"code_url\":null}",
+                "refusal": null
+              },
+              "logprobs": null,
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 100,
+            "completion_tokens": 25,
+            "total_tokens": 125,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "service_tier": "default"
+        }
+      }
+    }
+  ]
+}

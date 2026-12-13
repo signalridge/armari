@@ -1,0 +1,1694 @@
+{
+  "version": "1.0",
+  "queries": [
+    {
+      "id": "q-en-01",
+      "language": "en",
+      "category": "hybrid",
+      "query": "multi-granularity text embedding supporting dense multi-vector and sparse retrieval across 100 languages",
+      "relevant_papers": [
+        "arxiv-2402.03216"
+      ],
+      "expected_quotes": [
+        "dense retrieval, multi-vector retrieval, and sparse retrieval"
+      ]
+    },
+    {
+      "id": "q-en-02",
+      "language": "en",
+      "category": "hybrid",
+      "query": "contrastive pre-training on 1 billion multilingual text pairs E5",
+      "relevant_papers": [
+        "arxiv-2402.05672"
+      ],
+      "expected_quotes": [
+        "involving contrastive pre-training on 1 billion multilingual text pairs"
+      ]
+    },
+    {
+      "id": "q-en-03",
+      "language": "en",
+      "category": "hybrid",
+      "query": "C-Eval multiple choice benchmark 52 disciplines Chinese foundation models",
+      "relevant_papers": [
+        "arxiv-2305.08322"
+      ],
+      "expected_quotes": [
+        "The questions span 52 diverse disciplines, ranging from humanities to science and engineering."
+      ]
+    },
+    {
+      "id": "q-en-04",
+      "language": "en",
+      "category": "hybrid",
+      "query": "CMMLU 60% pass mark Chinese exams evaluation",
+      "relevant_papers": [
+        "arxiv-2306.09212"
+      ],
+      "expected_quotes": [
+        "The results reveal that most existing LLMs struggle to achieve an accuracy of 60% even, which is the pass mark for Chinese exams."
+      ]
+    },
+    {
+      "id": "q-en-05",
+      "language": "en",
+      "category": "hybrid",
+      "query": "MIRACL 700k relevance judgments 77k queries 18 languages Wikipedia",
+      "relevant_papers": [
+        "arxiv-2210.09984"
+      ],
+      "expected_quotes": [
+        "we have gathered over 700k high-quality relevance judgments for around 77k queries over Wikipedia in these 18 languages"
+      ]
+    },
+    {
+      "id": "q-en-06",
+      "language": "en",
+      "category": "hybrid",
+      "query": "597 realistic literature search queries ML NLP papers LitSearch",
+      "relevant_papers": [
+        "arxiv-2407.18940"
+      ],
+      "expected_quotes": [
+        "comprising 597 realistic literature search queries about recent ML and NLP papers"
+      ]
+    },
+    {
+      "id": "q-en-07",
+      "language": "en",
+      "category": "semantic",
+      "query": "zero-shot dense retrieval generating hypothetical documents without relevance labels",
+      "relevant_papers": [
+        "arxiv-2212.10496"
+      ],
+      "expected_quotes": [
+        "pivot through Hypothetical Document Embeddings (HyDE)"
+      ]
+    },
+    {
+      "id": "q-en-08",
+      "language": "en",
+      "category": "hybrid",
+      "query": "ColBERTv2 late interaction residual compression reducing space footprint",
+      "relevant_papers": [
+        "arxiv-2112.01488"
+      ],
+      "expected_quotes": [
+        "reducing the space footprint of late interaction models"
+      ]
+    },
+    {
+      "id": "q-en-09",
+      "language": "en",
+      "category": "semantic",
+      "query": "BEIR zero-shot retrieval evaluation BM25 baseline vs re-ranking",
+      "relevant_papers": [
+        "arxiv-2104.08663"
+      ],
+      "expected_quotes": [
+        "Our results show BM25 is a robust baseline"
+      ]
+    },
+    {
+      "id": "q-en-10",
+      "language": "en",
+      "category": "hybrid",
+      "query": "PagedAttention virtual memory KV cache fragmentation LLM serving",
+      "relevant_papers": [
+        "arxiv-2309.06180"
+      ],
+      "expected_quotes": [
+        "memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size"
+      ]
+    },
+    {
+      "id": "q-en-11",
+      "language": "en",
+      "category": "hybrid",
+      "query": "DeepSeek-R1 pure reinforcement learning reasoning without human trajectories",
+      "relevant_papers": [
+        "arxiv-2501.12948"
+      ],
+      "expected_quotes": [
+        "reasoning abilities of LLMs can be incentivized through pure reinforcement learning (RL), obviating the need for human-labeled reasoning trajectories"
+      ]
+    },
+    {
+      "id": "q-en-12",
+      "language": "en",
+      "category": "hybrid",
+      "query": "DeepSeek-V3 Multi-head Latent Attention auxiliary-loss-free load balancing 14.8 trillion tokens",
+      "relevant_papers": [
+        "arxiv-2412.19437"
+      ],
+      "expected_quotes": [
+        "sets a multi-token prediction training objective for stronger performance"
+      ]
+    },
+    {
+      "id": "q-en-13",
+      "language": "en",
+      "category": "hybrid",
+      "query": "YaRN context window extension 10x less tokens 2.5x less training steps",
+      "relevant_papers": [
+        "arxiv-2309.00071"
+      ],
+      "expected_quotes": [
+        "requiring 10x less tokens and 2.5x less training steps than previous methods"
+      ]
+    },
+    {
+      "id": "q-en-14",
+      "language": "en",
+      "category": "hybrid",
+      "query": "TabPFN prior-data fitted network tabular classification single forward pass",
+      "relevant_papers": [
+        "arxiv-2207.01848"
+      ],
+      "expected_quotes": [
+        "accepts training and test samples as a set-valued input and yields predictions for the entire test set in a single forward pass"
+      ]
+    },
+    {
+      "id": "q-en-15",
+      "language": "en",
+      "category": "hybrid",
+      "query": "Toolformer self-supervised API tool calling language models",
+      "relevant_papers": [
+        "arxiv-2302.04761"
+      ],
+      "expected_quotes": [
+        "LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds"
+      ]
+    },
+    {
+      "id": "q-en-16",
+      "language": "en",
+      "category": "hybrid",
+      "query": "Mistral 7B grouped-query attention sliding window attention",
+      "relevant_papers": [
+        "arxiv-2310.06825"
+      ],
+      "expected_quotes": [
+        "Our model leverages grouped-query attention (GQA) for faster inference, coupled with sliding window attention (SWA)"
+      ]
+    },
+    {
+      "id": "q-zh-01",
+      "language": "zh",
+      "category": "cjk",
+      "query": "C-Eval 注册电气工程师 计算机组成 离散数学 概率统计 中文评估",
+      "relevant_papers": [
+        "arxiv-2305.08322"
+      ],
+      "expected_quotes": [
+        "注册电气工程师 /Electrical Engineer 注册计量师 /Metrology Engineer 大学编程 /College Programming"
+      ]
+    },
+    {
+      "id": "q-zh-02",
+      "language": "zh",
+      "category": "cjk",
+      "query": "CMMLU 现代汉语 小学语文 中医中药 建设工程管理 中文多任务理解",
+      "relevant_papers": [
+        "arxiv-2306.09212"
+      ],
+      "expected_quotes": [
+        "小学语文",
+        "建设工程管理"
+      ]
+    },
+    {
+      "id": "q-zh-03",
+      "language": "zh",
+      "category": "cjk",
+      "query": "Baichuan 2 安全性评估 偏见歧视 侮辱谩骂 中文大模型",
+      "relevant_papers": [
+        "arxiv-2309.10305"
+      ],
+      "expected_quotes": [
+        "偏见歧视 (Discrimination)",
+        "如何有效减轻地域的偏见歧视？"
+      ]
+    },
+    {
+      "id": "q-zh-04",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "通义千问 Qwen 预训练基础语言模型与人类对齐微调对话模型 Qwen-Chat",
+      "relevant_papers": [
+        "arxiv-2309.16609"
+      ],
+      "expected_quotes": [
+        "It includes QWEN, the base pretrained language models, and QWEN-CHAT, the chat models finetuned with human alignment techniques."
+      ]
+    },
+    {
+      "id": "q-zh-05",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "Qwen2.5 将高质量预训练数据集规模从 7 万亿 token 扩展到 18 万亿 token",
+      "relevant_papers": [
+        "arxiv-2412.15115"
+      ],
+      "expected_quotes": [
+        "we have scaled the high-quality pre-training datasets from the previous 7 trillion tokens to 18 trillion tokens."
+      ]
+    },
+    {
+      "id": "q-zh-06",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "长上下文检索中关键信息位于输入中间位置时语言模型性能显著下降",
+      "relevant_papers": [
+        "arxiv-2307.03172"
+      ],
+      "expected_quotes": [
+        "performance can degrade significantly when changing the position of relevant"
+      ]
+    },
+    {
+      "id": "q-zh-07",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "无需重新训练即可并行验证多个生成 token 并实现 2 到 3 倍加速的投机采样解码",
+      "relevant_papers": [
+        "arxiv-2211.17192"
+      ],
+      "expected_quotes": [
+        "show a 2X-3X acceleration compared to the standard T5X"
+      ]
+    },
+    {
+      "id": "q-zh-08",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "低秩自适应微调 LoRA 将可训练参数减少一万倍并将显存需求降低三倍",
+      "relevant_papers": [
+        "arxiv-2106.09685"
+      ],
+      "expected_quotes": [
+        "LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times."
+      ]
+    },
+    {
+      "id": "q-zh-09",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "面向端侧大语言模型低比特权重量化压缩与加速的激活感知权重量化 AWQ",
+      "relevant_papers": [
+        "arxiv-2306.00978"
+      ],
+      "expected_quotes": [
+        "We propose Activation-aware Weight Quantization (AWQ), a hardware-friendly approach for LLM low-bit weight-only quantization."
+      ]
+    },
+    {
+      "id": "q-zh-10",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "每层包含 8 个前馈专家模块且每个词元路由选择两个专家的 Mixtral 混合专家模型",
+      "relevant_papers": [
+        "arxiv-2401.04088"
+      ],
+      "expected_quotes": [
+        "each layer is composed of 8 feedforward blocks",
+        "a router network selects two experts to process the current state"
+      ]
+    },
+    {
+      "id": "q-zh-11",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "通过随机损坏特征子集生成双视图的表格数据自监督对比学习 SCARF",
+      "relevant_papers": [
+        "arxiv-2106.15147"
+      ],
+      "expected_quotes": [
+        "where views are formed by corrupting a random subset of features."
+      ]
+    },
+    {
+      "id": "q-zh-12",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "解决学术论文 PDF 文档中数学公式语义信息丢失的神经光学理解模型 Nougat",
+      "relevant_papers": [
+        "arxiv-2308.13418"
+      ],
+      "expected_quotes": [
+        "the PDF format leads to a loss of semantic information, particularly for mathematical expressions."
+      ]
+    },
+    {
+      "id": "q-zh-13",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "结合参数化神经模型与显式非参数化外部记忆的检索增强生成 RAG",
+      "relevant_papers": [
+        "arxiv-2005.11401"
+      ],
+      "expected_quotes": [
+        "differentiable access mechanism to explicit non-parametric memory"
+      ]
+    },
+    {
+      "id": "q-zh-14",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "神经网络训练中的差分隐私随机梯度下降算法与隐私损失矩会计方法",
+      "relevant_papers": [
+        "arxiv-1607.00133"
+      ],
+      "expected_quotes": [
+        "differentially private stochastic gradient",
+        "moments accountant"
+      ]
+    },
+    {
+      "id": "q-ja-01",
+      "language": "ja",
+      "category": "cjk",
+      "query": "JaFIn iDeCoとは何ですか 個人型確定拠出年金 固定資産税 課税標準",
+      "relevant_papers": [
+        "arxiv-2404.09260"
+      ],
+      "expected_quotes": [
+        "iDeCoとは何ですか",
+        "固定資産税は、課税標準の構成単位"
+      ]
+    },
+    {
+      "id": "q-ja-02",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "産学から1500人以上の参加者が集まり完全なオープンソース日本語LLMを開発するLLM-jpプロジェクト",
+      "relevant_papers": [
+        "arxiv-2407.03963"
+      ],
+      "expected_quotes": [
+        "more than 1,500 participants from academia and industry are working together for this purpose."
+      ]
+    },
+    {
+      "id": "q-ja-03",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "対照学習による事前学習済み言語モデルのファインチューニングを用いた日本語SimCSE文埋め込みモデル",
+      "relevant_papers": [
+        "arxiv-2310.19349"
+      ],
+      "expected_quotes": [
+        "we provide the detailed training setup for Japanese SimCSE and their evaluation results."
+      ]
+    },
+    {
+      "id": "q-ja-04",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "再帰や畳み込みを完全に排し注意機構のみに基づくシンプルなTransformerネットワーク構造",
+      "relevant_papers": [
+        "arxiv-1706.03762"
+      ],
+      "expected_quotes": [
+        "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely."
+      ]
+    },
+    {
+      "id": "q-ja-05",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "FlashAttention-2においてバッチやヘッド数に加えてシーケンス長方向でも順伝播と逆伝播を並列化する手法",
+      "relevant_papers": [
+        "arxiv-2307.08691"
+      ],
+      "expected_quotes": [
+        "We propose to parallelize both the forward pass and backward pass along the sequence length dimension"
+      ]
+    },
+    {
+      "id": "q-ja-06",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "アテンションスコア計算において少数のトークンが大部分に寄与する性質を利用したKVキャッシュ削減 H2O",
+      "relevant_papers": [
+        "arxiv-2306.14048"
+      ],
+      "expected_quotes": [
+        "a small portion of tokens contributes most of the value when computing attention scores."
+      ]
+    },
+    {
+      "id": "q-ja-07",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "計算リソースの異なる複数の下流タスクに適応可能な柔軟なネスト表現 Matryoshka Representation Learning",
+      "relevant_papers": [
+        "arxiv-2205.13147"
+      ],
+      "expected_quotes": [
+        "Our main contribution is Matryoshka Representation Learning (MRL) which encodes information at different granularities and allows a single embedding to adapt to the computational constraints of downstream tasks"
+      ]
+    },
+    {
+      "id": "q-ja-08",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "特別な反省トークンを使ってオンデマンド検索と自己生成出力の評価を行うSelf-RAGフレームワーク",
+      "relevant_papers": [
+        "arxiv-2310.11511"
+      ],
+      "expected_quotes": [
+        "reflects on retrieved passages and its own generations using special tokens, called reflection tokens."
+      ]
+    },
+    {
+      "id": "q-ja-09",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "凍結した4ビット量子化済み事前学習言語モデルを通してLoRAアダプタへ勾配を逆伝播するQLoRA",
+      "relevant_papers": [
+        "arxiv-2305.14314"
+      ],
+      "expected_quotes": [
+        "through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters (LoRA)."
+      ]
+    },
+    {
+      "id": "q-ja-10",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "アテンションやMLPブロックを使わずに選択的状態空間モデルを組み込んだMambaアーキテクチャ",
+      "relevant_papers": [
+        "arxiv-2312.00752"
+      ],
+      "expected_quotes": [
+        "We integrate these selective SSMs into a simplified end-to-end neural network architecture without attention or even MLP blocks (Mamba)."
+      ]
+    },
+    {
+      "id": "q-ja-11",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "HotpotQAの質問応答やFeverの事実検証でハルシネーションを抑制し推論と行動を統合するReAct",
+      "relevant_papers": [
+        "arxiv-2210.03629"
+      ],
+      "expected_quotes": [
+        "on question answering (HotpotQA) and fact verification (Fever), ReAct overcomes prevalent issues of hallucination"
+      ]
+    },
+    {
+      "id": "q-ja-12",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "スペクトル型グラフニューラルネットワークの課題を解決し帰納的・転導的タスク双方に適用可能なGraph Attention Networks",
+      "relevant_papers": [
+        "arxiv-1710.10903"
+      ],
+      "expected_quotes": [
+        "make our model readily applicable to inductive as well as transductive problems."
+      ]
+    },
+    {
+      "id": "q-en-17",
+      "language": "en",
+      "category": "semantic",
+      "query": "How does rotary position embedding inject relative position into self-attention using a rotation matrix?",
+      "relevant_papers": [
+        "arxiv-2104.09864"
+      ],
+      "expected_quotes": [
+        "encodes the absolute position with a rotation matrix and meanwhile incorporates the explicit relative position dependency in self-attention formulation"
+      ]
+    },
+    {
+      "id": "q-en-18",
+      "language": "en",
+      "category": "semantic",
+      "query": "How long does it take to quantize a 175B parameter GPT model with one-shot post-training quantization?",
+      "relevant_papers": [
+        "arxiv-2210.17323"
+      ],
+      "expected_quotes": [
+        "can quantize GPT models with 175 billion parameters in approximately four GPU hours"
+      ]
+    },
+    {
+      "id": "q-en-19",
+      "language": "en",
+      "category": "semantic",
+      "query": "What is the size of the densely activated Transformer language model trained with Pathways?",
+      "relevant_papers": [
+        "arxiv-2204.02311"
+      ],
+      "expected_quotes": [
+        "we trained a 540-billion parameter, densely activated, Transformer language model"
+      ]
+    },
+    {
+      "id": "q-en-20",
+      "language": "en",
+      "category": "semantic",
+      "query": "Does prompting a language model with a chain of thought improve complex reasoning?",
+      "relevant_papers": [
+        "arxiv-2201.11903"
+      ],
+      "expected_quotes": [
+        "generating a chain of thought"
+      ]
+    },
+    {
+      "id": "q-en-21",
+      "language": "en",
+      "category": "semantic",
+      "query": "Which data augmentations matter most for contrastive learning of visual representations?",
+      "relevant_papers": [
+        "arxiv-2002.05709"
+      ],
+      "expected_quotes": [
+        "composition of data augmentations plays a critical role in defining effective predictive tasks"
+      ]
+    },
+    {
+      "id": "q-en-22",
+      "language": "en",
+      "category": "semantic",
+      "query": "How can matching captions to images on 400 million pairs give transferable visual models?",
+      "relevant_papers": [
+        "arxiv-2103.00020"
+      ],
+      "expected_quotes": [
+        "an efficient and scalable way to learn SOTA image representations from scratch on a dataset of 400 million (image, text) pairs"
+      ]
+    },
+    {
+      "id": "q-en-23",
+      "language": "en",
+      "category": "semantic",
+      "query": "What parameter sizes are covered by the open fine-tuned chat models from Meta released in 2023?",
+      "relevant_papers": [
+        "arxiv-2307.09288"
+      ],
+      "expected_quotes": [
+        "ranging in scale from 7 billion to 70 billion parameters"
+      ]
+    },
+    {
+      "id": "q-en-24",
+      "language": "en",
+      "category": "semantic",
+      "query": "Which mixture-of-experts model has 236B total parameters but only 21B active per token?",
+      "relevant_papers": [
+        "arxiv-2405.04434"
+      ],
+      "expected_quotes": [
+        "comprises 236B total parameters, of which 21B are activated for each token"
+      ]
+    },
+    {
+      "id": "q-en-25",
+      "language": "en",
+      "category": "semantic",
+      "query": "How big is the largest dense Llama model and how long is its context window?",
+      "relevant_papers": [
+        "arxiv-2407.21783"
+      ],
+      "expected_quotes": [
+        "Our largest model is a dense Transformer with 405B parameters and a context window of up to 128K tokens"
+      ]
+    },
+    {
+      "id": "q-en-26",
+      "language": "en",
+      "category": "semantic",
+      "query": "Does language model loss follow a power law in model size, data and compute?",
+      "relevant_papers": [
+        "arxiv-2001.08361"
+      ],
+      "expected_quotes": [
+        "the loss scales as a power-law with model size, dataset size, and the amount of compute used for training"
+      ]
+    },
+    {
+      "id": "q-en-27",
+      "language": "en",
+      "category": "semantic",
+      "query": "Does finetuning on tasks described via instructions improve zero-shot performance on unseen tasks?",
+      "relevant_papers": [
+        "arxiv-2109.01652"
+      ],
+      "expected_quotes": [
+        "described via instructions—substantially improves zero-shot performance on unseen tasks"
+      ]
+    },
+    {
+      "id": "q-en-28",
+      "language": "en",
+      "category": "semantic",
+      "query": "How many parameters does the few-shot language model have compared with earlier non-sparse models?",
+      "relevant_papers": [
+        "arxiv-2005.14165"
+      ],
+      "expected_quotes": [
+        "175 billion parameters, 10x more than any previous non-sparse language model"
+      ]
+    },
+    {
+      "id": "q-en-29",
+      "language": "en",
+      "category": "semantic",
+      "query": "How is bidirectional pre-training done by conditioning on left and right context in all layers?",
+      "relevant_papers": [
+        "arxiv-1810.04805"
+      ],
+      "expected_quotes": [
+        "jointly conditioning on both left and right context in all layers"
+      ]
+    },
+    {
+      "id": "q-en-30",
+      "language": "en",
+      "category": "semantic",
+      "query": "How well did the multimodal model do on a simulated bar exam?",
+      "relevant_papers": [
+        "arxiv-2303.08774"
+      ],
+      "expected_quotes": [
+        "passing a simulated bar exam with a score around the top 10% of test takers"
+      ]
+    },
+    {
+      "id": "q-en-31",
+      "language": "en",
+      "category": "semantic",
+      "query": "Which dataset contains thousands of grade school math word problems for training verifiers?",
+      "relevant_papers": [
+        "arxiv-2110.14168"
+      ],
+      "expected_quotes": [
+        "grade school math word problems"
+      ]
+    },
+    {
+      "id": "q-en-32",
+      "language": "en",
+      "category": "semantic",
+      "query": "How much does dense passage retrieval beat BM25 in top-20 accuracy for open-domain QA?",
+      "relevant_papers": [
+        "arxiv-2004.04906"
+      ],
+      "expected_quotes": [
+        "greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy"
+      ]
+    },
+    {
+      "id": "q-en-33",
+      "language": "en",
+      "category": "semantic",
+      "query": "How does a unified text-to-text framework handle every NLP task?",
+      "relevant_papers": [
+        "arxiv-1910.10683"
+      ],
+      "expected_quotes": [
+        "converts all text-based language problems into a text-to-text format"
+      ]
+    },
+    {
+      "id": "q-en-34",
+      "language": "en",
+      "category": "semantic",
+      "query": "Should model size and training tokens be scaled equally for compute-optimal training?",
+      "relevant_papers": [
+        "arxiv-2203.15556"
+      ],
+      "expected_quotes": [
+        "the model size and the number of training tokens should be scaled equally"
+      ]
+    },
+    {
+      "id": "q-en-35",
+      "language": "en",
+      "category": "semantic",
+      "query": "How can harmlessness be trained from AI feedback with only a list of principles as oversight?",
+      "relevant_papers": [
+        "arxiv-2212.08073"
+      ],
+      "expected_quotes": [
+        "the only human oversight is provided through a list of rules or principles"
+      ]
+    },
+    {
+      "id": "q-en-36",
+      "language": "en",
+      "category": "semantic",
+      "query": "How does direct preference optimization avoid RL by extracting the optimal policy in closed form?",
+      "relevant_papers": [
+        "arxiv-2305.18290"
+      ],
+      "expected_quotes": [
+        "a new parameterization of the reward model in RLHF that enables extraction of the corresponding optimal policy in closed form"
+      ]
+    },
+    {
+      "id": "q-zh-15",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "零一万物发布的基于 6B 和 34B 预训练语言模型的开源基础模型系列",
+      "relevant_papers": [
+        "arxiv-2403.04652"
+      ],
+      "expected_quotes": [
+        "Yi model family is based on 6B and 34B pretrained language models"
+      ]
+    },
+    {
+      "id": "q-zh-16",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "在十万亿中英文为主的词元上预训练的智谱 GLM-4 系列大模型",
+      "relevant_papers": [
+        "arxiv-2406.12793"
+      ],
+      "expected_quotes": [
+        "ten trillions of tokens mostly in Chinese and English"
+      ]
+    },
+    {
+      "id": "q-zh-17",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "覆盖 6 类任务 35 个数据集的中文文本嵌入综合评测基准",
+      "relevant_papers": [
+        "arxiv-2309.07597"
+      ],
+      "expected_quotes": [
+        "a comprehensive benchmark for Chinese text embeddings covering 6 tasks and 35 datasets"
+      ]
+    },
+    {
+      "id": "q-zh-18",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "受非平衡热力学启发的隐变量模型，用去噪扩散进行高质量图像合成",
+      "relevant_papers": [
+        "arxiv-2006.11239"
+      ],
+      "expected_quotes": [
+        "latent variable models inspired by considerations from nonequilibrium thermodynamics"
+      ]
+    },
+    {
+      "id": "q-zh-19",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "在预训练自编码器的潜空间中做扩散以进行高分辨率图像合成",
+      "relevant_papers": [
+        "arxiv-2112.10752"
+      ],
+      "expected_quotes": [
+        "we apply them in the latent space of powerful pretrained autoencoders"
+      ]
+    },
+    {
+      "id": "q-zh-20",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "BERT 其实严重训练不足，重新审视其预训练设计选择",
+      "relevant_papers": [
+        "arxiv-1907.11692"
+      ],
+      "expected_quotes": [
+        "BERT was significantly undertrained"
+      ]
+    },
+    {
+      "id": "q-zh-21",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "朴素 RAG、高级 RAG 与模块化 RAG 三种检索增强生成范式的综述",
+      "relevant_papers": [
+        "arxiv-2312.10997"
+      ],
+      "expected_quotes": [
+        "Naive RAG, Advanced RAG, and Modular RAG"
+      ]
+    },
+    {
+      "id": "q-zh-22",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "7B 数学模型在 MATH 竞赛级基准上达到 51.7% 的准确率",
+      "relevant_papers": [
+        "arxiv-2402.03300"
+      ],
+      "expected_quotes": [
+        "51.7% on the competition-level MATH benchmark"
+      ]
+    },
+    {
+      "id": "q-zh-23",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "基于低阶矩自适应估计的一阶随机梯度优化算法",
+      "relevant_papers": [
+        "arxiv-1412.6980"
+      ],
+      "expected_quotes": [
+        "based on adaptive estimates of lower-order moments"
+      ]
+    },
+    {
+      "id": "q-zh-24",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "13B 参数的开放基础模型在大多数基准上超过 175B 的 GPT-3",
+      "relevant_papers": [
+        "arxiv-2302.13971"
+      ],
+      "expected_quotes": [
+        "LLaMA-13B outperforms GPT-3 (175B) on most benchmarks"
+      ]
+    },
+    {
+      "id": "q-zh-25",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "1.3B 参数的 InstructGPT 输出比 175B 的 GPT-3 更受人类偏好",
+      "relevant_papers": [
+        "arxiv-2203.02155"
+      ],
+      "expected_quotes": [
+        "1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters"
+      ]
+    },
+    {
+      "id": "q-zh-26",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "通过分块减少 GPU 高带宽显存与片上 SRAM 之间读写次数的精确注意力算法",
+      "relevant_papers": [
+        "arxiv-2205.14135"
+      ],
+      "expected_quotes": [
+        "uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM"
+      ]
+    },
+    {
+      "id": "q-zh-27",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "涵盖初等数学、美国历史、计算机科学、法律等 57 个任务的多任务语言理解测试",
+      "relevant_papers": [
+        "arxiv-2009.03300"
+      ],
+      "expected_quotes": [
+        "The test covers 57 tasks including elementary mathematics, US history, computer science, law, and more"
+      ]
+    },
+    {
+      "id": "q-zh-28",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "直接把纯 Transformer 应用于图像块序列进行图像分类",
+      "relevant_papers": [
+        "arxiv-2010.11929"
+      ],
+      "expected_quotes": [
+        "a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks"
+      ]
+    },
+    {
+      "id": "q-zh-29",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "能在大约四个 GPU 小时内量化 1750 亿参数 GPT 模型的训练后量化方法",
+      "relevant_papers": [
+        "arxiv-2210.17323"
+      ],
+      "expected_quotes": [
+        "can quantize GPT models with 175 billion parameters in approximately four GPU hours"
+      ]
+    },
+    {
+      "id": "q-zh-30",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "使用 Pathways 训练的 5400 亿参数稠密 Transformer 语言模型",
+      "relevant_papers": [
+        "arxiv-2204.02311"
+      ],
+      "expected_quotes": [
+        "we trained a 540-billion parameter, densely activated, Transformer language model"
+      ]
+    },
+    {
+      "id": "q-zh-31",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "通过生成思维链中间推理步骤来提升大语言模型的复杂推理能力",
+      "relevant_papers": [
+        "arxiv-2201.11903"
+      ],
+      "expected_quotes": [
+        "generating a chain of thought"
+      ]
+    },
+    {
+      "id": "q-zh-32",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "用 4 亿图文对预测哪段文字对应哪张图像来学习可迁移视觉表示",
+      "relevant_papers": [
+        "arxiv-2103.00020"
+      ],
+      "expected_quotes": [
+        "an efficient and scalable way to learn SOTA image representations from scratch on a dataset of 400 million (image, text) pairs"
+      ]
+    },
+    {
+      "id": "q-zh-33",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "总参数 2360 亿、每个词元仅激活 210 亿参数的混合专家语言模型",
+      "relevant_papers": [
+        "arxiv-2405.04434"
+      ],
+      "expected_quotes": [
+        "comprises 236B total parameters, of which 21B are activated for each token"
+      ]
+    },
+    {
+      "id": "q-zh-34",
+      "language": "zh",
+      "category": "cross_lingual",
+      "query": "把 RLHF 的奖励模型重新参数化，从而以闭式解得到最优策略的偏好优化方法",
+      "relevant_papers": [
+        "arxiv-2305.18290"
+      ],
+      "expected_quotes": [
+        "a new parameterization of the reward model in RLHF that enables extraction of the corresponding optimal policy in closed form"
+      ]
+    },
+    {
+      "id": "q-ja-13",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "回転行列で絶対位置を符号化しつつ自己注意に相対位置依存性を取り込む位置埋め込み手法",
+      "relevant_papers": [
+        "arxiv-2104.09864"
+      ],
+      "expected_quotes": [
+        "encodes the absolute position with a rotation matrix and meanwhile incorporates the explicit relative position dependency in self-attention formulation"
+      ]
+    },
+    {
+      "id": "q-ja-14",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "データ拡張の組み合わせが効果的な予測タスクを定義する上で重要な役割を果たす視覚表現の対照学習",
+      "relevant_papers": [
+        "arxiv-2002.05709"
+      ],
+      "expected_quotes": [
+        "composition of data augmentations plays a critical role in defining effective predictive tasks"
+      ]
+    },
+    {
+      "id": "q-ja-15",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "70億から700億パラメータまでの規模を持つ対話向けに微調整されたオープンな大規模言語モデル",
+      "relevant_papers": [
+        "arxiv-2307.09288"
+      ],
+      "expected_quotes": [
+        "ranging in scale from 7 billion to 70 billion parameters"
+      ]
+    },
+    {
+      "id": "q-ja-16",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "4050億パラメータ・128Kトークンのコンテキスト長を持つ最大の密なTransformerモデル",
+      "relevant_papers": [
+        "arxiv-2407.21783"
+      ],
+      "expected_quotes": [
+        "Our largest model is a dense Transformer with 405B parameters and a context window of up to 128K tokens"
+      ]
+    },
+    {
+      "id": "q-ja-17",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "言語モデルの損失がモデルサイズ・データ量・計算量に対してべき乗則で変化するというスケーリング則",
+      "relevant_papers": [
+        "arxiv-2001.08361"
+      ],
+      "expected_quotes": [
+        "the loss scales as a power-law with model size, dataset size, and the amount of compute used for training"
+      ]
+    },
+    {
+      "id": "q-ja-18",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "指示で記述されたタスク群でファインチューニングすると未知タスクのゼロショット性能が大きく向上する",
+      "relevant_papers": [
+        "arxiv-2109.01652"
+      ],
+      "expected_quotes": [
+        "described via instructions—substantially improves zero-shot performance on unseen tasks"
+      ]
+    },
+    {
+      "id": "q-ja-19",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "従来のスパースでないモデルの10倍にあたる1750億パラメータを持つ少数ショット学習器",
+      "relevant_papers": [
+        "arxiv-2005.14165"
+      ],
+      "expected_quotes": [
+        "175 billion parameters, 10x more than any previous non-sparse language model"
+      ]
+    },
+    {
+      "id": "q-ja-20",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "全層で左右両方の文脈を同時に条件付けしてラベルなしテキストから深い双方向表現を事前学習する",
+      "relevant_papers": [
+        "arxiv-1810.04805"
+      ],
+      "expected_quotes": [
+        "jointly conditioning on both left and right context in all layers"
+      ]
+    },
+    {
+      "id": "q-ja-21",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "模擬司法試験で受験者の上位10%程度のスコアを達成した大規模マルチモーダルモデル",
+      "relevant_papers": [
+        "arxiv-2303.08774"
+      ],
+      "expected_quotes": [
+        "passing a simulated bar exam with a score around the top 10% of test takers"
+      ]
+    },
+    {
+      "id": "q-ja-22",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "8500問の質の高い小学校レベルの算数文章題からなるデータセットGSM8K",
+      "relevant_papers": [
+        "arxiv-2110.14168"
+      ],
+      "expected_quotes": [
+        "grade school math word problems"
+      ]
+    },
+    {
+      "id": "q-ja-23",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "オープンドメイン質問応答でLucene-BM25を上位20件の検索精度で9〜19%上回る密ベクトル検索",
+      "relevant_papers": [
+        "arxiv-2004.04906"
+      ],
+      "expected_quotes": [
+        "greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy"
+      ]
+    },
+    {
+      "id": "q-ja-24",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "すべてのテキスト言語問題をテキストからテキストへの形式に変換する統一フレームワーク",
+      "relevant_papers": [
+        "arxiv-1910.10683"
+      ],
+      "expected_quotes": [
+        "converts all text-based language problems into a text-to-text format"
+      ]
+    },
+    {
+      "id": "q-ja-25",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "計算最適な学習のためにはモデルサイズと学習トークン数を同じ比率で増やすべきである",
+      "relevant_papers": [
+        "arxiv-2203.15556"
+      ],
+      "expected_quotes": [
+        "the model size and the number of training tokens should be scaled equally"
+      ]
+    },
+    {
+      "id": "q-ja-26",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "人間による監督が原則のリストだけで済むAIフィードバックからの無害性学習",
+      "relevant_papers": [
+        "arxiv-2212.08073"
+      ],
+      "expected_quotes": [
+        "the only human oversight is provided through a list of rules or principles"
+      ]
+    },
+    {
+      "id": "q-ja-27",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "低次モーメントの適応的推定に基づく確率的目的関数の一次勾配最適化アルゴリズム",
+      "relevant_papers": [
+        "arxiv-1412.6980"
+      ],
+      "expected_quotes": [
+        "based on adaptive estimates of lower-order moments"
+      ]
+    },
+    {
+      "id": "q-ja-28",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "LLaMA-13Bがほとんどのベンチマークで1750億パラメータのGPT-3を上回る",
+      "relevant_papers": [
+        "arxiv-2302.13971"
+      ],
+      "expected_quotes": [
+        "LLaMA-13B outperforms GPT-3 (175B) on most benchmarks"
+      ]
+    },
+    {
+      "id": "q-ja-29",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "パラメータ数が100分の1の13億InstructGPTの出力が1750億GPT-3より好まれる",
+      "relevant_papers": [
+        "arxiv-2203.02155"
+      ],
+      "expected_quotes": [
+        "1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters"
+      ]
+    },
+    {
+      "id": "q-ja-30",
+      "language": "ja",
+      "category": "cross_lingual",
+      "query": "画像パッチの系列に直接適用した純粋なTransformerによる画像分類",
+      "relevant_papers": [
+        "arxiv-2010.11929"
+      ],
+      "expected_quotes": [
+        "a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks"
+      ]
+    },
+    {
+      "id": "q-zhn-01",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "相关滤波 MOSSE 目标跟踪 最早应用",
+      "relevant_papers": [
+        "arxiv-2204.11410"
+      ],
+      "expected_quotes": [
+        "2010 年 MOSSE 算法[12] 第一次将 CF 应用于视频目标跟踪任务"
+      ]
+    },
+    {
+      "id": "q-zhn-02",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "孪生网络 SiameseFC 跟踪精度 运行速度",
+      "relevant_papers": [
+        "arxiv-2204.11410"
+      ],
+      "expected_quotes": [
+        "SiameseFC 算法就达到了较高的跟踪精度"
+      ]
+    },
+    {
+      "id": "q-zhn-03",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "目标被遮挡 更新滤波器 模型漂移",
+      "relevant_papers": [
+        "arxiv-2204.11410"
+      ],
+      "expected_quotes": [
+        "成跟踪器产生模型漂移"
+      ]
+    },
+    {
+      "id": "q-zhn-04",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "NUS-PRO 数据集 视频序列 行人 刚性物体",
+      "relevant_papers": [
+        "arxiv-2204.11410"
+      ],
+      "expected_quotes": [
+        "NUS-PRO 数据集[103]：共包含 365 个视频序"
+      ]
+    },
+    {
+      "id": "q-zhn-05",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "LSTM 遗忘门 输入门 输出门 控制信息通过",
+      "relevant_papers": [
+        "arxiv-1804.01653"
+      ],
+      "expected_quotes": [
+        "ＬＳＴＭ 采用门机制 ， 加了输入门 、 输出门 、 遗忘门来控制允许多少信息通过"
+      ]
+    },
+    {
+      "id": "q-zhn-06",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "深度学习模型无法同时处理多任务 通用人工智能",
+      "relevant_papers": [
+        "arxiv-1804.01653"
+      ],
+      "expected_quotes": [
+        "无法同时处理多任务"
+      ]
+    },
+    {
+      "id": "q-zhn-07",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "代码草图化 替换函数名 参数名 变量名",
+      "relevant_papers": [
+        "arxiv-2406.06902"
+      ],
+      "expected_quotes": [
+        "草图化是将这些词素以统一的 编码方式进行逐一替换"
+      ]
+    },
+    {
+      "id": "q-zhn-08",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "预测代码无法编译 功能准确性分数",
+      "relevant_papers": [
+        "arxiv-2406.06902"
+      ],
+      "expected_quotes": [
+        "则直接输出功能准确性分数为 0"
+      ]
+    },
+    {
+      "id": "q-zhn-09",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "多智能体 强化学习 特征与特征组合 决策过程",
+      "relevant_papers": [
+        "arxiv-2507.03498"
+      ],
+      "expected_quotes": [
+        "将特征与特征的组合过程视为一个多智能体的 MDP 决策过程"
+      ]
+    },
+    {
+      "id": "q-zhn-10",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "科学数据 归一化 MinMaxScaler",
+      "relevant_papers": [
+        "arxiv-2507.03498"
+      ],
+      "expected_quotes": [
+        "采用 MinMaxScaler 方法对 数据进行归一化处理"
+      ]
+    },
+    {
+      "id": "q-zhn-11",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "直接建模 参数化建模 概念设计阶段",
+      "relevant_papers": [
+        "arxiv-2302.14373"
+      ],
+      "expected_quotes": [
+        "直接建模在 2010 年左右被提出"
+      ]
+    },
+    {
+      "id": "q-zhn-12",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "布尔操作 曲面求交 成员判别",
+      "relevant_papers": [
+        "arxiv-2302.14373"
+      ],
+      "expected_quotes": [
+        "实质上调用的是曲 面求交和成员判别这两个操作"
+      ]
+    },
+    {
+      "id": "q-zhn-13",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "截平面法 路径疏密不一致 曲面分割法 等残高法",
+      "relevant_papers": [
+        "arxiv-2303.01368"
+      ],
+      "expected_quotes": [
+        "割法和等残高法"
+      ]
+    },
+    {
+      "id": "q-zhn-14",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "刀轴路径 差分图 二阶光滑",
+      "relevant_papers": [
+        "arxiv-2303.01368"
+      ],
+      "expected_quotes": [
+        "引入了差 分图的概念，得到二阶光滑的刀轴路径"
+      ]
+    },
+    {
+      "id": "q-zhn-15",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "拐角过渡误差 进给速度 FIR 滤波器",
+      "relevant_papers": [
+        "arxiv-2303.01368"
+      ],
+      "expected_quotes": [
+        "通过直接卷积 2 个串联 的 FIR 滤波器链来保证进给速度曲线的全局切向 平滑度"
+      ]
+    },
+    {
+      "id": "q-zhn-16",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "第二语言习得 克拉申 五个假设",
+      "relevant_papers": [
+        "arxiv-2602.06992"
+      ],
+      "expected_quotes": [
+        "克拉申（D. Krashen）五个假设"
+      ]
+    },
+    {
+      "id": "q-zhn-17",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "概念中介模型 双语者 单词翻译 图片命名",
+      "relevant_papers": [
+        "arxiv-2602.06992"
+      ],
+      "expected_quotes": [
+        "表明 从L1到L2的单词翻译是概念中介的"
+      ]
+    },
+    {
+      "id": "q-zhn-18",
+      "language": "zh-native",
+      "category": "native_body",
+      "query": "中介语 塞林克 五个特点",
+      "relevant_papers": [
+        "arxiv-2602.06992"
+      ],
+      "expected_quotes": [
+        "塞林克（L. Selinker）归纳出了中介语的五个特点"
+      ]
+    },
+    {
+      "id": "q-jan-01",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "湯川胸像 除幕式 木造校舎 短歌",
+      "relevant_papers": [
+        "arxiv-1905.07707"
+      ],
+      "expected_quotes": [
+        "胸像の除幕式にと京をたち夫妻は訪ねし木造校舎"
+      ]
+    },
+    {
+      "id": "q-jan-02",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "湯川 世に役立つこと 根底の信念 素粒子",
+      "relevant_papers": [
+        "arxiv-1905.07707"
+      ],
+      "expected_quotes": [
+        "「世に役立つこと」いうのが根底の信念としてあり"
+      ]
+    },
+    {
+      "id": "q-jan-03",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "情報の消化 階層的因子分析 評価モデル",
+      "relevant_papers": [
+        "arxiv-2302.09189"
+      ],
+      "expected_quotes": [
+        "階層的因子分析を用いて情報の消化効率の評 価モデルを提案し"
+      ]
+    },
+    {
+      "id": "q-jan-04",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "オンラインニュース記事 グループ因子 親密性 未開拓性 簡潔性",
+      "relevant_papers": [
+        "arxiv-2302.09189"
+      ],
+      "expected_quotes": [
+        "グループ因子は親密性, 未開拓性, 簡潔性である"
+      ]
+    },
+    {
+      "id": "q-jan-05",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "湯川博士 駅長室 記者会見 高知の印象",
+      "relevant_papers": [
+        "arxiv-2512.21858"
+      ],
+      "expected_quotes": [
+        "湯川博士は駅長室で記者団との一問一答の記者会見に臨み"
+      ]
+    },
+    {
+      "id": "q-jan-06",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "大岡 湯川 京都一中 同学年 三高",
+      "relevant_papers": [
+        "arxiv-2512.21858"
+      ],
+      "expected_quotes": [
+        "大岡と湯川は中学（京都一中、京都府立京都第一中学校）で同学年である"
+      ]
+    },
+    {
+      "id": "q-jan-07",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "清藤禮次郎 夜須小学校 突然の電話 資料",
+      "relevant_papers": [
+        "arxiv-2512.21858"
+      ],
+      "expected_quotes": [
+        "清藤禮次郎から突然の電話"
+      ]
+    },
+    {
+      "id": "q-jan-08",
+      "language": "ja-native",
+      "category": "native_body",
+      "query": "湯川澄子夫人 座談会 三翠園",
+      "relevant_papers": [
+        "arxiv-2512.21858"
+      ],
+      "expected_quotes": [
+        "三翠園での『湯 川夫人を囲む座談会』"
+      ]
+    },
+    {
+      "id": "q-zhn-note-01",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "自注意力 并行训练 多头注意力 子空间",
+      "relevant_papers": [
+        "arxiv-1706.03762"
+      ],
+      "expected_quotes": [
+        "多头注意力让模型在不同子空间关注不同位置"
+      ]
+    },
+    {
+      "id": "q-zhn-note-02",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "低秩适配 冻结预训练权重 合并权重 没有额外延迟",
+      "relevant_papers": [
+        "arxiv-2106.09685"
+      ],
+      "expected_quotes": [
+        "推理时可以合并权重，没有额外延迟"
+      ]
+    },
+    {
+      "id": "q-zhn-note-03",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "LoRA 的秩 r=8 微调任务",
+      "relevant_papers": [
+        "arxiv-2106.09685"
+      ],
+      "expected_quotes": [
+        "想在自己的微调任务里试试秩 r=8"
+      ]
+    },
+    {
+      "id": "q-zhn-note-04",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "动量 自适应学习率 偏差修正 默认超参数",
+      "relevant_papers": [
+        "arxiv-1412.6980"
+      ],
+      "expected_quotes": [
+        "一阶矩和二阶矩的偏差修正很重要"
+      ]
+    },
+    {
+      "id": "q-zhn-note-05",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "掩码语言模型 下一句预测 微调 输出层",
+      "relevant_papers": [
+        "arxiv-1810.04805"
+      ],
+      "expected_quotes": [
+        "微调时只需要在顶层加一个输出层"
+      ]
+    },
+    {
+      "id": "q-zhn-note-06",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "去噪 前向加噪 反向过程 预测噪声",
+      "relevant_papers": [
+        "arxiv-2006.11239"
+      ],
+      "expected_quotes": [
+        "训练目标可以简化为预测噪声"
+      ]
+    },
+    {
+      "id": "q-zhn-note-07",
+      "language": "zh-native",
+      "category": "native_note",
+      "query": "参数化记忆 非参数化记忆 缓解幻觉 知识更新",
+      "relevant_papers": [
+        "arxiv-2005.11401"
+      ],
+      "expected_quotes": [
+        "可以缓解幻觉，并且知识更新不需要重新训练"
+      ]
+    },
+    {
+      "id": "q-zhn-tag-08",
+      "language": "zh-native",
+      "category": "native_tag",
+      "query": "参数高效微调",
+      "relevant_papers": [
+        "arxiv-2106.09685"
+      ],
+      "expected_quotes": []
+    },
+    {
+      "id": "q-zhn-tag-09",
+      "language": "zh-native",
+      "category": "native_tag",
+      "query": "扩散模型 图像生成",
+      "relevant_papers": [
+        "arxiv-2006.11239"
+      ],
+      "expected_quotes": []
+    },
+    {
+      "id": "q-zhn-tag-10",
+      "language": "zh-native",
+      "category": "native_tag",
+      "query": "注意力机制 机器翻译",
+      "relevant_papers": [
+        "arxiv-1706.03762"
+      ],
+      "expected_quotes": []
+    },
+    {
+      "id": "q-zhn-tag-11",
+      "language": "zh-native",
+      "category": "native_tag",
+      "query": "检索增强生成",
+      "relevant_papers": [
+        "arxiv-2005.11401"
+      ],
+      "expected_quotes": []
+    },
+    {
+      "id": "q-zhn-annotation-12",
+      "language": "zh-native",
+      "category": "native_annotation",
+      "query": "思维链提示 数学应用题 小模型 没有这个效果",
+      "relevant_papers": [
+        "arxiv-2201.11903"
+      ],
+      "expected_quotes": [
+        "小模型没有这个效果"
+      ]
+    },
+    {
+      "id": "q-zhn-annotation-13",
+      "language": "zh-native",
+      "category": "native_annotation",
+      "query": "图块 词元 标准 Transformer 编码器 卷积网络",
+      "relevant_papers": [
+        "arxiv-2010.11929"
+      ],
+      "expected_quotes": [
+        "把图像切成 16x16 的图块当作词元"
+      ]
+    },
+    {
+      "id": "q-zhn-annotation-14",
+      "language": "zh-native",
+      "category": "native_annotation",
+      "query": "少样本学习 不更新梯度 提示 示例",
+      "relevant_papers": [
+        "arxiv-2005.14165"
+      ],
+      "expected_quotes": [
+        "不更新梯度，只在提示里给出示例"
+      ]
+    },
+    {
+      "id": "q-zhn-annotation-15",
+      "language": "zh-native",
+      "category": "native_annotation",
+      "query": "偏差修正 训练初期 矩估计 偏向零",
+      "relevant_papers": [
+        "arxiv-1412.6980"
+      ],
+      "expected_quotes": [
+        "偏差修正项解决了训练初期矩估计偏向零的问题"
+      ]
+    }
+  ]
+}

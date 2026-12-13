@@ -1,0 +1,62 @@
+name: Upstream API Contracts
+
+on:
+  schedule:
+    # Run weekly on Mondays at 04:17 UTC.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      providers:
+        description: "Optional comma-separated provider filter (empty = all)"
+        required: false
+        default: ""
+      fail_on:
+        description: "Comma-separated failure classes that fail the job (auth,rate_limit,schema_change,network)"
+        required: false
+        default: "schema_change"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CGO_ENABLED: "0"
+
+jobs:
+  contracts:
+    name: Probe Upstream API Contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run upstream API contract checks
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          S2_API_KEY: ${{ secrets.S2_API_KEY }}
+          CROSSREF_MAILTO: ${{ secrets.CROSSREF_MAILTO }}
+          PUBMED_API_KEY: ${{ secrets.PUBMED_API_KEY }}
+          INPUT_PROVIDERS: ${{ github.event.inputs.providers }}
+          INPUT_FAIL_ON: ${{ github.event.inputs.fail_on }}
+        run: |
+          mkdir -p build/contracts
+          go run ./eval/contracts \
+            -timeout 20 \
+            -providers "$INPUT_PROVIDERS" \
+            -fail-on "${INPUT_FAIL_ON:-schema_change}" \
+            -json-out build/contracts/report.json
+
+      - name: Upload contract report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: upstream-contract-report
+          path: build/contracts/report.json

@@ -1,0 +1,74 @@
+/* armari UI v2 · Citation graph workspace chrome (imported by GraphView.ts) */
+
+@layer features {
+  /* ── Citation Graph Workspace (G3 / A5) ── */
+  .graph-body {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .graph-subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    flex: none;
+  }
+
+  .graph-seed-select.ui-select-wrap {
+    width: auto;
+    min-width: calc(var(--space-10) * 4);
+    max-width: calc(var(--space-10) * 6);
+  }
+
+  .graph-nb-title {
+    /* A full-width row at least 24px tall: a two-line title is bigger, a one-line title stays a valid target. */
+    display: block;
+    width: 100%;
+    min-height: var(--space-6);
+    padding-block: var(--space-0-5);
+    text-align: start;
+    font-size: var(--text-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-primary);
+    line-height: var(--leading-snug);
+    hyphens: none;
+  }
+
+  .graph-nb-title:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .graph-ctx-quote {
+    margin: var(--space-0);
+    padding: var(--space-1) var(--space-2-5);
+    border-inline-start: 2px solid var(--line-strong);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--ink-secondary);
+  }
+
+  .graph-hops-input.ui-input {
+    width: calc(var(--space-10) + var(--space-6));
+    text-align: center;
+  }
+
+  .graph-budget-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2-5);
+  }
+
+  @media (max-width: 640px) {
+    .graph-budget-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

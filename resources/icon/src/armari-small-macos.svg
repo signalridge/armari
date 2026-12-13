@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Small-size macOS optical master (16@2x=32px, 32@2x=64px): heavier pillars, no hairline border -->
+    <radialGradient id="bg-sm" cx="512" cy="140" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34322D"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </radialGradient>
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+  </defs>
+
+  <use href="#squircle" fill="url(#bg-sm)"/>
+
+  <!-- Bolder crossbar & bookmark notch for 16/32px legibility -->
+  <path d="M 352,534 H 672 L 698,612 H 326 Z" fill="#7D354A"/>
+  <path d="M 480,612 H 544 V 718 L 512,690 L 480,718 Z" fill="#56182A"/>
+
+  <!-- Optically thickened Monogram A pillars -->
+  <path d="M 456,228 H 512 V 396 L 378,780 H 258 C 236,780 222,758 232,738 L 424,252 C 431,237 443,228 456,228 Z" fill="#FFFFFF"/>
+  <path d="M 512,228 H 568 C 581,228 593,237 600,252 L 792,738 C 802,758 788,780 766,780 H 646 L 512,396 Z" fill="#DDD9CF"/>
+</svg>

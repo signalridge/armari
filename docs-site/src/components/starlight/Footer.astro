@@ -1,0 +1,153 @@
+---
+import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+
+const { locale } = Astro.locals.starlightRoute;
+const lang = locale === 'zh-cn' || locale === 'ja' ? locale : 'en';
+const CLOSE_LABEL = { en: 'Close preview', 'zh-cn': '关闭预览', ja: 'プレビューを閉じる' }[lang];
+---
+
+<DefaultFooter />
+
+<dialog id="armari-lightbox" class="armari-lightbox" aria-modal="true" aria-labelledby="armari-lightbox-caption">
+	<div class="armari-lightbox-bar">
+		<span id="armari-lightbox-caption" class="armari-lightbox-caption"></span>
+		<button type="button" id="armari-lightbox-close" class="armari-lightbox-close" aria-label={CLOSE_LABEL}>
+			<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M18 6 6 18" /><path d="m6 6 12 12" />
+			</svg>
+			<span>Esc</span>
+		</button>
+	</div>
+	<div class="armari-lightbox-stage" tabindex="0">
+		<img id="armari-lightbox-img" src="" alt="" />
+	</div>
+</dialog>
+
+<script>
+	function enhanceTables() {
+		const lang = (document.documentElement.lang || 'en').toLowerCase();
+		const copy = lang.startsWith('zh')
+			? { placeholder: '过滤条目、参数或变量…', clear: '清除' }
+			: lang.startsWith('ja')
+				? { placeholder: '項目・フラグ・変数を絞り込み…', clear: 'クリア' }
+				: { placeholder: 'Filter rows, flags, or variables…', clear: 'Clear' };
+
+		for (const table of document.querySelectorAll<HTMLTableElement>('.sl-markdown-content table')) {
+			if (table.closest('.not-content') || table.dataset.armariEnhanced === '1') continue;
+			table.dataset.armariEnhanced = '1';
+
+			const wrap = document.createElement('div');
+			wrap.className = 'armari-table-wrap';
+			table.parentNode?.insertBefore(wrap, table);
+			wrap.appendChild(table);
+
+			const tbody = table.tBodies[0];
+			if (!tbody || tbody.rows.length < 8) continue;
+
+			const rows = Array.from(tbody.rows);
+			const total = rows.length;
+			const bar = document.createElement('div');
+			bar.className = 'armari-table-filter';
+
+			const input = document.createElement('input');
+			input.type = 'search';
+			input.className = 'armari-table-filter-input';
+			input.placeholder = copy.placeholder;
+			input.setAttribute('aria-label', copy.placeholder);
+
+			const meta = document.createElement('div');
+			meta.className = 'armari-table-filter-meta';
+
+			const count = document.createElement('span');
+			count.textContent = `${total} / ${total}`;
+
+			const clearBtn = document.createElement('button');
+			clearBtn.type = 'button';
+			clearBtn.className = 'armari-table-filter-clear';
+			clearBtn.textContent = copy.clear;
+			clearBtn.hidden = true;
+
+			meta.append(count, clearBtn);
+			bar.append(input, meta);
+			wrap.parentNode?.insertBefore(bar, wrap);
+
+			const applyFilter = () => {
+				const q = input.value.trim().toLowerCase();
+				let visible = 0;
+				for (const row of rows) {
+					const match = !q || (row.textContent || '').toLowerCase().includes(q);
+					row.hidden = !match;
+					if (match) visible++;
+				}
+				count.textContent = `${visible} / ${total}`;
+				clearBtn.hidden = q.length === 0;
+			};
+
+			input.addEventListener('input', applyFilter);
+			input.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape' && input.value) {
+					e.stopPropagation();
+					input.value = '';
+					applyFilter();
+				}
+			});
+			clearBtn.addEventListener('click', () => {
+				input.value = '';
+				applyFilter();
+				input.focus();
+			});
+		}
+	}
+
+	function setupLightbox() {
+		const dialog = document.getElementById('armari-lightbox') as HTMLDialogElement | null;
+		const imgEl = document.getElementById('armari-lightbox-img') as HTMLImageElement | null;
+		const captionEl = document.getElementById('armari-lightbox-caption');
+		const closeBtn = document.getElementById('armari-lightbox-close');
+		if (!dialog || !imgEl || !captionEl || !closeBtn) return;
+
+		let lastOpener: HTMLElement | null = null;
+
+		if (dialog.dataset.bound !== '1') {
+			dialog.dataset.bound = '1';
+			const close = () => dialog.close();
+			closeBtn.addEventListener('click', close);
+			dialog.addEventListener('click', (e) => {
+				if (e.target === dialog) close();
+			});
+			dialog.addEventListener('close', () => {
+				lastOpener?.focus();
+				lastOpener = null;
+			});
+		}
+
+		for (const anchor of document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox-link]')) {
+			if (anchor.dataset.lightboxBound === '1') continue;
+			anchor.dataset.lightboxBound = '1';
+			anchor.addEventListener('click', (e) => {
+				if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+				e.preventDefault();
+				const isLight = document.documentElement.dataset.theme === 'light';
+				const activeImg =
+					anchor.querySelector<HTMLImageElement>(isLight ? 'img.armari-only-light' : 'img.armari-only-dark') ||
+					anchor.querySelector<HTMLImageElement>('img');
+				const src = activeImg?.getAttribute('src') || anchor.href;
+				const alt = anchor.dataset.lightboxAlt || activeImg?.alt || 'Preview';
+				imgEl.src = src;
+				imgEl.alt = alt;
+				captionEl.textContent = alt;
+				lastOpener = anchor;
+				dialog.showModal();
+				closeBtn.focus();
+			});
+		}
+	}
+
+	function initEnhancers() {
+		enhanceTables();
+		setupLightbox();
+	}
+
+	initEnhancers();
+	document.addEventListener('astro:page-load', initEnhancers);
+</script>

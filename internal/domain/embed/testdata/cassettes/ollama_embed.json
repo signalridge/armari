@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: Ollama /api/tags + /api/embed response schemas (https://github.com/ollama/ollama/blob/main/docs/api.md#generate-embeddings, aligned with aisdk-go/testdata/cassettes/ollama/embed.json)",
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/tags"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json; charset=utf-8"]
+        },
+        "body": {
+          "models": [
+            {
+              "name": "qwen3-embedding:0.6b",
+              "model": "qwen3-embedding:0.6b",
+              "modified_at": "2026-12-06T11:30:00.000000Z",
+              "size": 639446682,
+              "digest": "sha256:9c2b0156a4f38b1270b7958b3c1428a943e887f5a3bc6e23c918c7d2f0e9a411",
+              "details": {
+                "parent_model": "",
+                "format": "gguf",
+                "family": "qwen3",
+                "parameter_size": "595.78M",
+                "quantization_level": "F16"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/embed"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json; charset=utf-8"]
+        },
+        "body": {
+          "model": "qwen3-embedding:0.6b",
+          "embeddings": [[0.6, 0.8, 0.0, 0.0]],
+          "total_duration": 38410291,
+          "load_duration": 1820416,
+          "prompt_eval_count": 9
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "contexts": ["BERT uses a multi-layer bidirectional Transformer encoder based on the original implementation described in Vaswani et al. (2017)."],
+      "intents": ["methodology"],
+      "isInfluential": true,
+      "citingPaper": {
+        "paperId": "s2-bert-001",
+        "title": "BERT: Pre-training of Deep Bidirectional Transformers",
+        "year": 2019,
+        "venue": "NAACL",
+        "url": "https://www.semanticscholar.org/paper/s2-bert-001",
+        "citationCount": 91000,
+        "externalIds": {
+          "DOI": "10.1000/cite-bert",
+          "ArXiv": "1810.04805"
+        },
+        "authors": [
+          {"name": "Jacob Devlin"},
+          {"name": "Ming-Wei Chang"}
+        ]
+      }
+    }
+  ]
+}

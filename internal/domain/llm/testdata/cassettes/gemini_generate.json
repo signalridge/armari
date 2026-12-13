@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: Google Gemini generateContent v1beta response schema (https://ai.google.dev/api/generate-content, aligned with aisdk-go/testdata/cassettes/gemini/generate_thinking_schema.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1beta/models/gemini-2.5-flash:generateContent"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json; charset=UTF-8"],
+          "Server": ["scaffolding on HTTPServer2"]
+        },
+        "body": {
+          "responseId": "gem_resp_8f1c9a2e",
+          "modelVersion": "gemini-2.5-flash",
+          "candidates": [
+            {
+              "index": 0,
+              "finishReason": "STOP",
+              "content": {
+                "role": "model",
+                "parts": [
+                  {
+                    "thought": true,
+                    "text": "Structuring abstract summary per JSON Schema."
+                  },
+                  {
+                    "text": "{\"tldr\":\"Gemini structured summary\"}"
+                  }
+                ]
+              }
+            }
+          ],
+          "usageMetadata": {
+            "promptTokenCount": 55,
+            "candidatesTokenCount": 14,
+            "thoughtsTokenCount": 10,
+            "totalTokenCount": 69,
+            "cachedContentTokenCount": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,757 @@
+{
+ "version": "multi-term-v1",
+ "queries": [
+  {
+   "id": "m-ja-01",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "強化学習 ロボット制御",
+   "relevant_papers": [
+    "arxiv-2001.02254"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-01",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "强化学习 机器人控制",
+   "relevant_papers": [
+    "arxiv-2001.02254"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-02",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "拡散モデル 動画生成",
+   "relevant_papers": [
+    "arxiv-2304.08818"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-02",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "扩散模型 视频生成",
+   "relevant_papers": [
+    "arxiv-2304.08818"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-03",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "拡散モデル 高速化",
+   "relevant_papers": [
+    "arxiv-1703.07576",
+    "arxiv-2403.12015"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-03",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "扩散模型 加速",
+   "relevant_papers": [
+    "arxiv-1703.07576",
+    "arxiv-2403.12015"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-04",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "知識蒸留 言語モデル",
+   "relevant_papers": [
+    "arxiv-2401.11864",
+    "arxiv-2501.00031"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-04",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "知识蒸馏 语言模型",
+   "relevant_papers": [
+    "arxiv-2401.11864",
+    "arxiv-2501.00031"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-05",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "知識蒸留 画像",
+   "relevant_papers": [
+    "arxiv-2403.12015"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-05",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "知识蒸馏 图像",
+   "relevant_papers": [
+    "arxiv-2403.12015"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-06",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "大規模言語モデル 評価",
+   "relevant_papers": [
+    "arxiv-2401.16185",
+    "arxiv-2406.04752",
+    "arxiv-2408.07983",
+    "arxiv-2501.03624",
+    "arxiv-2501.12128",
+    "arxiv-2506.20793",
+    "arxiv-2607.16777"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-06",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "大语言模型 评估",
+   "relevant_papers": [
+    "arxiv-2401.16185",
+    "arxiv-2406.04752",
+    "arxiv-2408.07983",
+    "arxiv-2501.03624",
+    "arxiv-2501.12128",
+    "arxiv-2506.20793",
+    "arxiv-2607.16777"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-07",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "大規模言語モデル 推論",
+   "relevant_papers": [
+    "arxiv-2501.12948",
+    "arxiv-2201.11903",
+    "arxiv-2401.16185",
+    "arxiv-2404.14812",
+    "arxiv-2501.03035",
+    "arxiv-2504.00016",
+    "arxiv-2504.07128",
+    "arxiv-2505.08750",
+    "arxiv-2506.08446",
+    "arxiv-2511.19333",
+    "arxiv-2603.01353"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-07",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "大语言模型 推理",
+   "relevant_papers": [
+    "arxiv-2501.12948",
+    "arxiv-2201.11903",
+    "arxiv-2401.16185",
+    "arxiv-2404.14812",
+    "arxiv-2501.03035",
+    "arxiv-2504.00016",
+    "arxiv-2504.07128",
+    "arxiv-2505.08750",
+    "arxiv-2506.08446",
+    "arxiv-2511.19333",
+    "arxiv-2603.01353"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-08",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "大規模言語モデル 安全性",
+   "relevant_papers": [
+    "arxiv-2406.15178",
+    "arxiv-2602.05946"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-08",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "大语言模型 安全",
+   "relevant_papers": [
+    "arxiv-2406.15178",
+    "arxiv-2602.05946"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-09",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "大規模言語モデル 圧縮",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2306.00978",
+    "arxiv-2309.14717",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2402.14800",
+    "arxiv-2406.06110",
+    "arxiv-2409.02026",
+    "arxiv-2409.13385",
+    "arxiv-2410.08661",
+    "arxiv-2501.03035",
+    "arxiv-2603.19296",
+    "arxiv-2605.08692",
+    "arxiv-2605.26339"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-09",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "大语言模型 压缩",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2306.00978",
+    "arxiv-2309.14717",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2402.14800",
+    "arxiv-2406.06110",
+    "arxiv-2409.02026",
+    "arxiv-2409.13385",
+    "arxiv-2410.08661",
+    "arxiv-2501.03035",
+    "arxiv-2603.19296",
+    "arxiv-2605.08692",
+    "arxiv-2605.26339"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-10",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "大規模言語モデル エージェント",
+   "relevant_papers": [
+    "arxiv-2401.08392"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-10",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "大语言模型 智能体",
+   "relevant_papers": [
+    "arxiv-2401.08392"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-11",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "マルチモーダル 大規模言語モデル",
+   "relevant_papers": [
+    "arxiv-2401.08206"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-11",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "多模态 大语言模型",
+   "relevant_papers": [
+    "arxiv-2401.08206"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-12",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "マルチモーダル 推論",
+   "relevant_papers": [
+    "arxiv-2310.16436"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-12",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "多模态 推理",
+   "relevant_papers": [
+    "arxiv-2310.16436"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-13",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "グラフニューラルネットワーク 推薦",
+   "relevant_papers": [
+    "arxiv-2003.03975",
+    "arxiv-2103.03587"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-13",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "图神经网络 推荐",
+   "relevant_papers": [
+    "arxiv-2003.03975",
+    "arxiv-2103.03587"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-14",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "連合学習 プライバシー",
+   "relevant_papers": [
+    "arxiv-2307.11749",
+    "arxiv-2401.16094",
+    "arxiv-2401.16251"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-14",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "联邦学习 隐私",
+   "relevant_papers": [
+    "arxiv-2307.11749",
+    "arxiv-2401.16094",
+    "arxiv-2401.16251"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-15",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "連合学習 攻撃",
+   "relevant_papers": [
+    "arxiv-2201.05172",
+    "arxiv-2202.05877"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-15",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "联邦学习 攻击",
+   "relevant_papers": [
+    "arxiv-2201.05172",
+    "arxiv-2202.05877"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-16",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "敵対的攻撃 防御",
+   "relevant_papers": [
+    "arxiv-2202.03077"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-16",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "对抗攻击 防御",
+   "relevant_papers": [
+    "arxiv-2202.03077"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-17",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "セグメンテーション 医用画像",
+   "relevant_papers": [
+    "arxiv-1904.09172",
+    "arxiv-2401.02941"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-17",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "图像分割 医学图像",
+   "relevant_papers": [
+    "arxiv-1904.09172",
+    "arxiv-2401.02941"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-18",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "対照学習 グラフ",
+   "relevant_papers": [
+    "arxiv-2101.04713"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-18",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "对比学习 图",
+   "relevant_papers": [
+    "arxiv-2101.04713"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-19",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "ファインチューニング 効率化",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2302.00378",
+    "arxiv-2307.03042",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2405.00732",
+    "arxiv-2410.08661",
+    "arxiv-2504.02692",
+    "arxiv-2607.21624"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-19",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "微调 高效",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2302.00378",
+    "arxiv-2307.03042",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2405.00732",
+    "arxiv-2410.08661",
+    "arxiv-2504.02692",
+    "arxiv-2607.21624"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-20",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "事前学習 データ",
+   "relevant_papers": [
+    "arxiv-2001.08353",
+    "arxiv-2409.00096"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-20",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "预训练 数据",
+   "relevant_papers": [
+    "arxiv-2001.08353",
+    "arxiv-2409.00096"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-21",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "量子化 言語モデル",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2306.00978",
+    "arxiv-2309.14717",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2409.02026",
+    "arxiv-2410.08661",
+    "arxiv-2501.03035",
+    "arxiv-2603.19296",
+    "arxiv-2605.08692",
+    "arxiv-2605.26339"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-21",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "量化 语言模型",
+   "relevant_papers": [
+    "arxiv-2305.14314",
+    "arxiv-2306.00978",
+    "arxiv-2309.14717",
+    "arxiv-2309.16119",
+    "arxiv-2402.05445",
+    "arxiv-2409.02026",
+    "arxiv-2410.08661",
+    "arxiv-2501.03035",
+    "arxiv-2603.19296",
+    "arxiv-2605.08692",
+    "arxiv-2605.26339"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-22",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "混合エキスパート 言語モデル",
+   "relevant_papers": [
+    "arxiv-2405.04434",
+    "arxiv-2112.06905",
+    "arxiv-2402.14800",
+    "arxiv-2604.02178",
+    "arxiv-2609.13486"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-22",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "混合专家 语言模型",
+   "relevant_papers": [
+    "arxiv-2405.04434",
+    "arxiv-2112.06905",
+    "arxiv-2402.14800",
+    "arxiv-2604.02178",
+    "arxiv-2609.13486"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-23",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "状態空間モデル 長系列",
+   "relevant_papers": [
+    "arxiv-2312.00752",
+    "arxiv-2403.19925",
+    "arxiv-2406.07592",
+    "arxiv-2410.03464",
+    "arxiv-2512.16723"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-23",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "状态空间模型 长序列",
+   "relevant_papers": [
+    "arxiv-2312.00752",
+    "arxiv-2403.19925",
+    "arxiv-2406.07592",
+    "arxiv-2410.03464",
+    "arxiv-2512.16723"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-24",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "コード生成 評価",
+   "relevant_papers": [
+    "arxiv-2201.13222"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-24",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "代码生成 评估",
+   "relevant_papers": [
+    "arxiv-2201.13222"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-25",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "説明可能性 画像",
+   "relevant_papers": [
+    "arxiv-2101.04889",
+    "arxiv-2205.10724",
+    "arxiv-2401.09759"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-25",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "可解释性 图像",
+   "relevant_papers": [
+    "arxiv-2101.04889",
+    "arxiv-2205.10724",
+    "arxiv-2401.09759"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-26",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "異常検知 時系列",
+   "relevant_papers": [
+    "arxiv-1901.04997"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-26",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "异常检测 时间序列",
+   "relevant_papers": [
+    "arxiv-1901.04997"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-27",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "推薦システム 大規模言語モデル",
+   "relevant_papers": [
+    "arxiv-2502.14137"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-27",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "推荐系统 大语言模型",
+   "relevant_papers": [
+    "arxiv-2502.14137"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-ja-28",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "思考の連鎖 推論",
+   "relevant_papers": [
+    "arxiv-2201.11903",
+    "arxiv-2305.11255",
+    "arxiv-2310.16436",
+    "arxiv-2402.10200",
+    "arxiv-2404.14812",
+    "arxiv-2510.04230"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-28",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "思维链 推理",
+   "relevant_papers": [
+    "arxiv-2201.11903",
+    "arxiv-2305.11255",
+    "arxiv-2310.16436",
+    "arxiv-2402.10200",
+    "arxiv-2404.14812",
+    "arxiv-2510.04230"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-29",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "ハルシネーション 検出",
+   "relevant_papers": [
+    "arxiv-2311.16479"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-zh-29",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "幻觉 检测",
+   "relevant_papers": [
+    "arxiv-2311.16479"
+   ],
+   "fresh_term": true
+  },
+  {
+   "id": "m-ja-30",
+   "language": "ja",
+   "category": "multi_term",
+   "query": "自然言語処理 医療",
+   "relevant_papers": [
+    "arxiv-2303.14070",
+    "arxiv-2307.12114",
+    "arxiv-2402.12749",
+    "arxiv-2412.16423",
+    "arxiv-2501.00031",
+    "arxiv-2502.12671"
+   ],
+   "fresh_term": false
+  },
+  {
+   "id": "m-zh-30",
+   "language": "zh",
+   "category": "multi_term",
+   "query": "自然语言处理 医疗",
+   "relevant_papers": [
+    "arxiv-2303.14070",
+    "arxiv-2307.12114",
+    "arxiv-2402.12749",
+    "arxiv-2412.16423",
+    "arxiv-2501.00031",
+    "arxiv-2502.12671"
+   ],
+   "fresh_term": false
+  }
+ ]
+}

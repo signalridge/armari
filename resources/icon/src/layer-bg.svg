@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="ic-bg" cx="512" cy="100" r="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34322D"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </radialGradient>
+    <radialGradient id="ic-bg-sheen" cx="512" cy="80" r="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6E695E" stop-opacity="0.18"/>
+      <stop offset="68%" stop-color="#171613" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ic-bg)"/>
+  <rect width="1024" height="1024" fill="url(#ic-bg-sheen)"/>
+</svg>

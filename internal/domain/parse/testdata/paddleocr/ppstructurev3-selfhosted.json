@@ -1,0 +1,375 @@
+{
+  "logId": "00000000-0000-4000-8000-000000000001",
+  "errorCode": 0,
+  "errorMsg": "Success",
+  "result": {
+    "layoutParsingResults": [
+      {
+        "prunedResult": {
+          "page_count": 2,
+          "width": 1224,
+          "height": 1584,
+          "model_settings": {
+            "use_doc_preprocessor": false,
+            "use_seal_recognition": false,
+            "use_table_recognition": true,
+            "use_formula_recognition": true,
+            "use_chart_recognition": false,
+            "use_region_detection": true,
+            "format_block_content": false,
+            "markdown_ignore_labels": [
+              "number",
+              "header",
+              "header_image",
+              "footer",
+              "footer_image",
+              "aside_text"
+            ]
+          },
+          "parsing_res_list": [
+            {
+              "block_label": "header",
+              "block_content": "Preprint. Under review.",
+              "block_bbox": [
+                210,
+                62,
+                1010,
+                98
+              ],
+              "block_id": 0,
+              "block_order": null
+            },
+            {
+              "block_label": "doc_title",
+              "block_content": "Sparse Attention for\nLong Documents",
+              "block_bbox": [
+                262,
+                160,
+                962,
+                236
+              ],
+              "block_id": 1,
+              "block_order": 1
+            },
+            {
+              "block_label": "text",
+              "block_content": "Ada Example, Grace Sample\nExample Institute of Technology",
+              "block_bbox": [
+                388,
+                262,
+                836,
+                338
+              ],
+              "block_id": 2,
+              "block_order": 2
+            },
+            {
+              "block_label": "abstract",
+              "block_content": "Abstract We study sparse attention patterns that reduce the cost of reading long documents from $O(n^2)$ to $O(n \\log n)$ while keeping accuracy on summarisation benchmarks.",
+              "block_bbox": [
+                212,
+                380,
+                1012,
+                624
+              ],
+              "block_id": 3,
+              "block_order": 3
+            },
+            {
+              "block_label": "paragraph_title",
+              "block_content": "1 Introduction",
+              "block_bbox": [
+                212,
+                668,
+                480,
+                708
+              ],
+              "block_id": 4,
+              "block_order": 4
+            },
+            {
+              "block_label": "text",
+              "block_content": "Transformers compute attention over all pairs of tokens, which costs $O(n^2)$ time and limits the input length [1]. We pro-\npose a window pattern that is cheaper.",
+              "block_bbox": [
+                212,
+                722,
+                1012,
+                900
+              ],
+              "block_id": 5,
+              "block_order": 5
+            },
+            {
+              "block_label": "display_formula",
+              "block_content": "\\operatorname{Attn}(Q,K,V)=\\mathrm{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V",
+              "block_bbox": [
+                330,
+                930,
+                960,
+                1010
+              ],
+              "block_id": 6,
+              "block_order": 6
+            },
+            {
+              "block_label": "formula_number",
+              "block_content": "(1)",
+              "block_bbox": [
+                1030,
+                954,
+                1012,
+                986
+              ],
+              "block_id": 7,
+              "block_order": 7
+            },
+            {
+              "block_label": "image",
+              "block_content": "",
+              "block_bbox": [
+                262,
+                1040,
+                962,
+                1340
+              ],
+              "block_id": 8,
+              "block_order": null
+            },
+            {
+              "block_label": "figure_title",
+              "block_content": "Figure 1: Overview of the sparse attention pattern.",
+              "block_bbox": [
+                262,
+                1352,
+                962,
+                1396
+              ],
+              "block_id": 9,
+              "block_order": null
+            },
+            {
+              "block_label": "footnote",
+              "block_content": "1 Work done while at Example Labs.",
+              "block_bbox": [
+                212,
+                1440,
+                900,
+                1470
+              ],
+              "block_id": 10,
+              "block_order": null
+            },
+            {
+              "block_label": "number",
+              "block_content": "1",
+              "block_bbox": [
+                600,
+                1512,
+                624,
+                1536
+              ],
+              "block_id": 11,
+              "block_order": null
+            },
+            {
+              "block_label": "footer",
+              "block_content": "arXiv:0000.00000",
+              "block_bbox": [
+                212,
+                1512,
+                400,
+                1536
+              ],
+              "block_id": 12,
+              "block_order": null
+            }
+          ]
+        },
+        "markdown": {
+          "text": "Preprint. Under review.\n\nSparse Attention for\nLong Documents\n\nAda Example, Grace Sample\nExample Institute of Technology\n\nAbstract We study sparse attention patterns that reduce the cost of reading long documents from $O(n^2)$ to $O(n \\log n)$ while keeping accuracy on summarisation benchmarks.\n\n1 Introduction\n\nTransformers compute attention over all pairs of tokens, which costs $O(n^2)$ time and limits the input length [1]. We pro-\npose a window pattern that is cheaper.\n\n\\operatorname{Attn}(Q,K,V)=\\mathrm{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V\n\n(1)\n\nFigure 1: Overview of the sparse attention pattern.\n\n1 Work done while at Example Labs.\n\n1\n\narXiv:0000.00000",
+          "images": {}
+        },
+        "outputImages": null,
+        "inputImage": null
+      },
+      {
+        "prunedResult": {
+          "page_count": 2,
+          "width": 1224,
+          "height": 1584,
+          "model_settings": {
+            "use_doc_preprocessor": false,
+            "use_seal_recognition": false,
+            "use_table_recognition": true,
+            "use_formula_recognition": true,
+            "use_chart_recognition": false,
+            "use_region_detection": true,
+            "format_block_content": false,
+            "markdown_ignore_labels": [
+              "number",
+              "header",
+              "header_image",
+              "footer",
+              "footer_image",
+              "aside_text"
+            ]
+          },
+          "parsing_res_list": [
+            {
+              "block_label": "paragraph_title",
+              "block_content": "2 Method",
+              "block_bbox": [
+                212,
+                120,
+                560,
+                160
+              ],
+              "block_id": 0,
+              "block_order": 1
+            },
+            {
+              "block_label": "paragraph_title",
+              "block_content": "2.1 Local windows",
+              "block_bbox": [
+                212,
+                180,
+                640,
+                220
+              ],
+              "block_id": 1,
+              "block_order": 2
+            },
+            {
+              "block_label": "text",
+              "block_content": "Each token attends to a window of $w$ neighbours.",
+              "block_bbox": [
+                212,
+                232,
+                1012,
+                360
+              ],
+              "block_id": 2,
+              "block_order": 3
+            },
+            {
+              "block_label": "figure_title",
+              "block_content": "Table 1: Translation quality.",
+              "block_bbox": [
+                212,
+                392,
+                1012,
+                432
+              ],
+              "block_id": 3,
+              "block_order": null
+            },
+            {
+              "block_label": "table",
+              "block_content": "<table border=1 style='margin: auto; width: max-content;'><thead><tr><th style='text-align: center;'>Model</th><th style='text-align: center;'>Params</th><th style='text-align: center;'>BLEU</th></tr></thead><tbody><tr><td style='text-align: center;'>Dense</td><td style='text-align: center;'>65M</td><td style='text-align: center;'>27.3</td></tr><tr><td style='text-align: center;'>Sparse (ours)</td><td style='text-align: center;'>63M</td><td style='text-align: center;'>27.9</td></tr></tbody></table>",
+              "block_bbox": [
+                262,
+                440,
+                962,
+                600
+              ],
+              "block_id": 4,
+              "block_order": null
+            },
+            {
+              "block_label": "vision_footnote",
+              "block_content": "* single run",
+              "block_bbox": [
+                262,
+                608,
+                962,
+                640
+              ],
+              "block_id": 5,
+              "block_order": null
+            },
+            {
+              "block_label": "algorithm",
+              "block_content": "for i in range(n):\n    attend(i, window)",
+              "block_bbox": [
+                212,
+                668,
+                1012,
+                800
+              ],
+              "block_id": 6,
+              "block_order": null
+            },
+            {
+              "block_label": "paragraph_title",
+              "block_content": "References",
+              "block_bbox": [
+                212,
+                860,
+                480,
+                900
+              ],
+              "block_id": 7,
+              "block_order": 4
+            },
+            {
+              "block_label": "reference_content",
+              "block_content": "[1] A. Author and B. Writer. Attention at scale. In Proceedings of the Example Conference, 2017. doi:10.1000/example.2017.001",
+              "block_bbox": [
+                212,
+                912,
+                1012,
+                980
+              ],
+              "block_id": 8,
+              "block_order": 5
+            },
+            {
+              "block_label": "reference_content",
+              "block_content": "[2] C. Person. A study of windows. Journal of Examples, 12(3):45-67, 2019.",
+              "block_bbox": [
+                212,
+                990,
+                1012,
+                1050
+              ],
+              "block_id": 9,
+              "block_order": 6
+            },
+            {
+              "block_label": "header",
+              "block_content": "Sparse Attention for Long Documents",
+              "block_bbox": [
+                210,
+                62,
+                1010,
+                98
+              ],
+              "block_id": 10,
+              "block_order": null
+            }
+          ]
+        },
+        "markdown": {
+          "text": "2 Method\n\n2.1 Local windows\n\nEach token attends to a window of $w$ neighbours.\n\nTable 1: Translation quality.\n\n<table border=1 style='margin: auto; width: max-content;'><thead><tr><th style='text-align: center;'>Model</th><th style='text-align: center;'>Params</th><th style='text-align: center;'>BLEU</th></tr></thead><tbody><tr><td style='text-align: center;'>Dense</td><td style='text-align: center;'>65M</td><td style='text-align: center;'>27.3</td></tr><tr><td style='text-align: center;'>Sparse (ours)</td><td style='text-align: center;'>63M</td><td style='text-align: center;'>27.9</td></tr></tbody></table>\n\n* single run\n\nfor i in range(n):\n    attend(i, window)\n\nReferences\n\n[1] A. Author and B. Writer. Attention at scale. In Proceedings of the Example Conference, 2017. doi:10.1000/example.2017.001\n\n[2] C. Person. A study of windows. Journal of Examples, 12(3):45-67, 2019.\n\nSparse Attention for Long Documents",
+          "images": {}
+        },
+        "outputImages": null,
+        "inputImage": null
+      }
+    ],
+    "dataInfo": {
+      "type": "pdf",
+      "numPages": 2,
+      "pages": [
+        {
+          "width": 1224,
+          "height": 1584
+        },
+        {
+          "width": 1224,
+          "height": 1584
+        }
+      ]
+    }
+  }
+}

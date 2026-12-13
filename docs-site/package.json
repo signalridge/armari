@@ -1,0 +1,21 @@
+{
+  "name": "armari-docs",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync": "bun scripts/sync-docs.mjs",
+    "dev": "bun run sync && astro dev",
+    "start": "bun run sync && astro dev",
+    "build": "bun run sync && astro build && bun scripts/check-links.mjs",
+    "check": "bun scripts/check-links.mjs",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.1",
+    "sharp": "^0.35.6"
+  }
+}

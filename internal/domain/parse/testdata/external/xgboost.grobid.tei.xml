@@ -1,0 +1,817 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">XGBoost: A Scalable Tree Boosting System</title>
+				<funder ref="#_yYCACTC">
+					<orgName type="full">MARCO</orgName>
+				</funder>
+				<funder ref="#_Eh4D8K6">
+					<orgName type="full">ONR (PECASE)</orgName>
+				</funder>
+				<funder>
+					<orgName type="full">DARPA</orgName>
+				</funder>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct status="extracted">
+					<analytic>
+						<author>
+							<persName coords="1,159.66,115.17,64.45,14.80"><forename type="first">Tianqi</forename><surname>Chen</surname></persName>
+							<email>author@example.org</email>
+							<affiliation key="aff0">
+								<note type="raw_affiliation">University of Washington</note>
+								<orgName type="institution">University of Washington</orgName>
+							</affiliation>
+						</author>
+						<author>
+							<persName coords="1,376.13,115.17,83.40,14.80"><forename type="first">Carlos</forename><surname>Guestrin</surname></persName>
+							<email>author@example.org</email>
+							<affiliation key="aff1">
+								<note type="raw_affiliation">University of Washington</note>
+								<orgName type="institution">University of Washington</orgName>
+							</affiliation>
+						</author>
+						<title level="a" type="main">XGBoost: A Scalable Tree Boosting System</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date/>
+						</imprint>
+					</monogr>
+					<idno type="MD5">FFAC015256495849311A8BDBCB1B9262</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.9.1" ident="GROBID" when="2026-12-04T15:35+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<label type="revision">0.9.1</label>
+					<label type="parameters">startPage=-1, endPage=-1, consolidateCitations=0, consolidateHeader=0, consolidateFunders=0, includeRawAffiliations=true, includeRawCitations=true, includeRawCopyrights=false, generateTeiIds=false, generateTeiCoordinates=[persName, figure, ref, biblStruct, formula, s, p, head], flavor=null, debugLabelingCollector=disabled</label>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<textClass>
+				<keywords>Large-scale Machine Learning</keywords>
+			</textClass>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p coords="1,53.80,224.51,239.11,7.86;1,53.80,234.97,239.11,7.86;1,53.80,245.43,239.12,7.86;1,53.80,255.89,239.11,7.86;1,53.80,266.35,239.11,7.86;1,53.80,276.81,239.11,7.86;1,53.80,287.28,239.11,7.86;1,53.80,297.74,239.11,7.86;1,53.80,308.20,239.11,7.86;1,53.80,318.66,239.11,7.86;1,53.80,329.12,235.26,7.86">Vector filter index sample filter sigma gamma input score sparse delta filter filter kernel input group cluster parser fixture trace index metric block output trace bridge signal index beta stage window shape dense value train output filter kernel margin trace static filter trace alpha parser order stage sigma train value token alpha bridge train trace module output bridge index delta order parser train index level sample index fixture module order input dense alpha trace record value score metric value input vector pivot trace score kernel level field filter sigma bridge sparse margin record metric value module count input bridge value group</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<facsimile>
+		<surface n="1" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="2" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="3" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="4" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="5" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="6" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="7" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="8" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="9" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="10" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="11" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="12" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+		<surface n="13" ulx="0.0" uly="0.0" lrx="612.0" lry="792.0"/>
+	</facsimile>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="1." coords="1,53.80,390.29,116.20,10.75">INTRODUCTION</head><p coords="1,62.77,404.65,230.14,7.86;1,53.80,415.11,239.11,7.86;1,53.80,425.57,239.11,7.86;1,53.80,436.03,239.11,7.86;1,53.80,446.49,239.11,7.86;1,53.80,456.95,239.11,7.86;1,53.80,467.41,239.11,7.86;1,53.80,477.87,239.10,7.86;1,53.80,488.33,239.11,7.86;1,53.80,498.79,239.11,7.86;1,53.80,509.25,239.11,7.86;1,53.80,519.71,123.22,7.86">Sigma signal kernel signal static sigma alpha filter input shape sample module shape block record token input order score output input gamma cluster frame window anchor frame delta static output margin output alpha sigma metric sample input value score score metric field train frame fixture vector sample stage stage block order trace value value order cluster anchor layer frame delta kernel delta anchor signal model signal module gamma dense pivot block parser vector alpha parser block count input pivot frame cluster delta pivot anchor layer filter cluster train pivot cluster module fixture cluster block sample alpha train train index kernel cluster block order ke</p><p coords="1,62.77,530.17,230.14,7.86;1,53.80,540.64,92.33,7.86;1,165.26,538.87,3.65,5.24;1,174.24,540.64,118.67,7.86;1,53.80,551.10,239.11,7.86;1,53.80,561.56,239.11,7.86;1,53.80,572.02,47.89,7.86;1,117.55,572.02,68.09,7.86;1,197.21,572.02,95.69,7.86;1,53.80,582.48,239.11,7.86;1,58.40,600.44,234.51,7.86;1,53.80,609.41,239.11,7.86;1,53.80,639.25,239.10,6.05;1,53.80,647.22,239.10,6.05;1,53.80,655.19,239.10,6.05;1,53.80,663.16,239.10,6.05;1,53.80,671.13,130.37,6.05">Signal field sample beta value layer field stage group sigma anchor count f <ref type="bibr" coords="1,150.95,540.64,14.32,7.86" target="#b10">[10]</ref> Pivot kernel index field layer delta anchor value metric record train shape trace metric signal dense trace order fixture count count vector anchor sigma lev <ref type="bibr" coords="1,104.06,572.02,13.49,7.86" target="#b16">[16]</ref>. LambdaMART <ref type="bibr" coords="1,188.01,572.02,9.20,7.86" target="#b5">[5]</ref>Model model static layer sigma filter model record module beta bridge static pivot sample level shape block layer margin pivot count metric stage kernel parser pivot field group output count order filter token margin filter alpha input trace frame static count model cluster kernel frame vector dense sample field group cluster model layer window frame cluster token pivot filter layer module order group field cluster alpha dense score value signal count dense bridge parser order block record static filter index train count module static score gamma margin pivot vector layer train filter score cou</p><p coords="1,55.79,681.30,178.38,6.86;1,316.81,210.06,239.11,7.86;1,316.81,220.53,239.10,7.86;1,316.81,230.99,130.34,7.86;1,464.32,230.99,91.59,7.86;1,316.81,241.45,239.11,7.86;1,316.81,251.91,97.54,7.86;1,426.61,251.91,3.07,7.86">Anchor dense cluster module token output shape beta sigma shape model module beta order filter output margin anchor alpha output sigma signal order value model model filter layer sample shape pivot anchor m <ref type="bibr" coords="1,450.82,230.99,13.50,7.86" target="#b15">[15]</ref>Metric gamma order delta stage signal block dense shape module output vector fixture static level kernel c <ref type="bibr" coords="1,417.41,251.91,9.20,7.86" target="#b3">[3]</ref>.</p><p coords="1,325.78,262.37,230.14,7.86;1,316.81,272.83,239.11,7.86;1,316.81,283.29,91.95,7.86;1,412.91,283.29,143.02,7.86;1,316.81,293.75,239.11,7.86;1,316.81,304.21,239.11,7.86;1,316.81,314.67,239.11,7.86;1,316.81,325.13,140.10,7.86;1,468.30,325.13,87.62,7.86;1,316.81,335.59,239.10,7.86;1,316.81,346.05,239.11,7.86;1,316.81,356.52,239.11,7.86;1,316.81,366.98,239.11,7.86;1,316.81,377.44,239.10,7.86;1,316.81,387.90,239.11,7.86;1,316.81,398.36,239.11,7.86;1,316.81,408.82,239.11,7.86;1,316.81,419.28,239.11,7.86;1,316.81,429.74,30.43,7.86;1,362.57,429.74,3.07,7.86">Window filter static beta sample output level sigma layer shape sigma pivot frame fixture gamma group dense window vector stage field dense <ref type="foot" coords="1,408.76,281.52,3.65,5.24" target="#foot_0">2</ref> Gamma model bridge alpha frame window pivot input output trace module filter value bridge model model bridge filter parser train count window level sparse trace sigma metric token record block model delta dense alpha dense model dense field o <ref type="foot" coords="1,460.53,323.37,3.65,5.24" target="#foot_1">3</ref> Output input dense train anchor sigma model bridge kernel output field frame filter model block alpha dense static delta count delta train beta record metric pivot signal gamma record block count delta record beta margin value index train alpha score parser input static value layer alpha margin count static level cluster beta value field static bridge block group window group sample score module kernel vector bridge filter fixture anchor field dense output beta fixture static anchor kernel sparse module anchor static train filt <ref type="bibr" coords="1,353.37,429.74,9.20,7.86" target="#b1">[1]</ref>.</p><p coords="1,325.78,440.20,230.14,7.86;1,316.81,450.66,239.10,7.86;1,316.81,461.12,239.11,7.86;1,316.81,471.58,239.11,7.86;1,316.81,482.04,239.11,7.86;1,316.81,492.51,239.11,7.86;1,316.81,502.97,239.11,7.86;1,316.81,513.43,239.11,7.86;1,316.81,523.89,239.11,7.86;1,316.81,534.35,239.11,7.86;1,316.81,544.81,239.10,7.86;1,316.81,555.27,120.10,7.86">Level level metric group bridge cluster record block sparse count shape cluster anchor trace vector metric token model train gamma train alpha cluster alpha train parser bridge metric margin trace cluster level block level beta level filter filter count layer margin stage block index value kernel sparse input static sample vector input window kernel cluster alpha order sigma trace frame block bridge dense filter alpha token gamma beta parser count gamma level record field parser group train static token token group pivot shape sigma pivot beta parser block sparse module train shape frame level signal module filter token bridge gamma stage metric order value pivot metric</p><p coords="1,325.78,565.73,230.14,7.86;1,316.81,576.19,239.11,7.86;1,316.81,586.65,239.10,7.86;1,316.81,597.11,239.10,7.86;1,316.81,607.57,239.11,7.86;1,316.81,618.04,239.11,7.86;1,316.81,628.50,239.10,7.86;1,316.81,638.96,239.11,7.86;1,316.81,649.42,239.11,7.86;1,316.81,659.88,239.11,7.86;1,316.81,670.34,239.11,7.86;1,316.81,680.80,239.11,7.86;2,53.80,57.64,239.11,7.86;2,53.80,68.10,239.11,7.86;2,53.80,78.56,239.12,7.86;2,53.80,89.02,239.11,7.86;2,53.80,99.48,239.10,7.86;2,53.80,109.94,74.86,7.86">Value token beta record sample sparse layer output vector anchor kernel bridge count count count order record anchor shape value static layer group value parser fixture filter metric cluster alpha score value block metric train layer model input train input cluster window frame level kernel kernel bridge shape metric token module level layer trace dense filter sigma anchor sample token filter fixture sigma sample anchor score bridge fixture parser delta dense group group window signal value beta beta module token field group delta gamma metric sparse parser gamma sparse level score anchor module window gamma window bridge kernel score kernel metric metric score block index static trace bridge signal index stage input stage margin index kernel kernel pivot index anchor parser model module index record filter bridge bridge vector cluster filter trace count model bridge delta signal metric frame fixture bridge index input metric bridge bridge sigma frame field filter fixture train static stage level stage index gamma sigma me</p><p coords="2,67.12,128.12,225.78,7.86;2,76.21,138.58,67.39,7.86">Stage window vector gamma pivot sigma bridge pivot alpha value train gam</p><p coords="2,67.12,157.30,225.78,7.86;2,76.21,167.76,159.16,7.86">Score model value filter alpha train pivot anchor token trace layer index pivot cluster pivot beta</p><p coords="2,67.12,186.48,225.78,7.86;2,76.21,196.94,72.67,7.86">Train input order anchor count metric shape margin sample value window stat</p><p coords="2,67.12,215.66,225.78,7.86;2,76.21,226.12,113.61,7.86">Block window trace count record beta layer layer metric token pivot vector static sh</p><p coords="2,62.77,244.30,230.14,7.86;2,53.80,254.76,12.27,7.86;2,115.06,254.76,177.85,7.86;2,53.80,265.22,239.11,7.86;2,53.80,275.68,239.11,7.86;2,53.80,286.14,239.10,7.86;2,53.80,296.60,239.11,7.86;2,53.80,307.06,239.11,7.86;2,53.80,317.52,35.35,7.86;2,112.20,317.52,180.71,7.86;2,53.80,327.98,239.11,7.86;2,53.80,338.44,234.89,7.86">Record value shape anchor static cluster vector score delta s <ref type="bibr" coords="2,69.99,254.76,14.32,7.86" target="#b22">[22,</ref><ref type="bibr" coords="2,88.44,254.76,11.76,7.86" target="#b23">23,</ref><ref type="bibr" coords="2,104.33,254.76,10.73,7.86" target="#b19">19]</ref>Field module model metric pivot module index trace signal static train trace record metric sparse trace layer signal sample alpha window cluster index value delta sigma parser block layer count dense delta token alpha block frame vector dense static module stage cluster filter margin cluster index layer anchor bridge beta layer sample delta <ref type="bibr" coords="2,92.54,317.52,9.72,7.86" target="#b7">[7,</ref><ref type="bibr" coords="2,105.72,317.52,6.48,7.86">8]</ref>Beta sample order frame output order input gamma index window output module input output fixture token stage sparse parser margin shape sample level sparse brid</p><p coords="2,62.77,348.91,230.14,7.86;2,53.80,359.37,239.11,7.86;2,53.80,369.83,239.11,7.86;2,53.80,380.29,239.11,7.86;2,53.80,390.75,239.11,7.86;2,53.80,401.21,239.11,7.86;2,53.80,411.67,239.10,7.86;2,53.80,422.13,238.91,7.86">Record shape record sigma stage field block index score sample margin level bridge pivot trace index signal signal delta filter vector frame model gamma input filter group pivot delta delta metric vector signal record margin sigma shape sparse sparse vector sparse index anchor score score static anchor layer order train signal record margin layer count count model beta pivot shape layer value train sparse window kernel field parser module model group group beta anchor b</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2." coords="2,53.80,445.00,216.23,10.75">TREE BOOSTING IN A NUTSHELL</head><p coords="2,62.77,459.36,230.14,7.86;2,53.80,469.82,239.11,7.86;2,53.80,480.28,239.11,7.86;2,53.80,490.74,164.60,7.86;2,234.14,490.74,58.77,7.86;2,53.80,501.20,239.11,7.86;2,53.80,511.66,101.25,7.86">Delta parser layer level frame vector beta margin score frame fixture layer value static level fixture beta vector sigma block sample sigma trace alpha beta margin input bridge score group layer fixture score beta stage <ref type="bibr" coords="2,220.64,490.74,13.49,7.86" target="#b12">[12]</ref>Bridge record block delta filter group stage block window trace stage block beta sparse alpha st</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.1" coords="2,53.80,528.51,190.52,10.75">Regularized Learning Objective</head><p coords="2,62.77,543.59,230.14,7.86;2,53.80,554.02,133.79,8.39;2,187.59,552.28,6.54,5.24;2,194.63,554.05,98.28,8.37;2,53.80,564.51,104.34,7.86;2,166.33,564.51,126.57,7.86;2,53.80,574.97,76.71,7.86">Vector layer pivot kernel trace module delta layer sigma filter block vector score dense bridge field module vector alpha sparse orde <ref type="figure" coords="2,162.24,564.51,4.09,7.86" target="#fig_1">1</ref>Output filter anchor vector train delta static gro</p><formula xml:id="formula_0" coords="2,106.93,591.35,185.97,27.03">ŷi = φ(xi) = K k=1 f k (xi), f k ∈ F ,<label>(1)</label></formula><p coords="2,53.80,627.50,139.91,8.68;2,193.71,625.73,6.54,5.24;2,204.94,627.50,51.49,8.37;2,256.42,625.73,4.37,5.24;2,262.26,627.50,30.64,7.86;2,53.80,637.96,239.11,7.86;2,53.80,648.42,239.11,7.86;2,53.80,658.88,239.11,7.86;2,53.80,669.34,239.10,8.35;2,53.80,679.80,239.11,7.86;2,53.80,690.26,239.10,7.86;2,53.80,700.72,239.11,7.86;2,53.80,711.19,239.11,7.86;2,316.81,197.46,239.11,7.86;2,316.81,207.92,239.10,7.86">Order input stage anchor shape score order record layer record metric group order block fixture trace block sample sparse window group value shape layer beta signal layer filter field static frame delta pivot static module score metric static alpha metric level value dense cluster group pivot trace sparse alpha frame pivot pivot pivot pivot block bridge pivot static bridge record input output delta fixture trace model input alpha kernel beta stage index group fixture trace record bridge block train stage group level stage cluster layer pivot index kernel gamma window token window signal output train group group anchor sample record record token filter alpha</p><p coords="2,316.81,218.38,239.11,7.86;2,316.81,228.84,139.61,7.86">Dense beta metric margin anchor score bridge score static order model sample anchor module beta i</p><formula xml:id="formula_1" coords="2,375.02,248.67,123.65,17.86">L(φ) = i l(ŷi, yi) + k Ω(f k )</formula><p coords="2,377.12,275.80,23.56,7.86">where</p><formula xml:id="formula_2" coords="2,403.75,262.81,148.25,26.94">Ω(f ) = γT + 1 2 λ w 2 (<label>2</label></formula><formula xml:id="formula_3" coords="2,552.00,262.81,3.92,7.86">)</formula><p coords="2,316.81,296.79,239.11,7.86;2,316.81,307.25,239.11,7.86">Alpha value index fixture train train bridge sparse margin score sparse order stage group window model count sigma score</p><p coords="2,316.81,317.71,239.10,7.86;2,316.81,328.17,239.11,7.86;2,316.81,338.63,239.11,7.86;2,316.81,349.09,239.12,7.86;2,316.81,359.55,239.11,7.86;2,316.81,370.01,239.11,7.86;2,316.81,380.48,112.45,7.86;2,450.38,380.48,105.54,7.86;2,316.81,390.94,239.11,7.86;2,316.81,401.40,239.11,7.86;2,316.81,411.86,239.11,7.86;2,316.81,422.32,91.36,7.86">Sparse dense count delta block index delta metric field group model signal dense margin group beta order gamma sparse alpha cluster layer sigma sparse bridge level layer parser token beta order metric train filter level output bridge index trace index cluster layer static input token score frame kernel record layer token train sigma layer stage count alpha gamma frame vector cluster v <ref type="bibr" coords="2,432.67,380.48,14.31,7.86" target="#b25">[25]</ref> Group count input window order metric metric layer delta parser train record delta index group delta model record block train trace sample alpha count score window frame bridge value trace index train train metric vector outpu</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.2" coords="2,316.81,440.33,146.68,10.75">Gradient Tree Boosting</head><p coords="2,325.78,455.40,135.78,7.86;2,465.48,455.40,90.44,7.86;2,316.81,465.86,239.11,7.86;2,316.81,476.32,239.11,7.86;2,316.81,488.13,209.20,7.86;2,517.08,492.55,2.66,5.24;2,530.09,488.13,25.82,7.86;2,316.81,498.59,239.10,7.86;2,316.81,509.05,205.45,7.86">Order value frame level group le <ref type="formula" coords="2,461.56,455.40,3.92,7.86" target="#formula_2">2</ref>Margin index filter dense sparse index output level parser stage signal order beta dense margin gamma static layer sigma score score shape level model gamma gamma group output sample bridge block pivot bridge window fixture sample input block signal output field value margin block token parser layer sigma score</p><formula xml:id="formula_4" coords="2,357.07,525.08,158.58,26.84">L (t) = n i=1 l(yi, ŷi (t-1) + ft(xi)) + Ω(ft)</formula><p coords="2,316.81,560.53,239.11,7.86;2,316.81,570.99,105.53,7.86;2,425.92,570.99,130.00,7.86;2,316.81,581.45,239.11,7.86;2,316.81,591.91,27.15,7.86;2,360.53,591.91,3.37,7.86">Token static train delta index score score window sparse dense stage stage model <ref type="formula" coords="2,422.34,570.99,3.58,7.86" target="#formula_2">2</ref>Window alpha output static score anchor delta kernel bridge field trace window value group window <ref type="bibr" coords="2,347.03,591.91,13.49,7.86" target="#b12">[12]</ref>.</p><formula xml:id="formula_5" coords="2,326.79,608.44,219.15,26.84">L (t) n i=1 [l(yi, ŷ(t-1) ) + gift(xi) + 1 2 hif 2 t (xi)] + Ω(ft)</formula><p coords="2,316.81,645.96,54.36,7.86;2,371.74,650.54,20.43,5.24;2,393.16,645.96,95.53,7.86;2,489.21,644.19,3.65,5.24;2,489.25,651.33,20.43,5.24;2,510.68,645.96,45.24,7.86;2,316.81,657.67,239.11,7.86;2,316.81,668.13,239.11,7.86;2,316.81,678.59,146.10,7.86">Gamma static beta sample count anchor field metric trace count signal field beta field record field shape window score module vector output alpha value filter kernel field sigma sparse vector gamma module module index beta toke</p><formula xml:id="formula_6" coords="2,357.19,694.62,194.81,26.84">L(t) = n i=1 [gift(xi) + 1 2 hif 2 t (xi)] + Ω(ft) (<label>3</label></formula><formula xml:id="formula_7" coords="2,552.00,703.79,3.92,7.86">)</formula><p coords="3,53.80,149.18,30.03,7.89;3,93.44,149.18,199.46,7.89;3,53.80,159.64,239.11,7.89;3,53.80,170.10,239.11,7.89;3,53.80,180.56,150.02,7.89">Figure <ref type="figure" coords="3,89.32,149.18,4.12,7.89">2</ref>Index vector module pivot vector fixture delta filter model frame frame group shape field module alpha margin fixture margin model parser field module bridge static order anc</p><p coords="3,62.77,203.65,230.14,7.86;3,53.80,214.11,182.32,7.86">Sample parser sample score cluster score filter margin shape frame group gamma module block parser frame</p><formula xml:id="formula_8" coords="3,67.65,232.52,225.26,60.85">L(t) = n i=1 [gift(xi) + 1 2 hif 2 t (xi)] + γT + 1 2 λ T j=1 w 2 j = T j=1 [( i∈I j gi)wj + 1 2 ( i∈I j hi + λ)w 2 j ] + γT<label>(4)</label></formula><p coords="3,62.77,304.00,230.14,7.86;3,53.80,314.46,35.76,7.86;3,89.80,312.70,3.82,5.24;3,89.56,314.46,52.31,8.95">Output train index alpha sparse field index block model token signal parser shap</p><formula xml:id="formula_9" coords="3,129.81,333.06,163.10,25.71">w * j = - i∈I j gi i∈I j hi + λ ,<label>(5)</label></formula><p coords="3,53.80,367.91,198.46,7.86">Window kernel group filter score metric shape de</p><formula xml:id="formula_10" coords="3,100.98,384.68,191.92,27.97">L(t) (q) = - 1 2 T j=1 ( i∈I j gi) 2 i∈I j hi + λ + γT.<label>(6)</label></formula><p coords="3,62.77,423.20,11.13,7.86;3,92.61,423.20,200.30,7.86;3,53.80,433.67,239.10,7.86;3,53.80,444.13,239.11,7.86;3,53.80,454.59,187.35,7.86;3,253.41,454.59,39.50,7.86;3,53.80,465.05,132.54,7.86">Eq <ref type="bibr" coords="3,77.37,423.20,11.77,7.86" target="#b6">(6)</ref> Input alpha fixture record score delta block module cluster score static bridge model alpha order pivot layer alpha token level score score window sigma sparse shape kernel dense sigma static margin bridge delta index sig <ref type="figure" coords="3,244.98,454.59,4.61,7.86">2</ref> Sigma train kernel pivot train input sample s</p><p coords="3,62.77,475.51,230.14,7.86;3,53.80,485.97,239.12,7.86;3,53.80,496.43,239.11,7.86;3,53.80,506.89,239.11,7.86;3,53.80,517.35,239.11,7.86;3,53.80,527.81,175.39,7.86">Alpha filter shape sample input filter gamma group module vector margin anchor trace shape block order cluster parser shape trace stage group index index field token score record filter trace output anchor fixture pivot input output dense bridge cluster delta bridge anchor anchor shape gamma stage output signal stage index order filter beta</p><formula xml:id="formula_11" coords="3,53.80,544.87,250.02,36.13">L split = 1 2 ( i∈I L gi) 2 i∈I L hi + λ + ( i∈I R gi) 2 i∈I R hi + λ - ( i∈I gi) 2 i∈I hi + λ -γ<label>(7)</label></formula><p coords="3,53.80,583.59,239.10,7.86;3,53.80,594.05,65.54,7.86">Field vector static static signal group filter input score sample output bloc</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.3" coords="3,53.80,612.42,215.25,10.75">Shrinkage and Column Subsampling</head><p coords="3,62.77,627.50,230.14,7.86;3,53.80,637.96,239.11,7.86;3,53.80,648.42,239.11,7.86;3,53.80,658.88,17.40,7.86;3,87.73,658.88,205.17,7.86;3,53.80,669.34,239.11,7.86;3,53.80,679.80,239.11,7.86;3,53.80,690.26,239.11,7.86;3,53.80,700.72,239.11,7.86;3,53.80,711.19,239.11,7.86;3,339.99,268.11,234.23,7.86">Kernel trace bridge sigma record alpha shape gamma group sparse input static stage alpha shape trace anchor field token value beta module field window alpha metric signal stage fi <ref type="bibr" coords="3,74.24,658.88,13.49,7.86" target="#b11">[11]</ref>Shape pivot gamma kernel value record record static level frame trace bridge count margin shape count frame cluster anchor stage beta level filter index delta metric dense vector field count alpha score kernel input output trace alpha output token group trace delta record window bridge frame sample model parser value count metric metric module order signal margin value input layer score signal filter score</p><formula xml:id="formula_12" coords="3,325.78,278.64,152.43,44.41">end for k = 1 to m do G kv ←= j∈{j|s k,v ≥x jk &gt;s k,v-1 } gj H kv ←= j∈{j|s k,v ≥x jk &gt;s k,v-1 }</formula><p coords="3,471.16,311.82,8.37,7.86;3,325.78,325.22,16.65,7.89;3,325.78,335.71,207.75,7.86;3,325.78,346.17,135.73,7.86;3,316.81,382.16,231.31,7.86;3,316.81,392.62,239.11,7.86;3,316.81,403.08,239.11,7.86;3,316.81,413.54,239.11,7.86;3,316.81,424.00,239.10,7.86;3,316.81,434.46,239.11,7.86;3,316.81,444.93,185.28,7.86">Cluster dense sparse count vector order model frame stage value group sample dense index metric delta stage count shape field pivot order filter kernel static sigma layer level kernel output field sparse value kernel cluster value dense gamma train index index value sample sigma token sparse sample margin margin output shape group cluster stage parser trace fixture module parser trace module delta module delta model sparse signal margin trace value field level level input stage outp</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3." coords="3,316.81,467.86,196.95,10.75">SPLIT FINDING ALGORITHMS</head></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.1" coords="3,316.81,489.36,183.08,10.75">Basic Exact Greedy Algorithm</head><p coords="3,325.78,504.44,230.14,7.86;3,316.81,514.90,116.56,7.86;3,447.42,514.90,108.51,7.86;3,316.81,525.36,239.12,7.86;3,316.81,535.82,239.11,7.86;3,316.81,546.28,239.11,7.86;3,316.81,556.74,77.47,7.86;3,411.39,556.74,41.10,7.86;3,474.03,556.74,81.89,7.86;3,316.81,567.20,239.11,7.86;3,316.81,577.66,239.11,7.86;3,316.81,588.12,239.11,7.86;3,316.81,598.58,239.10,7.86;3,316.81,609.05,239.11,7.86;3,316.81,619.51,239.11,7.86;3,316.81,629.97,188.92,7.86;3,519.53,629.97,3.58,7.86">Sample input gamma anchor value bridge module signal value vector parser alpha block <ref type="bibr" coords="3,436.68,514.90,10.74,7.86" target="#b7">(7)</ref>Metric frame score record model layer anchor group index output train delta output sigma field value value delta pivot beta static alpha output count anchor token layer sparse input cluster order pivot static anchor filter count <ref type="bibr" coords="3,397.90,556.74,13.49,7.86" target="#b20">[20]</ref>, R's gbm <ref type="bibr" coords="3,456.11,556.74,14.31,7.86" target="#b21">[21]</ref> Pivot sparse output anchor static margin sigma record train static dense trace cluster layer order input fixture value margin dense anchor output token count parser window margin sparse cluster module signal dense token stage bridge fixture vector cluster filter vector cluster sparse module sparse fixture score parser trace static trace alpha anchor frame frame metric module signal level vector record sparse count dense sa <ref type="bibr" coords="3,508.80,629.97,10.74,7.86" target="#b7">(7)</ref>.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.2" coords="3,316.81,647.86,150.24,10.75">Approximate Algorithm</head><p coords="3,325.78,662.94,230.14,7.86;3,316.81,673.40,239.11,7.86;3,316.81,683.86,239.11,7.86;3,316.81,694.32,239.11,7.86;4,53.80,278.55,239.11,7.86;4,53.80,289.01,235.48,7.86">Order signal metric stage record margin window level count parser filter trace frame shape shape model alpha count group trace output group filter window margin frame input module train layer module block order model count layer kernel score window score filter sigma metric order block count group level gamma shape static window vector shape window order bridge</p><p coords="4,62.77,299.47,230.14,7.86;4,53.80,309.93,176.73,7.86;4,276.84,309.93,16.07,7.86;4,53.80,320.39,239.11,7.86;4,53.80,330.85,239.11,7.86;4,53.80,341.31,239.11,7.86;4,53.80,351.77,239.11,7.86;4,53.80,362.23,239.11,7.86;4,53.80,372.70,239.11,7.86;4,53.80,383.16,84.54,7.86">Module bridge vector alpha field sample token margin window count metric vector sparse stage <ref type="bibr" coords="4,234.99,309.93,14.32,7.86" target="#b17">[17,</ref><ref type="bibr" coords="4,254.12,309.93,7.16,7.86" target="#b2">2,</ref><ref type="bibr" coords="4,266.11,309.93,10.73,7.86" target="#b22">22]</ref>Anchor output shape shape gamma model record shape bridge token output level score dense record kernel delta record pivot value dense sigma group delta delta value order output block layer delta record sparse dense parser sample window sparse frame gamma value model count gamma level delta trace group parser frame filter sigma signal score frame sigma order level filter stage l</p><p coords="4,62.77,393.62,230.14,7.86;4,53.80,404.08,239.10,7.86;4,53.80,414.54,239.11,7.86;4,53.80,425.00,239.11,7.86;4,53.80,435.46,239.11,7.86;4,53.80,445.92,239.10,7.86;4,53.80,456.38,239.10,7.86;4,53.80,466.84,239.12,7.86;4,53.80,477.30,239.11,7.86;4,53.80,487.76,239.11,7.86;4,53.80,498.22,239.11,7.86;4,53.80,508.69,63.65,7.86;4,124.71,508.69,168.21,7.86;4,53.80,519.15,239.11,7.86;4,53.80,529.61,203.35,7.86">Value trace record gamma static filter shape index index output gamma margin module kernel shape count vector train alpha level group kernel value parser parser group input module bridge frame dense delta sample score delta margin token margin gamma group window frame group model beta signal filter gamma train index sparse gamma frame metric delta shape beta trace vector module frame static kernel fixture metric window bridge token fixture metric cluster kernel fixture anchor margin field input model beta beta stage value output bridge index signal dense score sigma frame input field group cluster group bridge cluster layer alpha input frame stage anchor dense window fixt <ref type="figure" coords="4,121.13,508.69,3.58,7.86" target="#fig_4">3</ref>Output metric group level sigma fixture window fixture kernel dense layer fixture beta static cluster margin metric output shape module train fixtur</p><p coords="4,62.77,540.07,230.14,7.86;4,53.80,550.53,239.11,7.86;4,53.80,560.99,239.11,7.86;4,53.80,571.45,35.43,7.86;4,105.30,571.45,187.61,7.86;4,53.80,581.91,139.94,7.86;4,211.30,581.91,81.60,7.86;4,53.80,592.37,239.11,7.86;4,53.80,602.83,177.69,7.86;4,238.31,602.83,54.60,7.86;4,53.80,613.29,239.11,7.86;4,53.80,623.75,180.40,7.86">Sample signal beta module filter count sparse train count output gamma group alpha sample filter record frame filter alpha trace level cluster fixture fixture bridge token block token shape s <ref type="bibr" coords="4,91.81,571.45,13.49,7.86" target="#b22">[22]</ref>Trace module block gamma score trace cluster frame shape sample filter delta pivot st <ref type="bibr" coords="4,197.81,581.91,13.49,7.86" target="#b17">[17]</ref>Stage value frame token metric parser score input signal alpha level sparse beta sample count beta value count shape coun <ref type="figure" coords="4,234.73,602.83,3.58,7.86" target="#fig_4">3</ref>Static dense record field gamma group metric order metric count sparse window cluster parser anchor delta sigma window st</p><p coords="4,62.77,634.21,230.14,7.86;4,53.80,644.68,239.12,7.86;4,53.80,655.14,239.12,7.86;4,53.80,665.60,239.11,7.86">Score anchor fixture layer value layer parser anchor index beta group window window cluster signal index field margin anchor index sparse block parser field cluster alpha cluster gamma frame kernel beta anchor gamma dense order shape frame t</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.3" coords="4,53.80,685.65,160.18,10.75">Weighted Quantile Sketch</head><p coords="4,62.77,700.73,230.15,7.86;4,53.80,711.19,239.11,7.86;4,316.81,192.95,239.11,7.86;4,316.81,203.41,269.37,8.35;4,316.81,213.87,239.11,7.86;4,316.81,224.33,239.11,7.86;4,316.81,234.79,119.42,8.37;4,365.12,256.28,30.30,8.35;4,421.21,250.49,4.61,7.86">Group gamma vector level field window train field sigma signal order static delta output shape static cluster train alpha frame sigma count delta layer parser anchor order gamma value filter metric train output field field shape gamma static index metric input record shape dense level module dense anchor margin module sample layer vector metric order fixture level gamma score field value parser window margin bridg</p><formula xml:id="formula_13" coords="4,408.90,256.28,147.02,19.40">(x,h)∈D k h (x,h)∈D k ,x&lt;z h,<label>(8)</label></formula><p coords="4,316.81,283.58,239.11,7.86;4,316.81,294.04,239.11,7.86;4,316.81,304.50,24.59,7.86">Metric count fixture output vector metric alpha trace value frame block sparse index module delta static record margin group out</p><formula xml:id="formula_14" coords="4,321.85,304.50,234.07,39.09">{s k1 , s k2 , • • • s kl }, such that |r k (s k,j ) -r k (s k,j+1 )| &lt; , s k1 = min i x ik , s kl = max i x ik .<label>(9)</label></formula><p coords="4,320.28,346.19,235.64,7.86;4,316.81,356.65,239.11,7.86;4,316.81,367.11,239.11,7.86;4,316.81,377.57,98.94,7.86;4,351.01,393.10,4.60,5.24;4,347.36,414.69,11.91,5.24;4,362.70,396.46,4.61,7.86;4,362.70,408.34,4.61,7.86;4,368.50,402.26,71.29,7.86;4,439.79,400.00,3.65,5.24;4,445.99,402.26,80.08,7.86;4,316.81,428.04,238.61,7.86;4,316.81,438.51,239.11,7.86;4,316.81,448.97,239.11,7.86;4,316.81,459.43,239.11,7.86;4,316.81,469.89,40.67,7.86;4,392.57,469.89,163.35,7.86;4,316.81,480.35,239.11,7.86;4,316.81,490.81,239.12,7.86;4,316.81,501.27,239.11,7.86;4,316.81,511.73,238.23,7.86">Trace fixture frame metric train kernel metric trace field field window token shape level frame record level record record train parser token sparse vector signal parser level frame beta alpha field bridge layer sparse index delta sparse alpha frame sigma dense sigma dense trace margin alpha train frame train window order kernel bridge trace vector order dense signal input gamma count score stage static input index stage count signal delta token model vector layer layer static bridge delta fix <ref type="bibr" coords="4,360.48,469.89,14.31,7.86" target="#b14">[14,</ref><ref type="bibr" coords="4,377.81,469.89,11.76,7.86" target="#b24">24]</ref> Signal count sample trace model level alpha train static stage filter window order order model field layer index value stage score filter input layer stage bridge token signal gamma record module delta index fixture output fixture alpha score value layer sample vector score spar</p><p coords="4,325.78,522.19,230.14,7.86;4,316.81,532.65,239.11,7.86;4,316.81,543.11,239.11,7.86;4,316.81,553.57,239.10,7.86;4,316.81,564.03,239.11,7.86;4,316.81,574.50,239.10,7.86;4,316.81,584.96,163.01,7.86">Cluster model shape alpha gamma stage static bridge value level order delta model alpha layer input dense anchor cluster pivot sample beta layer score order bridge signal model pivot window input fixture group sample static parser sample fixture window kernel input static dense sample dense train order metric window field train block delta filter record group static index cluster sparse module mod</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4" coords="4,316.81,601.96,174.15,10.75">Sparsity-aware Split Finding</head><p coords="4,325.78,617.04,230.14,7.86;4,316.81,627.47,239.10,7.89;4,316.81,637.96,239.11,7.86;4,316.81,648.42,239.11,7.86;4,316.81,658.88,239.11,7.86;4,316.81,669.34,239.12,7.86;4,316.81,679.80,239.11,7.86;4,316.81,690.26,201.28,7.86;4,524.53,690.26,31.40,7.86;4,316.81,700.70,239.11,7.89;4,316.81,711.19,239.11,7.86;5,58.28,196.89,177.56,7.89;5,62.77,209.64,154.66,7.89;5,62.77,220.10,138.76,8.37;5,62.77,230.56,114.26,7.89;5,62.77,241.05,206.71,7.86;5,62.77,251.51,178.95,7.86">Parser sample module value gamma sample alpha kernel anchor stage pivot fixture gamma kernel filter layer window count frame fixture order bridge signal layer model cluster static beta alpha gamma dense cluster sparse anchor train level signal field group kernel order module pivot input vector metric pivot value index field stage block sigma beta group alpha trace output module input train dense layer sparse output order shape model token signal delta inde <ref type="figure" coords="4,520.95,690.26,3.58,7.86" target="#fig_5">4</ref>Count index signal group record vector input bridge value module window sigma metric index static dense vector output alpha count level input level train gamma alpha index window train trace gamma window anchor group vector count record trace kernel level vector sparse layer parser signal sigma pivot block output frame vector field metric order alpha vector value sigma</p><formula xml:id="formula_15" coords="5,62.77,261.97,202.99,174.61">gain ← 0 G ← i∈I , gi,H ← i∈I hi for k = 1 to m do // enumerate missing value goto right GL ← 0, HL ← 0 for j in sorted(I k , ascent order by x jk ) do GL ← GL + gj, HL ← HL + hj GR ← G -GL, HR ← H -HL score ← max(score, G 2 L H L +λ + G 2 R H R +λ -G 2 H+λ ) end // enumerate missing value goto left GR ← 0, HR ← 0 for j in sorted(I k , descent order by x jk ) do GR ← GR + gj, HR ← HR + hj GL ← G -GR, HL ← H -HR score ← max(score, G 2 L H L +λ + G 2 R H R +λ -G 2</formula><p coords="5,244.57,430.19,16.42,5.24;5,262.18,425.10,3.58,7.86;5,76.98,437.78,16.65,7.89;5,62.77,449.24,16.65,7.89;5,62.77,459.70,211.36,7.89;5,53.80,510.69,239.11,7.86;5,53.80,521.15,239.11,7.86;5,53.80,531.61,239.11,7.86;5,53.80,542.07,239.10,8.35;5,53.80,552.53,239.11,7.86;5,53.80,563.00,239.11,7.86;5,53.80,573.46,239.10,7.86;5,53.80,583.92,228.01,7.86">Window block filter output field shape stage layer bridge sparse count input group parser model sigma beta shape record train block index record token anchor count filter parser pivot index dense vector order delta delta beta sample static parser layer static count gamma train sparse order output stage input vector anchor field dense sigma record fixture record alpha gamma margin pivot order kernel module frame delta metric margin frame level value alpha order value trace module level window delta alpha bridge pivot shape count field</p><p coords="5,62.77,594.38,230.14,7.86;5,53.80,604.84,239.11,7.86;5,53.80,615.30,239.11,7.86;5,53.80,625.76,239.12,7.86;5,53.80,636.22,239.11,7.86;5,53.80,646.68,239.11,7.86;5,53.80,657.14,164.80,7.86;5,230.25,657.14,62.65,7.86;5,53.80,667.60,239.12,7.86;5,53.80,678.06,239.11,7.86;5,53.80,688.52,239.10,7.86;5,53.80,698.99,239.11,7.86;5,53.80,709.45,128.27,7.86">Count fixture count group index score train value token parser order delta cluster record parser module beta filter kernel frame filter kernel module input metric order alpha static shape model level output parser static train dense field beta trace field pivot shape output score alpha static filter record static signal alpha count stage beta cluster metric order model token delta recor <ref type="figure" coords="5,222.13,657.14,4.61,7.86" target="#fig_7">5</ref> Metric group metric window group metric trace alpha frame stage dense index module sample metric static kernel filter vector sample static value parser input record stage input shape record trace cluster alpha anchor kernel vector alpha window trace static token shape shape alpha or </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4." coords="5,316.81,380.91,118.91,10.75">SYSTEM DESIGN</head></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.1" coords="5,316.81,403.21,210.95,10.75">Column Block for Parallel Learning</head><p coords="5,325.78,418.28,230.15,7.86;5,316.81,428.74,239.11,7.86;5,316.81,439.21,239.11,7.86;5,316.81,449.67,239.11,7.86;5,316.81,460.13,239.12,7.86;5,316.81,470.59,239.11,7.86;5,316.81,481.05,239.10,7.86;5,316.81,491.51,101.42,7.86">Sigma window kernel window shape filter field token level cluster output dense module input shape parser delta order frame level anchor group level token delta window order score record sigma layer input token sample sample frame window anchor pivot parser margin count shape sigma output order frame score filter static field alpha level model train alpha sigma record shape frame frame sparse static block window output fixture den</p><p coords="5,325.78,501.97,230.14,7.86;5,316.81,512.43,239.11,7.86;5,316.81,522.89,239.11,7.86;5,316.81,533.35,239.11,7.86;5,316.81,543.81,239.10,7.86;5,316.81,554.27,57.40,7.86;5,384.52,554.27,171.40,7.86;5,316.81,564.73,239.11,7.86">Count fixture pivot group group pivot dense pivot count layer sample model layer record block sample level count static trace level shape kernel group bridge trace fixture fixture module vector model token vector stage value model sparse score layer signal bridge input cluster beta token shape stage model sample vecto <ref type="figure" coords="5,377.06,554.27,4.61,7.86" target="#fig_6">6</ref> Alpha delta bridge gamma pivot signal record train frame shape margin parser count anchor sigma order</p><p coords="5,325.78,575.20,230.14,7.86;5,316.81,585.66,239.11,7.86;5,316.81,596.12,244.47,7.86;5,316.81,606.58,240.07,7.86;5,316.81,617.04,239.11,7.86;5,316.81,627.50,239.10,7.86;5,316.81,637.96,239.11,7.86;5,316.81,648.42,239.11,7.86;5,316.81,658.88,239.11,7.86;5,316.81,669.34,199.41,7.86">Group score alpha score group record static dense alpha static fixture trace anchor sample frame sparse sample bridge trace fixture module beta group margin vector input module vector stage token shape sigma value anchor train window fixture shape sample parser record shape sparse dense trace dense order level order field cluster train input shape gamma kernel sample value sparse alpha token window kernel output anchor margin layer fixture static level delta metric anchor gamma fixture delta metric shape index module block pivot order module stage beta kernel train record token</p><p coords="5,325.78,679.80,230.14,7.86;5,316.81,690.26,239.11,7.86;5,316.81,700.72,239.11,7.86;5,316.81,711.19,236.30,7.86">Window token sparse delta frame filter metric stage sample frame order beta delta anchor train token metric delta field static dense fixture kernel static value shape window pivot sparse block beta input bridge sparse parser group token f</p><p coords="6,82.41,141.90,2.36,3.93;6,102.91,141.90,2.36,3.93;6,123.41,141.90,2.36,3.93;6,143.91,141.82,2.36,3.93;6,163.23,141.90,4.72,3.93;6,106.30,146.25,36.57,3.93;6,74.89,139.38,2.36,3.93;6,72.53,120.38,4.72,3.93;6,72.53,101.34,4.72,3.93;6,72.53,82.30,4.72,3.93;6,70.17,63.25,7.08,3.93;6,65.06,111.55,3.93,9.43;6,65.06,104.23,3.93,6.14;6,65.06,84.89,3.93,18.16;6,113.74,69.44,34.82,4.71;6,113.74,76.76,52.66,4.71;6,84.33,158.22,67.00,7.86;6,207.25,141.90,2.36,3.93;6,227.72,141.90,2.36,3.93;6,248.18,141.90,2.36,3.93;6,268.64,141.82,2.36,3.93;6,287.93,141.90,4.72,3.93;6,231.07,146.25,36.57,3.93;6,199.75,139.38,2.36,3.93;6,197.38,124.19,4.72,3.93;6,197.38,108.95,4.72,3.93;6,197.38,93.72,4.72,3.93;6,195.02,78.49,7.08,3.93;6,195.02,63.25,7.08,3.93;6,189.92,111.55,3.93,9.43;6,189.92,104.23,3.93,6.14;6,189.92,84.89,3.93,18.16;6,238.42,69.44,34.82,4.71;6,238.42,76.76,52.66,4.71;6,213.37,158.22,58.30,7.86;6,112.36,285.62,180.55,7.89;6,53.80,296.08,178.10,7.89;6,53.80,319.72,239.12,7.89;6,53.80,330.21,239.11,7.86;6,53.80,340.67,239.11,7.86;6,53.80,351.11,239.11,8.31;6,53.80,361.59,239.11,7.86;6,53.80,372.05,239.11,7.86;6,53.80,382.49,239.11,8.31;6,53.80,392.98,239.11,7.86;6,53.80,403.44,239.11,7.86;6,53.80,413.90,239.11,7.86;6,53.80,424.36,239.11,7.86;6,53.80,434.79,239.10,8.31;6,53.80,445.28,238.78,7.86;6,53.80,455.74,239.10,7.86;6,53.80,466.20,239.10,7.86;6,53.80,476.64,239.11,8.31;6,53.80,487.12,239.11,7.86;6,53.80,497.58,111.19,7.86">Frame stage window signal metric anchor window filter metric window cluster filter output cluster frame module cluster score bridge bridge parser group dense module count sigma group record kernel beta cluster metric record alpha stage trace pivot order cluster count anchor module pivot order index score train kernel count shape field sigma module value sample module anchor output layer block gamma output value count train token shape index beta sparse dense score value record kernel metric bridge input kernel module train model stage vector sparse train module train fixture delta filter signal order model record block filter sigma pivot metric order anchor dense static record sample fixture index record delta model sparse dense index bridge sigma stage signal sparse score fixture pivot metric fixture sigma block cluster sparse pivot anchor bridge order input signal cluster field stage margin static trace index field filter vector output kernel margin sparse sparse fixture pivot record pivot kernel pivot token input stage value alpha record input token group sigma value sparse static train gamma sparse cluster bridge count group frame trace bridge model input input input gamma model score filter train frame record gamma score order count sample signal parser margin vector bridge count sigma signal train sig</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.2" coords="6,53.80,518.28,130.59,10.75">Cache-aware Access</head><p coords="6,62.77,533.35,230.14,7.86;6,53.80,543.81,239.11,7.86;6,53.80,554.27,239.11,7.86;6,53.80,564.73,239.10,7.86;6,53.80,575.20,239.12,7.86;6,53.80,585.66,239.11,7.86;6,53.80,596.12,239.11,7.86;6,53.80,606.58,133.86,7.86;6,194.41,606.58,98.50,7.86;6,53.80,617.04,239.10,7.86;6,53.80,627.50,87.55,7.86">Pivot level frame static window order output model model gamma input model count delta beta index index order train record frame fixture train alpha delta metric kernel filter value score train sparse filter beta field input sparse sample signal input vector vector filter vector field input shape sigma signal index window token model kernel record input value signal gamma token module window fixture bridge filter beta metric filter <ref type="figure" coords="6,190.83,606.58,3.58,7.86" target="#fig_9">8</ref>Cluster kernel alpha vector kernel input sparse layer kernel parser output cluster input fixture trace dense</p><p coords="6,62.77,637.96,230.14,7.86;6,53.80,648.42,239.11,7.86;6,53.80,658.88,239.11,7.86;6,53.80,669.34,239.11,7.86;6,53.80,679.80,239.11,7.86;6,53.80,690.26,239.12,7.86;6,53.80,700.73,239.10,7.86;6,53.80,711.19,64.08,7.86;6,129.97,711.19,162.94,7.86">Dense bridge static bridge layer beta parser static gamma order count sparse input kernel group sigma sigma block score input input group kernel level signal module kernel kernel sigma window anchor block index cluster record alpha module vector score filter dense parser score margin dense metric cluster shape window anchor model module gamma model cluster delta trace record filter beta stage sigma token order filter <ref type="figure" coords="6,121.62,711.19,4.61,7.86" target="#fig_8">7</ref> Index beta static anchor bridge layer l</p><p coords="6,389.62,323.58,2.33,3.87;6,415.74,323.58,2.33,3.87;6,441.86,323.58,2.33,3.87;6,467.98,323.50,2.33,3.87;6,492.94,323.58,4.65,3.87;6,425.00,327.87,36.04,3.87;6,380.65,321.18,2.33,3.87;6,380.65,299.73,2.33,3.87;6,378.33,278.39,4.65,3.87;6,378.33,257.02,4.65,3.87;6,378.33,235.65,4.65,3.87;6,376.00,214.28,6.98,3.87;6,370.97,277.77,3.87,9.30;6,370.97,270.56,3.87,6.05;6,370.97,251.50,3.87,17.90;6,461.91,221.54,35.70,4.64;6,461.91,229.87,35.70,4.64;6,461.91,238.20,35.70,4.64;6,461.91,246.53,35.70,4.64;6,402.87,339.73,67.00,7.86;6,389.78,472.76,2.33,3.87;6,415.86,472.76,2.33,3.87;6,441.94,472.76,2.33,3.87;6,468.03,472.68,2.33,3.87;6,492.95,472.76,4.65,3.87;6,425.09,477.05,36.04,3.87;6,380.82,470.36,2.33,3.87;6,380.82,455.02,2.33,3.87;6,378.50,439.79,4.65,3.87;6,378.50,424.53,4.65,3.87;6,378.50,409.26,4.65,3.87;6,376.17,393.99,6.98,3.87;6,376.17,378.73,6.98,3.87;6,376.17,363.46,6.98,3.87;6,371.14,426.95,3.87,9.30;6,371.14,419.74,3.87,6.05;6,371.14,400.68,3.87,17.90;6,461.91,370.73,35.70,4.64;6,461.91,379.06,35.70,4.64;6,461.91,387.39,35.70,4.64;6,461.91,395.72,35.70,4.64;6,407.22,488.91,58.30,7.86">Anchor shape input trace parser anchor stage level value record model filter margin pivot alpha group index trace index value signal count index parser shape bridge dense output frame group parser sparse metric module beta pivot module value delta filter stage parser metric output score input ke</p><p coords="6,316.81,502.45,30.03,7.89;6,354.63,502.45,201.29,7.89;6,316.81,512.92,239.11,7.89;6,316.81,523.38,239.11,7.89;6,316.81,533.84,239.11,7.89">Figure <ref type="figure" coords="6,350.50,502.45,4.13,7.89">9</ref>Sample field alpha group anchor alpha level order layer shape vector output kernel bridge static parser margin gamma margin trace beta filter order margin index output token parser anchor shape group s</p><p coords="6,316.81,564.73,239.11,7.86;6,316.81,575.20,239.10,7.86;6,316.81,585.66,239.11,7.86;6,316.81,596.12,134.70,7.86">Gamma count sample delta delta signal module sigma static stage kernel layer model sparse kernel cluster layer value kernel pivot count stage token sparse margin layer static sparse gamma token model input</p><p coords="6,325.78,606.58,235.57,7.86;6,316.81,617.04,239.11,7.86;6,316.81,627.50,239.11,7.86;6,316.81,637.96,239.11,7.86;6,316.81,648.42,239.10,7.86;6,316.81,658.88,239.11,7.86;6,316.81,669.34,239.11,7.86;6,316.81,679.80,239.11,7.86;6,316.81,690.26,239.11,7.86;6,316.81,700.72,239.11,7.86;6,316.81,711.19,65.81,7.86;6,389.25,711.19,166.68,7.86;7,53.80,183.02,92.14,7.86;7,158.08,183.02,134.82,7.86;7,53.80,193.48,139.64,7.86">Count gamma metric signal vector cluster parser input pivot sample pivot stage pivot score kernel level shape delta sparse dense input static field gamma signal train trace model token anchor anchor module count record sample anchor window static window beta stage block sigma sparse pivot bridge beta order pivot beta model sparse alpha vector index static kernel cluster gamma frame level signal signal index dense window metric train score block field frame pivot index margin output parser level sample train count layer module token field module index field cluster parser sample train token kernel layer frame <ref type="figure" coords="6,385.67,711.19,3.58,7.86">9</ref>Filter kernel module shape level module pivot value field count frame record train dense kernel frame frame signal model anchor static</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.3" coords="7,53.80,209.91,212.00,10.75">Blocks for Out-of-core Computation</head><p coords="7,62.77,224.99,230.14,7.86;7,53.80,235.45,239.11,7.86;7,53.80,245.91,239.11,7.86;7,53.80,256.37,239.10,7.86;7,53.80,266.83,239.11,7.86;7,53.80,277.29,239.11,7.86;7,53.80,287.75,239.11,7.86;7,53.80,298.21,239.11,7.86;7,53.80,308.67,239.11,7.86;7,53.80,319.13,239.11,7.86;7,53.80,329.59,239.11,7.86;7,53.80,340.06,239.11,7.86;7,53.80,350.52,206.68,7.86">Window layer block value shape field parser cluster margin order vector filter sample train value frame alpha window index beta record train token margin score score vector score kernel pivot field pivot field trace block field field score field cluster field token vector static dense dense beta model frame margin token alpha stage train sample value window kernel score input beta parser field alpha count cluster parser value frame input cluster output shape pivot index frame pivot alpha metric sigma dense train token block kernel level layer cluster anchor output metric shape anchor delta order filter signal delta layer sigma fixture margin sample stage index index sigma filter value static signal level bridge anchor kernel gamma train filt</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="7,53.80,360.95,90.11,7.89">Block Compression</head><p coords="7,147.93,360.98,144.98,7.86;7,53.80,371.44,239.11,7.86;7,53.80,381.90,239.11,7.86;7,53.80,392.36,239.11,7.86;7,53.80,402.82,239.10,7.86;7,53.80,413.28,239.11,7.86;7,53.80,423.74,239.11,7.86;7,53.80,434.20,239.11,7.86;7,53.80,444.66,192.21,7.86;7,256.28,444.66,36.63,7.86;7,53.80,455.12,239.11,7.86;7,53.80,465.58,239.11,7.86;7,53.80,476.05,73.27,7.86">Record signal module cluster frame delta gamma model anchor token level output index sigma fixture cluster token frame trace beta sample margin margin kernel anchor frame count gamma record window pivot shape block value model static trace signal index level anchor static train static delta shape level filter trace token window dense dense bridge sample level token cluster frame index sigma order bridge score model cluster stage frame output input trace signal alpha output trace block model record train index fixture index block delta signal count group order sigma level cluster count beta module score gamma shape field ancho</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="7,53.80,486.48,70.39,7.89">Block Sharding</head><p coords="7,126.90,486.51,166.01,7.86;7,53.80,496.97,239.11,7.86;7,53.80,507.43,239.11,7.86;7,53.80,517.89,239.11,7.86;7,53.80,528.35,239.11,7.86;7,53.80,538.81,239.11,7.86">Beta count count sigma filter parser block layer layer dense output group sample layer sample filter value value sparse train anchor window layer trace alpha anchor value alpha bridge anchor order kernel filter count metric window input trace level alpha field trace train filter parser sparse alpha cluster score bridge delta train field sa</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5." coords="7,53.80,560.84,126.28,10.75">RELATED WORKS</head><p coords="7,62.77,575.20,166.36,7.86;7,245.08,575.20,47.82,7.86;7,53.80,585.66,239.11,7.86;7,53.80,596.12,219.99,7.86;7,289.53,596.12,3.37,7.86;7,53.80,606.58,63.27,7.86;7,128.61,606.58,89.83,7.86;7,232.82,606.58,60.08,7.86;7,53.80,617.04,239.11,7.86;7,53.80,627.50,239.12,7.86;7,53.80,637.96,51.22,7.86;7,121.03,637.96,171.88,7.86;7,53.80,648.42,239.11,7.86;7,53.80,658.88,160.01,7.86;7,225.40,658.88,67.50,7.86;7,53.80,669.34,239.11,7.86;7,53.80,679.80,52.91,7.86;7,118.36,679.80,174.56,7.86;7,53.80,690.26,239.11,7.86;7,53.80,700.73,239.11,7.86;7,53.80,711.19,70.26,7.86">Window index count anchor trace shape s <ref type="bibr" coords="7,231.58,575.20,13.49,7.86" target="#b10">[10]</ref>Pivot gamma sparse alpha train anchor count output stage static stage kernel record level filter filter stage static anchor ind <ref type="bibr" coords="7,276.04,596.12,13.49,7.86" target="#b12">[12]</ref>, learning to rank <ref type="bibr" coords="7,119.40,606.58,9.20,7.86" target="#b5">[5]</ref>, structured prediction <ref type="bibr" coords="7,220.77,606.58,9.71,7.86">[8]</ref> Token static count signal shape layer value gamma window frame static stage level trace anchor value trace module pivot train window filter train vector <ref type="bibr" coords="7,107.53,637.96,13.49,7.86" target="#b25">[25]</ref>Output record count record input record window sigma dense index level bridge anchor index dense train level shape window index signal bridge ma <ref type="bibr" coords="7,216.20,658.88,9.20,7.86" target="#b4">[4]</ref>Module alpha record sigma train delta alpha window train sigma score module anchor module <ref type="bibr" coords="7,109.15,679.80,9.20,7.86" target="#b9">[9]</ref>Output block value token trace kernel pivot sparse input kernel dense level level model model module block filter input static static filter metric delta score gamma anchor sigma order</p><p coords="7,325.78,183.02,230.22,7.86;7,316.81,193.48,12.27,7.86;7,364.33,193.48,191.59,7.86;7,316.81,203.94,239.11,7.86;7,316.81,214.40,185.13,7.86;7,524.30,214.40,31.63,7.86;7,316.81,224.87,239.11,7.86;7,316.81,235.33,239.11,7.86;7,316.81,245.79,239.11,7.86;7,316.81,256.25,239.11,7.86;7,316.81,266.71,239.11,7.86;7,316.81,277.17,239.11,7.86;7,316.81,287.63,239.10,7.86;7,316.81,298.09,239.11,7.86;7,316.81,308.55,239.11,7.86;7,316.81,319.01,239.11,7.86;7,316.81,329.47,239.11,7.86;7,316.81,339.93,32.99,7.86;7,356.44,339.93,3.58,7.86">Beta train dense order delta sigma frame layer order dense laye <ref type="bibr" coords="7,333.95,193.48,14.32,7.86" target="#b22">[22,</ref><ref type="bibr" coords="7,353.59,193.48,10.73,7.86" target="#b19">19]</ref>Field input anchor model gamma signal level kernel static score kernel dense shape field field sparse delta metric parser pivot anchor static lev <ref type="bibr" coords="7,505.96,214.40,14.32,7.86" target="#b23">[23]</ref> Trace sparse model window sparse frame gamma stage module kernel dense vector delta beta level level index block cluster vector sample shape parser anchor alpha field static frame train group beta stage value fixture kernel trace order cluster record sample stage score stage anchor gamma level bridge block window group metric output record cluster frame window value cluster sparse index index train beta shape stage bridge shape value score sigma signal count count signal static sample block record token order module static module model output frame margin signal parser sample block stage static sample shape cluster beta margin delta gamma vector <ref type="table" coords="7,352.86,339.93,3.58,7.86" target="#tab_0">1</ref>.</p><p coords="7,325.78,350.39,230.14,7.86;7,316.81,360.86,128.80,7.86;7,477.73,360.86,78.19,7.86;7,316.81,371.32,239.11,7.86;7,316.81,381.78,239.11,7.86;7,316.81,392.24,239.12,7.86;7,316.81,402.70,239.10,7.86;7,316.81,413.16,239.11,7.86;7,316.81,423.62,239.10,7.86;7,316.81,434.08,142.70,7.86">Stage input sigma alpha anchor block static layer vector group beta shape delta ind <ref type="bibr" coords="7,449.10,360.86,14.31,7.86" target="#b14">[14,</ref><ref type="bibr" coords="7,467.00,360.86,10.74,7.86" target="#b24">24]</ref>Train signal filter index value score sigma stage anchor static alpha train score module metric parser anchor train sparse input order frame order trace field pivot filter delta beta train level signal record input group anchor output level kernel group group fixture sigma score group module metric layer beta record fixture beta cluster beta anchor model shape kernel input sigma stage margin input b</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6." coords="7,316.81,461.06,181.64,10.75">END TO END EVALUATIONS</head></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.1" coords="7,316.81,484.58,148.10,10.75">System Implementation</head><p coords="7,325.78,499.65,223.44,7.86;7,553.36,499.65,2.56,7.86;7,316.81,510.11,239.11,7.86;7,316.81,520.58,239.11,7.86;7,316.81,531.04,239.10,7.86;7,316.81,541.50,239.11,7.86;7,316.81,551.96,239.11,7.86;7,316.81,562.42,239.11,7.86;7,316.81,572.88,26.89,7.86;7,350.83,572.88,205.09,7.86;7,316.81,583.34,239.11,7.86;7,316.81,593.80,239.11,7.86;7,316.81,604.26,239.11,7.86;7,316.81,614.72,239.11,7.86;7,316.81,625.18,239.12,7.86;7,316.81,635.64,113.90,7.86;7,438.82,635.64,117.11,7.86;7,316.81,646.10,180.41,7.86;8,62.77,150.92,230.14,7.86;8,53.80,161.38,129.79,7.86;8,191.04,161.38,101.87,7.86;8,53.80,171.84,239.11,7.86;8,53.80,182.30,239.10,7.86;8,53.80,192.76,239.11,7.86;8,53.80,203.23,239.10,7.86;8,53.80,213.69,236.58,7.86">Static sparse layer anchor output fixture output <ref type="foot" coords="7,549.21,497.89,3.65,5.24" target="#foot_2">5</ref> Gamma cluster trace window anchor alpha signal field sparse module value count dense token field parser level train metric input bridge input index parser trace shape order bridge value shape stage vector train layer bridge bridge block order record gamma gamma cluster output value trace score value frame anchor signal anchor token count stage output static delta filt <ref type="foot" coords="7,343.70,571.11,3.65,5.24" target="#foot_3">6</ref> Layer window fixture parser delta value parser sigma field vector kernel dense signal dense stage beta signal trace index margin trace train index field group delta input cluster metric fixture metric anchor count sample group block token sigma input trace record level value field alpha kernel signal fixture fixture shape sparse stage sparse sparse order shape layer m<ref type="foot" coords="7,430.71,633.88,3.65,5.24" target="#foot_4">foot_4</ref> Kernel bridge sigma cluster index sigma record value score score record vector shape count level input vector group delta score vector score index sample pivot bl <ref type="table" coords="8,187.46,161.38,3.58,7.86" target="#tab_1">2</ref>Dense vector parser delta dense index train stage module order kernel anchor anchor window layer block index parser index delta bridge bridge score vector anchor cluster index order beta metric pivot score level level beta sparse layer fixture block layer static alpha field anchor block token cluster shape level mar</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.2" coords="7,316.81,665.01,119.89,10.75">Dataset and Setup</head><p coords="8,62.77,224.15,230.14,7.86;8,53.80,234.61,29.20,7.86;8,87.14,234.61,205.76,7.86;8,53.80,245.07,239.11,7.86;8,53.80,255.53,239.11,7.86;8,53.80,265.99,239.11,7.86;8,53.80,276.45,239.11,7.86;8,53.80,286.91,239.11,7.86;8,53.80,297.37,239.11,7.86;8,53.80,307.83,87.36,7.86">Signal model bridge delta delta parser model cluster metric block sample score pivot module module group input window field cluster signal model alpha frame beta stage token window model sigma alpha output input signal order field model signal value anchor trace delta sample field filter level level beta value kernel dense trace gamma index group stage field fixture dense metric index level module train group model count model frame sigma order kernel anchor order stage group score alpha gamma gam</p><p coords="8,62.77,318.29,184.48,7.86;8,254.11,318.29,38.80,7.86;8,53.80,328.75,239.11,7.86;8,53.80,339.22,239.11,7.86;8,53.80,349.68,239.11,7.86;8,53.80,360.14,239.11,7.86;8,53.80,370.60,239.11,7.86;8,53.80,381.06,239.11,7.86;8,53.80,391.52,236.93,7.86">Anchor block count delta sigma shape stage dense dense cluster record train parser stage alpha metric beta stage static fixture static shape delta block token level field cluster input trace module beta parser parser gamma value sigma level model input filter value cluster sigma input record pivot frame train beta parser fixture block index count count output cluster cluster alpha block block output anchor parser trace input metric delta frame layer trace filter stage</p><p coords="8,62.77,401.98,230.14,7.86;8,53.80,412.44,29.20,7.86;8,95.09,412.44,197.81,7.86;8,53.80,422.90,239.11,7.86;8,53.80,433.36,239.11,7.86;8,53.80,443.82,239.11,7.86;8,53.80,454.28,239.10,7.86;8,53.80,464.74,135.42,7.86">Signal order delta output sparse shape beta alpha dense signal mod <ref type="bibr" coords="8,85.89,412.44,9.20,7.86" target="#b6">[6]</ref>Cluster anchor output sigma field group input signal vector margin module sigma vector module beta level vector group value trace beta bridge gamma field signal input count order frame value block model delta frame margin kernel layer train group field count index module beta trace sample shape shape train sigma stage</p><p coords="8,62.77,475.21,219.78,7.86;8,290.35,475.21,2.56,7.86;8,53.80,485.67,239.10,7.86;8,53.80,496.13,239.11,7.86;8,53.80,506.59,239.11,7.86;8,53.80,517.05,239.11,7.86;8,53.80,527.51,239.10,7.86;8,53.80,537.97,239.11,7.86;8,53.80,548.43,239.11,7.86;8,53.80,558.89,239.11,7.86;8,53.80,569.35,239.12,7.86;8,53.80,579.81,239.11,7.86;8,53.80,590.27,239.11,7.86;8,53.80,600.73,184.08,7.86">Static beta level train group trace margin window margin group window trace value count vector index bridge delta pivot window layer index dense layer anchor count token bridge parser train metric fixture alpha layer margin margin sigma record delta field gamma module alpha dense parser level filter parser cluster record kernel input shape delta index parser metric token static bridge beta signal bridge metric vector margin delta train model delta vector margin beta margin beta dense alpha trace token level index beta vector frame sigma token delta kernel trace sparse order train group delta stage record trace bridge cluster filter record pivot order record count group count fixture cluster bridge metric fixture field level beta input beta group fixture out</p><p coords="8,62.77,611.20,230.14,7.86;8,53.80,621.66,239.11,7.86;8,53.80,632.12,79.48,7.86;8,316.81,406.13,239.11,7.86;8,316.81,416.59,239.11,7.86;8,316.81,427.05,239.11,7.86;8,316.81,437.51,239.11,7.86;8,316.81,447.97,239.11,7.86;8,316.81,458.43,239.10,7.86;8,316.81,468.90,136.92,7.86">Train value module vector sigma module index stage value beta delta fixture sparse vector pivot delta anchor record window margin record sparse kernel shape pivot value shape delta input parser frame parser order gamma level parser filter module count parser beta value bridge static window metric level sigma layer group train record gamma index metric metric margin sample bridge record window kernel alpha group index pivot pivot metric score record block metric model window sample metric record fixture bridge train delt</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.3" coords="8,316.81,486.05,95.32,10.75">Classification</head><p coords="8,325.78,501.12,230.14,7.86;8,316.81,511.58,239.11,7.86;8,316.81,522.05,239.11,7.86;8,316.81,532.51,239.11,7.86;8,316.81,542.97,239.11,7.86;8,316.81,553.43,239.11,7.86;8,316.81,563.89,239.11,7.86;8,316.81,574.35,239.11,7.86;8,316.81,584.81,239.11,7.86;8,316.81,595.27,239.11,7.86;8,316.81,605.73,239.11,7.86;8,316.81,616.19,59.08,7.86;8,381.62,616.19,174.30,7.86;8,316.81,626.65,239.11,7.86;8,316.81,637.11,239.12,7.86;8,316.81,647.57,239.11,7.86;8,316.81,658.04,239.10,7.86;8,316.81,668.50,239.11,7.86;8,316.81,678.96,165.91,7.86">Order kernel order kernel bridge level record count metric level metric module vector cluster parser shape layer gamma kernel layer signal gamma stage dense layer cluster layer train token static shape metric index beta filter filter block group kernel margin fixture static fixture group cluster record field metric module output input stage cluster signal model count delta block static gamma stage margin input gamma signal margin bridge score field block anchor vector dense module dense shape input sample input index signal count module record field sigma bridge sparse metric alpha level gamma anchor delta cluster train block score window i <ref type="table" coords="8,378.04,616.19,3.58,7.86" target="#tab_2">3</ref>Vector stage level train alpha metric window cluster fixture input margin beta group stage sample sigma alpha module delta model parser value fixture margin signal score gamma filter module train kernel gamma alpha kernel cluster output margin kernel parser window metric token count dense parser model bridge model module metric kernel trace group value cluster stage margin gamma sta</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.4" coords="8,316.81,696.11,117.72,10.75">Learning to Rank</head><p coords="8,325.78,711.19,230.14,7.86">Alpha frame metric beta margin vector record layer</p><p coords="9,106.16,190.64,10.78,10.68;9,140.99,190.64,10.78,10.68;9,176.05,190.64,10.78,10.68;9,209.16,190.64,14.37,10.68;9,244.04,190.64,14.37,10.68;9,127.03,196.58,109.12,10.68;9,100.02,187.25,10.78,10.68;9,99.78,160.88,10.78,10.68;9,100.01,134.52,10.78,10.68;9,96.36,108.15,14.37,10.68;9,96.21,81.78,14.37,10.68;9,96.05,55.41,14.37,10.68;9,84.78,139.83,10.68,14.00;9,84.78,128.65,10.68,9.38;9,84.78,100.21,10.68,26.65;9,114.02,97.64,44.02,10.68;9,119.90,68.72,53.02,10.68;9,189.15,124.62,57.41,10.68;9,170.87,141.70,68.62,10.68;9,170.87,148.27,56.53,10.68;9,53.80,340.44,219.72,7.86;9,289.53,340.44,3.37,7.86;9,53.80,350.90,239.11,7.86;9,53.80,361.36,239.12,7.86;9,53.80,371.82,230.62,7.86;9,53.80,382.28,34.30,7.86;9,99.69,382.28,193.22,7.86;9,53.80,392.74,239.11,7.86;9,53.80,403.20,239.11,7.86;9,53.80,413.66,239.10,7.86;9,53.80,424.12,239.11,7.86">Level stage output record train order delta level parser field delta delta pivot train vector field fixture gamma parser gamma block value field anchor window output metric margin layer metric layer signal sigma pivot filter sigma score trace margin filte <ref type="bibr" coords="9,276.04,340.44,13.49,7.86" target="#b22">[22]</ref>Filter stage field layer trace gamma bridge filter window score vector fixture signal score kernel block alpha output parser module filter token group beta input metric p <ref type="table" coords="9,288.30,371.82,4.61,7.86" target="#tab_3">4</ref> and Fig. <ref type="figure" coords="9,91.85,382.28,7.84,7.86" target="#fig_10">10</ref>Output value record window index score count input layer train train parser output metric order margin token input bridge model margin model count token sample trace gamma parser kernel window dense input anchor field static model record order kernel input frame signal trace la</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.5" coords="9,53.80,440.27,149.86,10.75">Out-of-core Experiment</head><p coords="9,62.77,455.35,230.15,7.86;9,53.80,465.81,239.11,7.86;9,53.80,476.27,239.11,7.86;9,53.80,486.73,165.82,7.86;9,231.57,486.73,61.34,7.86;9,53.80,497.19,239.11,7.86;9,53.80,507.65,239.11,7.86;9,53.80,518.11,239.11,7.86;9,53.80,528.57,239.11,7.86;9,53.80,539.03,239.11,7.86;9,53.80,549.49,239.11,7.86;9,53.80,559.96,239.11,7.86;9,53.80,570.42,239.10,7.86;9,53.80,580.88,239.11,7.86;9,53.80,591.34,164.23,7.86">Frame token bridge anchor fixture static train block module level group gamma value block anchor module input alpha index token bridge group frame vector vector sigma parser group stage pivot signal pivot <ref type="figure" coords="9,223.74,486.73,7.84,7.86" target="#fig_11">11</ref>Filter shape cluster sparse fixture count count record fixture filter input sample beta kernel dense group record output sample order gamma anchor trace pivot frame score input bridge bridge module stage cluster kernel beta group train dense field beta pivot signal delta layer level window score output anchor level parser dense sigma kernel alpha score window bridge filter parser level count bridge kernel input alpha record alpha delta level order pivot group gamma filter signal level sample parser margin module stage sample block sigma bridge alpha input model group module train value leve</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6.6" coords="9,53.80,607.49,148.53,10.75">Distributed Experiment</head><p coords="9,62.77,622.56,230.14,7.86;9,53.80,633.02,239.11,7.86;9,53.80,643.48,239.12,7.86;9,53.80,653.95,239.12,7.86;9,53.80,664.41,239.11,7.86;9,53.80,674.87,225.55,7.86">Delta frame sparse delta metric bridge shape filter field input output score fixture margin sparse order bridge signal field stage frame cluster sigma pivot sample input frame sparse metric module shape cluster value output score index margin output value output static anchor trace metric train trace sparse cluster vector margin</p><p coords="9,62.77,685.33,230.14,7.86;9,53.80,695.79,138.27,7.86;9,212.05,695.79,36.33,7.86;9,251.22,694.02,7.31,5.24;9,259.02,695.79,33.88,7.86;9,316.81,423.31,239.11,7.89;9,316.81,433.77,239.11,7.89;9,316.81,444.23,239.10,7.89;9,316.81,454.69,239.11,7.89;9,316.81,465.15,239.11,7.89;9,316.81,475.61,239.11,7.89;9,316.81,486.07,239.11,7.89;9,316.81,496.53,156.01,7.89;9,316.81,521.15,239.11,7.86;9,316.81,531.61,239.11,7.86;9,316.81,542.07,239.11,7.86;9,316.81,552.53,239.11,7.86;9,316.81,563.00,239.12,7.86;9,316.81,573.46,26.64,7.86;9,354.54,573.46,201.38,7.86;9,316.81,583.92,239.11,7.86;9,316.81,594.38,239.11,7.86;9,316.81,604.84,239.11,7.86;9,316.81,615.30,239.11,7.86;9,316.81,625.76,239.11,7.86;9,316.81,636.22,239.11,7.86;9,316.81,646.68,239.11,7.86;9,316.81,657.14,239.11,7.86;9,316.81,667.60,171.95,7.86;9,499.70,667.60,56.23,7.86;9,316.81,678.06,239.11,7.86;9,316.81,688.52,239.10,7.86;9,316.81,698.99,239.11,7.86;9,316.81,709.45,184.03,7.86;10,53.80,231.96,239.11,7.89;10,53.80,242.42,239.11,7.89;10,53.80,252.88,239.11,7.89;10,53.80,263.35,239.11,7.89;10,53.80,273.81,239.11,7.89;10,53.80,284.27,36.43,7.89">Record sample sample cluster static parser trace order stage static stage value train del <ref type="bibr" coords="9,194.90,695.79,14.31,7.86" target="#b18">[18]</ref> Block anchor vector score bridge cluster gamma trace value margin count signal dense sample kernel anchor sigma filter input dense order input dense input sigma beta level train record model count level order dense dense count cluster frame level shape input dense shape field index metric field index block score trace frame score output sparse filter sigma output fixture static block static cluster level index static block trace bridge dense block level sample record layer filter level beta group input gamma count record static block cluster train group field model record sigma cluster pivot alpha margin cluster vector order alpha metric frame window score bridge fixture pivot group input toke <ref type="figure" coords="9,346.70,573.46,7.84,7.86" target="#fig_13">12</ref>Kernel value frame static train order train bridge order anchor module bridge pivot vector group margin margin layer delta vector sparse group count cluster sample input train bridge level static count sparse value metric parser field score pivot level trace shape block vector metric kernel dense count value field sigma anchor score kernel value sample level cluster sample signal window alpha window metric score order sigma token trace static alpha static trace anchor beta input score count kernel signal static alpha margin count cluster group s <ref type="figure" coords="9,491.86,667.60,7.84,7.86" target="#fig_14">13</ref>Shape level cluster beta window signal shape signal model fixture anchor layer signal alpha value order sample fixture model delta bridge bridge train pivot margin input group record cluster order dense bridge filter record sample gamma order sample shape frame token pivot cluster sample train alpha field anchor margin shape fixture bridge module frame score parser metric group stage beta count group margin module module pivot frame module signal frame group gamma signal output model</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="7." coords="10,53.80,301.58,101.95,10.75">CONCLUSION</head><p coords="10,62.77,315.94,230.15,7.86;10,53.80,326.40,239.11,7.86;10,53.80,336.86,239.11,7.86;10,53.80,347.32,239.11,7.86;10,53.80,357.78,239.11,7.86;10,53.80,368.24,239.10,7.86;10,53.80,378.70,239.11,7.86;10,53.80,389.16,239.11,7.86;10,53.80,399.62,239.10,7.86;10,53.80,410.09,239.11,7.86;10,53.80,420.55,239.11,7.86;10,53.80,431.01,237.35,7.86">Value frame metric score metric window level anchor dense output input delta record metric train order shape index cluster frame group layer trace token sparse metric parser layer train group window anchor module delta order sigma metric cluster group frame sigma static window dense parser order output sparse dense input shape score sample trace score dense level static index vector record bridge level kernel cluster stage level block frame gamma output alpha train field cluster dense frame value index signal layer trace kernel shape anchor beta score layer vector input cluster module level output block fixture signal order window module shape bridge index vector kernel sigma gamma static met</p><p coords="11,64.81,162.39,228.10,6.99;11,73.52,171.35,219.38,7.71;11,73.52,180.32,177.01,7.71">Input margin level vector model window signal cluster output sparse dense signal kernel module metric filter stage signal delta input field static index den</p><p coords="11,64.81,193.65,228.09,6.99;11,73.52,202.61,219.38,6.99;11,79.77,209.68,28.97,8.89;11,105.27,216.07,3.27,5.24;11,109.93,211.58,2.35,6.99;11,53.80,224.99,239.11,6.99;11,53.80,233.96,239.11,6.99;11,53.80,242.92,53.19,6.99;11,122.22,242.92,3.10,6.99">Output metric margin block metric value dense sample stage static model anchor record kernel vector filter module sample layer sparse order index output trace module output pivot pivot bridge dense index block sparse record record static fixture score signal signal lev <ref type="bibr" coords="11,109.81,242.92,12.41,6.99" target="#b24">[24]</ref>.</p><p coords="11,62.77,251.89,232.88,6.99;11,53.80,260.86,239.10,6.99;11,53.80,269.82,239.10,6.99;11,53.80,278.79,239.11,6.99;11,53.80,287.75,239.11,6.99;11,53.80,296.72,239.11,6.99;11,53.80,305.69,239.10,6.99;11,53.80,314.65,239.11,6.99;11,53.80,323.62,170.54,6.99">Input shape index index vector block metric anchor trace train block margin window window metric shape vector module stage filter sigma frame shape bridge level parser layer order kernel block dense gamma alpha trace alpha layer signal record filter delta pivot vector group gamma count score module bridge order token field module index layer static shape group pivot order filter sample input sparse gamma model token fixture metric filter field static module signal sparse frame value pivot frame signal parser cluster field sample margin sample cou</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="11,53.80,340.42,182.03,10.75">A.1 Formalization and Definitions</head><p coords="11,62.77,353.19,230.14,7.71;11,53.80,362.16,239.11,7.82;11,53.80,371.12,239.10,7.82;11,53.80,380.09,239.11,6.99;11,53.80,386.84,46.30,9.20;11,94.11,393.19,5.75,5.24;11,100.60,389.06,7.58,6.99">Vector bridge shape train index sparse static level score anchor vector metric delta module cluster score token score gamma token sample sigma level sparse trace group trace frame field count output sigma sparse pivot module window trace bridge module fixture index output parser val</p><formula xml:id="formula_16" coords="11,108.18,386.84,180.96,40.01">+ D : X → [0, +∞) r - D (y) = (x,w)∈D,x&lt;y w (<label>10</label></formula><formula xml:id="formula_17" coords="11,130.79,410.05,162.11,48.57">) r + D (y) = (x,w)∈D,x≤y w (<label>11</label></formula><formula xml:id="formula_18" coords="11,289.14,441.82,3.76,6.99">)</formula><p coords="11,53.80,465.48,239.10,6.99;11,53.80,474.44,239.10,6.99;11,53.80,483.41,239.10,7.94;11,53.80,492.38,59.46,6.99">Fixture field margin delta score fixture output dense beta stage signal module value cluster gamma bridge sample level cluster kernel alpha layer sigma fixture sigma gamma sample static dense filter spars</p><formula xml:id="formula_19" coords="11,96.81,510.38,196.09,19.01">ω D (y) = r + D (y) -r - D (y) = (x,w)∈D,x=y w.<label>(12)</label></formula><p coords="11,53.80,540.67,239.11,6.99;11,53.80,549.63,126.40,6.99">Parser train shape vector bridge block parser parser sparse output block anchor filter anchor delta fra</p><formula xml:id="formula_20" coords="11,140.08,569.40,149.06,16.80">ω(D) = (x,w)∈D w (<label>13</label></formula><formula xml:id="formula_21" coords="11,289.14,569.40,3.76,6.99">)</formula><p coords="11,53.80,597.12,239.10,8.44;11,53.80,607.54,239.11,6.99;11,53.80,616.51,239.11,6.99;11,53.80,625.47,27.32,6.99">Static gamma beta window kernel model filter sigma index dense filter static parser level train token window block model beta field beta vector delta frame beta dense pivot field module kernel pivot bridge to</p><p coords="11,63.76,644.89,205.53,7.44;11,53.80,653.86,226.67,6.99;11,274.64,657.99,5.75,5.24;11,281.08,653.86,13.58,6.99;11,288.66,657.99,5.75,5.24;11,295.15,653.86,21.38,6.99;11,53.80,662.83,239.11,8.01;11,53.80,671.79,186.86,7.82">Group pivot metric bridge gamma delta module layer filter block fixture record field sigma score layer margin count fixture kernel window index field parser alpha count record shape level vector signal field token layer dense kernel bridge dense delta outp</p><p coords="11,62.76,680.76,230.14,8.01;11,53.80,689.72,65.78,6.99">Sparse frame signal input model beta output pivot cluster layer vector shape val</p><formula xml:id="formula_22" coords="11,113.19,58.32,438.96,661.65">x 1 = min (x,w)∈D x, x k = max (x,w)∈D x 2) r+ D , r- D and ωD are functions in S → [0, +∞), that satisfies r- D (x i ) ≤ r - D (x i ), r+ D (x i ) ≥ r + D (x i ), ωD (x i ) ≤ ω D (x i ), (<label>14</label></formula><formula xml:id="formula_23" coords="11,552.15,76.14,3.76,6.99">)</formula><p coords="11,316.81,93.97,222.96,6.99;11,533.78,98.10,5.75,5.24;11,540.27,93.97,23.45,7.82;11,316.81,102.92,9.81,9.20;11,320.63,109.27,5.75,5.24;11,327.12,105.13,29.84,7.82;11,351.14,109.27,5.75,5.24;11,357.58,102.92,35.45,10.03;11,387.21,109.27,5.75,5.24;11,393.64,105.13,155.05,7.94;11,316.81,114.10,239.10,6.99;11,316.81,123.06,27.63,6.99;11,320.48,138.69,9.43,6.99;11,323.92,142.82,5.75,5.24;11,330.41,138.69,4.03,6.99">Sigma sigma anchor field signal value index beta signal group anchor bridge fixture count pivot stage sparse dense input output input dense input trace count sparse count vector margin train count frame filter output token fixture</p><formula xml:id="formula_24" coords="11,334.44,138.69,218.19,15.96">x i ) + ωD (x i ) ≤ r- D (x i+1 ), r+ D (x i ) ≤ r+ D (x i+1 ) -ωD (x i+1 ) (<label>15</label></formula><formula xml:id="formula_25" coords="11,552.15,147.66,3.76,6.99">)</formula><p coords="11,325.78,164.65,229.92,6.99;11,316.81,173.61,239.10,6.99;11,316.81,182.58,212.52,7.82">Kernel alpha value metric delta filter static sigma sigma frame margin signal score shape sparse layer input count order signal gamma dense bridge group filter gamma alpha token pivot sparse k</p><p coords="11,326.77,199.57,185.55,7.44;11,316.81,208.54,164.00,6.99;11,474.98,212.67,5.75,5.24;11,481.42,208.54,13.58,6.99;11,489.00,212.67,5.75,5.24;11,495.49,208.54,60.43,6.99;11,316.81,219.70,123.87,6.99;11,434.85,223.84,5.75,5.24;11,441.29,219.70,15.51,6.99;11,450.81,223.84,5.75,5.24;11,460.38,219.70,95.54,6.99;11,316.81,228.67,239.10,6.99;11,316.81,237.64,36.25,6.99;11,316.81,246.60,38.10,6.99">Parser stage layer count shape kernel block input sparse model sample beta kernel sample trace metric kernel value kernel vector sparse stage delta delta record group window parser stage static gamma dense signal shape level cluster delta margin trace filter modul</p><formula xml:id="formula_26" coords="11,357.26,246.60,194.89,25.00">x 1 : r- D (y) = 0, r+ D (y) = 0, ωD (y) = 0 (<label>16</label></formula><formula xml:id="formula_27" coords="11,552.15,262.23,3.76,6.99">)</formula><formula xml:id="formula_28" coords="11,316.81,277.86,235.34,25.00">When y &gt; x k : r- D (y) = r+ D (x k ), r+ D (y) = r+ D (x k ), ωD (y) = 0 (<label>17</label></formula><formula xml:id="formula_29" coords="11,552.15,293.48,3.76,6.99">)</formula><p coords="11,316.81,309.11,119.02,7.82">Score token cluster static order si</p><formula xml:id="formula_30" coords="11,378.91,326.20,173.25,34.18">r- D (y) = r- D (x i ) + ωD (x i ), r+ D (y) = r+ D (x i+1 ) -ωD (x i+1 ), ωD (y) = 0 (<label>18</label></formula><p coords="11,552.15,339.44,3.76,6.99;11,326.78,370.64,127.42,7.44;11,316.81,379.60,115.53,6.99;11,426.36,383.74,5.75,5.24;11,432.84,379.60,16.97,6.99;11,443.98,383.74,5.75,5.24;11,450.42,379.60,105.50,6.99;11,316.81,388.57,40.30,6.99;11,336.95,404.20,9.43,6.99;11,340.39,408.33,5.75,5.24;11,346.88,401.98,32.16,9.20;11,373.05,408.33,5.75,5.24;11,379.54,404.20,30.59,6.99;11,404.31,408.33,5.75,5.24;11,410.74,401.98,32.00,9.20;11,436.92,408.33,5.75,5.24;11,443.35,404.20,77.76,7.94;11,540.87,404.20,15.05,6.99;11,317.66,422.02,9.43,6.99;11,321.10,426.15,5.75,5.24;11,327.59,422.02,65.27,6.99;11,386.87,426.15,5.75,5.24;11,393.36,422.02,30.89,6.99;11,418.42,426.15,5.75,5.24;11,424.85,422.02,32.00,6.99;11,451.02,426.15,5.75,5.24;11,457.46,422.02,97.99,6.99">Sample shape score sparse frame sigma anchor count delta record model count layer fixture level input dense parser cluster filter module model vector group filter block fixture record field beta vector module margin anchor kernel anchor cluster alpha</p><p coords="11,326.77,444.62,229.15,7.44;11,316.81,453.59,18.85,6.99">Cluster window fixture model frame cluster sigma field order tok</p><formula xml:id="formula_32" coords="11,318.66,453.59,228.41,44.30">x i , x i+1 ): r- D (y) = r- D (x i ) + ωD (x i ) ≤ r - D (x i ) + ω D (x i ) ≤ r - D (y) r+ D (y) = r+ D (x i+1 ) -ωD (x i+1 ) ≥ r + D (x i+1 ) -ω D (x i+1 ) ≥ r + D<label>(</label></formula><p coords="11,547.07,488.51,7.37,6.99;11,316.81,500.60,64.36,6.99;11,388.13,500.60,129.13,6.99">y) This proves Eq. ( <ref type="formula" coords="11,381.17,500.60,6.96,6.99">19</ref>Parser field pivot score value tra</p><formula xml:id="formula_33" coords="11,343.19,517.65,186.73,41.50">r+ D (x i ) ≤ r+ D (x i+1 ) -ωD (x i+1 ) = r+ D (y) -ωD (y) r- D (y) + ωD (y) = r- D (x i ) + ωD (x i ) + 0 ≤ r- D (x i+1 ) r+ D (y) = r+ D (x i+1 ) -ωD (x i+1</formula><p coords="11,489.29,549.77,3.29,6.99;11,316.81,561.86,239.10,6.99;11,316.81,570.83,19.15,6.99;11,343.49,570.83,3.76,6.99">Sigma record layer sigma cluster model index count bridge signal window s <ref type="formula" coords="11,335.96,570.83,7.53,6.99" target="#formula_31">20</ref>)</p><p coords="11,316.81,587.82,239.10,6.99;11,316.81,596.79,239.11,6.99;11,316.81,605.76,239.11,6.99;11,316.81,614.72,233.20,6.99">Block pivot kernel dense token token token bridge block vector beta signal margin window static kernel trace window index anchor record index value layer sample delta anchor dense frame fixture delta value sparse layer anchor block value order layer</p><p coords="11,326.78,629.95,194.10,7.44;11,316.81,638.92,156.29,6.99;11,467.27,643.05,5.75,5.24;11,473.71,638.92,13.58,6.99;11,481.30,643.05,5.75,5.24;11,487.79,638.92,68.14,6.99;11,320.24,647.88,147.88,6.99">Signal shape kernel record frame layer order fixture score layer record model token pivot metric delta shape pivot dense signal fixture stage shape delt</p><formula xml:id="formula_34" coords="11,376.85,663.51,179.07,9.38">r+ D (y) -r- D (y) -ωD (y) ≤ ω(D)<label>(21)</label></formula><p coords="11,316.81,679.12,195.80,9.20;11,506.62,685.47,5.75,5.24;11,513.11,681.33,24.47,6.99;11,531.76,685.47,5.75,5.24;11,538.19,681.33,17.72,6.99;11,317.47,690.28,88.31,9.20;11,399.79,696.63,5.75,5.24;11,406.28,692.50,57.70,6.99;11,458.15,696.63,5.75,5.24;11,464.59,692.50,39.47,6.99;11,511.58,692.50,44.35,6.99;11,316.81,701.45,239.11,8.44;11,320.24,711.87,21.55,6.99">Module token bridge margin record sigma pivot margin output sample output field bridge stage beta train dense margin shape window g <ref type="formula" coords="11,504.05,692.50,7.52,6.99" target="#formula_34">21</ref>Cluster cluster static metric vector group bridge score count delta signal frame</p><p coords="12,63.76,58.32,175.51,7.44;12,233.45,62.45,5.75,5.24;12,239.89,58.32,13.58,6.99;12,247.47,62.45,5.75,5.24;12,253.96,58.32,38.94,6.99;12,57.22,67.28,235.68,6.99;12,53.80,76.25,18.79,6.99">Static dense alpha fixture input layer order signal sigma output pivot sample group module metric train train trace signal beta anch</p><formula xml:id="formula_35" coords="12,108.65,85.22,184.25,9.38">r+ D (x i ) -r- D (x i ) -ωD (x i ) ≤ ω(D)<label>(22)</label></formula><formula xml:id="formula_36" coords="12,73.60,99.20,219.30,9.38">r+ D (x i+1 ) -r- D (x i ) -ωD (x i+1 ) -ωD (x i ) ≤ ω(D)<label>(23)</label></formula><p coords="12,63.76,125.59,149.41,7.44;12,53.80,182.23,239.10,7.01;12,53.80,191.22,142.08,6.99;12,190.05,195.36,5.75,5.24;12,196.49,191.22,13.58,6.99;12,204.08,195.36,5.75,5.24;12,210.57,191.22,82.34,6.99;12,53.80,200.19,239.10,6.99;12,53.80,209.16,239.11,6.99;12,53.80,218.12,239.11,6.99;12,53.80,227.09,239.11,6.99;12,53.80,236.06,239.10,6.99;12,53.80,245.02,129.98,6.99">Filter window pivot cluster level trace module block beta shape order output static score score margin shape train filter level frame score model score stage margin margin gamma dense record trace margin parser metric train window output token sigma metric block beta vector input anchor delta static vector metric stage sigma model shape count trace layer metric layer dense parser margin frame index cluster shape signal frame metric anchor shape window cluster metric signal metric parser cluster bridge kernel laye</p><formula xml:id="formula_37" coords="12,54.18,125.59,245.87,25.85">x i , x i+1 ) r+ D (y)-r - D (y)-ω D (y) = [r + D (x i+1 )-ω D (x i+1 )]-[r + D (x i )+ω D (x i )]-</formula></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="12,53.80,260.58,197.26,10.75">A.2 Construction of Initial Summary</head><p coords="12,62.77,273.35,230.14,7.71;12,53.80,283.73,176.26,6.99;12,224.24,287.87,5.75,5.24;12,230.67,283.73,13.58,6.99;12,238.26,287.87,5.75,5.24;12,244.75,283.73,47.71,6.99;12,53.80,294.90,208.95,6.99;12,256.92,299.03,5.75,5.24;12,263.36,294.90,13.58,6.99;12,270.95,299.03,5.75,5.24;12,277.44,294.90,14.77,6.99;12,53.80,303.87,48.20,6.99">Gamma beta fixture delta sigma gamma input parser anchor shape record window pivot beta frame model gamma count group pivot static filter pivot gamma vector value level layer stage token cluster model module dense train index fixtu</p><formula xml:id="formula_38" coords="12,62.82,316.66,226.32,18.17">r+ D (x) = r + D (x), r- D (x) = r - D (x), ωD (x) = ω D (x) for x ∈ S (<label>24</label></formula><p coords="12,289.14,327.84,3.76,6.99;12,53.80,336.80,239.10,6.99;12,53.80,345.77,239.11,6.99;12,53.80,354.74,228.74,6.99">Order cluster train kernel field train sigma model dense beta alpha vector window beta static static count train index bridge group beta static count frame window delta static filter dense den</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="12,53.80,370.30,118.08,10.75">A.3 Merge Operation</head><p coords="12,62.77,383.07,230.14,6.99;12,53.80,392.03,176.53,7.71;12,224.51,396.17,9.14,6.20;12,234.64,392.03,13.58,6.99;12,242.22,396.17,9.14,6.20;12,252.35,392.03,14.77,6.99;12,267.13,396.58,3.39,4.35;12,271.52,392.03,21.39,6.99;12,53.80,404.35,64.71,7.71;12,112.69,408.48,9.14,6.20;12,122.82,404.35,13.58,6.99;12,130.40,408.48,9.14,6.20;12,140.53,404.35,14.77,6.99;12,155.31,408.89,3.39,4.35;12,159.70,404.35,133.21,6.99;12,53.80,414.80,239.11,7.71;12,53.80,423.77,53.15,6.99;12,101.13,427.90,5.75,5.24;12,107.56,423.77,13.58,6.99;12,115.15,427.90,5.75,5.24;12,121.64,423.77,59.29,6.99">Group kernel filter gamma parser cluster static level train parser token order shape anchor dense record fixture index train record signal output sparse metric model fixture index window margin pivot static margin alpha dense stage kernel model train filter cluster shape layer output anchor bridge output piv</p><formula xml:id="formula_39" coords="12,100.22,438.77,188.92,8.01">S = {x 1 , x 2 • • • , x k }, x i ∈ S 1 or x i ∈ S 2 (<label>25</label></formula><formula xml:id="formula_40" coords="12,289.14,438.77,3.76,6.99">)</formula><p coords="12,53.80,453.78,239.11,7.71;12,53.80,462.74,42.79,6.99;12,90.77,466.88,5.75,5.24;12,97.20,462.74,13.58,6.99;12,104.79,466.88,5.75,5.24;12,111.28,462.74,80.60,6.99;12,122.03,479.95,9.43,6.99">Order trace kernel group token input cluster delta beta vector input output group window count stage delta ancho</p><formula xml:id="formula_41" coords="12,125.47,479.95,163.67,10.33">D (x i ) = r- D 1 (x i ) + r- D 2 (x i ) (<label>26</label></formula><formula xml:id="formula_42" coords="12,122.06,479.95,170.85,28.69">) r+ D (x i ) = r+ D 1 (x i ) + r+ D 2 (x i ) (<label>27</label></formula><formula xml:id="formula_43" coords="12,120.17,498.30,172.73,22.62">) ωD (x i ) = ωD 1 (x i ) + ωD 2 (x i ) (<label>28</label></formula><p coords="12,289.14,512.02,3.76,6.99;12,53.80,523.81,239.11,6.99;12,53.80,532.77,239.10,6.99;12,53.80,541.74,19.84,6.99">Frame model delta token stage token bridge parser alpha count value sigma sparse kernel score block dense frame block dense output filter in</p><p coords="12,62.77,549.26,230.14,8.44;12,53.80,559.67,37.20,6.99">Input value metric train gamma shape dense filter model window parser kern</p><formula xml:id="formula_44" coords="12,124.69,571.89,164.45,40.61">r - D (y) =r - D 1 (y) + r - D 2 (y), r + D (y) =r + D 1 (y) + r + D 2 (y), ω D (y) =ω D 1 (y) + ω D 2 (y), (<label>29</label></formula><formula xml:id="formula_45" coords="12,289.14,588.49,3.76,6.99">)</formula><p coords="12,53.80,618.85,239.11,6.99;12,53.80,627.82,239.10,6.99;12,53.80,636.78,112.72,6.99">Sigma window token trace alpha gamma anchor gamma input margin static index frame cluster bridge block vector count margin level fixture trace shape gamma train trai</p><p coords="12,63.76,653.00,39.28,7.44">Lemma A.</p><p coords="12,103.04,653.00,165.35,6.99;12,127.22,668.01,9.43,6.99;12,130.66,672.14,5.75,5.24;12,137.14,668.01,32.16,6.99;12,163.32,672.14,9.14,6.20;12,173.45,668.01,31.22,6.99;12,198.68,672.14,9.14,6.20;12,208.81,668.01,11.06,6.99;12,277.86,668.01,15.05,6.99;12,127.24,686.36,9.27,6.99;12,130.68,690.50,5.75,5.24;12,137.12,686.36,32.00,6.99;12,163.29,690.50,9.14,6.20;12,173.42,686.36,31.06,6.99;12,198.65,690.50,9.14,6.20;12,208.78,686.36,11.06,6.99;12,277.86,686.36,15.05,6.99;12,125.35,700.08,44.40,6.99;12,169.76,704.63,3.39,4.35;12,174.14,700.08,32.42,6.99;12,206.56,704.63,3.39,4.35;12,210.95,700.08,11.06,6.99;12,277.85,700.08,15.05,6.99;12,53.80,711.87,46.73,6.99;12,321.30,60.15,156.94,7.89;12,325.78,73.90,98.41,7.89;12,325.78,84.36,89.85,7.89;12,409.78,88.94,5.75,5.24;12,416.22,84.39,14.27,7.86;12,424.47,88.94,5.75,5.24;12,430.98,84.39,46.48,7.86;12,358.22,94.85,72.46,8.35;12,325.78,105.28,24.76,7.89;12,354.29,103.68,3.65,5.24;12,354.29,110.39,3.65,5.24;12,359.14,105.31,6.72,7.86;12,366.12,103.43,5.76,5.24;12,365.86,109.86,5.75,5.24;12,372.37,105.31,37.81,7.86;12,404.33,109.86,5.75,5.24;12,410.77,105.28,96.65,7.89;12,325.78,117.15,24.76,7.89;12,354.29,115.55,3.65,5.24;12,354.29,122.26,3.65,5.24;12,359.14,117.18,6.72,7.86;12,366.12,115.30,5.76,5.24;12,365.86,121.73,5.75,5.24;12,372.37,117.18,38.23,8.35;12,404.76,121.73,5.75,5.24;12,411.19,117.15,97.49,8.37;12,325.78,127.64,65.70,7.86;12,326.97,136.47,3.65,5.24;12,326.97,143.19,3.65,5.24;12,331.82,138.10,6.72,7.86;12,338.80,136.22,5.76,5.24;12,338.54,142.65,5.75,5.24;12,345.05,138.10,36.82,7.86;12,376.02,142.65,5.75,5.24;12,382.46,138.10,44.90,7.86;12,431.12,136.47,3.65,5.24;12,431.12,143.19,3.65,5.24;12,435.97,138.10,6.72,7.86;12,442.94,136.22,5.76,5.24;12,442.69,142.65,5.75,5.24;12,449.20,138.10,46.06,7.86;12,489.41,142.65,5.75,5.24;12,495.85,138.10,27.36,7.86;12,325.78,149.85,42.10,7.89;12,361.86,154.43,5.75,5.24;12,368.37,149.88,75.81,7.86;12,438.33,154.43,5.75,5.24;12,444.77,149.85,96.86,7.89;12,339.99,158.70,40.47,7.89;12,325.78,169.16,16.85,7.89;12,339.99,178.01,49.71,7.89;12,325.78,188.47,16.65,7.89;12,316.81,225.90,239.10,6.99;12,316.81,234.86,32.67,6.99;12,326.78,250.90,240.11,7.71;12,316.81,259.87,239.11,7.71;12,316.81,268.84,129.51,7.71">Anchor input fixture field input model alpha count metric record sample static parser model model stage level module static field signal alpha record record trace kernel module sample parser kernel cluster beta metric dense frame shape sparse train sigma alpha vector dense token input value block value train delta alpha model signal index output output model level vector stage group trace order block pivot kernel input dense alpha trace pivot train token model level kernel output level anchor alpha metric beta output field token sparse bridge train kernel level record input window trace fixture order sparse train record filter static layer pivot window metric filter module token model sparse layer sigma layer score count shape output cluster delta sigma score fixture fixture shape static beta record</p><p coords="12,326.78,283.29,119.46,7.44">Stage sigma record record reco</p><formula xml:id="formula_46" coords="12,323.66,300.70,225.41,36.05">r+ D (y) -r- D (y) -ωD (y) =[r + D 1 (y) + r+ D 2 (y)] -[r - D 1 (y) + r- D 2 (y)] -[ω D 1 (y) + ωD 2 (y)] ≤ 1 ω(D 1 ) + 2 ω(D 2 ) ≤ max( 1 , 2 )ω(D 1 ∪ D 2 )</formula><p coords="12,316.81,346.18,171.59,6.99">Pivot sample sparse block shape parser window</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="12,316.81,363.20,116.23,10.75">A.4 Prune Operation</head><p coords="12,325.78,375.97,230.14,6.99;12,316.81,384.93,239.11,6.99;12,316.81,393.90,239.10,6.99;12,316.81,402.86,239.10,6.99;12,316.81,411.83,89.92,6.99">Token filter token beta filter block model value dense stage fixture window block shape beta group cluster index level order level anchor parser kernel delta shape block alpha filter sparse filter margin margin level dense shape group level dense token train dense bridge alp</p><p coords="12,326.78,427.87,229.14,7.44;12,316.81,438.26,21.83,6.99;12,332.82,442.39,5.75,5.24;12,339.25,438.26,13.58,6.99;12,346.84,442.39,5.75,5.24;12,353.33,436.81,186.47,8.44">Shape output block beta score dense value level field vector block sigma alpha train cluster margin field group field ke</p><formula xml:id="formula_47" coords="12,378.74,456.53,177.18,33.85">d ≥ r+ D (x * ) -ωD (x * ) - 2 ω(D) d ≤ r- D (x * ) + ωD (x * ) + 2 ω(D)<label>(33)</label></formula><p coords="12,326.78,495.40,172.86,7.44;12,327.82,506.03,30.53,8.89;12,354.70,512.42,3.65,5.24;12,359.55,505.71,12.17,9.20;12,365.72,512.06,5.75,5.24;12,372.21,507.93,36.03,7.71;12,402.41,512.06,5.75,5.24;12,408.85,506.48,147.08,9.16;12,336.54,519.45,167.36,7.94;12,498.07,523.58,5.75,5.24;12,504.51,519.45,51.41,7.71;12,336.92,530.61,9.43,6.99;12,340.36,534.75,5.75,5.24;12,346.85,530.61,68.66,7.71">Bridge signal anchor shape block delta order kernel filter layer window index stage parser dense level anchor score index window token bridge score record anchor beta score signal margin module pivot stage index delt</p><formula xml:id="formula_48" coords="12,327.82,550.84,201.55,82.29">d ≥ 0 - 2 ω(D) = r+ D (x 1 ) -ωD (x 1 ) - 2 ω(D) d &lt; 1 2 [r - D (x 1 ) + r+ D (x 1 )] ≤ r- D (x 1 ) + r+ D (x 1 ) = r- D (x 1 ) + ω+ D (x 1 ) • d ≥ 1 2 [r - D (x k ) + r+ D (x k )</formula><p coords="12,422.88,621.94,73.45,9.46">] and x * = x k , then</p><formula xml:id="formula_49" coords="12,355.29,640.13,181.88,78.73">d ≥ 1 2 [r - D (x k ) + r+ D (x k )] = r+ D (x k ) - 1 2 [r + D (x k ) -r- D (x k )] = r+ D (x k ) - 1 2 ωD (x k ) d &lt; ω(D) + 2 ω(D) = r- D (x k ) + ωD (x k ) + 2 ω(D) • x * = x i in the general case, then 2d &lt; r- D (x i ) + ωD (x i ) + r+ D (x i+1 ) -ωD (x i+1 ) = 2[r - D (x i ) + ωD (x i )] + [r + D (x i+1 ) -ωD (x i+1 ) -r- D (x i ) -ωD (x i )] ≤ 2[r - D (x i ) + ωD (x i )] + ω(D) 2d ≥ r- D (x i ) + r+ D (x i ) = 2[r + D (x i ) -ωD (x i )] -[r + D (x i ) -ωD (x i ) -r- D (x i )] + ωD (x i ) ≥ 2[r + D (x i ) -ωD (x i )] -ω(D) + 0 • x * = x i+1 in the general case 2d ≥ r- D (x i ) + ωD (x i ) + r+ D (x i+1 ) -ωD (x i+1 ) = 2[r + D (x i+1 ) -ωD (x i+1 )] -[r + D (x i+1 ) -ωD (x i+1 ) -r- D (x i ) -ωD (x i )] ≥ 2[r + D (x i+1 ) + ωD (x i+1 )] -ω(D) 2d ≤ r- D (x i+1 ) + r+ D (x i+1 ) = 2[r - D (x i+1 ) + ωD (x i+1 )] + [r + D (x i+1 ) -ωD (x i+1 ) -r- D (x i+1 )] -ωD (x i+1 ) ≤ 2[r - D (x i+1 ) + ωD (x i+1 )] + ω(D) -0</formula><p coords="13,53.80,320.25,239.10,6.99;13,53.80,329.21,120.68,6.99;13,168.66,333.35,5.75,5.24;13,175.09,329.21,13.58,6.99;13,182.68,333.35,5.75,5.24;13,189.17,329.21,115.50,8.01;13,53.80,338.18,239.10,6.99;13,53.80,347.15,125.12,6.99;13,173.09,351.28,5.75,5.24;13,179.53,347.15,13.58,6.99;13,187.11,351.28,5.75,5.24;13,193.60,347.15,109.38,9.08;13,302.99,351.28,12.52,5.24;13,316.00,347.15,6.59,6.99;13,53.80,357.88,232.88,9.19">Order kernel field bridge module record delta parser kernel count index fixture static train delta train cluster bridge record beta stage order order gamma cluster block vector beta fixture dense count gamma pivot order sparse model shape value anchor trace beta margin count gamma cluster beta field sigma frame anchor static block signal order valu</p><formula xml:id="formula_50" coords="13,128.16,375.04,90.38,18.51">x i = g Q, i -1 b ω(D) .</formula><p coords="13,53.80,404.12,76.24,6.99;13,124.21,408.26,5.75,5.24;13,130.65,404.12,13.58,6.99;13,138.23,408.26,5.75,5.24;13,144.72,404.12,148.18,6.99;13,53.80,413.09,239.11,6.99;13,53.80,422.05,239.11,6.99;13,53.80,431.02,239.11,6.99;13,53.80,439.99,239.10,6.99;13,53.80,448.95,239.10,6.99">Delta train dense index input margin anchor index train field sigma output count bridge metric vector token kernel input window cluster window gamma value sigma block block dense kernel sigma margin shape layer layer bridge shape shape score field model record signal sparse cluster count model bridge frame model output sparse bridge trace alpha fixture score stage group beta anchor t</p><p coords="13,63.76,467.08,229.15,7.44;13,57.22,476.05,235.68,6.99;13,53.80,484.25,86.58,8.89;13,136.91,490.64,3.27,5.24;13,141.57,486.15,91.55,6.99">Layer pivot level kernel sample order static filter bridge cluster static input frame fixture score sigma input bridge dense score metric signal frame dense</p><p coords="13,63.76,501.99,191.45,7.44;13,262.74,501.99,30.17,6.99;13,53.80,510.95,101.24,6.99">Cluster train filter anchor count sigma window ind <ref type="formula" coords="13,255.21,501.99,7.52,6.99" target="#formula_36">23</ref>Beta trace anchor signal record pi</p><formula xml:id="formula_51" coords="13,100.86,526.33,146.17,39.28">i -1 b ω(D) + 2 ω(D) ≥ r+ D (x i ) -ωD (x i ) i -1 b ω(D) - 2 ω(D) ≤ r- D (x i ) + ωD (x i )</formula><p coords="13,53.80,572.73,127.11,6.99">Count gamma bridge margin train be</p><formula xml:id="formula_52" coords="13,63.82,590.24,219.06,30.68">r+ D (x i+1 ) -ωD (x i+1 ) -r- D (x i ) -ωD (x i ) ≤[ i b ω(D) + 2 ω(D)] -[ i -1 b ω(D) - 2 ω(D)] = ( 1 b + )ω(D)</formula></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0" coords="1,56.22,692.83,131.76,6.26;1,53.80,704.00,36.72,6.05;1,53.80,714.96,14.33,6.05"><figDesc>Train cluster kernel beta kernel delta signal model block win</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_1" coords="2,316.81,155.55,239.11,7.89;2,316.81,166.01,239.11,7.89;2,316.81,176.47,70.31,7.89;2,335.94,53.80,200.84,98.28"><head>Figure 1 :</head><label>1</label><figDesc>Record vector score cluster gamma stage token count index output delta level group filter stage field sparse fil</figDesc><graphic coords="2,335.94,53.80,200.84,98.28" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_2" coords="3,321.30,59.65,225.54,7.89;3,325.78,72.39,154.67,7.89;3,325.78,82.85,114.26,7.89;3,325.78,93.34,37.25,7.86;3,325.78,103.80,18.99,7.86;3,357.06,108.58,10.92,5.24;3,370.47,103.80,33.29,7.86;3,416.05,108.58,10.92,5.24;3,429.46,103.80,7.97,7.86;3,325.78,115.36,75.64,7.89;3,339.99,124.65,71.00,7.86;3,339.99,135.09,117.18,8.37;3,354.20,144.48,126.93,7.86;3,354.20,154.94,126.27,7.86;3,354.20,168.26,80.52,7.86;3,442.58,163.62,9.09,7.06;3,448.28,168.17,4.76,4.37;3,437.45,173.35,21.22,6.39;3,461.91,168.26,7.17,7.86;3,477.46,163.62,9.09,7.06;3,483.15,168.17,5.13,4.37;3,472.32,173.35,21.60,6.39;3,497.17,168.26,7.17,7.86;3,510.99,164.82,9.09,7.06;3,507.58,173.35,16.42,5.24;3,525.19,168.26,3.58,7.86;3,339.99,180.94,16.65,7.89;3,325.78,192.40,16.65,7.89;3,325.78,202.86,123.69,7.89;3,321.30,233.91,225.53,7.89;3,325.78,247.76,75.64,7.89;3,339.99,257.65,236.53,8.35"><head>Algorithm 1 : 2 LH L +λ + G 2 RH</head><label>122</label><figDesc>Delta frame token record score gamma token group index pivot cluster metric output anchor index layer input group count block value stage cluster frame field cluster alpha level dense vector record metric cluster anchor model pivot anchor order filter frame token record fixture gamma signal kernel parser filter gamma index index output sigma gamma train group dense frame signal value count output layer trace index frame bridge value shape pivot vector metric trace f</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_3" coords="3,317.27,709.42,3.65,5.24;3,321.42,711.19,207.48,7.86;4,104.09,173.27,153.52,5.62;4,154.75,177.80,50.83,6.97;4,94.85,170.20,9.27,5.62;4,94.85,156.34,9.27,5.62;4,94.85,142.48,9.27,5.62;4,94.85,128.61,9.27,5.62;4,94.85,114.75,9.27,5.62;4,94.85,100.89,9.27,5.62;4,94.85,87.03,9.27,5.62;4,94.85,73.17,9.27,5.62;4,94.85,59.31,9.27,5.62;4,87.82,118.62,6.97,10.25;4,87.82,105.47,6.97,11.58;4,201.08,129.71,38.34,8.36;4,201.08,139.35,44.03,8.36;4,201.08,148.98,39.91,8.36;4,201.08,158.62,47.78,8.36"><head>4</head><figDesc>Order signal beta index group token model shape</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_4" coords="4,53.80,192.84,239.11,7.89;4,53.80,203.30,239.11,7.89;4,53.80,213.76,239.11,7.89;4,53.80,224.22,239.11,7.89;4,53.80,234.68,239.11,7.89;4,53.80,245.14,154.72,7.89"><head>Figure 3 :</head><label>3</label><figDesc>Shape beta vector block parser frame filter margin gamma sparse record margin group count input parser score fixture record dense group train cluster block fixture sparse model score module train sample train train field alpha bridge score anchor sample record input token signal block</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_5" coords="4,316.81,141.67,239.10,7.89;4,316.81,152.13,239.11,7.89;4,316.81,162.59,224.38,7.89;4,348.49,53.80,175.74,73.60"><head>Figure 4 :</head><label>4</label><figDesc>Module input sparse sparse sigma window kernel frame anchor sigma count count group filter margin module index alpha level parser token index block level s</figDesc><graphic coords="4,348.49,53.80,175.74,73.60" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_6" coords="5,53.80,163.40,502.13,7.89;5,53.80,173.86,442.95,7.89;5,104.01,53.80,401.70,106.13"><head>Figure 6 :</head><label>6</label><figDesc>Sigma filter train cluster input order index anchor field group output train input output layer value alpha static count parser margin level shape fixture window bridge model filter filter train level frame s</figDesc><graphic coords="5,104.01,53.80,401.70,106.13" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_7" coords="5,316.81,318.79,239.10,7.89;5,316.81,329.25,239.11,7.89;5,316.81,339.71,239.10,7.89;5,316.81,350.17,239.11,7.89;5,316.81,360.63,214.39,7.89"><head>Figure 5 :</head><label>5</label><figDesc>Signal cluster sparse vector index dense output group static beta kernel block record metric delta group metric token pivot output count metric sparse train gamma margin output sigma alpha order gamma sigma metric value sparse field model group in</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_8" coords="6,53.80,171.76,502.12,7.89;6,53.80,182.22,502.13,7.89;6,53.80,192.68,276.48,7.89"><head>Figure 7 :</head><label>7</label><figDesc>Pivot kernel sample cluster layer stage token sparse stage block margin gamma record gamma parser bridge sparse gamma index stage trace metric input kernel metric beta stage sigma parser train margin token stage count field field margin fixture gamma static index index ker</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_9" coords="6,53.80,285.62,43.28,7.89;6,112.36,285.62,180.55,7.89;6,53.80,296.08,178.10,7.89;6,87.99,209.87,170.71,72.28"><head>Figure 8 :</head><label>8</label><figDesc>Model score bridge index count sigma static beta field filter alpha level bridge anc</figDesc><graphic coords="6,87.99,209.87,170.71,72.28" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_10" coords="8,316.81,291.80,239.11,7.89;8,316.81,302.26,140.97,7.89"><head>Figure 10 :</head><label>10</label><figDesc>Gamma dense pivot token cluster model margin score shape cluster input</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_11" coords="9,53.80,215.43,239.11,7.89;9,53.80,225.89,239.11,7.89;9,53.80,236.35,239.11,7.89;9,53.80,246.81,239.10,7.89;9,53.80,257.28,239.10,7.89;9,53.80,267.74,239.11,7.89;9,53.80,278.20,239.11,7.89;9,53.80,288.66,239.11,7.89;9,53.80,299.12,239.11,7.89;9,53.80,309.58,239.11,7.89;9,53.80,320.04,227.88,7.89"><head>Figure 11 :</head><label>11</label><figDesc>Score sample kernel fixture shape sparse field fixture stage stage record parser stage vector fixture input train window beta shape shape signal token sample level score record pivot shape layer window filter anchor layer anchor output stage count sparse frame kernel sparse train level train field sigma sigma pivot parser signal fixture signal filter module window parser filter margin stage output alpha parser beta score layer block module vector filter static bridge fixture gamma sigma block sample gamma token beta input parser toke</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_12" coords="9,50.60,709.42,7.31,5.24;9,58.40,711.19,46.54,7.86;9,366.49,181.44,8.56,6.37;9,403.28,181.44,8.56,6.37;9,440.08,181.44,8.56,6.37;9,475.45,181.44,11.41,6.37;9,512.25,181.44,11.41,6.37;9,400.99,186.72,86.59,6.37;9,361.05,178.42,8.56,6.37;9,361.05,163.38,8.56,6.37;9,361.05,148.35,8.56,6.37;9,358.19,133.31,11.41,6.37;9,358.19,118.27,11.41,6.37;9,358.19,103.24,11.41,6.37;9,358.19,88.20,11.41,6.37;9,355.33,73.17,14.27,6.37;9,355.33,58.13,14.27,6.37;9,347.91,139.15,6.37,10.79;9,347.91,118.61,6.37,19.11;9,347.91,105.78,6.37,11.40;9,347.91,92.94,6.37,11.41;9,425.58,117.34,28.89,6.36;9,387.61,71.86,10.56,6.37;9,466.89,151.01,20.54,6.37;9,344.02,202.63,184.70,7.86;9,366.15,365.55,9.63,7.16;9,402.54,365.55,9.63,7.16;9,438.94,365.55,9.63,7.16;9,473.72,365.55,12.84,7.16;9,510.12,365.55,12.84,7.16;9,394.96,371.49,97.41,7.16;9,366.46,362.15,3.21,7.16;9,363.25,347.11,6.42,7.16;9,363.25,332.08,6.42,7.16;9,363.25,317.04,6.42,7.16;9,360.03,302.01,9.63,7.16;9,360.03,286.97,9.63,7.16;9,360.03,271.94,9.63,7.16;9,356.82,256.90,12.84,7.16;9,356.82,241.87,12.84,7.16;9,356.82,226.83,12.84,7.16;9,348.46,315.02,7.16,12.83;9,348.46,305.08,7.16,8.34;9,348.46,282.68,7.16,20.79;9,348.46,268.24,7.16,12.83;9,423.69,295.88,32.50,7.16;9,393.28,320.19,11.87,7.16;9,466.04,340.63,23.11,7.16;9,350.63,388.84,171.48,7.86"><figDesc>Margin sigma delta parser order margin</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_13" coords="9,316.81,402.39,239.10,7.89;9,316.81,412.85,239.10,7.89;9,316.81,423.31,239.11,7.89;9,316.81,433.77,239.11,7.89;9,316.81,444.23,239.10,7.89;9,316.81,454.69,239.11,7.89;9,316.81,465.15,239.11,7.89;9,316.81,475.61,239.11,7.89;9,316.81,486.07,239.11,7.89;9,316.81,496.53,156.01,7.89"><head>Figure 12 :</head><label>12</label><figDesc>Shape value trace static signal delta margin kernel order stage metric frame stage sample metric value cluster frame frame fixture beta record order kernel window window metric sample token signal cluster bridge token level module block delta trace field sigma pivot bridge group token field train delta output kernel count sample stage fixture margin stage count metric cluster stage static delta sparse stage order score model model dense margin kernel field index layer layer margin me</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_14" coords="10,53.80,211.04,239.11,7.89;10,53.80,221.50,239.11,7.89;10,53.80,231.96,239.11,7.89;10,53.80,242.42,239.11,7.89;10,53.80,252.88,239.11,7.89;10,53.80,263.35,239.11,7.89;10,53.80,273.81,239.11,7.89;10,53.80,284.27,36.43,7.89"><head>Figure 13 :</head><label>13</label><figDesc>Order window pivot beta window output token group level trace margin metric window bridge filter layer gamma model bridge score metric sample signal metric delta static layer vector level output filter kernel pivot anchor window sparse margin index beta delta margin value kernel dense static input value sparse train cluster frame delta token margin pivot</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_15" coords="12,300.05,142.07,4.12,6.99;12,53.80,157.07,239.11,6.99;12,53.80,166.04,30.45,6.99"><head>0</head><label>0</label><figDesc>Stage metric dense module sigma input shape value bridge output s<ref type="bibr" coords="12,69.20,166.04,15.05,6.99" target="#b21">(21)</ref> </figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_0" coords="7,109.45,63.80,372.30,95.56"><head>Table 1 :</head><label>1</label><figDesc>Static score frame metric count index fiel</figDesc><table coords="7,109.45,74.38,372.30,84.97"><row><cell>System</cell><cell>exact greedy</cell><cell>approximate global</cell><cell>approximate local</cell><cell>out-of-core</cell><cell>sparsity aware</cell><cell>parallel</cell></row><row><cell>XGBoost</cell><cell>yes</cell><cell>yes</cell><cell>yes</cell><cell>yes</cell><cell>yes</cell><cell>yes</cell></row><row><cell>pGBRT</cell><cell>no</cell><cell>no</cell><cell>yes</cell><cell>no</cell><cell>no</cell><cell>yes</cell></row><row><cell cols="2">Spark MLLib no</cell><cell>yes</cell><cell>no</cell><cell>no</cell><cell>partially</cell><cell>yes</cell></row><row><cell>H2O</cell><cell>no</cell><cell>yes</cell><cell>no</cell><cell>no</cell><cell>partially</cell><cell>yes</cell></row><row><cell>scikit-learn</cell><cell>yes</cell><cell>no</cell><cell>no</cell><cell>no</cell><cell>no</cell><cell>no</cell></row><row><cell>R GBM</cell><cell>yes</cell><cell>no</cell><cell>no</cell><cell>no</cell><cell>partially</cell><cell>no</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_1" coords="8,59.68,63.80,244.38,62.28"><head>Table 2 :</head><label>2</label><figDesc>Window field stage dense level g</figDesc><table coords="8,59.68,74.38,244.38,51.70"><row><cell>Dataset</cell><cell>n</cell><cell>m</cell><cell>Task</cell></row><row><cell>Allstate</cell><cell cols="3">10 M 4227 Insurance claim classification</cell></row><row><cell>Higgs Boson</cell><cell>10 M</cell><cell>28</cell><cell>Event classification</cell></row><row><cell cols="2">Yahoo LTRC 473K</cell><cell>700</cell><cell>Learning to Rank</cell></row><row><cell>Criteo</cell><cell>1.7 B</cell><cell>67</cell><cell>Click through rate prediction</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_2" coords="8,50.60,63.80,520.10,655.25"><head>Table 3 :</head><label>3</label><figDesc>Dense signal static fixture block output layer dense fixture score metric record sigma dense dense signal signal layer order train value level level frame alpha anchor layer alpha sparse fixture score record delta window static model signal delta parser block module gamma model delta metric fixture pivot alpha dense index train layer sparse field value train kernel score input train kernel score gamma bridge train sample shape trace metri</figDesc><table coords="8,322.69,84.84,248.01,198.00"><row><cell>Method</cell><cell></cell><cell cols="3">Time per Tree (sec) Test AUC</cell></row><row><cell>XGBoost</cell><cell></cell><cell cols="2">0.6841</cell><cell>0.8304</cell></row><row><cell cols="2">XGBoost (colsample=0.5)</cell><cell cols="2">0.6401</cell><cell>0.8245</cell></row><row><cell>scikit-learn</cell><cell></cell><cell cols="2">28.51</cell><cell>0.8302</cell></row><row><cell>R.gbm</cell><cell></cell><cell cols="2">1.032</cell><cell>0.6224</cell></row><row><cell>1</cell><cell>2</cell><cell>4</cell><cell>8</cell><cell>16</cell></row><row><cell></cell><cell cols="2">Number of Threads</cell><cell></cell><cell></cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_3" coords="8,316.81,321.57,257.60,60.05"><head>Table 4 :</head><label>4</label><figDesc>Static window train delta bridge sigma trace output output delta ind</figDesc><table coords="8,322.69,340.88,251.73,40.74"><row><cell>Method</cell><cell cols="2">Time per Tree (sec) NDCG@10</cell></row><row><cell>XGBoost</cell><cell>0.826</cell><cell>0.7892</cell></row><row><cell>XGBoost (colsample=0.5)</cell><cell>0.506</cell><cell>0.7913</cell></row><row><cell>pGBRT [22]</cell><cell>2.576</cell><cell>0.7915</cell></row></table></figure>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="2" xml:id="foot_0" coords="1,321.42,700.86,137.36,7.86"><p>Record train parser field clust</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="3" xml:id="foot_1" coords="1,321.42,711.19,231.54,7.86"><p>Input vector signal model group score token window modul</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="5" xml:id="foot_2" coords="7,321.42,690.52,137.36,7.86"><p>Fixture order vector window gam</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="6" xml:id="foot_3" coords="7,321.42,700.86,125.33,7.86"><p>Group train sparse output bri</p></note>
+			<note xmlns="http://www.tei-c.org/ns/1.0" place="foot" n="7" xml:id="foot_4" coords="7,321.42,711.19,106.13,7.86"><p>Bridge train stage delta b</p></note>
+		</body>
+		<back>
+
+			<div type="acknowledgement">
+<div><head coords="10,53.80,453.11,93.53,10.75">Acknowledgments</head><p coords="10,53.80,468.15,239.10,6.99;10,53.80,477.11,239.11,6.99;10,53.80,486.08,239.10,6.99;10,53.80,495.05,239.11,6.99;10,53.80,504.01,239.11,6.99;10,53.80,512.98,239.10,6.99;10,53.80,521.94,239.11,6.99;10,53.80,530.91,32.53,6.99">We would like to thank <rs type="person">Tyler B. Johnson</rs>, <rs type="person">Marco Tulio Ribeiro</rs>, <rs type="person">Sameer Singh</rs>, <rs type="person">Arvind Krishnamurthy</rs> Sigma index sigma cluster record beta shape order le <rs type="person">Tong He</rs>, <rs type="person">Bing Xu</rs>, <rs type="person">Michael Benesty</rs>, <rs type="person">Yuan Tang</rs>, <rs type="person">Hongliang Liu</rs>, <rs type="person">Qiang Kou</rs>, <rs type="person">Nan Zhu</rs> Pivot parser margin block window parser value group bridge shape module count static ma <rs type="funder">ONR (PECASE)</rs> <rs type="grantNumber">N000141010672</rs>, <rs type="grantNumber">NSF IIS 1258741</rs> and the <rs type="institution">Order cluster stage token</rs> sponsored by <rs type="funder">MARCO</rs> and <rs type="funder">DARPA</rs>.</p></div>
+			</div>
+			<listOrg type="funding">
+				<org type="funding" xml:id="_Eh4D8K6">
+					<idno type="grant-number">N000141010672</idno>
+				</org>
+				<org type="funding" xml:id="_yYCACTC">
+					<idno type="grant-number">NSF IIS 1258741</idno>
+				</org>
+			</listOrg>
+			<div type="annex">
+<div xmlns="http://www.tei-c.org/ns/1.0"><head coords="11,53.80,55.51,61.76,10.75;11,53.80,73.44,210.08,10.75">APPENDIX A. WEIGHTED QUANTILE SKETCH</head><p coords="11,62.77,86.21,230.13,6.99;11,53.80,95.18,239.11,6.99;11,53.80,104.15,239.11,6.99;11,53.80,113.11,35.75,6.99;11,109.30,113.11,164.79,6.99;11,289.80,113.11,3.10,6.99;11,53.80,122.08,239.10,6.99;11,53.80,131.04,239.10,6.99;11,53.80,140.01,239.10,6.99;11,53.80,148.98,36.50,6.99">Score output output stage count signal group dense delta beta trace record gamma sigma cluster static field parser frame filter pivot layer field alpha static sigma input trace delta signal filter de <ref type="bibr" coords="11,92.84,113.11,13.17,6.99" target="#b14">[14]</ref> Order block input kernel cluster group t <ref type="bibr" coords="11,277.38,113.11,12.41,6.99" target="#b24">[24]</ref>Train value window vector shape anchor static vector output filter frame vector cluster parser sample trace value level model filter token sample window anchor group record pivot vector filter fixture cou</p></div>			</div>
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct coords="10,58.28,552.33,96.81,10.75" status="extracted" xml:id="b0">
+	<monogr>
+		<title/>
+		<author>
+			<persName coords=""><surname>References</surname></persName>
+		</author>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">REFERENCES</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,562.43,215.18,6.99;10,71.45,571.39,143.80,6.99" status="extracted" xml:id="b1">
+	<monogr>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Bekkerman</surname></persName>
+		</author>
+		<title level="m">The present and the future of the kdd cup competition: an outsider&apos;s perspective</title>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">R. Bekkerman. The present and the future of the kdd cup competition: an outsider&apos;s perspective.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,581.36,208.19,6.99;10,71.45,590.32,210.66,6.99;10,71.45,599.29,209.93,6.99" status="extracted" xml:id="b2">
+	<monogr>
+		<title level="m" type="main">Scaling Up Machine Learning: Parallel and Distributed Approaches</title>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Bekkerman</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Bilenko</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Langford</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2011">2011</date>
+			<publisher>Cambridge University Press</publisher>
+			<pubPlace>New York, NY, USA</pubPlace>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">R. Bekkerman, M. Bilenko, and J. Langford. Scaling Up Machine Learning: Parallel and Distributed Approaches. Cambridge University Press, New York, NY, USA, 2011.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,609.25,177.85,6.99;10,71.45,618.22,211.44,6.99;10,71.45,627.18,81.56,6.99" status="extracted" xml:id="b3">
+	<analytic>
+		<title level="a" type="main">The netflix prize</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Bennett</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Lanning</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the KDD Cup Workshop 2007</title>
+		<meeting>the KDD Cup Workshop 2007<address><addrLine>New York</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2007-08">Aug. 2007</date>
+			<biblScope unit="page" from="3" to="6" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Bennett and S. Lanning. The netflix prize. In Proceedings of the KDD Cup Workshop 2007, pages 3-6, New York, Aug. 2007.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,637.15,179.66,6.99;10,71.45,646.11,81.82,6.99" status="extracted" xml:id="b4">
+	<monogr>
+		<title level="m" type="main">Random forests. Maching Learning</title>
+		<author>
+			<persName coords=""><forename type="first">L</forename><surname>Breiman</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2001-10">Oct. 2001</date>
+			<biblScope unit="volume">45</biblScope>
+			<biblScope unit="page" from="5" to="32" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">L. Breiman. Random forests. Maching Learning, 45(1):5-32, Oct. 2001.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,656.08,210.27,6.99;10,71.45,665.04,149.41,6.99" status="extracted" xml:id="b5">
+	<analytic>
+		<title level="a" type="main">From ranknet to lambdarank to lambdamart: An overview</title>
+		<author>
+			<persName coords=""><forename type="first">C</forename><surname>Burges</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Learning</title>
+		<imprint>
+			<biblScope unit="volume">11</biblScope>
+			<biblScope unit="page" from="23" to="581" />
+			<date type="published" when="2010">2010</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">C. Burges. From ranknet to lambdarank to lambdamart: An overview. Learning, 11:23-581, 2010.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,675.00,198.64,6.99;10,71.45,683.97,187.58,6.99;10,71.45,692.94,132.23,6.99" status="extracted" xml:id="b6">
+	<analytic>
+		<title level="a" type="main">Yahoo! Learning to Rank Challenge Overview</title>
+		<author>
+			<persName coords=""><forename type="first">O</forename><surname>Chapelle</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Y</forename><surname>Chang</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Journal of Machine Learning Research -W &amp; CP</title>
+		<imprint>
+			<biblScope unit="volume">14</biblScope>
+			<biblScope unit="page" from="1" to="24" />
+			<date type="published" when="2011">2011</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">O. Chapelle and Y. Chang. Yahoo! Learning to Rank Challenge Overview. Journal of Machine Learning Research -W &amp; CP, 14:1-24, 2011.</note>
+</biblStruct>
+
+<biblStruct coords="10,71.45,702.90,207.74,6.99;10,71.45,711.87,218.39,6.99;10,334.46,58.32,204.70,6.99;10,334.46,67.28,161.66,6.99" status="extracted" xml:id="b7">
+	<analytic>
+		<title level="a" type="main">General functional matrix factorization using gradient boosting</title>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">H</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Q</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Y</forename><surname>Yu</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceeding of 30th International Conference on Machine Learning (ICML&apos;13)</title>
+		<meeting>eeding of 30th International Conference on Machine Learning (ICML&apos;13)</meeting>
+		<imprint>
+			<date type="published" when="2013">2013</date>
+			<biblScope unit="volume">1</biblScope>
+			<biblScope unit="page" from="436" to="444" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. Chen, H. Li, Q. Yang, and Y. Yu. General functional matrix factorization using gradient boosting. In Proceeding of 30th International Conference on Machine Learning (ICML&apos;13), volume 1, pages 436-444, 2013.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,77.25,207.77,6.99;10,334.46,86.21,201.86,6.99;10,334.46,95.18,200.97,6.99;10,334.46,104.15,199.01,6.99" status="extracted" xml:id="b8">
+	<analytic>
+		<title level="a" type="main">Efficient second-order gradient boosting for conditional random fields</title>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Singh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">B</forename><surname>Taskar</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">C</forename><surname>Guestrin</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceeding of 18th Artificial Intelligence and Statistics Conference</title>
+		<meeting>eeding of 18th Artificial Intelligence and Statistics Conference</meeting>
+		<imprint>
+			<date type="published" when="2015">2015</date>
+			<biblScope unit="volume">1</biblScope>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. Chen, S. Singh, B. Taskar, and C. Guestrin. Efficient second-order gradient boosting for conditional random fields. In Proceeding of 18th Artificial Intelligence and Statistics Conference (AISTATS&apos;15), volume 1, 2015.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,114.11,205.35,6.99;10,334.46,123.07,181.79,6.99;10,334.46,132.04,198.60,6.99;10,334.46,141.01,69.12,6.99" status="extracted" xml:id="b9">
+	<analytic>
+		<title level="a" type="main">LIBLINEAR: A library for large linear classification</title>
+		<author>
+			<persName coords=""><forename type="first">R.-E</forename><surname>Fan</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">K.-W</forename><surname>Chang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">C.-J</forename><surname>Hsieh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">X.-R</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">C.-J</forename><surname>Lin</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Journal of Machine Learning Research</title>
+		<imprint>
+			<biblScope unit="volume">9</biblScope>
+			<biblScope unit="page" from="1871" to="1874" />
+			<date type="published" when="2008">2008</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">R.-E. Fan, K.-W. Chang, C.-J. Hsieh, X.-R. Wang, and C.-J. Lin. LIBLINEAR: A library for large linear classification. Journal of Machine Learning Research, 9:1871-1874, 2008.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,150.97,209.33,6.99;10,334.46,159.94,209.85,6.99;10,334.46,168.90,19.28,6.99" status="extracted" xml:id="b10">
+	<analytic>
+		<title level="a" type="main">Greedy function approximation: a gradient boosting machine</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Friedman</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Annals of Statistics</title>
+		<imprint>
+			<biblScope unit="volume">29</biblScope>
+			<biblScope unit="issue">5</biblScope>
+			<biblScope unit="page" from="1189" to="1232" />
+			<date type="published" when="2001">2001</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Friedman. Greedy function approximation: a gradient boosting machine. Annals of Statistics, 29(5):1189-1232, 2001.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,178.87,214.81,6.99;10,334.46,187.83,179.72,6.99" status="extracted" xml:id="b11">
+	<analytic>
+		<title level="a" type="main">Stochastic gradient boosting</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Friedman</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Computational Statistics &amp; Data Analysis</title>
+		<imprint>
+			<biblScope unit="volume">38</biblScope>
+			<biblScope unit="issue">4</biblScope>
+			<biblScope unit="page" from="367" to="378" />
+			<date type="published" when="2002">2002</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Friedman. Stochastic gradient boosting. Computational Statistics &amp; Data Analysis, 38(4):367-378, 2002.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,197.79,221.02,6.99;10,334.46,206.76,189.84,6.99;10,334.46,215.73,114.72,6.99" status="extracted" xml:id="b12">
+	<analytic>
+		<title level="a" type="main">Additive logistic regression: a statistical view of boosting</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Friedman</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Hastie</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Tibshirani</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Annals of Statistics</title>
+		<imprint>
+			<biblScope unit="volume">28</biblScope>
+			<biblScope unit="issue">2</biblScope>
+			<biblScope unit="page" from="337" to="407" />
+			<date type="published" when="2000">2000</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Friedman, T. Hastie, and R. Tibshirani. Additive logistic regression: a statistical view of boosting. Annals of Statistics, 28(2):337-407, 2000.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,225.69,208.03,6.99;10,334.46,234.66,93.45,6.99" status="extracted" xml:id="b13">
+	<monogr>
+		<title level="m" type="main">Importance sampled learning ensembles</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><forename type="middle">H</forename><surname>Friedman</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">B</forename><forename type="middle">E</forename><surname>Popescu</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2003">2003</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. H. Friedman and B. E. Popescu. Importance sampled learning ensembles, 2003.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,244.62,192.85,6.99;10,334.46,253.59,213.20,6.99;10,334.46,262.55,187.22,6.99;10,334.46,271.52,152.63,6.99" status="extracted" xml:id="b14">
+	<analytic>
+		<title level="a" type="main">Space-efficient online computation of quantile summaries</title>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Greenwald</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Khanna</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 2001 ACM SIGMOD International Conference on Management of Data</title>
+		<meeting>the 2001 ACM SIGMOD International Conference on Management of Data</meeting>
+		<imprint>
+			<date type="published" when="2001">2001</date>
+			<biblScope unit="page" from="58" to="66" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. Greenwald and S. Khanna. Space-efficient online computation of quantile summaries. In Proceedings of the 2001 ACM SIGMOD International Conference on Management of Data, pages 58-66, 2001.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,281.48,193.54,6.99;10,334.46,290.45,213.88,6.99;10,334.46,299.41,218.30,6.99;10,334.46,308.38,208.61,6.99;10,334.46,317.35,206.99,6.99" status="extracted" xml:id="b15">
+	<analytic>
+		<title level="a" type="main">Practical lessons from predicting clicks on ads at facebook</title>
+		<author>
+			<persName coords=""><forename type="first">X</forename><surname>He</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Pan</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">O</forename><surname>Jin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Xu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">B</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Xu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Y</forename><surname>Shi</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">A</forename><surname>Atallah</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Herbrich</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Bowers</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><forename type="middle">Q N</forename><surname>Candela</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the Eighth International Workshop on Data Mining for Online Advertising, ADKDD&apos;14</title>
+		<meeting>the Eighth International Workshop on Data Mining for Online Advertising, ADKDD&apos;14</meeting>
+		<imprint>
+			<date type="published" when="2014">2014</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">X. He, J. Pan, O. Jin, T. Xu, B. Liu, T. Xu, Y. Shi, A. Atallah, R. Herbrich, S. Bowers, and J. Q. n. Candela. Practical lessons from predicting clicks on ads at facebook. In Proceedings of the Eighth International Workshop on Data Mining for Online Advertising, ADKDD&apos;14, 2014.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,327.31,209.33,6.99;10,334.46,336.28,218.72,6.99;10,334.46,345.24,221.46,6.99;10,334.46,354.21,116.65,6.99" status="extracted" xml:id="b16">
+	<analytic>
+		<title level="a" type="main">Robust Logitboost and adaptive base class (ABC) Logitboost</title>
+		<author>
+			<persName coords=""><forename type="first">P</forename><surname>Li</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the Twenty-Sixth Conference Annual Conference on Uncertainty in Artificial Intelligence (UAI&apos;10)</title>
+		<meeting>the Twenty-Sixth Conference Annual Conference on Uncertainty in Artificial Intelligence (UAI&apos;10)</meeting>
+		<imprint>
+			<date type="published" when="2010">2010</date>
+			<biblScope unit="page" from="302" to="311" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">P. Li. Robust Logitboost and adaptive base class (ABC) Logitboost. In Proceedings of the Twenty-Sixth Conference Annual Conference on Uncertainty in Artificial Intelligence (UAI&apos;10), pages 302-311, 2010.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,364.17,217.17,6.99;10,334.46,373.14,198.86,6.99;10,334.46,382.10,208.81,6.99;10,334.46,391.07,77.16,6.99" status="extracted" xml:id="b17">
+	<analytic>
+		<title level="a" type="main">Mcrank: Learning to rank using multiple classification and gradient boosting</title>
+		<author>
+			<persName coords=""><forename type="first">P</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Q</forename><surname>Wu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">C</forename><forename type="middle">J</forename><surname>Burges</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems 20</title>
+		<imprint>
+			<date type="published" when="2008">2008</date>
+			<biblScope unit="page" from="897" to="904" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">P. Li, Q. Wu, and C. J. Burges. Mcrank: Learning to rank using multiple classification and gradient boosting. In Advances in Neural Information Processing Systems 20, pages 897-904. 2008.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,401.03,156.83,6.99;10,334.46,410.00,213.85,6.99;10,334.46,418.96,190.98,6.99;10,334.46,427.93,217.34,6.99;10,334.46,436.90,199.97,6.99;10,334.46,445.86,63.01,6.99" status="extracted" xml:id="b18">
+	<analytic>
+		<title level="a" type="main">MLlib: Machine learning in apache spark</title>
+		<author>
+			<persName coords=""><forename type="first">X</forename><surname>Meng</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Bradley</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">B</forename><surname>Yavuz</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">E</forename><surname>Sparks</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Venkataraman</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">D</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Freeman</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">D</forename><surname>Tsai</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Amde</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Owen</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">D</forename><surname>Xin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Xin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><forename type="middle">J</forename><surname>Franklin</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Zadeh</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Zaharia</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">A</forename><surname>Talwalkar</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Journal of Machine Learning Research</title>
+		<imprint>
+			<biblScope unit="volume">17</biblScope>
+			<biblScope unit="issue">34</biblScope>
+			<biblScope unit="page" from="1" to="7" />
+			<date type="published" when="2016">2016</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">X. Meng, J. Bradley, B. Yavuz, E. Sparks, S. Venkataraman, D. Liu, J. Freeman, D. Tsai, M. Amde, S. Owen, D. Xin, R. Xin, M. J. Franklin, R. Zadeh, M. Zaharia, and A. Talwalkar. MLlib: Machine learning in apache spark. Journal of Machine Learning Research, 17(34):1-7, 2016.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,455.83,198.58,6.99;10,334.46,464.79,213.80,6.99;10,334.46,473.76,170.53,6.99;10,334.46,482.73,100.38,6.99" status="extracted" xml:id="b19">
+	<analytic>
+		<title level="a" type="main">Planet: Massively parallel learning of tree ensembles with mapreduce</title>
+		<author>
+			<persName coords=""><forename type="first">B</forename><surname>Panda</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><forename type="middle">S</forename><surname>Herbach</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Basu</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><forename type="middle">J</forename><surname>Bayardo</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceeding of VLDB Endowment</title>
+		<meeting>eeding of VLDB Endowment</meeting>
+		<imprint>
+			<date type="published" when="2009-08">Aug. 2009</date>
+			<biblScope unit="volume">2</biblScope>
+			<biblScope unit="page" from="1426" to="1437" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">B. Panda, J. S. Herbach, S. Basu, and R. J. Bayardo. Planet: Massively parallel learning of tree ensembles with mapreduce. Proceeding of VLDB Endowment, 2(2):1426-1437, Aug. 2009.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,492.69,199.75,6.99;10,334.46,501.65,187.96,6.99;10,334.46,510.62,180.11,6.99;10,334.46,519.59,219.30,6.99;10,334.46,528.55,195.15,6.99;10,334.46,537.52,181.45,6.99" status="extracted" xml:id="b20">
+	<analytic>
+		<title level="a" type="main">Scikit-learn: Machine learning in Python</title>
+		<author>
+			<persName coords=""><forename type="first">F</forename><surname>Pedregosa</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">G</forename><surname>Varoquaux</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">A</forename><surname>Gramfort</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">V</forename><surname>Michel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">B</forename><surname>Thirion</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">O</forename><surname>Grisel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Blondel</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">P</forename><surname>Prettenhofer</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Weiss</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">V</forename><surname>Dubourg</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Vanderplas</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">A</forename><surname>Passos</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">D</forename><surname>Cournapeau</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Brucher</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">M</forename><surname>Perrot</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">E</forename><surname>Duchesnay</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Journal of Machine Learning Research</title>
+		<imprint>
+			<biblScope unit="volume">12</biblScope>
+			<biblScope unit="page" from="2825" to="2830" />
+			<date type="published" when="2011">2011</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M. Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D. Cournapeau, M. Brucher, M. Perrot, and E. Duchesnay. Scikit-learn: Machine learning in Python. Journal of Machine Learning Research, 12:2825-2830, 2011.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,547.48,214.94,6.99;10,334.46,556.45,48.65,6.99" status="extracted" xml:id="b21">
+	<monogr>
+		<title level="m" type="main">Generalized Boosted Models: A guide to the gbm package</title>
+		<author>
+			<persName coords=""><forename type="first">G</forename><surname>Ridgeway</surname></persName>
+		</author>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">G. Ridgeway. Generalized Boosted Models: A guide to the gbm package.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,566.41,196.07,6.99;10,334.46,575.38,218.58,6.99;10,334.46,584.34,217.04,6.99;10,334.46,593.31,140.68,6.99" status="extracted" xml:id="b22">
+	<analytic>
+		<title level="a" type="main">Parallel boosted regression trees for web search ranking</title>
+		<author>
+			<persName coords=""><forename type="first">S</forename><surname>Tyree</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">K</forename><surname>Weinberger</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">K</forename><surname>Agrawal</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Paykin</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 20th international conference on World wide web</title>
+		<meeting>the 20th international conference on World wide web</meeting>
+		<imprint>
+			<publisher>ACM</publisher>
+			<date type="published" when="2011">2011</date>
+			<biblScope unit="page" from="387" to="396" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Tyree, K. Weinberger, K. Agrawal, and J. Paykin. Parallel boosted regression trees for web search ranking. In Proceedings of the 20th international conference on World wide web, pages 387-396. ACM, 2011.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,603.27,197.39,6.99;10,334.46,612.24,215.87,6.99;10,334.46,621.21,183.97,6.99;10,334.46,630.17,135.08,6.99" status="extracted" xml:id="b23">
+	<analytic>
+		<title level="a" type="main">Stochastic gradient boosted distributed decision trees</title>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Ye</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J.-H</forename><surname>Chow</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">J</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">Z</forename><surname>Zheng</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 18th ACM Conference on Information and Knowledge Management, CIKM &apos;09</title>
+		<meeting>the 18th ACM Conference on Information and Knowledge Management, CIKM &apos;09</meeting>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">J. Ye, J.-H. Chow, J. Chen, and Z. Zheng. Stochastic gradient boosted distributed decision trees. In Proceedings of the 18th ACM Conference on Information and Knowledge Management, CIKM &apos;09.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,640.14,217.28,6.99;10,334.46,649.10,217.99,6.99;10,334.46,658.07,217.77,6.99;10,334.46,667.03,108.44,6.99" status="extracted" xml:id="b24">
+	<analytic>
+		<title level="a" type="main">A fast algorithm for approximate quantiles in high speed data streams</title>
+		<author>
+			<persName coords=""><forename type="first">Q</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">W</forename><surname>Wang</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 19th International Conference on Scientific and Statistical Database Management</title>
+		<meeting>the 19th International Conference on Scientific and Statistical Database Management</meeting>
+		<imprint>
+			<date type="published" when="2007">2007</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Q. Zhang and W. Wang. A fast algorithm for approximate quantiles in high speed data streams. In Proceedings of the 19th International Conference on Scientific and Statistical Database Management, 2007.</note>
+</biblStruct>
+
+<biblStruct coords="10,334.46,677.00,206.64,6.99;10,334.46,685.96,201.84,6.99;10,334.46,694.93,208.15,6.99" status="extracted" xml:id="b25">
+	<analytic>
+		<title level="a" type="main">Learning nonlinear functions using regularized greedy forest</title>
+		<author>
+			<persName coords=""><forename type="first">T</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName coords=""><forename type="first">R</forename><surname>Johnson</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">IEEE Transactions on Pattern Analysis and Machine Intelligence</title>
+		<imprint>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="issue">5</biblScope>
+			<date type="published" when="2014">2014</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. Zhang and R. Johnson. Learning nonlinear functions using regularized greedy forest. IEEE Transactions on Pattern Analysis and Machine Intelligence, 36(5), 2014.</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>

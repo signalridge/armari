@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="tile-shadow" x="-12%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1A1814" flood-opacity="0.24"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1A1814" flood-opacity="0.14"/>
+    </filter>
+    <filter id="card-shadow" x="-12%" y="-10%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1A1814" flood-opacity="0.16"/>
+    </filter>
+    <filter id="front-card-shadow" x="-12%" y="-12%" width="124%" height="132%">
+      <feDropShadow dx="0" dy="-3" stdDeviation="6" flood-color="#1A1814" flood-opacity="0.16"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#1A1814" flood-opacity="0.14"/>
+    </filter>
+
+    <radialGradient id="bg-paper" cx="512" cy="140" r="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="100%" stop-color="#E9E5DB"/>
+    </radialGradient>
+
+    <linearGradient id="tab-back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#612737"/>
+      <stop offset="100%" stop-color="#32111B"/>
+    </linearGradient>
+
+    <linearGradient id="tab-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DBAD58"/>
+      <stop offset="100%" stop-color="#AE802F"/>
+    </linearGradient>
+
+    <linearGradient id="card-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7F5EF"/>
+    </linearGradient>
+
+    <path id="squircle" d="M 346,100 H 678 C 776,100 829,111 871,153 C 913,195 924,248 924,346 V 678 C 924,776 913,829 871,871 C 829,913 776,924 678,924 H 346 C 248,924 195,913 153,871 C 111,829 100,776 100,678 V 346 C 100,248 111,195 153,153 C 195,111 248,100 346,100 Z"/>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#tile-shadow)">
+    <use href="#squircle" fill="url(#bg-paper)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <use href="#squircle" fill="none" stroke="#D5D0C5" stroke-width="5"/>
+
+    <g filter="url(#card-shadow)">
+      <!-- Back Index Tab (Base color) -->
+      <path d="M 244,296 C 244,272 262,254 286,254 H 404 C 422,254 436,266 442,284 L 452,316 H 584 V 520 H 244 Z" fill="url(#tab-back)"/>
+
+      <!-- Middle Index Tab (Replaceable accent color) -->
+      <path d="M 244,376 H 416 L 426,342 C 432,324 446,312 464,312 H 584 C 602,312 616,324 622,342 L 632,376 H 712 V 580 H 244 Z" fill="url(#tab-mid)"/>
+    </g>
+
+    <!-- Front Catalog Card -->
+    <g filter="url(#front-card-shadow)">
+      <path d="M 244,440 C 244,418 262,400 284,400 H 582 L 592,364 C 598,346 612,334 630,334 H 744 C 764,334 780,350 780,370 V 732 C 780,756 760,776 736,776 H 288 C 264,776 244,756 244,732 Z" fill="url(#card-front)" stroke="#E2DED4" stroke-width="3"/>
+    </g>
+
+    <!-- Catalog Card Top Rule (Replaceable accent) -->
+    <rect x="296" y="468" width="432" height="16" rx="8" fill="#DBAD58"/>
+
+    <!-- Abstract Bibliographic Lines -->
+    <rect x="296" y="534" width="320" height="24" rx="12" fill="#252420"/>
+    <rect x="296" y="586" width="224" height="18" rx="9" fill="#8C877C"/>
+
+    <!-- Metadata Chip -->
+    <rect x="646" y="534" width="82" height="24" rx="12" fill="#CCB7BE"/>
+
+    <!-- Catalog Drawer Rod Hole -->
+    <circle cx="512" cy="702" r="28" fill="#ECE9E0" stroke="#AE802F" stroke-width="9"/>
+  </g>
+</svg>

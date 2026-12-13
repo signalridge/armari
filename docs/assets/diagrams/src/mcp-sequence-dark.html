@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari MCP stdio request sequence</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #201F1C;
+      --color-ink:     #ECE8E0;
+      --color-muted:   #BEB8AC;
+      --color-accent:  #F2B4C4;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence · MCP</p>
+    <h1>armari MCP stdio request sequence</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 556" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mcp-sequence-dark-title mcp-sequence-dark-desc">
+        <title id="mcp-sequence-dark-title">armari MCP stdio request sequence</title>
+        <desc id="mcp-sequence-dark-desc">MCP clients spawn armari mcp over stdio, which connects over Unix socket to the resident daemon and dispatches calls through op.Registry.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#837D72" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#201F1C"/>
+        <line x1="136" y1="108" x2="136" y2="472" stroke="#837D72" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="364" y1="108" x2="364" y2="472" stroke="#837D72" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="592" y1="108" x2="592" y2="472" stroke="#837D72" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="820" y1="108" x2="820" y2="472" stroke="#837D72" stroke-width="1" stroke-dasharray="3,3"/>
+        <rect x="360" y="124" width="8" height="336" fill="#2B2A26" stroke="#BEB8AC" stroke-width="0.8"/>
+        <rect x="588" y="156" width="8" height="76" fill="#2B2A26" stroke="#BEB8AC" stroke-width="0.8"/>
+        <rect x="588" y="320" width="8" height="108" fill="#2B2A26" stroke="#BEB8AC" stroke-width="0.8"/>
+        <rect x="816" y="352" width="8" height="44" fill="#2B2A26" stroke="#BEB8AC" stroke-width="0.8"/>
+        <line x1="136" y1="132" x2="360" y2="132" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="214" y="113" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="248" y="122" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">initialize</text>
+        <line x1="368" y1="164" x2="588" y2="164" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="436" y="145" width="84" height="12" rx="2" fill="#201F1C"/>
+        <text x="478" y="154" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">EnsureRunning</text>
+        <line x1="368" y1="196" x2="588" y2="196" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="448" y="177" width="60" height="12" rx="2" fill="#201F1C"/>
+        <text x="478" y="186" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MCPTools</text>
+        <line x1="588" y1="228" x2="368" y2="228" stroke="#837D72" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="438" y="209" width="80" height="12" rx="2" fill="#201F1C"/>
+        <text x="478" y="218" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">tool schemas</text>
+        <line x1="360" y1="260" x2="136" y2="260" stroke="#837D72" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="214" y="241" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="248" y="250" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">tools/list</text>
+        <line x1="136" y1="296" x2="360" y2="296" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="214" y="277" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="248" y="286" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">tools/call</text>
+        <line x1="368" y1="328" x2="588" y2="328" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="444" y="309" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="478" y="318" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">UDS Invoke</text>
+        <line x1="596" y1="360" x2="816" y2="360" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="672" y="341" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="706" y="350" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">Reg.Invoke</text>
+        <line x1="816" y1="392" x2="596" y2="392" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="664" y="373" width="84" height="12" rx="2" fill="#201F1C"/>
+        <text x="706" y="382" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">JSON + notice</text>
+        <line x1="588" y1="424" x2="368" y2="424" stroke="#837D72" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="438" y="405" width="80" height="12" rx="2" fill="#201F1C"/>
+        <text x="478" y="414" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">UDS response</text>
+        <line x1="360" y1="456" x2="136" y2="456" stroke="#837D72" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="210" y="437" width="76" height="12" rx="2" fill="#201F1C"/>
+        <text x="248" y="446" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">tool result</text>
+        <rect x="48" y="44" width="176" height="64" rx="6" fill="#201F1C"/>
+        <rect x="48" y="44" width="176" height="64" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="56" y="50" width="48" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="80" y="58.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+        <text x="136" y="78" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">MCP Client</text>
+        <text x="136" y="94" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">Claude Code · Codex</text>
+        <rect x="276" y="44" width="176" height="64" rx="6" fill="#201F1C"/>
+        <rect x="276" y="44" width="176" height="64" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="284" y="50" width="42" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="305" y="58.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STDIO</text>
+        <text x="364" y="78" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari mcp</text>
+        <text x="364" y="94" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">stdio thin client</text>
+        <rect x="504" y="44" width="176" height="64" rx="6" fill="#201F1C"/>
+        <rect x="504" y="44" width="176" height="64" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="512" y="50" width="36" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="530" y="58.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">HOST</text>
+        <text x="592" y="78" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Daemon / Host</text>
+        <text x="592" y="94" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">daemon.sock · resident</text>
+        <rect x="732" y="44" width="176" height="64" rx="6" fill="#201F1C"/>
+        <rect x="732" y="44" width="176" height="64" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="740" y="50" width="48" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="764" y="58.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">KERNEL</text>
+        <text x="820" y="78" fill="#F2B4C4" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">op.Registry</text>
+        <text x="820" y="94" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">policy · scopes · ops</text>
+        <line x1="40" y1="496" x2="920" y2="496" stroke="#44413B" stroke-width="1"/>
+        <text x="40" y="518" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="128" y1="514" x2="152" y2="514" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="160" y="518" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Tool call</text>
+        <line x1="326" y1="514" x2="350" y2="514" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="358" y="518" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Registry result</text>
+        <line x1="524" y1="514" x2="548" y2="514" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="556" y="518" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Control / UDS</text>
+        <line x1="722" y1="514" x2="746" y2="514" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <text x="754" y="518" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Return message</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Library and import
+
+Import PDFs, identifiers, bibliography files, and Zotero libraries, then organize your papers with folders, tags, smart filters, and multiple libraries.
+
+<img src="../../assets/screenshots/library-dark.png#gh-dark-mode-only" alt="armari library workspace">
+<img src="../../assets/screenshots/library-light.png#gh-light-mode-only" alt="armari library workspace">
+
+## Importing papers
+
+### PDFs and folders
+
+Drag PDF files or folders onto the main window, press `Cmd+O` (`Ctrl+O`) for files, or `Cmd+Shift+O` (`Ctrl+Shift+O`) for a folder. armari checks the `%PDF-` magic header (file extensions alone are not trusted), computes the SHA-256 digest to deduplicate identical PDFs, and runs local text parsing in the background.
+
+In `managed` mode (default), armari copies the PDF into `<libraryDir>/papers/<shard>/<paper_id>/` using the configured filename template (`{author}{year}-{title}` by default). In `linked` mode, armari stores a reference to the original path without copying bytes.
+
+From the CLI:
+
+```sh
+armari import file --path /path/to/paper.pdf
+armari import file --path /path/to/folder --link-mode linked --tags ml,2025
+```
+
+Pass `--move-source` (in `managed` mode) to delete the source file only after the database commit and readback SHA-256 verification succeed.
+
+### DOIs, arXiv IDs, and bibliography files
+
+Press `Cmd+I` (`Ctrl+I`) to open the Import dialog, or paste a DOI, arXiv ID, BibTeX, RIS, or CSL-JSON snippet into **Quick Paste** (`Cmd+Shift+P`).
+
+```sh
+armari import identifier --identifier 10.1145/3442188.3445922
+armari import bibliography --path refs.bib --preserve-citation-keys
+```
+
+Supported bibliography extensions are `.bib`, `.bibtex`, `.ris`, `.enw`, `.csl.json`, `.json`, and `.csl`.
+
+### Zotero 7 migration
+
+Choose **File > Import from Zotero...** in the desktop menu (or run `armari import zotero`) to migrate from a Zotero 7 `zotero.sqlite` database or a Zotero/Paperlib CSV export.
+
+1. Run a dry-run preview first (`--dry-run`) to inspect item counts, missing attachments, and duplicate conflicts (`skip` or `keep_both`).
+2. Confirm with the returned `--plan-token` to import papers, nested collections, colored tags, HTML notes converted to Markdown, and native Zotero 7 PDF annotations without opening the source `zotero.sqlite` for writing.
+
+```sh
+armari import zotero --path ~/Zotero/zotero.sqlite --dry-run
+armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
+```
+
+## Metadata enrichment and field locking
+
+When the library network mode allows it (`identifiers_only` or `identifiers_and_title`), armari enriches imported drafts from upstream academic APIs. Any metadata field you edit manually is recorded under `field_sources` as `"user"`; later automatic enrichments never overwrite user-locked fields.
+
+## Organizing and cleaning up
+
+- **Status and rating**: papers move through `draft`, `needs_review` (shown in the Needs Review view and macOS Dock badge), and `ok`. Track reading state (`unread`, `reading`, `read`), star ratings (`0` to `5`), and flags.
+- **Folders (collections)**: nested hierarchy with cycle protection. A paper can belong to multiple folders.
+- **Tags and smart filters**: attach tags manually (`source = 'user'`) or via auto-enrichment (`source = 'auto'`). Smart filters save search queries (including nested parent/child filters whose conditions intersect).
+- **Deduplication and merging**: armari detects candidate duplicates by normalized DOI, normalized arXiv ID, or normalized title plus year within 1 year. Use `paper merge` (or the Merge dialog) to combine attachments, notes, tags, folders, and annotations into one record.
+- **Trash**: deleted items stay in Trash for 30 days by default before permanent purge removes their managed PDF files.
+
+## Multiple libraries, backup, and restore
+
+Create additional libraries with `armari library init -L <name>` and switch between them from the status bar switcher in the desktop app, or pass `-L <name>` on the CLI.
+
+Back up and restore an entire library (database plus managed attachments; pass `--include-linked` to bundle linked files as managed copies):
+
+```sh
+armari backup /path/to/backup-dir
+armari restore /path/to/backup-dir /path/to/new-data-dir
+```
+
+Backups strip rebuildable derived tables (`paper_fts`, `chunk_fts`, `embeddings`, `parsed_docs`, `jobs`, `graph_nodes`) so archives stay compact; restoring sets a rebuild flag so indexes regenerate cleanly on next start.

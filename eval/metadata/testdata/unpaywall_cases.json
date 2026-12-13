@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "email": "eval@example.org",
+  "cases": [
+    {
+      "id": "up_nat_01",
+      "doi": "10.1038/s41467-024-44824-z",
+      "label": "Nature Comm 2024 Gold OA"
+    },
+    {
+      "id": "up_nat_02",
+      "doi": "10.1038/s41467-022-29939-5",
+      "label": "Nature Comm 2022 Gold OA"
+    },
+    {
+      "id": "up_plos_01",
+      "doi": "10.1371/journal.pone.0270694",
+      "label": "PLOS One Gold OA"
+    },
+    {
+      "id": "up_nejm_01",
+      "doi": "10.1056/nejmoa2001316",
+      "label": "NEJM Green PMC OA"
+    },
+    {
+      "id": "up_cell_01",
+      "doi": "10.1016/j.cell.2020.02.052",
+      "label": "Cell Bronze OA"
+    },
+    {
+      "id": "up_eacl_01",
+      "doi": "10.18653/v1/2026.eacl-long.77",
+      "label": "EACL Hybrid OA (S2 404)"
+    },
+    {
+      "id": "up_ieee_01",
+      "doi": "10.1109/tbme.2025.3537868",
+      "label": "IEEE TBME (S2 OA, UP landing-only)"
+    },
+    {
+      "id": "up_conf_01",
+      "doi": "10.52202/075280-0517",
+      "label": "Conference (landing-only / S2 404)"
+    }
+  ]
+}

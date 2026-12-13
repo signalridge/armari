@@ -1,0 +1,66 @@
+/* armari UI v2 · Discover workspace (imported by DiscoverView.ts) */
+
+@layer features {
+  /* ── Discover Workspace (DV1: generous filter widths + >=24px source buttons) ── */
+  .disc-topbar-search {
+    flex: 1 1 calc(var(--space-10) * 5);
+    min-width: calc(var(--space-10) * 3 + var(--space-5));
+    max-width: calc(var(--space-10) * 11);
+  }
+
+  .disc-author-slot {
+    flex: 1 1 calc(var(--space-10) * 5);
+    min-width: calc(var(--space-10) * 4);
+    max-width: calc(var(--space-10) * 8);
+  }
+
+  .disc-year-slot {
+    width: calc(var(--space-10) * 2 + var(--space-8));
+    flex: none;
+  }
+
+  .disc-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+
+  .ws-block-item.ui-list-item,
+  .sub-entry.ui-list-item,
+  .job-row.ui-list-item {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line-subtle);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1-5);
+    background: var(--bg-stage);
+  }
+
+  .disc-abstract {
+    margin: var(--space-0);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--ink-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .disc-key-input {
+    flex: 1 1 calc(var(--space-10) * 5);
+    min-width: calc(var(--space-10) * 4);
+    max-width: calc(var(--space-10) * 8);
+  }
+
+  .disc-account-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-6);
+    color: var(--accent);
+    font-size: var(--text-xs);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}

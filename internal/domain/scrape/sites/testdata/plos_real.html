@@ -1,0 +1,1051 @@
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+ xmlns:dc="http://purl.org/dc/terms/"
+ xmlns:doi="http://dx.doi.org/"
+ lang="en" xml:lang="en"
+ itemscope itemtype="http://schema.org/Article"
+ class="no-js">
+
+<head prefix="og: http://ogp.me/ns#">
+
+<link rel="stylesheet" href="/resource/css/screen.css?8321ade044a888b235b4c4006e7241da"/>
+ 
+
+<link rel="stylesheet" type="text/css"
+ href="https://fonts.googleapis.com/css?family=Open+Sans:400,400i,600">
+
+<link media="print" rel="stylesheet" type="text/css" href="/resource/css/print.css"/>
+ 
+ 
+ 
+
+ <link rel="shortcut icon" href="/resource/img/favicon.ico" type="image/x-icon"/>
+ <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+
+ <link rel="canonical" href="https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001090" />
+ <meta name="description" content="Author Summary The &ldquo;death receptor&rdquo; CD95 (also known as Fas) plays an essential role in ensuring immune tolerance of self antigens as well as in the elimination of the body's cells that have been infected or transformed. This receptor is engaged by the membrane-bound ligand CD95L, which can be released into blood circulation after cleavage by metalloproteases. Hitherto, most of the studies on the CD95 signal have been performed with chimeric CD95Ls that mimic the membrane-bound ligand and exhibit a level of aggregation beyond that described for the metalloprotease-cleaved ligand. Multi-aggregated CD95L elicits a caspase-driven apoptotic signal. In this study, we observe that levels of soluble and naturally processed CD95L in sera of patients suffering from lupus correlate with disease severity. Strikingly, although this soluble CD95L fails to trigger cell death unlike its chimeric version, it induces a &ldquo;non-canonical&rdquo; Ca2+/c-yes/PI3K-dependent signaling pathway that promotes the transmigration of T-lymphocytes across the endothelial barrier. These findings shed light on an entirely new role for the soluble CD95L that may contribute to local or systemic tissue damage by enhancing the infiltration of activated T-lymphocytes. Overall, these findings underline the importance of revisiting the role of this &ldquo;apoptotic cytokine&rdquo; in the context of chronic inflammatory disorders." />
+
+ <meta name="citation_abstract" content="Patients affected by chronic inflammatory disorders display high amounts of soluble CD95L. This homotrimeric ligand arises from the cleavage by metalloproteases of its membrane-bound counterpart, a strong apoptotic inducer. In contrast, the naturally processed CD95L is viewed as an apoptotic antagonist competing with its membrane counterpart for binding to CD95. Recent reports pinpointed that activation of CD95 may attract myeloid and tumoral cells, which display resistance to the CD95-mediated apoptotic signal. However, all these studies were performed using chimeric CD95Ls (oligomerized forms), which behave as the membrane-bound ligand and not as the naturally processed CD95L. Herein, we examine the biological effects of the metalloprotease-cleaved CD95L on CD95-sensitive activated T-lymphocytes. We demonstrate that cleaved CD95L (cl-CD95L), found increased in sera of systemic lupus erythematosus (SLE) patients as compared to that of healthy individuals, promotes the formation of migrating pseudopods at the leading edge of which the death receptor CD95 is capped (confocal microscopy). Using different migration assays (wound healing/Boyden Chamber/endothelial transmigration), we uncover that cl-CD95L promotes cell migration through a c-yes/Ca2+/PI3K-driven signaling pathway, which relies on the formation of a CD95-containing complex designated the MISC for Motility-Inducing Signaling Complex. These findings revisit the role of the metalloprotease-cleaved CD95L and emphasize that the increase in cl-CD95L observed in patients affected by chronic inflammatory disorders may fuel the local or systemic tissue damage by promoting tissue-filtration of immune cells.">
+
+ <meta name="keywords" content="T cells,Cell migration,Apoptosis,Cell motility,Cell membranes,Apoptotic signaling cascade,Systemic lupus erythematosus,Signal processing" />
+
+<meta name="citation_doi" content="10.1371/journal.pbio.1001090"/>
+<meta name="citation_author" content="Sébastien Tauzin"/>
+ <meta name="citation_author_institution" content="Université de Rennes-1, Rennes, France"/>
+ <meta name="citation_author_institution" content="IRSET/EA-4427 SeRAIC, Rennes, France"/>
+<meta name="citation_author" content="Benjamin Chaigne-Delalande"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+<meta name="citation_author" content="Eric Selva"/>
+ <meta name="citation_author_institution" content="Université de Nice Sophia antipolis, INSERM ERI21/EA 4319, Nice, France"/>
+<meta name="citation_author" content="Nadine Khadra"/>
+ <meta name="citation_author_institution" content="Université de Rennes-1, Rennes, France"/>
+ <meta name="citation_author_institution" content="IRSET/EA-4427 SeRAIC, Rennes, France"/>
+<meta name="citation_author" content="Sophie Daburon"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+<meta name="citation_author" content="Cécile Contin-Bordes"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="CHU Bordeaux, Bordeaux, France"/>
+<meta name="citation_author" content="Patrick Blanco"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="CHU Bordeaux, Bordeaux, France"/>
+<meta name="citation_author" content="Jacques Le Seyec"/>
+ <meta name="citation_author_institution" content="Université de Rennes-1, Rennes, France"/>
+ <meta name="citation_author_institution" content="IRSET/EA-4427 SeRAIC, Rennes, France"/>
+<meta name="citation_author" content="Thomas Ducret"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="INSERM U1045, Centre de Recherche Cardio-Thoracique de Bordeaux, Bordeaux, France"/>
+<meta name="citation_author" content="Laurent Counillon"/>
+ <meta name="citation_author_institution" content="Université de Nice-Sophia Antipolis, UMR 6097 Faculté des Sciences Parc Valrose, Nice, France"/>
+<meta name="citation_author" content="Jean-François Moreau"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="CHU Bordeaux, Bordeaux, France"/>
+<meta name="citation_author" content="Paul Hofman"/>
+ <meta name="citation_author_institution" content="Université de Nice Sophia antipolis, INSERM ERI21/EA 4319, Nice, France"/>
+ <meta name="citation_author_institution" content="CHU de Nice et Centre de Ressources Biologiques-Tumorothèque, Nice, France"/>
+<meta name="citation_author" content="Pierre Vacher"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="INSERM U916, Institut Bergonié, Bordeaux, France"/>
+<meta name="citation_author" content="Patrick Legembre"/>
+ <meta name="citation_author_institution" content="Université de Rennes-1, Rennes, France"/>
+ <meta name="citation_author_institution" content="IRSET/EA-4427 SeRAIC, Rennes, France"/>
+ <meta name="citation_author_institution" content="CNRS UMR 5164, Bordeaux, France"/>
+ <meta name="citation_author_institution" content="Université de Bordeaux-2, Bordeaux, France"/>
+
+<meta name="citation_title" content="The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway"/>
+<meta itemprop="name" content="The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway"/>
+<meta name="citation_journal_title" content="PLOS Biology"/>
+<meta name="citation_journal_abbrev" content="PLOS Biology"/>
+<meta name="citation_date" content="Jun 21, 2011"/>
+<meta name="citation_firstpage" content="e1001090"/>
+<meta name="citation_issue" content="6"/>
+<meta name="citation_volume" content="9"/>
+<meta name="citation_issn" content="1545-7885"/>
+<meta name="citation_publisher" content="Public Library of Science"/>
+
+ <meta name="citation_pdf_url" content="https://journals.plos.org/plosbiology/article/file?id=10.1371/journal.pbio.1001090&type=printable">
+
+ <meta name="citation_article_type" content="Research Article">
+
+<meta name="dc.identifier" content="10.1371/journal.pbio.1001090" />
+
+ <meta name="twitter:card" content="summary" />
+ <meta name="twitter:site" content="plosbiology"/>
+ <meta name="twitter:title" content="The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway" />
+ <meta property="twitter:description" content="Author Summary The &ldquo;death receptor&rdquo; CD95 (also known as Fas) plays an essential role in ensuring immune tolerance of self antigens as well as in the elimination of the body's cells that have been infected or transformed. This receptor is engaged by the membrane-bound ligand CD95L, which can be released into blood circulation after cleavage by metalloproteases. Hitherto, most of the studies on the CD95 signal have been performed with chimeric CD95Ls that mimic the membrane-bound ligand and exhibit a level of aggregation beyond that described for the metalloprotease-cleaved ligand. Multi-aggregated CD95L elicits a caspase-driven apoptotic signal. In this study, we observe that levels of soluble and naturally processed CD95L in sera of patients suffering from lupus correlate with disease severity. Strikingly, although this soluble CD95L fails to trigger cell death unlike its chimeric version, it induces a &ldquo;non-canonical&rdquo; Ca2+/c-yes/PI3K-dependent signaling pathway that promotes the transmigration of T-lymphocytes across the endothelial barrier. These findings shed light on an entirely new role for the soluble CD95L that may contribute to local or systemic tissue damage by enhancing the infiltration of activated T-lymphocytes. Overall, these findings underline the importance of revisiting the role of this &ldquo;apoptotic cytokine&rdquo; in the context of chronic inflammatory disorders." />
+ <meta property="twitter:image" content="https://journals.plos.org/plosbiology/article/figure/image?id=10.1371/journal.pbio.1001090.g006&size=inline" />
+
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.1001090"/>
+<meta property="og:title" content="The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway"/>
+<meta property="og:description" content="Author Summary The &ldquo;death receptor&rdquo; CD95 (also known as Fas) plays an essential role in ensuring immune tolerance of self antigens as well as in the elimination of the body's cells that have been infected or transformed. This receptor is engaged by the membrane-bound ligand CD95L, which can be released into blood circulation after cleavage by metalloproteases. Hitherto, most of the studies on the CD95 signal have been performed with chimeric CD95Ls that mimic the membrane-bound ligand and exhibit a level of aggregation beyond that described for the metalloprotease-cleaved ligand. Multi-aggregated CD95L elicits a caspase-driven apoptotic signal. In this study, we observe that levels of soluble and naturally processed CD95L in sera of patients suffering from lupus correlate with disease severity. Strikingly, although this soluble CD95L fails to trigger cell death unlike its chimeric version, it induces a &ldquo;non-canonical&rdquo; Ca2+/c-yes/PI3K-dependent signaling pathway that promotes the transmigration of T-lymphocytes across the endothelial barrier. These findings shed light on an entirely new role for the soluble CD95L that may contribute to local or systemic tissue damage by enhancing the infiltration of activated T-lymphocytes. Overall, these findings underline the importance of revisiting the role of this &ldquo;apoptotic cytokine&rdquo; in the context of chronic inflammatory disorders."/>
+<meta property="og:image" content="https://journals.plos.org/plosbiology/article/figure/image?id=10.1371/journal.pbio.1001090.g006&size=inline"/>
+
+<meta name="citation_reference" content="citation_title=Monoclonal antibody-mediated tumor regression by induction of apoptosis.;citation_author=B. C Trauth;citation_author=C Klas;citation_author=A. M Peters;citation_author=S Matzku;citation_author=P Moller;citation_journal_title=Science;citation_volume=245;citation_number=245;citation_first_page=301;citation_last_page=305;citation_publication_date=1989;"/> 
+<meta name="citation_reference" content="citation_title=The polypeptide encoded by the cDNA for human cell surface antigen Fas can mediate apoptosis.;citation_author=N Itoh;citation_author=S Yonehara;citation_author=A Ishii;citation_author=M Yonehara;citation_author=S Mizushima;citation_journal_title=Cell;citation_volume=66;citation_number=66;citation_first_page=233;citation_last_page=243;citation_publication_date=1991;"/> 
+<meta name="citation_reference" content="citation_title=Fas preassociation required for apoptosis signaling and dominant inhibition by pathogenic mutations.;citation_author=R. M Siegel;citation_author=J. K Frederiksen;citation_author=D. A Zacharias;citation_author=F. K Chan;citation_author=M Johnson;citation_journal_title=Science;citation_volume=288;citation_number=288;citation_first_page=2354;citation_last_page=2357;citation_publication_date=2000;"/> 
+<meta name="citation_reference" content="citation_title=The Fas-FADD death domain complex structure unravels signalling by receptor clustering.;citation_author=F. L Scott;citation_author=B Stec;citation_author=C Pop;citation_author=M. K Dobaczewska;citation_author=J. J Lee;citation_journal_title=Nature;citation_publication_date=2008;"/> 
+<meta name="citation_reference" content="citation_title=Ceramide enables fas to cap and kill.;citation_author=A Cremesti;citation_author=F Paris;citation_author=H Grassme;citation_author=N Holler;citation_author=J Tschopp;citation_journal_title=J Biol Chem;citation_volume=276;citation_number=276;citation_first_page=23954;citation_last_page=23961;citation_publication_date=2001;"/> 
+<meta name="citation_reference" content="citation_title=CD95 signaling via ceramide-rich membrane rafts.;citation_author=H Grassme;citation_author=A Jekle;citation_author=A Riehle;citation_author=H Schwarz;citation_author=J Berger;citation_journal_title=J Biol Chem;citation_volume=276;citation_number=276;citation_first_page=20589;citation_last_page=20596;citation_publication_date=2001;"/> 
+<meta name="citation_reference" content="citation_title=Reconstitution of the death-inducing signaling complex reveals a substrate switch that determines CD95-mediated death or survival.;citation_author=M. A Hughes;citation_author=N Harper;citation_author=M Butterworth;citation_author=K Cain;citation_author=G. M Cohen;citation_journal_title=Mol Cell;citation_volume=35;citation_number=35;citation_first_page=265;citation_last_page=279;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=Induction of apoptosis and activation of NF-kappaB by CD95 require different signalling thresholds.;citation_author=P Legembre;citation_author=B. C Barnhart;citation_author=L Zheng;citation_author=S Vijayan;citation_author=S. E Straus;citation_journal_title=EMBO Rep;citation_volume=5;citation_number=5;citation_first_page=1084;citation_last_page=1089;citation_publication_date=2004;"/> 
+<meta name="citation_reference" content="citation_title=Does CD95 have tumor promoting activities?;citation_author=M. E Peter;citation_author=P Legembre;citation_author=B. C Barnhart;citation_journal_title=Biochim Biophys Acta;citation_volume=1755;citation_number=1,755;citation_first_page=25;citation_last_page=36;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Non-apoptotic Fas signaling.;citation_author=H Wajant;citation_author=K Pfizenmaier;citation_author=P Scheurich;citation_journal_title=Cytokine Growth Factor Rev;citation_volume=14;citation_number=14;citation_first_page=53;citation_last_page=66;citation_publication_date=2003;"/> 
+<meta name="citation_reference" content="citation_title=The many roles of FAS receptor signaling in the immune system.;citation_author=A Strasser;citation_author=P. J Jost;citation_author=S Nagata;citation_journal_title=Immunity;citation_volume=30;citation_number=30;citation_first_page=180;citation_last_page=192;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=Genetic disorders of programmed cell death in the immune system.;citation_author=N Bidere;citation_author=H. C Su;citation_author=M. J Lenardo;citation_journal_title=Annu Rev Immunol;citation_volume=24;citation_number=24;citation_first_page=321;citation_last_page=352;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=The origin of CD95-gene mutations in B-cell lymphoma.;citation_author=M Muschen;citation_author=K Rajewsky;citation_author=M Kronke;citation_author=R Kuppers;citation_journal_title=Trends Immunol;citation_volume=23;citation_number=23;citation_first_page=75;citation_last_page=80;citation_publication_date=2002;"/> 
+<meta name="citation_reference" content="citation_title=The development of lymphomas in families with autoimmune lymphoproliferative syndrome with germline Fas mutations and defective lymphocyte apoptosis.;citation_author=S. E Straus;citation_author=E. S Jaffe;citation_author=J. M Puck;citation_author=J. K Dale;citation_author=K. B Elkon;citation_journal_title=Blood;citation_volume=98;citation_number=98;citation_first_page=194;citation_last_page=200;citation_publication_date=2001;"/> 
+<meta name="citation_reference" content="citation_title=Regulation of the proinflammatory effects of Fas ligand (CD95L).;citation_author=J. J Chen;citation_author=Y Sun;citation_author=G. J Nabel;citation_journal_title=Science;citation_volume=282;citation_number=282;citation_first_page=1714;citation_last_page=1717;citation_publication_date=1998;"/> 
+<meta name="citation_reference" content="citation_title=Fas ligand expression in islets of Langerhans does not confer immune privilege and instead targets them for rapid destruction.;citation_author=S. M Kang;citation_author=D. B Schneider;citation_author=Z Lin;citation_author=D Hanahan;citation_author=D. A Dichek;citation_journal_title=Nat Med;citation_volume=3;citation_number=3;citation_first_page=738;citation_last_page=743;citation_publication_date=1997;"/> 
+<meta name="citation_reference" content="citation_title=CD95-ligand on peripheral myeloid cells activates Syk kinase to trigger their recruitment to the inflammatory site.;citation_author=E Letellier;citation_author=S Kumar;citation_author=I Sancho-Martinez;citation_author=S Krauth;citation_author=A Funke-Kaiser;citation_journal_title=Immunity;citation_volume=32;citation_number=32;citation_first_page=240;citation_last_page=252;citation_publication_date=2010;"/> 
+<meta name="citation_reference" content="citation_title=CD95 ligand induces motility and invasiveness of apoptosis-resistant tumor cells.;citation_author=B. C Barnhart;citation_author=P Legembre;citation_author=E Pietras;citation_author=C Bubici;citation_author=G Franzoso;citation_journal_title=Embo J;citation_volume=23;citation_number=23;citation_first_page=3175;citation_last_page=3185;citation_publication_date=2004;"/> 
+<meta name="citation_reference" content="citation_title=Yes and PI3K bind CD95 to signal invasion of glioblastoma.;citation_author=S Kleber;citation_author=I Sancho-Martinez;citation_author=B Wiestler;citation_author=A Beisel;citation_author=C Gieffers;citation_journal_title=Cancer Cell;citation_volume=13;citation_number=13;citation_first_page=235;citation_last_page=248;citation_publication_date=2008;"/> 
+<meta name="citation_reference" content="citation_title=Conversion of membrane-bound Fas(CD95) ligand to its soluble form is associated with downregulation of its proapoptotic activity and loss of liver toxicity.;citation_author=P Schneider;citation_author=N Holler;citation_author=J. L Bodmer;citation_author=M Hahne;citation_author=K Frei;citation_journal_title=J Exp Med;citation_volume=187;citation_number=187;citation_first_page=1205;citation_last_page=1213;citation_publication_date=1998;"/> 
+<meta name="citation_reference" content="citation_title=Membrane Fas ligand kills human peripheral blood T lymphocytes, and soluble Fas ligand blocks the killing.;citation_author=T Suda;citation_author=H Hashimoto;citation_author=M Tanaka;citation_author=T Ochi;citation_author=S Nagata;citation_journal_title=J Exp Med;citation_volume=186;citation_number=186;citation_first_page=2045;citation_last_page=2050;citation_publication_date=1997;"/> 
+<meta name="citation_reference" content="citation_title=Membrane-bound Fas ligand only is essential for Fas-induced apoptosis.;citation_author=L. A O' Reilly;citation_author=L Tai;citation_author=L Lee;citation_author=E. A Kruse;citation_author=S Grabow;citation_journal_title=Nature;citation_volume=461;citation_number=461;citation_first_page=659;citation_last_page=663;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=Cell migration: integrating signals from front to back.;citation_author=A. J Ridley;citation_author=M. A Schwartz;citation_author=K Burridge;citation_author=R. A Firtel;citation_author=M. H Ginsberg;citation_journal_title=Science;citation_volume=302;citation_number=302;citation_first_page=1704;citation_last_page=1709;citation_publication_date=2003;"/> 
+<meta name="citation_reference" content="citation_title=Regulation of cell movement is mediated by stretch-activated calcium channels.;citation_author=J Lee;citation_author=A Ishihara;citation_author=G Oxford;citation_author=B Johnson;citation_author=K Jacobson;citation_journal_title=Nature;citation_volume=400;citation_number=400;citation_first_page=382;citation_last_page=386;citation_publication_date=1999;"/> 
+<meta name="citation_reference" content="citation_title=Cytotoxic T lymphocytes and autoimmunity.;citation_author=P Blanco;citation_author=J. F Viallard;citation_author=J. L Pellegrin;citation_author=J. F Moreau;citation_journal_title=Curr Opin Rheumatol;citation_volume=17;citation_number=17;citation_first_page=731;citation_last_page=734;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Downregulation of Fas ligand by shedding.;citation_author=M Tanaka;citation_author=T Itai;citation_author=M Adachi;citation_author=S Nagata;citation_journal_title=Nat Med;citation_volume=4;citation_number=4;citation_first_page=31;citation_last_page=36;citation_publication_date=1998;"/> 
+<meta name="citation_reference" content="citation_title=Cutting edge: SDS-stable Fas microaggregates: an early event of Fas activation occurring with agonistic anti-Fas antibody but not with Fas ligand.;citation_author=P Legembre;citation_author=M Beneteau;citation_author=S Daburon;citation_author=J. F Moreau;citation_author=J. L Taupin;citation_journal_title=J Immunol;citation_volume=171;citation_number=171;citation_first_page=5659;citation_last_page=5662;citation_publication_date=2003;"/> 
+<meta name="citation_reference" content="citation_title=HGF-mediated chemotaxis and tubulogenesis require activation of the phosphatidylinositol 3-kinase.;citation_author=M. P Derman;citation_author=M. J Cunha;citation_author=E. J Barros;citation_author=S. K Nigam;citation_author=L. G Cantley;citation_journal_title=Am J Physiol;citation_volume=268;citation_number=268;citation_first_page=F1211;citation_last_page=F1217;citation_publication_date=1995;"/> 
+<meta name="citation_reference" content="citation_title=Thrombin receptor ligation and activated Rac uncap actin filament barbed ends through phosphoinositide synthesis in permeabilized human platelets.;citation_author=J. H Hartwig;citation_author=G. M Bokoch;citation_author=C. L Carpenter;citation_author=P. A Janmey;citation_author=L. A Taylor;citation_journal_title=Cell;citation_volume=82;citation_number=82;citation_first_page=643;citation_last_page=653;citation_publication_date=1995;"/> 
+<meta name="citation_reference" content="citation_title=Regulation of chemotaxis by the platelet-derived growth factor receptor-beta.;citation_author=V Kundra;citation_author=J. A Escobedo;citation_author=A Kazlauskas;citation_author=H. K Kim;citation_author=S. G Rhee;citation_journal_title=Nature;citation_volume=367;citation_number=367;citation_first_page=474;citation_last_page=476;citation_publication_date=1994;"/> 
+<meta name="citation_reference" content="citation_title=RANTES-activated human T lymphocytes. A role for phosphoinositide 3-kinase.;citation_author=L Turner;citation_author=S. G Ward;citation_author=J Westwick;citation_journal_title=J Immunol;citation_volume=155;citation_number=155;citation_first_page=2437;citation_last_page=2444;citation_publication_date=1995;"/> 
+<meta name="citation_reference" content="citation_title=Lifeact: a versatile marker to visualize F-actin.;citation_author=J Riedl;citation_author=A. H Crevenna;citation_author=K Kessenbrock;citation_author=J. H Yu;citation_author=D Neukirchen;citation_journal_title=Nat Methods;citation_volume=5;citation_number=5;citation_first_page=605;citation_last_page=607;citation_publication_date=2008;"/> 
+<meta name="citation_reference" content="citation_title=Calcium flickers steer cell migration.;citation_author=C Wei;citation_author=X Wang;citation_author=M Chen;citation_author=K Ouyang;citation_author=L. S Song;citation_journal_title=Nature;citation_volume=457;citation_number=457;citation_first_page=901;citation_last_page=905;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=Inositol trisphosphate and calcium signalling.;citation_author=M. J Berridge;citation_journal_title=Nature;citation_volume=361;citation_number=361;citation_first_page=315;citation_last_page=325;citation_publication_date=1993;"/> 
+<meta name="citation_reference" content="citation_title=Store-operated calcium channels.;citation_author=A. B Parekh;citation_author=J. W Putney Jr;citation_journal_title=Physiol Rev;citation_volume=85;citation_number=85;citation_first_page=757;citation_last_page=810;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=The molecular choreography of a store-operated calcium channel.;citation_author=R. S Lewis;citation_journal_title=Nature;citation_volume=446;citation_number=446;citation_first_page=284;citation_last_page=287;citation_publication_date=2007;"/> 
+<meta name="citation_reference" content="citation_title=A mutation in Orai1 causes immune deficiency by abrogating CRAC channel function.;citation_author=S Feske;citation_author=Y Gwack;citation_author=M Prakriya;citation_author=S Srikanth;citation_author=S. H Puppel;citation_journal_title=Nature;citation_volume=441;citation_number=441;citation_first_page=179;citation_last_page=185;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=STIM is a Ca2+ sensor essential for Ca2+-store-depletion-triggered Ca2+ influx.;citation_author=J Liou;citation_author=M. L Kim;citation_author=W. D Heo;citation_author=J. T Jones;citation_author=J. W Myers;citation_journal_title=Curr Biol;citation_volume=15;citation_number=15;citation_first_page=1235;citation_last_page=1241;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=STIM1, an essential and conserved component of store-operated Ca2+ channel function.;citation_author=J Roos;citation_author=P. J DiGregorio;citation_author=A. V Yeromin;citation_author=K Ohlsen;citation_author=M Lioudyno;citation_journal_title=J Cell Biol;citation_volume=169;citation_number=169;citation_first_page=435;citation_last_page=445;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=CRACM1 is a plasma membrane protein essential for store-operated Ca2+ entry.;citation_author=M Vig;citation_author=C Peinelt;citation_author=A Beck;citation_author=D. L Koomoa;citation_author=D Rabah;citation_journal_title=Science;citation_volume=312;citation_number=312;citation_first_page=1220;citation_last_page=1223;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=STIM1 is a Ca2+ sensor that activates CRAC channels and migrates from the Ca2+ store to the plasma membrane.;citation_author=S. L Zhang;citation_author=Y Yu;citation_author=J Roos;citation_author=J. A Kozak;citation_author=T. J Deerinck;citation_journal_title=Nature;citation_volume=437;citation_number=437;citation_first_page=902;citation_last_page=905;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Orai1 is an essential pore subunit of the CRAC channel.;citation_author=M Prakriya;citation_author=S Feske;citation_author=Y Gwack;citation_author=S Srikanth;citation_author=A Rao;citation_journal_title=Nature;citation_volume=443;citation_number=443;citation_first_page=230;citation_last_page=233;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=Molecular identification of the CRAC channel by altered ion selectivity in a mutant of Orai.;citation_author=A. V Yeromin;citation_author=S. L Zhang;citation_author=W Jiang;citation_author=Y Yu;citation_author=O Safrina;citation_journal_title=Nature;citation_volume=443;citation_number=443;citation_first_page=226;citation_last_page=229;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=Potent inhibition of Ca2+ release-activated Ca2+ channels and T-lymphocyte activation by the pyrazole derivative BTP2.;citation_author=C Zitt;citation_author=B Strauss;citation_author=E. C Schwarz;citation_author=N Spaeth;citation_author=G Rast;citation_journal_title=J Biol Chem;citation_volume=279;citation_number=279;citation_first_page=12427;citation_last_page=12437;citation_publication_date=2004;"/> 
+<meta name="citation_reference" content="citation_title=A specific inhibitor of phosphatidylinositol 3-kinase, 2-(4-morpholinyl)-8-phenyl-4H-1-benzopyran-4-one (LY294002).;citation_author=C. J Vlahos;citation_author=W. F Matter;citation_author=K. Y Hui;citation_author=R. F Brown;citation_journal_title=J Biol Chem;citation_volume=269;citation_number=269;citation_first_page=5241;citation_last_page=5248;citation_publication_date=1994;"/> 
+<meta name="citation_reference" content="citation_title=The emerging mechanisms of isoform-specific PI3K signalling.;citation_author=B Vanhaesebroeck;citation_author=J Guillermet-Guibert;citation_author=M Graupera;citation_author=B Bilanges;citation_journal_title=Nat Rev Mol Cell Biol;citation_volume=11;citation_number=11;citation_first_page=329;citation_last_page=341;citation_publication_date=2010;"/> 
+<meta name="citation_reference" content="citation_title=Native store-operated Ca2+ influx requires the channel function of Orai1 and TRPC1.;citation_author=M. S Kim;citation_author=W Zeng;citation_author=J. P Yuan;citation_author=D. M Shin;citation_author=P. F Worley;citation_journal_title=J Biol Chem;citation_volume=284;citation_number=284;citation_first_page=9733;citation_last_page=9741;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=SYK is upstream of phosphoinositide 3-kinase in B cell receptor signaling.;citation_author=L. O Beitz;citation_author=D. A Fruman;citation_author=T Kurosaki;citation_author=L. C Cantley;citation_author=A. M Scharenberg;citation_journal_title=J Biol Chem;citation_volume=274;citation_number=274;citation_first_page=32662;citation_last_page=32666;citation_publication_date=1999;"/> 
+<meta name="citation_reference" content="citation_title=A role for lipid rafts in immune cell signaling.;citation_author=Y. U Katagiri;citation_author=N Kiyokawa;citation_author=J Fujimoto;citation_journal_title=Microbiol Immunol;citation_volume=45;citation_number=45;citation_first_page=1;citation_last_page=8;citation_publication_date=2001;"/> 
+<meta name="citation_reference" content="citation_title=Palmitoylation of multiple Src-family kinases at a homologous N-terminal motif.;citation_author=M Koegl;citation_author=P Zlatkine;citation_author=S. C Ley;citation_author=S. A Courtneidge;citation_author=A. I Magee;citation_journal_title=Biochem J;citation_volume=303;citation_number=303;citation_issue=Pt 3;citation_first_page=749;citation_last_page=753;citation_publication_date=1994;"/> 
+<meta name="citation_reference" content="citation_title=Making membranes green: construction and characterization of GFP-fusion proteins targeted to discrete plasma membrane domains.;citation_author=W Rodgers;citation_journal_title=Biotechniques;citation_volume=32;citation_number=32;citation_first_page=1044;citation_last_page=1046;citation_publication_date=2002;"/> 
+<meta name="citation_reference" content="citation_title=Lipid domain structure of the plasma membrane revealed by patching of membrane components.;citation_author=T Harder;citation_author=P Scheiffele;citation_author=P Verkade;citation_author=K Simons;citation_journal_title=J Cell Biol;citation_volume=141;citation_number=141;citation_first_page=929;citation_last_page=942;citation_publication_date=1998;"/> 
+<meta name="citation_reference" content="citation_title=Orai1 and STIM1 move to the immunological synapse and are up-regulated during T cell activation.;citation_author=M. I Lioudyno;citation_author=J. A Kozak;citation_author=A Penna;citation_author=O Safrina;citation_author=S. L Zhang;citation_journal_title=Proc Natl Acad Sci U S A;citation_volume=105;citation_number=105;citation_first_page=2011;citation_last_page=2016;citation_publication_date=2008;"/> 
+<meta name="citation_reference" content="citation_title=Clozapine, a neuroleptic agent, inhibits Akt by counteracting Ca2+/calmodulin in PTEN-negative U-87MG human glioblastoma cells.;citation_author=S. Y Shin;citation_author=B. H Choi;citation_author=J Ko;citation_author=S. H Kim;citation_author=Y. S Kim;citation_journal_title=Cell Signal;citation_volume=18;citation_number=18;citation_first_page=1876;citation_last_page=1886;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=A phosphoinositide 3-kinase/phospholipase Cgamma1 pathway regulates fibroblast growth factor-induced capillary tube formation.;citation_author=T Maffucci;citation_author=C Raimondi;citation_author=S Abu-Hayyeh;citation_author=V Dominguez;citation_author=G Sala;citation_journal_title=PLoS One;citation_volume=4;citation_number=4;citation_first_page=e8285;citation_publication_date=2009;"/> 
+<meta name="citation_reference" content="citation_title=Caspase-dependent and -independent activation of acid sphingomyelinase signaling.;citation_author=J. A Rotolo;citation_author=J Zhang;citation_author=M Donepudi;citation_author=H Lee;citation_author=Z Fuks;citation_journal_title=J Biol Chem;citation_volume=280;citation_number=280;citation_first_page=26425;citation_last_page=26434;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Cytotoxicity-dependent APO-1 (Fas/CD95)-associated proteins form a death-inducing signaling complex (DISC) with the receptor.;citation_author=F. C Kischkel;citation_author=S Hellbardt;citation_author=I Behrmann;citation_author=M Germer;citation_author=M Pawlita;citation_journal_title=Embo J;citation_volume=14;citation_number=14;citation_first_page=5579;citation_last_page=5588;citation_publication_date=1995;"/> 
+<meta name="citation_reference" content="citation_title=Caspase-8 interacts with the p85 subunit of phosphatidylinositol 3-kinase to regulate cell adhesion and motility.;citation_author=J Senft;citation_author=B Helfer;citation_author=S. M Frisch;citation_journal_title=Cancer Res;citation_volume=67;citation_number=67;citation_first_page=11505;citation_last_page=11509;citation_publication_date=2007;"/> 
+<meta name="citation_reference" content="citation_title=CD95 death-inducing signaling complex formation and internalization occur in lipid rafts of type I and type II cells.;citation_author=A Eramo;citation_author=M Sargiacomo;citation_author=L Ricci-Vitiani;citation_author=M Todaro;citation_author=G Stassi;citation_journal_title=Eur J Immunol;citation_volume=34;citation_number=34;citation_first_page=1930;citation_last_page=1940;citation_publication_date=2004;"/> 
+<meta name="citation_reference" content="citation_title=The antitumor ether lipid ET-18-OCH(3) induces apoptosis through translocation and capping of Fas/CD95 into membrane rafts in human leukemic cells.;citation_author=C Gajate;citation_author=F Mollinedo;citation_journal_title=Blood;citation_volume=98;citation_number=98;citation_first_page=3860;citation_last_page=3863;citation_publication_date=2001;"/> 
+<meta name="citation_reference" content="citation_title=An essential role for membrane rafts in the initiation of Fas/CD95-triggered cell death in mouse thymocytes.;citation_author=A. O Hueber;citation_author=A. M Bernard;citation_author=Z Herincs;citation_author=A Couzinet;citation_author=H. T He;citation_journal_title=EMBO Rep;citation_volume=3;citation_number=3;citation_first_page=190;citation_last_page=196;citation_publication_date=2002;"/> 
+<meta name="citation_reference" content="citation_title=Amplification of Fas-mediated apoptosis in type II cells via microdomain recruitment.;citation_author=P Legembre;citation_author=S Daburon;citation_author=P Moreau;citation_author=F Ichas;citation_author=F de Giorgi;citation_journal_title=Mol Cell Biol;citation_volume=25;citation_number=25;citation_first_page=6811;citation_last_page=6820;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Potentiation of Fas-mediated apoptosis by an engineered glycosylphosphatidylinositol-linked Fas.;citation_author=P Legembre;citation_author=P Moreau;citation_author=S Daburon;citation_author=J. F Moreau;citation_author=J. L Taupin;citation_journal_title=Cell Death Differ;citation_volume=9;citation_number=9;citation_first_page=329;citation_last_page=339;citation_publication_date=2002;"/> 
+<meta name="citation_reference" content="citation_title=The death-inducing signalling complex is recruited to lipid rafts in Fas-induced apoptosis.;citation_author=D Scheel-Toellner;citation_author=K Wang;citation_author=R Singh;citation_author=S Majeed;citation_author=K Raza;citation_journal_title=Biochem Biophys Res Commun;citation_volume=297;citation_number=297;citation_first_page=876;citation_last_page=879;citation_publication_date=2002;"/> 
+<meta name="citation_reference" content="citation_title=Cutting edge: modulation of fas-mediated apoptosis by lipid rafts in T lymphocytes.;citation_author=P Legembre;citation_author=S Daburon;citation_author=P Moreau;citation_author=J. F Moreau;citation_author=J. L Taupin;citation_journal_title=J Immunol;citation_volume=176;citation_number=176;citation_first_page=716;citation_last_page=720;citation_publication_date=2006;"/> 
+<meta name="citation_reference" content="citation_title=FAS and NF-kappaB signalling modulate dependence of lung cancers on mutant EGFR.;citation_author=T. G Bivona;citation_author=H Hieronymus;citation_author=J Parker;citation_author=K Chang;citation_author=M Taron;citation_journal_title=Nature;citation_volume=471;citation_number=471;citation_first_page=523;citation_last_page=526;citation_publication_date=2011;"/> 
+<meta name="citation_reference" content="citation_title=CD95 promotes tumour growth.;citation_author=L Chen;citation_author=S. M Park;citation_author=A. V Tumanov;citation_author=A Hau;citation_author=K Sawada;citation_journal_title=Nature;citation_volume=465;citation_number=465;citation_first_page=492;citation_last_page=496;citation_publication_date=2010;"/> 
+<meta name="citation_reference" content="citation_title=Selective cellular effects of overexpressed pleckstrin-homology domains that recognize PtdIns(3,4,5)P3 suggest their interaction with protein binding partners.;citation_author=P Varnai;citation_author=T Bondeva;citation_author=P Tamas;citation_author=B Toth;citation_author=L Buday;citation_journal_title=J Cell Sci;citation_volume=118;citation_number=118;citation_first_page=4879;citation_last_page=4888;citation_publication_date=2005;"/> 
+<meta name="citation_reference" content="citation_title=Culture of human endothelial cells derived from umbilical veins. Identification by morphologic and immunologic criteria.;citation_author=E. A Jaffe;citation_author=R. L Nachman;citation_author=C. G Becker;citation_author=C. R Minick;citation_journal_title=J Clin Invest;citation_volume=52;citation_number=52;citation_first_page=2745;citation_last_page=2756;citation_publication_date=1973;"/> 
+
+ 
+
+ 
+
+ 
+
+ <title>The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway | PLOS Biology</title>
+</head>
+
+<body class="article plosbiology">
+
+<noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-TP26BH"
+ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-MQQMGF"
+ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<header>
+ <div id="topslot" class="head-top">
+ <a id="skip-to-content" tabindex="0" class="button" href="#main-content">
+ Skip to main content
+ </a>
+
+<div class="center">
+<div class="title">Advertisement</div>
+
+ <div class='advertisement' id='div-gpt-ad-1458247671871-0' style='width:728px; height:90px;'>
+ 
+ </div>
+</div>
+ </div>
+
+ <div id="user" class="nav" data-user-management-url="https://community.plos.org">
+ </div>
+ <div id="pagehdr">
+
+ 
+ </div>
+
+</header>
+<main id="main-content"> <div class="set-grid">
+
+<header class="title-block">
+
+<ul id="almSignposts" class="signposts">
+ <li id="loadingMetrics">
+ <p>Loading metrics</p>
+ </li>
+</ul>
+
+ <div class="article-meta">
+
+<div class="classifications">
+ <p class="license-short" id="licenseShort">Open Access</p>
+ <p class="peer-reviewed" id="peerReviewed">Peer-reviewed</p>
+
+<div class="article-type" >
+ <p class="type-article" id="artType">Research Article</p>
+</div>
+
+</div>
+ </div>
+ <div class="article-title-etc">
+
+<div class="title-authors">
+ <h1 id="artTitle"><?xml version="1.0" encoding="UTF-8"?>The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway</h1>
+
+<ul class="author-list clearfix" data-js-tooltip="tooltip_container" id="author-list">
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="0" class="author-name" >
+Sébastien Tauzin <span class="contribute"> </span>,</a> <div id="author-meta-0" class="author-info" data-js-tooltip="tooltip_target">
+
+ <p>
+ <span class="contribute"> </span> Contributed equally to this work with:
+ Sébastien Tauzin,
+ Benjamin Chaigne-Delalande
+ </p>
+ 
+ 
+ <p id="authAffiliations-0"><span class="type">Affiliations</span>
+ Université de Rennes-1, Rennes, France, 
+ IRSET/EA-4427 SeRAIC, Rennes, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose0"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="1" class="author-name" >
+Benjamin Chaigne-Delalande <span class="contribute"> </span>,</a> <div id="author-meta-1" class="author-info" data-js-tooltip="tooltip_target">
+
+ <p>
+ <span class="contribute"> </span> Contributed equally to this work with:
+ Sébastien Tauzin,
+ Benjamin Chaigne-Delalande
+ </p>
+ 
+ 
+ <p id="authAffiliations-1"><span class="type">Affiliations</span>
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose1"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="2" class="author-name" >
+Eric Selva,</a> <div id="author-meta-2" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-2"><span class="type">Affiliation</span>
+ Université de Nice Sophia antipolis, INSERM ERI21/EA 4319, Nice, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose2"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="3" class="author-name" >
+Nadine Khadra,</a> <div id="author-meta-3" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-3"><span class="type">Affiliations</span>
+ Université de Rennes-1, Rennes, France, 
+ IRSET/EA-4427 SeRAIC, Rennes, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose3"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="4" class="author-name" >
+Sophie Daburon,</a> <div id="author-meta-4" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-4"><span class="type">Affiliations</span>
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose4"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="5" class="author-name" >
+Cécile Contin-Bordes,</a> <div id="author-meta-5" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-5"><span class="type">Affiliations</span>
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France, 
+ CHU Bordeaux, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose5"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="6" class="author-name" >
+Patrick Blanco,</a> <div id="author-meta-6" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-6"><span class="type">Affiliations</span>
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France, 
+ CHU Bordeaux, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose6"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="7" class="author-name" >
+Jacques Le Seyec,</a> <div id="author-meta-7" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-7"><span class="type">Affiliations</span>
+ Université de Rennes-1, Rennes, France, 
+ IRSET/EA-4427 SeRAIC, Rennes, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose7"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="8" class="author-name" >
+Thomas Ducret,</a> <div id="author-meta-8" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-8"><span class="type">Affiliations</span>
+ Université de Bordeaux-2, Bordeaux, France, 
+ INSERM U1045, Centre de Recherche Cardio-Thoracique de Bordeaux, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose8"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="9" class="author-name" >
+Laurent Counillon,</a> <div id="author-meta-9" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-9"><span class="type">Affiliation</span>
+ Université de Nice-Sophia Antipolis, UMR 6097 Faculté des Sciences Parc Valrose, Nice, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose9"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="10" class="author-name" >
+Jean-François Moreau,</a> <div id="author-meta-10" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-10"><span class="type">Affiliations</span>
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France, 
+ CHU Bordeaux, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose10"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="11" class="author-name" >
+Paul Hofman,</a> <div id="author-meta-11" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-11"><span class="type">Affiliations</span>
+ Université de Nice Sophia antipolis, INSERM ERI21/EA 4319, Nice, France, 
+ CHU de Nice et Centre de Ressources Biologiques-Tumorothèque, Nice, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose11"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="12" class="author-name" >
+Pierre Vacher,</a> <div id="author-meta-12" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ 
+ <p id="authAffiliations-12"><span class="type">Affiliations</span>
+ Université de Bordeaux-2, Bordeaux, France, 
+ INSERM U916, Institut Bergonié, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose12"> &#x02A2F; </a>
+ </div>
+</li>
+
+<li
+ data-js-tooltip="tooltip_trigger"
+ 
+>
+ <a data-author-id="13" class="author-name" >
+Patrick Legembre <span class="email"> </span></a> <div id="author-meta-13" class="author-info" data-js-tooltip="tooltip_target">
+
+ 
+ <p id="authCorresponding-13"> <span class="email">* E-mail:</span> <a href="mailto:patrick.legembre@inserm.fr">patrick.legembre@inserm.fr</a></p>
+ <p id="authAffiliations-13"><span class="type">Affiliations</span>
+ Université de Rennes-1, Rennes, France, 
+ IRSET/EA-4427 SeRAIC, Rennes, France, 
+ CNRS UMR 5164, Bordeaux, France, 
+ Université de Bordeaux-2, Bordeaux, France
+ </p>
+
+ <a data-js-tooltip="tooltip_close" class="close" id="tooltipClose13"> &#x02A2F; </a>
+ </div>
+</li>
+
+</ul>
+
+</div>
+
+<div id="floatTitleTop" data-js-floater="title_author" class="float-title" role="presentation">
+ <div class="set-grid">
+ <div class="float-title-inner">
+ <h1><?xml version="1.0" encoding="UTF-8"?>The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway</h1>
+
+<ul id="floatAuthorList" data-js-floater="floated_authors">
+
+ <li data-float-index="1">Sébastien Tauzin,&nbsp;
+
+ </li>
+ <li data-float-index="2">Benjamin Chaigne-Delalande,&nbsp;
+
+ </li>
+ <li data-float-index="3">Eric Selva,&nbsp;
+
+ </li>
+ <li data-float-index="4">Nadine Khadra,&nbsp;
+
+ </li>
+ <li data-float-index="5">Sophie Daburon,&nbsp;
+
+ </li>
+ <li data-float-index="6">Cécile Contin-Bordes,&nbsp;
+
+ </li>
+ <li data-float-index="7">Patrick Blanco,&nbsp;
+
+ </li>
+ <li data-float-index="8">Jacques Le Seyec,&nbsp;
+
+ </li>
+ <li data-float-index="9">Thomas Ducret,&nbsp;
+
+ </li>
+ <li data-float-index="10">Laurent Counillon
+
+</ul>
+
+ </div>
+ <div class="logo-close" id="titleTopCloser">
+ <img src="/resource/img/logo-plos-full-color.svg" style="height: 2em" alt="PLOS" />
+ <div class="close-floater" title="close">x</div>
+ </div>
+ </div>
+</div>
+
+ <ul class="date-doi">
+ <li id="artPubDate">Published: June 21, 2011</li>
+ <li id="artDoi">
+<a href="https://doi.org/10.1371/journal.pbio.1001090">https://doi.org/10.1371/journal.pbio.1001090</a>
+ </li>
+ <li class="flex-spacer"></li>
+ </ul>
+
+ </div>
+ <div>
+
+ </div>
+</header>
+ <section class="article-body">
+
+<ul class="article-tabs">
+
+ <li class="tab-title active" id="tabArticle">
+ <a href="/plosbiology/article?id=10.1371/journal.pbio.1001090" class="article-tab-1">Article</a>
+ </li>
+
+ <li class="tab-title " id="tabAuthors">
+ <a href="/plosbiology/article/authors?id=10.1371/journal.pbio.1001090" class="article-tab-2">Authors</a>
+ </li>
+
+ <li class="tab-title " id="tabMetrics">
+ <a href="/plosbiology/article/metrics?id=10.1371/journal.pbio.1001090" class="article-tab-3">Metrics</a>
+ </li>
+
+ <li class="tab-title " id="tabComments">
+ <a href="/plosbiology/article/comments?id=10.1371/journal.pbio.1001090" class="article-tab-4">Comments</a>
+ </li>
+
+ <li class="tab-title" id="tabRelated">
+ <a class="article-tab-5" id="tabRelated-link" target="_blank" href="http://plos.altmetric.com/details/doi/10.1371/journal.pbio.1001090">Media Coverage</a>
+ </li>
+</ul>
+
+ <div class="article-container">
+
+<div id="nav-article">
+ <ul class="nav-secondary">
+
+ <li class="nav-comments" id="nav-comments">
+ <a href="article/comments?id=10.1371/journal.pbio.1001090">Reader Comments</a>
+ </li>
+
+ <li id="nav-figures"><a href="#" data-doi="10.1371/journal.pbio.1001090">Figures</a></li>
+ </ul>
+ <div id="nav-data-linking" data-data-url="">
+ </div>
+</div>
+
+<div id="figure-lightbox-container"></div>
+
+ <div class="article-content">
+
+ <div class="amendment amendment-correction toc-section">
+ <a data-toc="amendment-0" title="Corrections (2)" id="amendment-0" name="amendment-0"></a>
+
+ <h2>Corrections</h2>
+ <div class="amendment-citation">
+ <p>
+ <span class="amendment-date">
+ 23 Feb 2023:
+ </span>
+
+Tauzin&nbsp;S,
+Chaigne-Delalande&nbsp;B,
+Selva&nbsp;E,
+Khadra&nbsp;N,
+Daburon&nbsp;S,
+
+ et al.
+
+ (2023)
+
+ <?xml version="1.0" encoding="UTF-8"?>Correction: The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway.
+
+PLOS Biology 21(2): e3002027.
+
+<a href="https://doi.org/10.1371/journal.pbio.3002027">https://doi.org/10.1371/journal.pbio.3002027</a>
+
+ <span class="link-separator"> </span>
+ <a href="/plosbiology/article?id=10.1371/journal.pbio.3002027" class="amendment-link">
+ View correction
+ </a>
+ </p>
+ </div>
+ <div class="amendment-citation">
+ <p>
+ <span class="amendment-date">
+ 8 Oct 2019:
+ </span>
+
+Tauzin&nbsp;S,
+Chaigne-Delalande&nbsp;B,
+Selva&nbsp;E,
+Khadra&nbsp;N,
+Daburon&nbsp;S,
+
+ et al.
+
+ (2019)
+
+ <?xml version="1.0" encoding="UTF-8"?>Correction: The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway.
+
+PLOS Biology 17(10): e3000521.
+
+<a href="https://doi.org/10.1371/journal.pbio.3000521">https://doi.org/10.1371/journal.pbio.3000521</a>
+
+ <span class="link-separator"> </span>
+ <a href="/plosbiology/article?id=10.1371/journal.pbio.3000521" class="amendment-link">
+ View correction
+ </a>
+ </p>
+ </div>
+ </div>
+
+<div id="figure-carousel-section">
+ <h2>Figures</h2>
+
+ <div id="figure-carousel">
+
+ <div class="carousel-wrapper">
+ <div class="slider">
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g001">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g001"
+ loading="lazy"
+ alt="Figure 1"
+ />
+
+ </div>
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g002">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g002"
+ loading="lazy"
+ alt="Figure 2"
+ />
+
+ </div>
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g003">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g003"
+ loading="lazy"
+ alt="Figure 3"
+ />
+
+ </div>
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g004">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g004"
+ loading="lazy"
+ alt="Figure 4"
+ />
+
+ </div>
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g005">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g005"
+ loading="lazy"
+ alt="Figure 5"
+ />
+
+ </div>
+
+ <div class="carousel-item lightbox-figure" data-doi="10.1371/journal.pbio.1001090.g006">
+
+ <img src="/plosbiology/article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g006"
+ loading="lazy"
+ alt="Figure 6"
+ />
+
+ </div>
+ </div>
+ </div>
+
+ <div class="carousel-control">
+ <span class="button previous"></span>
+ <span class="button next"></span>
+ </div>
+ <div class="carousel-page-buttons">
+
+ </div>
+ </div>
+</div>
+
+ <div class="article-text" id="artText">
+ 
+
+<div xmlns:plos="http://plos.org" class="abstract toc-section abstract-type-"><a id="abstract0" name="abstract0" data-toc="abstract0" class="link-target" title="Abstract"></a><h2>Abstract</h2><div class="abstract-content"><a id="article1.front1.article-meta1.abstract1.p1" name="article1.front1.article-meta1.abstract1.p1" class="link-target"></a><p>Patients affected by chronic inflammatory disorders display high amounts of soluble CD95L. This homotrimeric ligand arises from the cleavage by metalloproteases of its membrane-bound counterpart, a strong apoptotic inducer. In contrast, the naturally processed CD95L is viewed as an apoptotic antagonist competing with its membrane counterpart for binding to CD95. Recent reports pinpointed that activation of CD95 may attract myeloid and tumoral cells, which display resistance to the CD95-mediated apoptotic signal. However, all these studies were performed using chimeric CD95Ls (oligomerized forms), which behave as the membrane-bound ligand and not as the naturally processed CD95L. Herein, we examine the biological effects of the metalloprotease-cleaved CD95L on CD95-sensitive activated T-lymphocytes. We demonstrate that cleaved CD95L (cl-CD95L), found increased in sera of systemic lupus erythematosus (SLE) patients as compared to that of healthy individuals, promotes the formation of migrating pseudopods at the leading edge of which the death receptor CD95 is capped (confocal microscopy). Using different migration assays (wound healing/Boyden Chamber/endothelial transmigration), we uncover that cl-CD95L promotes cell migration through a c-yes/Ca<sup>2+</sup>/PI3K-driven signaling pathway, which relies on the formation of a CD95-containing complex designated the MISC for <em>Motility-Inducing Signaling Complex</em>. These findings revisit the role of the metalloprotease-cleaved CD95L and emphasize that the increase in cl-CD95L observed in patients affected by chronic inflammatory disorders may fuel the local or systemic tissue damage by promoting tissue-filtration of immune cells.</p>
+</div></div><div xmlns:plos="http://plos.org" class="abstract toc-section abstract-type-summary"><a id="abstract1" name="abstract1" data-toc="abstract1" class="link-target" title="Author Summary"></a>
+<h2>Author Summary</h2>
+<div class="abstract-content"><a id="article1.front1.article-meta1.abstract2.p1" name="article1.front1.article-meta1.abstract2.p1" class="link-target"></a><p>The “death receptor” CD95 (also known as Fas) plays an essential role in ensuring immune tolerance of self antigens as well as in the elimination of the body's cells that have been infected or transformed. This receptor is engaged by the membrane-bound ligand CD95L, which can be released into blood circulation after cleavage by metalloproteases. Hitherto, most of the studies on the CD95 signal have been performed with chimeric CD95Ls that mimic the membrane-bound ligand and exhibit a level of aggregation beyond that described for the metalloprotease-cleaved ligand. Multi-aggregated CD95L elicits a caspase-driven apoptotic signal. In this study, we observe that levels of soluble and naturally processed CD95L in sera of patients suffering from lupus correlate with disease severity. Strikingly, although this soluble CD95L fails to trigger cell death unlike its chimeric version, it induces a “non-canonical” Ca<sup>2+</sup>/c-yes/PI3K-dependent signaling pathway that promotes the transmigration of T-lymphocytes across the endothelial barrier. These findings shed light on an entirely new role for the soluble CD95L that may contribute to local or systemic tissue damage by enhancing the infiltration of activated T-lymphocytes. Overall, these findings underline the importance of revisiting the role of this “apoptotic cytokine” in the context of chronic inflammatory disorders.</p>
+</div></div>
+
+<div xmlns:plos="http://plos.org" class="articleinfo"><p><strong>Citation: </strong>Tauzin S, Chaigne-Delalande B, Selva E, Khadra N, Daburon S, Contin-Bordes C, et al. (2011) The Naturally Processed CD95L Elicits a c-Yes/Calcium/PI3K-Driven Cell Migration Pathway. PLoS Biol 9(6):
+ e1001090.
+ 
+ https://doi.org/10.1371/journal.pbio.1001090</p><p><strong>Academic Editor: </strong>Douglas R. Green, St. Jude Children's Research Hospital, United States of America</p><p><strong>Received: </strong>December 16, 2010; <strong>Accepted: </strong>May 11, 2011; <strong>Published: </strong> June 21, 2011</p><p><strong>Copyright: </strong> © 2011 Tauzin et al. This is an open-access article distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use, distribution, and reproduction in any medium, provided the original author and source are credited.</p><p><strong>Funding: </strong>This work was supported by grants from ANR (JC07_183182), INCa (projets libres recherche biomédicale), Cancéropole GO, Région Bretagne, Rennes Métropole, Université de Rennes-1, and Ligue Contre le Cancer (Comités d'Ille-et-Vilaine/Morbihan/Côtes d'Armor/Maine et Loire). ST is supported by Ligue Contre le Cancer (postdoctoral fellowships). The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.</p><p><strong>Competing interests: </strong> The authors have declared that no competing interests exist.</p><p><strong>Abbreviations:
+ </strong>DD,
+ death domain; DISC,
+ death-inducing signaling complex; ER,
+ endoplasmic reticulum; HUVEC,
+ human umbilical vein endothelial cells; mTOR,
+ mammalian target of rapamycin; PBLs,
+ peripheral blood lymphocytes; PLC,
+ phospholipase C; ROIs,
+ regions of interest; SLE,
+ systemic lupus erythematosus; SOC,
+ store-operated Ca<sup>2+</sup>; STIM1,
+ stromal interaction molecule 1</p></div>
+
+<div xmlns:plos="http://plos.org" id="section1" class="section toc-section"><a id="s1" name="s1" data-toc="s1" class="link-target" title="Introduction"></a><h2>Introduction</h2><a id="article1.body1.sec1.p1" name="article1.body1.sec1.p1" class="link-target"></a><p>Screening for death inducers led to the discovery of the receptor CD95, which was initially cloned and described as a death receptor belonging to the TNF-R family <a href="#pbio.1001090-Trauth1" class="ref-tip">[1]</a>,<a href="#pbio.1001090-Itoh1" class="ref-tip">[2]</a>. Since CD95 is devoid of enzymatic activity, both aggregation <a href="#pbio.1001090-Siegel1" class="ref-tip">[3]</a> and conformational modification <a href="#pbio.1001090-Scott1" class="ref-tip">[4]</a> of the receptor are crucial to recruit the adaptor protein FADD, which in turn aggregates initiator caspases-8 and -10. On binding of CD95L to CD95, the death receptor clusterized and polarized in a structure designated the CD95-CAP <a href="#pbio.1001090-Cremesti1" class="ref-tip">[5]</a>,<a href="#pbio.1001090-Grassme1" class="ref-tip">[6]</a>. The local concentration of caspases is followed by their cleavage and the release in the cytoplasm of active caspases culminating in the induction of an apoptotic signal <a href="#pbio.1001090-Hughes1" class="ref-tip">[7]</a>. We and others showed that depending on the extent of CD95 mobilization, it is possible to convert CD95 into a non-apoptotic signaling receptor <a href="#pbio.1001090-Legembre1" class="ref-tip">[8]</a>–<a href="#pbio.1001090-Wajant1" class="ref-tip">[10]</a>.</p>
+<a id="article1.body1.sec1.p2" name="article1.body1.sec1.p2" class="link-target"></a><p>Expression of the CD95 ligand, CD95L, is tightly controlled and is found at the plasma membrane of activated T-lymphocytes and NK cells where it participates in immune surveillance and in peripheral tolerance <a href="#pbio.1001090-Strasser1" class="ref-tip">[11]</a>. As a consequence, failure of the CD95/CD95L signalling leads to auto-immunity <a href="#pbio.1001090-Bidere1" class="ref-tip">[12]</a> and increased risk of cancer <a href="#pbio.1001090-Muschen1" class="ref-tip">[13]</a>,<a href="#pbio.1001090-Straus1" class="ref-tip">[14]</a>.</p>
+<a id="article1.body1.sec1.p3" name="article1.body1.sec1.p3" class="link-target"></a><p>Recent evidence pinpointed that CD95L behaves as a chemoattractant molecule for neutrophils and macrophages <a href="#pbio.1001090-Chen1" class="ref-tip">[15]</a>–<a href="#pbio.1001090-Letellier1" class="ref-tip">[17]</a> and for malignant cells in which the CD95-mediated apoptotic signal is non-productive <a href="#pbio.1001090-Barnhart1" class="ref-tip">[18]</a>,<a href="#pbio.1001090-Kleber1" class="ref-tip">[19]</a>. Nonetheless, the biological role of CD95L has to be clarified due to the fact that physiologically, the ligand is present under two main forms with different stoichiometries. Whereas the membrane-bound CD95L induces a potent apoptotic signal, the physiological and pathological role of the metalloprotease-cleaved CD95L remains poorly defined. Indeed, most studies on CD95L are focused on membrane-bound or engineered CD95L, which multimerizes and thereby efficiently triggers cell death. Initial studies focusing on the apoptotic signal induced by CD95 showed that the homotrimeric CD95L behaves as a competitive inhibitor of its membrane-bound counterpart <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a>,<a href="#pbio.1001090-Suda1" class="ref-tip">[21]</a>. More recently, the antagonist role of cleaved CD95L (cl-CD95L) has been challenged by Strasser's group <a href="#pbio.1001090-OReilly1" class="ref-tip">[22]</a>. Indeed, they found that ectopic expression of the soluble CD95L in a CD95L-deficient mouse strain dramatically aggravated the lupus-like disease and the occurrence of histiocytic sarcoma compared to mice<sup>gld/gld</sup> expressing a mutated CD95L incapable of CD95 binding. As a consequence, we may envision that soluble CD95L promotes autoimmunity and tumorigenesis through unknown non-apoptotic activities <a href="#pbio.1001090-OReilly1" class="ref-tip">[22]</a>.</p>
+<a id="article1.body1.sec1.p4" name="article1.body1.sec1.p4" class="link-target"></a><p>Cell migration is a multifactorial and multi-step process involving the formation of lamellipodia/pseudopodia, cell body contraction, and tail retraction <a href="#pbio.1001090-Ridley1" class="ref-tip">[23]</a>. For instance, production of phosphatidylinositol-(3,4,5)-trisphosphate (PIP3), formation of actin mesh, and localized Ca<sup>2+</sup> rise are common features of migrating cells <a href="#pbio.1001090-Ridley1" class="ref-tip">[23]</a>,<a href="#pbio.1001090-Lee1" class="ref-tip">[24]</a>. Class I PI3K phosphorylates plasma membrane phospholipids and generates the second messenger PIP3, which serves as docking sites for various signaling factors. The cytosolic serine-threonine kinase Akt binds PIP3 via its pleckstrin homology domain (PH domain) and thus redistributes to the plasma membrane. Once at the membrane, Akt is activated through phosphorylation on two sites by the PI3K-dependent kinase-1 (PDK1) on Thr<sup>308</sup> and by mTOR (mammalian target of rapamycin) complex-2 on Ser<sup>473</sup>.</p>
+<a id="article1.body1.sec1.p5" name="article1.body1.sec1.p5" class="link-target"></a><p>Chronic inflammatory disorders such as systemic lupus erythematosus (SLE) achieve massive infiltration of organs with cells from innate (neutrophils/macrophages) and adaptive (activated T-lymphocytes) immune systems <a href="#pbio.1001090-Blanco1" class="ref-tip">[25]</a>. The initial steps involved in the attraction of these cells remains to be deciphered. Herein, we ascertain that the naturally processed CD95L is increased in SLE patients and this cytokine does not induce the “orthodox” apoptotic signal but rather ignites a c-yes/Ca<sup>2+</sup>/PI3K signaling pathway, which promotes cell migration.</p>
+</div>
+
+<div xmlns:plos="http://plos.org" id="section2" class="section toc-section"><a id="s2" name="s2" data-toc="s2" class="link-target" title="Results"></a><h2>Results</h2>
+<div id="section1" class="section toc-section"><a id="s2a" name="s2a" class="link-target" title="The Metalloprotease-Cleaved CD95L Does Not Induce Caspase-8 Activation and Cell Death"></a>
+<h3>The Metalloprotease-Cleaved CD95L Does Not Induce Caspase-8 Activation and Cell Death</h3>
+<a id="article1.body1.sec2.sec1.p1" name="article1.body1.sec2.sec1.p1" class="link-target"></a><p>Physiologically, the plasma membrane homotrimeric ligand is released after cleavage of its ectodomain by metalloproteases between either serine 126 and leucine 127 <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a> or lysine 129 and glutamine 130 <a href="#pbio.1001090-Tanaka1" class="ref-tip">[26]</a>. Since a recent study described that the soluble form may contribute to the aggravation of a lupus-like disease in mice <a href="#pbio.1001090-OReilly1" class="ref-tip">[22]</a>, we explored the effect of cl-CD95L on activated lymphocytes. To produce cleaved CD95L (cl-CD95L), we transfected the epithelial kidney cells 293 with wild type CD95L-encoding cDNA. These cells secrete exosomes, which contain full-length CD95L, and thus contaminate supernatants. Therefore, to eliminate this potential contaminant, supernatants from wild type CD95L-transfected 293 cells underwent an ultracentrifugation step to pellet the secreted vesicles <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a>. As expected, CD95L-transfected human epithelial kidney 293 cell line produced full-length plasma membrane-bound CD95L (≈40 kDa) (<a href="#pbio.1001090.s001">Figure S1A</a>) and pelleted exosomes also contained full-length CD95L (<a href="#pbio.1001090.s001">Figure S1A</a>). Cleaved-CD95L was found in exosome-free supernatant at a lower molecular weight (≈30 kDa) than the full-length ligand (<a href="#pbio.1001090.s001">Figure S1A</a>). In contrast, supernatants harvested from 293 cells expressing a CD95L in which serine 126 and leucine 127 were replaced by glutamic acid (CD95L<sup>S126E/L127E</sup>) <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a>, the putative cleavage site of metalloprotease, exhibited a dramatic decrease in their amounts of soluble CD95L, confirming that CD95L was cleaved between these amino acids (<a href="#pbio.1001090.s001">Figure S1A</a>). The faint amount of soluble CD95L found in CD95L<sup>S126E/L127E</sup>-transfected 293 cells may be due to the presence of another cleavage site (i.e., Lys129/Gln130) since a shift of this cleavage site has also been described <a href="#pbio.1001090-Tanaka1" class="ref-tip">[26]</a>.</p>
+<a id="article1.body1.sec2.sec1.p2" name="article1.body1.sec2.sec1.p2" class="link-target"></a><p>Next, we confirmed the homotrimeric stoichiometry of the cleaved CD95L using gel filtration (<a href="#pbio.1001090.s001">Figure S1B</a>). In the purpose of generating a multi-aggregated and highly cytotoxic ligand, several CD95L-containing constructs have been engineered. As already reported, we have generated a dodecameric CD95L (gel filtration analysis, unpublished data) through the fusion of the extracellular region (a.a. 105 to 281) of CD95L with a dimerization domain (Ig) derived from the LIF receptor gp190 <a href="#pbio.1001090-Legembre2" class="ref-tip">[27]</a>. Although the Ig-CD95L triggered induction of the initiator caspase-8 and cell death (<a href="#pbio.1001090.s001">Figure S1C and S1D</a>), cl-CD95L failed to initiate either cleavage of caspase-8 (<a href="#pbio.1001090.s001">Figure S1C</a>) or apoptosis (<a href="#pbio.1001090.s001">Figure S1D</a>). Overall, these findings support the conclusion that in contrast to the multi-aggregated forms of CD95L, which mimic the membrane-bound ligand, homotrimeric cl-CD95L does not achieve induction of the “orthodox” CD95-mediated apoptotic signal.</p>
+</div>
+
+<div id="section2" class="section toc-section"><a id="s2b" name="s2b" class="link-target" title="Cleaved-CD95L Induces the Formation of CD95-CAP"></a>
+<h3>Cleaved-CD95L Induces the Formation of CD95-CAP</h3>
+<a id="article1.body1.sec2.sec2.p1" name="article1.body1.sec2.sec2.p1" class="link-target"></a><p>It has been described that soluble CD95L acts as an inert ligand, which once bound to CD95 competes with the membrane-bound CD95L and prevents the transmission of the apoptotic signal <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a>,<a href="#pbio.1001090-Suda1" class="ref-tip">[21]</a>. Consistent with this statement, cells incubated with cl-CD95L did not undergo caspase-8 activation or cell death (<a href="#pbio.1001090.s001">Figure S1C and S1D</a>). Nevertheless, cl-CD95L was able to induce proximal events of the CD95 signal up to the formation of CD95-CAP (<a href="#pbio-1001090-g001">Figure 1A</a>). Strikingly, once incubated with 100 ng/ml (3.3 nM) of cl-CD95L, classical round-shaped activated T-lymphocytes underwent a dramatic alteration of their morphology and emitted pseudopods (red arrows, <a href="#pbio-1001090-g001">Figure 1A</a>). Formation of CD95-CAP and pseudopods in the presence of cl-CD95L was also observed with the leukemic T-cell lines H9 and Jurkat (<a href="#pbio.1001090.s002">Figure S2A–C</a>). In contrast, incubation of activated lymphocytes with the dodecameric Ig-CD95L triggered cell blebbing and shrinkage, hallmarks of cells dying through an apoptotic process (<a href="#pbio-1001090-g001">Figure 1B</a>). Alteration of cell morphology and formation of CD95-CAP was not restricted to hematological cells since the fibroblastic PS120<sup>CD95</sup> cell line, derived from PS120, a CD95-deficient cell that has been reconstituted with wild type human CD95 (<a href="#pbio.1001090.s003">Figure S3A</a>), also underwent alterations of its morphology in the presence of cl-CD95L (<a href="#pbio-1001090-g001">Figure 1C</a>). Indeed flat, cubical epithelial shape was converted to bipolar, well-oriented, slanted, fibroblastic appearance following incubation with 100 ng/ml of cl-CD95L (<a href="#pbio-1001090-g001">Figure 1C</a>). Similarly to lymphocytes, clustering of CD95 was observed at the extremity of the emitted pseudopods in the fibroblastic cell line (<a href="#pbio-1001090-g001">Figure 1C</a>).</p>
+<a class="link-target" id="pbio-1001090-g001" name="pbio-1001090-g001"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g001"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g001" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g001"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g001" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g001"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g001"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 1. </span> Cl-CD95L elicits CD95-CAP formation.</div><p class="caption_target"><a id="article1.body1.sec2.sec2.fig1.caption1.p1" name="article1.body1.sec2.sec2.fig1.caption1.p1" class="link-target"></a><p>(A) Activated (PHA/IL2)-peripheral blood T-lymphocytes (PBLs) from healthy individuals were incubated with or without 100 ng/ml of cl-CD95L for 30 min. Cell morphology was followed using phase contrast microscopy and CD95 was stained using a mouse anti-CD95 mAb (APO1-3) followed by a goat Alexa488-coupled anti-mouse IgG mAb. Red arrows depict emitted pseudopods (Bars = 5 µm). (B) PHA/IL2-activated PBLs were incubated with the cytotoxic Ig-CD95L for indicated times, and cells were analyzed as described in (A). White arrows depict blebs emitted by apoptotic cells (bars = 5 µm). (C) The fibroblastic cell line PS120 devoid of endogenous CD95 (PS120<sup>control</sup>) or reconstituted with human wild type CD95 (PS120<sup>CD95</sup>) were untreated or treated with 100 ng/ml of cleaved CD95L for indicated times, and cell shape and CD95 distribution were analyzed.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g001">
+ https://doi.org/10.1371/journal.pbio.1001090.g001</a></p></div></div>
+
+<div id="section3" class="section toc-section"><a id="s2c" name="s2c" class="link-target" title="Cleaved-CD95L Induces the Emission of PIP3/Ca2+/F-Actin-Containing Pseudopods"></a>
+<h3>Cleaved-CD95L Induces the Emission of PIP3/Ca<sup>2+</sup>/F-Actin-Containing Pseudopods</h3>
+<a id="article1.body1.sec2.sec3.p1" name="article1.body1.sec2.sec3.p1" class="link-target"></a><p>The initial response of a cell to a migration-promoting agent is to emit protrusions in the direction of migration. These protrusions can be large, broad lamellipodia or more slender and filiform structures such as pseudopods and are usually driven by actin polymerization <a href="#pbio.1001090-Ridley1" class="ref-tip">[23]</a>. Several studies established that an intracellular calcium rise and an activation of PI3K play a crucial role to achieve cell motility <a href="#pbio.1001090-Derman1" class="ref-tip">[28]</a>–<a href="#pbio.1001090-Turner1" class="ref-tip">[31]</a>. These signals contribute to the remodeling of actin cytoskeleton, which in association with myosin motors elicits the mechanical process of cell movement. We then investigated whether although unable to trigger caspase activation, cl-CD95L induced remodeling of actin, Ca<sup>2+</sup> response, and activation of the PI3K signaling pathway.</p>
+<a id="article1.body1.sec2.sec3.p2" name="article1.body1.sec2.sec3.p2" class="link-target"></a><p>Using the non-competing molecule Lifeact, a small peptide, which has recently been described to bind polymerized actin and to not interfere with actin dynamics <a href="#pbio.1001090-Riedl1" class="ref-tip">[32]</a>, we clearly observed that the pseudopods emitted by leukemic T-cells concentrated a dense meshwork of polymerized actin (<a href="#pbio-1001090-g002">Figure 2A</a>). The serine-threonine kinase Akt is a downstream effector of the PI3K signal and its phosphorylation on its serine<sup>473</sup> is a key feature of its activation. As shown in <a href="#pbio-1001090-g002">Figure 2B</a>, T-cell lines incubated with cl-CD95L underwent a potent Akt phosphorylation. To confirm that cl-CD95L behaved as an inducer of the PI3K/Akt signal, we analyzed the impact of the naturally processed ligand on the production of the plasma membrane PIP3. For this purpose, we expressed in T-cells a chimeric protein encompassing GFP fused to the pleckstrin homology domain of Akt (PH<sub>Akt</sub>-GFP), which possesses a strong affinity to the negatively charged lipid. Addition of cl-CD95L on H9 T-cells promoted production of PIP3 since the cytoplasmic localization of PH<sub>Akt</sub>-GFP in resting cells changed for a plasma membrane reorganization (<a href="#pbio-1001090-g002">Figure 2C</a>). Overall these findings highlighted that the naturally processed CD95L activates the PI3K/Akt signaling pathway.</p>
+<a class="link-target" id="pbio-1001090-g002" name="pbio-1001090-g002"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g002"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g002" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g002"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g002" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g002"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g002"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 2. </span> Cleaved CD95L triggers a pseudopod-localized actin/PI3K/Akt signal and a Ca<sup>2+</sup> entry through activation of the CRAC channel Orai1.</div><p class="caption_target"><a id="article1.body1.sec2.sec3.fig1.caption1.p1" name="article1.body1.sec2.sec3.fig1.caption1.p1" class="link-target"></a><p>(A) H9 T-cells were transiently transfected with the actin marker Lifeact-GFP. Living cells were harvested (Ficoll) and treated or untreated for 30 min with 100 ng/ml of cleaved CD95L. Cells were fixed, and CD95 was stained using anti-CD95 mAb (APO1-3) and revealed with the secondary Alexa555-coupled Goat anti-mouse antibody (red). Nuclei were stained using DAPI (blue). Bars = 5 µm. Images were acquired with an ApoPLAN 63× objective. (B) The leukemic T-cell line H9 was incubated with 100 ng/ml of the naturally processed CD95L for indicated times. Cells were lysed, and for each lane, 100 µg of protein were loaded. Proteins were resolved by SDS-PAGE and anti-whole Akt and anti-Akt phosphorylation (serine<sup>473</sup>) immunoblots were performed. Akt phosphorylation stands for its activation. (C) The pleckstrin homology (PH) domain of Akt binds PIP3 produced by PI3K activation. As a consequence, the probe PH<sub>Akt</sub>-GFP stains PIP3. H9 T-cells were transiently transfected with the PH<sub>Akt</sub>-GFP construct (green). Living cells were isolated (Ficoll) and incubated with 100 ng/ml of the naturally processed CD95L (cl-CD95L) for 30 min. Cells were fixed, and CD95 was stained as previously mentioned (red). Pictures were taken by confocal microscopy. Cell morphology was followed using differential interference contrast microscopy. Nuclei were stained with DAPI (blue). Bars = 5 µm. (D) <em>Calcium measurement in single cell</em>. Jurkat T-cells were loaded with the permeant calcium probe Fura-2AM, and in parallel, CD95 was followed using an anti-CD95 mAb and an Alexa555-coupled goat anti-mouse mAb as described in <a href="#s4">Materials and Methods</a>. Cells were bathed in a Ca<sup>2+</sup>-free medium and pre-incubated (<em>lower panel</em>; cl-CD95L) or not (<em>upper panel</em>; unstimulated) with cl-CD95L (100 ng/ml). 2 mM Ca<sup>2+</sup> was added when indicated by the black-filled rectangle. Ratio images (F340 nm/F380 nm) were taken every 5 s, and the images shown correspond to the indicated period of time. Grey level intensities were translated to false colors according to the colors scale shown at the right, and [Ca<sup>2+</sup>]<sub>i</sub> was estimated from the ratio values and calibration experiments as described in <a href="#s4">Materials and Methods</a>. Red arrows indicate the CD95-CAP. (E) Jurkat T-cells were treated or untreated with 100 ng/ml of cl-CD95L for 60 min. Cells were fixed and Orai1 and CD95 were stained as described in <a href="#s4">Materials and Methods</a>. Cell morphology was analyzed using phase contrast microscopy. (F) <em>Left panels</em>: GFP-, GFP-Orai1, or GFP-Orai1<sub>E106A</sub>-expressing Jurkat T-cells were loaded with 1 µM of the calcium probe Fura-2AM for 30 min at RT. Cells were bathed at 37°C in a medium containing 2 mM [Ca<sup>2+</sup>]<sub>e</sub> and then treated with 100 ng/ml of cl-CD95L (black arrow). GFP#84 corresponded to control cells expressing GFP. GFP-Orai1<sub>E106A</sub>#155 and #169 corresponded to two independently isolated clones expressing the non-functional CRAC channel. GFP-Orai1#142 corresponded to Jurkat cells overexpressing human Orai1. Values were recorded every 10 s. <em>Right panel</em>: For each experiment, the area under the curve (AUC) was measured for 1,000 s, and the statistical analyses of the AUC values were performed for indicated cells using non-parametric two-tailed Mann-Whitney tests. ** and *** indicate <em>p</em> values≤0.01 and 0.001, respectively.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g002">
+ https://doi.org/10.1371/journal.pbio.1001090.g002</a></p></div><a id="article1.body1.sec2.sec3.p3" name="article1.body1.sec2.sec3.p3" class="link-target"></a><p>On the grounds that spatiotemporal distribution of “calcium microdomains” orchestrates directional movement during cell migration <a href="#pbio.1001090-Wei1" class="ref-tip">[33]</a>, we further investigated the effects of cl-CD95L on the intracellular distribution of Ca<sup>2+</sup> using video-microscopy and we established that T-lymphocytes incubated with cl-CD95L revealed significantly higher Ca<sup>2+</sup> concentration at the leading edge of the pseudopod (<a href="#pbio.1001090.s004">Figure S4</a>), beneath the CD95-CAP (<a href="#pbio-1001090-g002">Figure 2D</a>).</p>
+<a id="article1.body1.sec2.sec3.p4" name="article1.body1.sec2.sec3.p4" class="link-target"></a><p>Activation of a wide variety of plasma membrane receptors elicits a rapid biphasic Ca<sup>2+</sup> response through the induction of phospholipase C (PLC) that generates inositol 1,4,5-trisphosphate (IP3), which in turn activates the IP3-receptors present in the membrane of the endoplasmic reticulum (ER). IP3-R activation drives the release of the ER-stored Ca<sup>2+</sup> <a href="#pbio.1001090-Berridge1" class="ref-tip">[34]</a>. The second phase of the Ca<sup>2+</sup> signal is mainly achieved by activation of the store-operated Ca<sup>2+</sup> (SOC) channels in the plasma membrane that induce a Ca<sup>2+</sup> influx <a href="#pbio.1001090-Parekh1" class="ref-tip">[35]</a>. In order to address the cl-CD95L-mediated molecular mechanism evoking the Ca<sup>2+</sup> response, we first investigated whether PLCγ1 participated in this signal. Phosphorylation of PLCγ1 on its tyrosine 783 indicated that the lipase was activated in the presence of cl-CD95L (<a href="#pbio.1001090.s005">Figure S5A</a>). To prove that PLCγ1 participated in the cl-CD95L-mediated Ca<sup>2+</sup> rise, we analyzed the cl-CD95L-mediated Ca<sup>2+</sup> signal in PLCγ1-deficient T-cells (<a href="#pbio.1001090.s005">Figure S5B</a>). The Ca<sup>2+</sup> signal was abrogated in the PLCγ1-deficient T-cells, while it was restored in the PLCγ1-reconstituted counterpart (<a href="#pbio.1001090.s005">Figure S5B</a>). Second, T-cells pre-incubated with the IP3-R inhibitors, 2-APB (<a href="#pbio.1001090.s005">Figure S5C and S5D</a>) and xestospongin C (unpublished data), failed to mobilize Ca<sup>2+</sup> in the presence of cl-CD95L, indicating that the homotrimeric ligand elicited the Ca<sup>2+</sup> signal through activation of PLCγ1 and the subsequent induction of the IP3-receptors.</p>
+<a id="article1.body1.sec2.sec3.p5" name="article1.body1.sec2.sec3.p5" class="link-target"></a><p>In nonexcitable cells, SOC influx is the major Ca<sup>2+</sup> entry mechanism <a href="#pbio.1001090-Parekh1" class="ref-tip">[35]</a>,<a href="#pbio.1001090-Lewis1" class="ref-tip">[36]</a>. Recently it has been ascertained that two genes, STIM1 (stromal interaction molecule 1) and Orai1, participate in the SOC entry <a href="#pbio.1001090-Feske1" class="ref-tip">[37]</a>–<a href="#pbio.1001090-Zhang1" class="ref-tip">[41]</a>. While STIM1 behaves as an ER-localized Ca<sup>2+</sup> sensor, Orai1 is a pore-forming component of the SOC channel <a href="#pbio.1001090-Prakriya1" class="ref-tip">[42]</a>,<a href="#pbio.1001090-Yeromin1" class="ref-tip">[43]</a>. To finely identify the molecular mechanism that drives the Ca<sup>2+</sup> rise observed in the presence of cl-CD95L, we first explored whether the extracellular Ca<sup>2+</sup> contributed to the cl-CD95L-mediated Ca<sup>2+</sup> signal. In T-cell lines bathed in a Ca<sup>2+</sup>-free medium, the cl-CD95L-mediated Ca<sup>2+</sup> signal was significantly reduced as compared to regular medium (<a href="#pbio.1001090.s006">Figure S6A and S6B</a>). These findings suggested that Ca<sup>2+</sup> influx participated in the cl-CD95L-induced Ca<sup>2+</sup> response. To investigate the role played by the SOC channels on the cl-CD95L-mediated Ca<sup>2+</sup> response, we analyzed the effect of the pharmacological inhibitor of SOC channels termed BTP2 <a href="#pbio.1001090-Zitt1" class="ref-tip">[44]</a> on this Ca<sup>2+</sup> signal. Pre-incubation of peripheral blood lymphocytes (PBLs) with BTP2 reduced the magnitude of the Ca<sup>2+</sup> peak and abrogated the Ca<sup>2+</sup> plateau observed in the presence of the metalloprotease-processed cl-CD95L (<a href="#pbio.1001090.s006">Figure S6C</a>), suggesting that the SOC channels contributed to Ca<sup>2+</sup> entry upon the addition of cl-CD95L. Next, the role of Orai1 in the cl-CD95L-driven Ca<sup>2+</sup> entry was studied. Confocal microscopy revealed that addition of cl-CD95L led to the compartmentalization of Orai1 into the CD95-CAP (<a href="#pbio-1001090-g002">Figure 2E</a>). Substitution of the conserved glutamate in position 106 to an alanine (Orai1<sub>E106A</sub>) results in a non-conducting Orai1 channel acting as a dominant negative construct that abrogates the native SOC current <a href="#pbio.1001090-Vig1" class="ref-tip">[40]</a>,<a href="#pbio.1001090-Prakriya1" class="ref-tip">[42]</a>,<a href="#pbio.1001090-Yeromin1" class="ref-tip">[43]</a>. Consequently, we generated leukemic T-cell clones stably expressing the Orai1 mutant or over-expressing the wild type Orai1 and we assessed the Ca<sup>2+</sup> response induced by cl-CD95L. Compared to GFP-expressing control cells, the ectopic expression of Orai1<sub>E106A</sub> dramatically reduced the amplitude and the duration of the Ca<sup>2+</sup> response (<a href="#pbio-1001090-g002">Figure 2F</a>). On the other hand, over-expression of Orai1 resulted in a significant increase in the intensity and the duration of the CD95-mediated Ca<sup>2+</sup> response (<a href="#pbio-1001090-g002">Figure 2F</a>). Overall, these findings established that in the presence of cl-CD95L, T-cells elicit a Ca<sup>2+</sup> response through a PLCγ1/IP3R/Orai1 signaling pathway at the leading edge of the emitted pseudopod in a structure that may contribute to cell migration.</p>
+</div>
+
+<div id="section4" class="section toc-section"><a id="s2d" name="s2d" class="link-target" title="cl-CD95L Promotes Cell Migration through a Death-Domain Dependent Signal"></a>
+<h3>cl-CD95L Promotes Cell Migration through a Death-Domain Dependent Signal</h3>
+<a id="article1.body1.sec2.sec4.p1" name="article1.body1.sec2.sec4.p1" class="link-target"></a><p>Next, we addressed the impact of the metalloprotease-processed CD95L on cell migration by using Boyden chamber and wound healing assays. For this purpose, we reconstituted the CD95-deficient PS120 cell line with either wild type CD95 (PS120<sup>CD95</sup>) or death-domain truncated counterpart (PS120<sup>CD95(Δ1-210)</sup>) (<a href="#pbio.1001090.s003">Figure S3A</a>). In contrast to the parental PS120 or PS120<sup>CD95(Δ1-210)</sup>, PS120<sup>CD95</sup> exhibited a sensitivity towards the multimeric Ig-CD95L (<a href="#pbio.1001090.s003">Figure S3B</a>), which indicated that the intracellular CD95 machinery remained functional in these cells. As expected, cl-CD95L did not trigger cell death in the different PS120 cell lines (<a href="#pbio.1001090.s003">Figure S3B</a>). Strikingly, we found that in contrast to PS120 and PS120<sup>CD95(Δ1-210)</sup> cells, migration of PS120<sup>CD95</sup> cells was stimulated in the presence of cl-CD95L (<a href="#pbio-1001090-g003">Figure 3A and 3B</a>), indicating that a functional death domain was required to mediate the cl-CD95L effects on motility. To confirm the role of cl-CD95L on cell motility, wound-healing assays were carried out. Fibroblasts were grown to confluency, and a “wound” was realized in the cell monolayer. While in the presence of cl-CD95L cells devoid of CD95 or expressing a DD-deficient CD95 failed to fill the gap after 24 h, the CD95-reconstituted PS120 completely healed the “wound” (<a href="#pbio-1001090-g003">Figure 3C</a>). In addition, incubation with cl-CD95L did not modify the cell proliferation rate (unpublished data). Overall, these findings led to the conclusion that cl-CD95L induces a DD-dependent signal, which promotes migration of the CD95-expressing cells.</p>
+<a class="link-target" id="pbio-1001090-g003" name="pbio-1001090-g003"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g003"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g003" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g003"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g003" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g003"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g003"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 3. </span> Cleaved CD95L promotes cell migration through a DD-dependent signal.</div><p class="caption_target"><a id="article1.body1.sec2.sec4.fig1.caption1.p1" name="article1.body1.sec2.sec4.fig1.caption1.p1" class="link-target"></a><p>(A) The CD95-deficient PS120 and its counterparts expressing human wild type CD95 or DD-truncated CD95 were seeded in a Boyden chamber in the presence or absence of cl-CD95L (100 ng/ml) and incubated for 24 h. The filter was removed, the upper side containing the non-migrating cells was wiped out with cotton-tipped swabs, and migrating cells in the opposite side of the filter were fixed with methanol and stained (Giemsa). For each experiment, five pictures of random fields were taken and a representative picture was depicted (Bars = 70 µm). (B) Cells were treated as described in (A). To quantify cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed and absorbance was measured at 560 nm. (C) Wound healing assay, a confluent monolayer of the indicated cells was “wounded” with a tip and then cells were incubated for 24 h in the presence or absence of 100 ng/ml of cl-CD95L and pictures were acquired (Bars = 50 µm). Pictures are representative of 5 independently performed experiments.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g003">
+ https://doi.org/10.1371/journal.pbio.1001090.g003</a></p></div></div>
+
+<div id="section5" class="section toc-section"><a id="s2e" name="s2e" class="link-target" title="Cl-CD95L Causes an Orai1- and PI3K-Dependent Program of Cell Migration"></a>
+<h3>Cl-CD95L Causes an Orai1- and PI3K-Dependent Program of Cell Migration</h3>
+<a id="article1.body1.sec2.sec5.p1" name="article1.body1.sec2.sec5.p1" class="link-target"></a><p>As the death domain of CD95 was crucial to mediate the motile signal, we next analyzed whether this intracellular region was also mandatory to induce Akt phosphorylation upon addition of cl-CD95L. We did not observe any Akt phosphorylation in PS120<sup>control</sup> and PS120<sup>CD95(Δ1-210)</sup> cells (<a href="#pbio-1001090-g004">Figure 4A</a>). Conversely, expression of wild type CD95 restored the transmission of the PI3K/Akt signal upon cl-CD95L addition (<a href="#pbio-1001090-g004">Figure 4A</a>). Since interconnections have been reported between Ca<sup>2+</sup> and PI3K/Akt signaling pathways, we next investigated whether the cl-CD95L-mediated Ca<sup>2+</sup> response contributed to the magnitude of the Akt activation level. To prevent the cl-CD95L-mediated calcium response, cells were pre-treated with the calcium chelator BAPTA-AM and 2-APB, an inhibitor of inositol 1,4,5-trisphosphate receptor (IP<sub>3</sub>R) and store-operated calcium (SOC) channels. Inhibition of the cl-CD95L-induced Ca<sup>2+</sup> response using BAPTA-AM or 2-APB decreased by 60% and 70% the amount of Akt phosphorylation (<a href="#pbio-1001090-g004">Figure 4B</a>), respectively, indicating that the Ca<sup>2+</sup> rise observed upon addition of cl-CD95L enhanced the activation level of Akt.</p>
+<a class="link-target" id="pbio-1001090-g004" name="pbio-1001090-g004"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g004"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g004" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g004"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g004" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g004"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g004"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 4. </span> cl-CD95L promotes a cell migration through a Ca<sup>2+</sup>/PI3K/Akt signal.</div><p class="caption_target"><a id="article1.body1.sec2.sec5.fig1.caption1.p1" name="article1.body1.sec2.sec5.fig1.caption1.p1" class="link-target"></a><p>(A) The CD95-deficient fibroblastic cell line PS120 transfected with empty vector (PS120<sup>control</sup>) or reconstituted with either human wild type CD95 (PS120<sup>CD95</sup>) or a death domain-truncated CD95 (PS120<sup>CD95(Δ1-210)</sup>) was incubated with 100 ng/ml of cleaved CD95L for indicated times. Cells were harvested, lyzed, and 100 µg of protein was loaded per lane. Proteins were resolved in a SDS-PAGE and immunoblots were performed. Phosphorylation of the serine<sup>473</sup> on Akt indicates activation of the kinase. Whole Akt is added as loading control. (B) <em>Upper panels</em>: PS120<sup>CD95</sup> cells were pre-incubated with non-cytotoxic and non-cytostatic concentration of PI3K inhibitors (2.5 µM of wortmannin and 5 µM of LY294002), the cell permeant chelator of calcium BAPTA-AM (5 µM), or the inhibitor of IP3-R and SOC channels 2-APB (20 µM). Cells were then untreated (ctr) or treated for 5 min with 100 ng/ml of cl-CD95L and lysed, 50 µg/ml of protein was loaded per lane, and indicated immunoblots were performed. <em>Lower panels</em>: densitometry analyses of the immunoblot bands using ImageJ software and the histograms depict Phospho-Akt/whole Akt ratios. (C) Cell migration of PS120<sup>CD95</sup> was assessed using the Boyden chamber assay. Cells were pre-incubated with non-cytotoxic and non-cytostatic concentrations of PI3K inhibitors (2.5 µM of Wortmannin and 5 µM of LY294002), the cell permeant chelator of calcium BAPTA-AM (5 µM), or the inhibitor of SOC channels 2-APB (20 µM) for 30 min and then stimulated with 100 ng/ml of cl-CD95L for 24 h. For each experiment, 10 pictures of the migrating cells were taken and a representative picture was depicted (Bars = 50 µm). (D) Cells were treated as described in (C). To quantitatively measure cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed, and absorbance was measured at a wavelength of 560 nm. Values represent means and SD of three independently performed experiments. **<em>p</em>&lt;0.01 and ***<em>p</em>&lt;0.001 as calculated using two-tailed non-parametric Mann-Whitney test. (E) The silencing effect of the Orai1-targeting shRNAmir-pGIPZ vectors was analyzed by immunoblot in lentiviral-transduced HEK cells. 48 h after transduction, cells were lysed and 100 µg of lysates were loaded per line. β-actin serves as a loading control. (F) Cell migration of indicated shRNAmir-transduced HEK cells was assessed using Boyden chamber assay. <em>Right panels</em>: HEK cells were transduced with scrambled or Orai1-targeting ShRNA, and 48 h later, cells were incubated for 24 h in the presence or absence of 100 ng/ml of cl-CD95L. Migrating cells were fixed with methanol and stained by Giemsa. For each experiment, five pictures of random fields were taken and a representative picture was depicted (Bars = 70 µm). <em>Left panel</em>: To quantitatively measure cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed, and absorbance was measured at a wavelength of 560 nm. Values represent means and SD of three independently performed experiments. *** <em>p</em>&lt;0.001 as calculated using two-tailed non-parametric Mann-Whitney test.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g004">
+ https://doi.org/10.1371/journal.pbio.1001090.g004</a></p></div><a id="article1.body1.sec2.sec5.p2" name="article1.body1.sec2.sec5.p2" class="link-target"></a><p>Next, the role played by Ca<sup>2+</sup>/PI3K signals in the CD95L-mediated cell motility was investigated. Non-cytotoxic and non-cytostatic amounts of the PI3K inhibitors LY294002, a quercetin analogue <a href="#pbio.1001090-Vlahos1" class="ref-tip">[45]</a>, or Wortmannin, a fungal metabolite, dramatically reduced the cl-CD95-mediated cell motility (<a href="#pbio-1001090-g004">Figure 4C and 4D</a>). Likewise, BAPTA-AM and 2-APB, which both prevented the cl-CD95L-mediated Ca<sup>2+</sup> response (<a href="#pbio.1001090.s005">Figure S5C and S5D</a>, <a href="#pbio.1001090.s007">S7A and S7B</a>), significantly impeded cell migration (<a href="#pbio-1001090-g004">Figure 4C and 4D</a>). Indeed, we found that inhibition of PI3K activity by LY294002 and Wortmannin reduced cell motility by 75% and 83%, respectively. On the other hand, down-modulation of the CD95-mediated Ca<sup>2+</sup> response by either BAPTA-AM or 2-APB achieved 47% and 71% of cell migration blockade, respectively. We next examined the effects of small-molecule inhibitors of class I PI3Ks to explore the contribution of the different isoforms in the cl-CD95L-mediated cell migration. While the catalytic subunits p110α and p110β are ubiquitously expressed, p110δ and p110γ are found predominately in hematological cells <a href="#pbio.1001090-Vanhaesebroeck1" class="ref-tip">[46]</a>. By screening for p110 isoform-selective PI3K inhibitors (<a href="#pbio.1001090.s008">Figure S8A</a>) that could prevent the cl-CD95L-mediated cell migration, we observed that whereas p110-γ was instrumental in both the Akt activation and the transmigration of H9 T-cells across a barrier of endothelial cells (<a href="#pbio.1001090.s008">Figure S8B and S8D</a>), the α and β isoforms orchestrated the motility process in the non-hematological cell line PS120<sup>CD95</sup> (<a href="#pbio.1001090.s008">Figure S8C and S8E</a>). These findings definitively proved that the cl-CD95L-mediated motility signal occurred through the class I PI3K activation and that the implicated isoform varied between hematological and non-hematological cells. Finally, we wondered whether Orai1 contributed to the cl-CD95L-mediated cell migration. To address this question, HEK cells were transiently transfected with either scrambled or Orai1-targeting shRNA (<a href="#pbio-1001090-g004">Figure 4E</a>). Orai1 knock-down in HEK cells reduced the SOC current by 85% <a href="#pbio.1001090-Kim1" class="ref-tip">[47]</a>. Strikingly, the silencing of Orai1 abrogated the cl-CD95L-mediated cell migration (<a href="#pbio-1001090-g004">Figure 4F</a>), strongly supporting the conclusion that the Orai1-driven Ca<sup>2+</sup> entry contributed to the motility signal induced in the presence of cl-CD95L. Altogether, these findings underlined that the metalloprotease-cleaved CD95L does not behave as an inert ligand but rather stimulates cell migration through an Orai1/Ca<sup>2+</sup>/PI3K-dependent mechanism.</p>
+</div>
+
+<div id="section6" class="section toc-section"><a id="s2f" name="s2f" class="link-target" title="Cleaved CD95L Activates the PI3K/Akt Signal Through the src Kinase c-Yes"></a>
+<h3>Cleaved CD95L Activates the PI3K/Akt Signal Through the src Kinase c-Yes</h3>
+<a id="article1.body1.sec2.sec6.p1" name="article1.body1.sec2.sec6.p1" class="link-target"></a><p>Induction of the CD95-mediated PI3K/Akt response remains poorly defined. However, it is established that activation of PI3K can be reached through activation of src kinases <a href="#pbio.1001090-Beitz1" class="ref-tip">[48]</a>, which are found enriched into sub-domains of the plasma membrane designated lipid rafts <a href="#pbio.1001090-Katagiri1" class="ref-tip">[49]</a>. In this regard, src kinases are anchored to lipid rafts through the double acylation (i.e., palmitoylation and myristoylation) of their amino-terminal sequence <a href="#pbio.1001090-Koegl1" class="ref-tip">[50]</a>. Lipid rafts were tagged using the amino-terminal domain of the src kinase Lck fused to the fluorescent protein GFP <a href="#pbio.1001090-Rodgers1" class="ref-tip">[51]</a>, and we examined whether cl-CD95L enabled the compartmentalization of CD95 into lipid rafts, meaning in close vicinity of the src kinases. While T-cells displayed a homogeneous distribution of the Lck-GFP probe at the plasma membrane, addition of cl-CD95L partitioned CD95 into lipid rafts at the leading edge of the pseudopod (<a href="#pbio-1001090-g005">Figure 5A</a>). To follow lipid rafts in activated PBLs, we incubated cells with a fluorescent-conjugated cholera toxin B sub-unit that exhibits strong affinity for the monosialoganglioside GM1, a lipid enriched into lipid rafts <a href="#pbio.1001090-Harder1" class="ref-tip">[52]</a>. We confirmed that cl-CD95L achieved the partition of CD95 into lipid rafts at the leading edge of the emitted pseudopod in activated PBLs (<a href="#pbio-1001090-g005">Figure 5A</a>). In addition, inhibition of Src kinase activity using the pharmacologic inhibitor PP2 impeded the phosphorylation of Akt, supporting the notion that src kinases were involved in the transduction of the CD95-mediated PI3K/Akt signal (<a href="#pbio-1001090-g005">Figure 5B</a>). C-yes belongs to the src family and its activity promotes activation of PI3K in glioblastoma cells <a href="#pbio.1001090-Kleber1" class="ref-tip">[19]</a>. Strikingly, in activated PBLs and in the T-cell line H9, we observed that in contrast to the “canonical DISC” formed in the presence of the agonistic antibody APO1-3, addition of cl-CD95L failed to induce the binding of FADD, caspases-8 (<a href="#pbio-1001090-g005">Figure 5C</a>), and -10 (unpublished data) to CD95 but promoted the recruitment of the tyrosine kinase c-yes (<a href="#pbio-1001090-g005">Figure 5C</a>). In contrast, another src kinase termed syk, which is involved in the BCR (B-cell receptor)-mediated PI3K activation <a href="#pbio.1001090-Beitz1" class="ref-tip">[48]</a>, was not detected in the CD95-containing complex (unpublished data). These findings indicated that binding of cl-CD95L to CD95 reached the formation of a molecular complex devoid of the initiator caspases-8 and -10. In agreement with these latter observations, inhibition of the caspase activity using the broad-spectrum caspase inhibitor zVAD-fmk did not alter Akt phosphorylation (<a href="#pbio-1001090-g005">Figure 5B</a>) and cell motility (<a href="#pbio.1001090.s009">Figure S9A and S9B</a>). Next, the role of src kinases in the cl-CD95L-mediated cell motility was explored. Using Boyden chamber and wound healing assays, we demonstrated that the src kinase inhibitor PP2 completely abrogated the cl-CD95L-mediated cell motility (<a href="#pbio-1001090-g005">Figure 5D</a> and <a href="#pbio.1001090.s010">S10A</a>). Likewise, activated PBLs underwent a significant increase in their migration across a vascular endothelial monolayer in the presence of cl-CD95L as compared with control medium and both PP2 and LY294002 hindered the transmigration process (<a href="#pbio-1001090-g005">Figure 5E</a>). To ascertain that c-yes participated in igniting the CD95-mediated motility signal, cells were transduced with c-yes shRNA-encoding lentiviral vectors. (<a href="#pbio-1001090-g005">Figure 5F</a>). C-yes silencing prevented the cl-CD95L-mediated Akt activation (<a href="#pbio-1001090-g005">Figure 5G</a>) and thus abrogated both the cell migration of the non-hematological cell line PS120<sup>CD95</sup> (<a href="#pbio-1001090-g005">Figures 5H</a> and <a href="#pbio.1001090.s009">S9B</a>) and the transmigration of T-cells across endothelial cells (<a href="#pbio-1001090-g005">Figure 5I</a>). Overall, these findings provide unique evidence that the naturally processed CD95L elicits a non-apoptotic signal through the formation of a “non-canonical” DISC devoid of FADD and caspases-8/-10 but encompassing the tyrosine kinase c-yes. This newly disclosed molecular complex was designated MISC for motility-inducing signaling complex.</p>
+<a class="link-target" id="pbio-1001090-g005" name="pbio-1001090-g005"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g005"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g005" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g005"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g005" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g005"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g005"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 5. </span> The src kinase c-yes orchestrates the cl-CD95L-mediated PI3K/Akt signaling pathway and cell migration.</div><p class="caption_target"><a id="article1.body1.sec2.sec6.fig1.caption1.p1" name="article1.body1.sec2.sec6.fig1.caption1.p1" class="link-target"></a><p>(A) <em>Upper panels</em>: T-leukemic cell line H9 was transiently transfected with Lck-GFP. 24 h after transfection, living cells were treated or untreated for the indicated times in the presence of cl-CD95L (100 ng/ml). CD95 was stained using a mouse anti-CD95 mAb and a goat Alexa555-coupled anti-mouse IgG mAb. <em>Lower panels</em>: Activated PBLs were incubated for the indicated times with 100 ng/ml of cl-CD95L, and then cells were fixed. Lipid rafts were stained using Alexa488-cholera toxin B subunit and CD95 was followed as previously mentioned. Images were acquired with a confocal microscope with a 63× objective. Cell morphology was followed using phase contrast microscopy (Bars = 7.5 µm). The percentage of T-cells displaying a CD95 cluster was assessed (∼300 cells counted for each condition). Among the activated T-lymphocytes showing CD95 cluster, the amount of CD95-CAP co-localized with lipid rafts was assessed. (B) H9 T-cells were pre-incubated for 30 min with DMSO (U), 10 µM of PP2, 5 µM of LY294002 (LY), 2.5 µM of wortmannin (Wort), or 40 µM of zVAD-fmk (zV) and then treated or untreated for 15 min with 100 ng/ml of cl-CD95L. Cells were lyzed and Akt phosphorylation (S<sup>473</sup>) and whole Akt were assessed by immunoblots. (C) The H9 T-cell line (<em>left panels</em>) and activated PBLs (<em>right panels</em>) were incubated for indicated times with 100 ng/ml of cl-CD95L or APO1-3. Then, cells were lyzed and CD95 was immunoprecipitated. The immune complex was resolved in a 10% SDS-PAGE, and indicated immunoblots were performed. Total lysates were depicted to confirm that the same amount of protein was present for each immunoprecipitation. The black stars represent heavy chains of Ig. (D) Boyden chamber assays were performed as described in <a href="#s4">Materials and Methods</a>. PS120<sup>CD95</sup> were pre-incubated with or without a non-cytotoxic and non-cytostatic concentration of PP2 (10 µM) for 30 min and then treated (cl-CD95L) or untreated (−) for 24 h with 100 ng/ml of cl-CD95L. Data are representative of three independently performed experiments. (E) Activated PBLs were pre-incubated with 10 µM of the src inhibitor PP2 or 5 µM of the PI3K inhibitor LY294002 (LY) and then incubated in the presence or absence of cl-CD95L (100 ng/ml) for 24 h. Then, endothelial transmigration of PBLs was assessed as described in <a href="#s4">Materials and Methods</a>. (F) The silencing effect of the c-yes-targeting shRNAmir-pGIPZ vectors was analyzed by immunoblot in lentiviral-transduced PS120<sup>CD95</sup> cells. 72 h after transduction, cells were lysed and 100 µg of lysate was loaded per line. β-actin serves as loading control. (G) The T-cell line H9 was transduced with scramble (scr) or c-yes (shYes#3)-targeting shRNAmir-containing lentivirus. 72 h after transduction, living cells were harvested and green cells were sorted by flow cytometry using FACSAria. Cells were immediately stimulated or unstimulated with cl-CD95L (100 ng/ml), and the amounts of Akt phosphorylation (S<sup>473</sup>) were assessed by immunoblot. (H) Cell migration of indicated shRNAmir-transduced PS120<sup>CD95</sup> was assessed using the Boyden chamber assay. <em>Left panels</em>: 72 h after transduction, cells were treated (cl-CD95L) or untreated (mock) with 100 ng/ml of cl-CD95L for 24 h. For each experiment, five pictures of the migrating cells were taken and a representative picture was depicted (Bars = 50 µm). <em>Right panel</em>: To quantitatively measure cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed and absorbance was measured at a wavelength of 560 nm. Values represent means and SD of three independently performed experiments. (I) H9 cells were transduced as mentioned in (G), and the green cells were incubated in the presence or absence of cl-CD95L (100 ng/ml) for 24 h. Then, the endothelial transmigration of the sh-RNA-expressing T-cells was assessed as described in <a href="#s4">Materials and Methods</a>.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g005">
+ https://doi.org/10.1371/journal.pbio.1001090.g005</a></p></div></div>
+
+<div id="section7" class="section toc-section"><a id="s2g" name="s2g" class="link-target" title="Incubation of Activated Lymphocytes with Sera of SLE Patients Induces Endothelial Adhesion and Transmigration"></a>
+<h3>Incubation of Activated Lymphocytes with Sera of SLE Patients Induces Endothelial Adhesion and Transmigration</h3>
+<a id="article1.body1.sec2.sec7.p1" name="article1.body1.sec2.sec7.p1" class="link-target"></a><p>Since in murine model of systemic lupus erythematosus (SLE) ectopic expression of CD95L leads to a dramatic exacerbation of the disease index, we wondered whether cleaved CD95L was found increased in SLE-affected patients as compared to healthy individuals. We observed that the CD95L level was significantly higher in sera from SLE patients (431.28±301.8 pg/ml) than in healthy donors (217.12±125.8 pg/ml) (<em>p</em> = 0.008) (<a href="#pbio-1001090-g006">Figure 6A</a>). Furthermore, we showed that the level of soluble CD95L was inversely correlated with two markers of the disease activity, complement C3 (R<sup>2</sup> = 0.51, <em>p</em> = 0.0026) and C4 (R<sup>2</sup> = 0.51, <em>p</em> = 0.0007) (<a href="#pbio-1001090-g006">Figure 6B</a>). In this regard, we propose that serum CD95L may serve as a solid surrogate marker for the inflammatory progression of the disease in SLE patients.</p>
+<a class="link-target" id="pbio-1001090-g006" name="pbio-1001090-g006"></a><div class="figure" data-doi="10.1371/journal.pbio.1001090.g006"><div class="img-box"><a title="Click for larger image" href="article/figure/image?size=medium&amp;id=10.1371/journal.pbio.1001090.g006" data-doi="10.1371/journal.pbio.1001090" data-uri="10.1371/journal.pbio.1001090.g006"><img src="article/figure/image?size=inline&amp;id=10.1371/journal.pbio.1001090.g006" alt="thumbnail" class="thumbnail" loading="lazy"></a><div class="expand"></div></div><div class="figure-inline-download">
+ Download:
+ <ul><li><a href="article/figure/image?download&amp;size=large&amp;id=10.1371/journal.pbio.1001090.g006"><div class="definition-label">PNG</div><div class="definition-description">larger image</div></a></li><li><a href="article/figure/image?download&amp;size=original&amp;id=10.1371/journal.pbio.1001090.g006"><div class="definition-label">TIFF</div><div class="definition-description">original image</div></a></li></ul></div><div class="figcaption"><span>Figure 6. </span> CD95L found in SLE patients promotes endothelial transmigration of activated PBLs.</div><p class="caption_target"><a id="article1.body1.sec2.sec7.fig1.caption1.p1" name="article1.body1.sec2.sec7.fig1.caption1.p1" class="link-target"></a><p>(A) By ELISA, the amounts of soluble CD95L in sera of healthy donors (control) and SLE patients were quantified. <em>n</em> stands for the number of SLE patients and healthy subjects. (B) Correlation between aggravation markers of the disease and the amount of soluble CD95L. (C) Activated PBLs were incubated for the indicated times with sera of healthy donors or SLE patients and the distribution of CD95 was analyzed by confocal microscopy. (D) A 24 h wound healing assay was performed. The fibroblastic cell line PS120<sup>control</sup> or its CD95-expressing counterpart PS120<sup>CD95</sup> was grown to confluence. then the monolayer was “wounded” by scratching cells using a pipette tip. Using microscopy, the migration was monitored for 24 h with the indicated concentrations of cl-CD95L as indicated in <a href="#s4">Materials and Methods</a>. Pictures are representative of 3 independently performed experiments. (E) Activated PBLs were incubated in the presence of sera from SLE patients (<em>n</em> = 3) or healthy donors (<em>n</em> = 6), and then, adhesion to endothelial cells (<em>left panel</em>) and endothelial transmigration (<em>right panel</em>) of PBLs were assessed as described in <a href="#s4">Materials and Methods</a>. Where indicated, activated PBLs were preincubated 30 min with the antagonist anti-CD95 mAb ZB4 (α-CD95). ZB4 was maintained in the culture at 10 µg/ml.</p>
+</p><p class="caption_object"><a href="https://doi.org/10.1371/journal.pbio.1001090.g006">
+ https://doi.org/10.1371/journal.pbio.1001090.g006</a></p></div><a id="article1.body1.sec2.sec7.p2" name="article1.body1.sec2.sec7.p2" class="link-target"></a><p>Next, to address whether CD95L found in sera of SLE patients behaves similarly to the one produced in vitro, we incubated activated PBLs with control or SLE sera and analyzed cell morphology by contrast phase and plasma membrane distribution of CD95 using confocal microscopy. Sera from healthy donors induced neither clustering of CD95 at the plasma membrane nor alteration of the cell morphology, whereas sera from lupus patients dramatically aggregated CD95 at the plasma membrane of activated lymphocytes. Similar to observations obtained with cl-CD95L produced in 293 cells, CD95-CAP was found distributed at the extremity of the emitted pseudopod (see red arrows in <a href="#pbio-1001090-g006">Figure 6C</a>). In addition, both modification of cell morphology and formation of CD95-CAP were abrogated by pre-incubating cells with anti-CD95 blocking mAb (clone ZB4, unpublished data).</p>
+<a id="article1.body1.sec2.sec7.p3" name="article1.body1.sec2.sec7.p3" class="link-target"></a><p>To decipher whether the increased amount of CD95L found in SLE patients compared to healthy individuals was able to trigger cell motility, titration of CD95L was applied on PS120 and PS120<sup>CD95</sup> and motility was assessed using wound healing assay. Doses of cleaved CD95L as low as 500 pg/ml efficiently promoted cell migration of PS120<sup>CD95</sup> cells, while 250 pg/ml of CD95L was totally inefficient to enhance the basal motile pattern of these cells (<a href="#pbio-1001090-g006">Figure 6D</a>). As previously mentioned, cells underwent migration through a CD95-driven mechanism, since CD95-deficient PS120 did not occur in cell migration upon addition of cleaved-CD95L (<a href="#pbio-1001090-g006">Figure 6D</a>). Interestingly, 500 pg/ml of soluble CD95L was around the median concentration measured in SLE patients (431 pg/ml), while 250 pg/ml corresponded to the median concentration found in healthy donors (253 pg/ml) (<a href="#pbio-1001090-g006">Figure 6A</a>). Finally, to establish that cleaved-CD95L promotes extravasation of activated T-lymphocytes, a process that is instrumental in accumulating T-cells in inflamed tissues and thus in fuelling the inflammatory process, activated T-lymphocytes were incubated either with SLE or healthy sera and both adhesion on and transmigration across endothelial cells were quantified. In the presence of SLE sera, activated T-lymphocytes underwent a significant increase in their adherence (4±1.21 versus 2±0.4×10<sup>4</sup> cell equivalent, for SLE versus control sera, <em>p</em>&lt;0.05) (<a href="#pbio-1001090-g006">Figure 6E</a>) and migration across a vascular endothelial monolayer (<a href="#pbio-1001090-g006">Figure 6E</a>) as compared with T-lymphocytes incubated in sera from healthy donors. In addition, blocking the CD95/CD95L interaction with an anti-CD95 neutralizing mAbs (clone ZB4) impeded both adhesion and transmigration of the activated T-cells. In summary, these findings indicated that the high amounts of cleaved-CD95L found in lupus patients promote T-lymphocyte extravasation and accumulation of the immune cells in inflamed tissues.</p>
+</div>
+</div>
+
+<div xmlns:plos="http://plos.org" id="section3" class="section toc-section"><a id="s3" name="s3" data-toc="s3" class="link-target" title="Discussion"></a><h2>Discussion</h2><a id="article1.body1.sec3.p1" name="article1.body1.sec3.p1" class="link-target"></a><p>Most of the experiments aiming to understand the biological functions of CD95L have focused on its transmembrane moiety or engineered soluble CD95L mimicking the multimerized membrane-bound ligand. However, using the physiological soluble CD95L, which is the result of its membrane shedding, we demonstrated for the first time, to our knowledge, that this cytokine released in the circulation behaves as a potent inducer of non-canonical (caspase-independent) and non-apoptotic signals that causes endothelial transmigration of activated T-lymphocytes. Cleaved CD95L induces the rapid emission of pseudopods in both activated lymphocytes and fibroblastic cells and subsequently promotes cell motility through a c-yes/Orai1/Ca<sup>2+</sup>/PI3K signal. Recent studies have revealed that a localized Ca<sup>2+</sup> rise occurs beneath the immune synapse upon the TCR engagement through the activation of the Ca<sup>2+</sup> release-activated Ca<sup>2+</sup> (CRAC) channel consisting of STIM1 and Orai1 <a href="#pbio.1001090-Lioudyno1" class="ref-tip">[53]</a>. STIM-1 is an ER-store Ca<sup>2+</sup> sensing molecule <a href="#pbio.1001090-Liou1" class="ref-tip">[38]</a>,<a href="#pbio.1001090-Roos1" class="ref-tip">[39]</a>,<a href="#pbio.1001090-Zhang1" class="ref-tip">[41]</a> that links store depletion to Orai1 aggregation, which in turn leads to the selective Ca<sup>2+</sup> entry. In this study, we ascertain that the CRAC channel consisting of the <em>pore</em>-forming subunit Orai1 plays a crucial role in the Ca<sup>2+</sup> entry observed in the presence of cl-CD95L. In addition, this Ca<sup>2+</sup> response that promotes the CD95-mediated cell motility does not display a homogeneous cytosolic distribution but instead constitutes a Ca<sup>2+</sup> microdomain localized at the leading edge of the cell protrusion emitted by the migrating cells. This heterogeneous Ca<sup>2+</sup> distribution has recently been described as essential in steering cell migration <a href="#pbio.1001090-Wei1" class="ref-tip">[33]</a> and we speculate that the Ca<sup>2+</sup> microdomain observed contiguous to the CD95-CAP may play a similar function. The spatial and temporal co-distribution of the PI3K activity (production of PIP3), actin polarization, and Ca<sup>2+</sup> increase at the leading edge of the CD95-driven pseudopods suggests interconnections between these different processes. This assumption is supported by the fact that failure to induce a calcium response hinders Akt activation and, as a result, decreases cell migration. Few publications have reported molecular targets linking cytosolic Ca<sup>2+</sup> increase to Akt activity; for instance, a calmodulin-dependent mechanism in glioblastoma <a href="#pbio.1001090-Shin1" class="ref-tip">[54]</a> and a PKCα-dependent process in HUVEC <a href="#pbio.1001090-Maffucci1" class="ref-tip">[55]</a> enhance Akt phosphorylation and thus activation. Nevertheless, the molecular mechanism underlying the modulation of the Akt activity following the formation of polarized Ca<sup>2+</sup> microdomains remains totally unknown and would require further investigation.</p>
+<a id="article1.body1.sec3.p2" name="article1.body1.sec3.p2" class="link-target"></a><p>Upon CD95 engagement, the proximal molecular events leading to activation of the non-canonical PI3K signal remains poorly defined. Here, we underscore that despite the fact that the CD95-mediated PI3K activation occurs through a death domain (DD)-dependent mechanism, FADD and the initiator caspases are not detected in the newly identified CD95-containing complex, suggesting either that another adaptor protein may participate in this CD95-mediated “non-orthodox” signal or that undetectable amounts of FADD remain sufficient to promote both the partition of CD95 into aggregated lipid rafts and the subsequent activation of src kinase yes through a yet unknown signaling pathway. In agreement with this latter notion, it has previously been reported that 2% of the caspase-8 activity is sufficient to redistribute CD95 into lipid raft platform through a ceramide-driven process and thus to evoke the apoptotic signal <a href="#pbio.1001090-Rotolo1" class="ref-tip">[56]</a>. However, this assumption seems unlikely since inhibition of the caspase activity does not affect either PI3K/Akt activation or cell motility. The newly disclosed CD95-containing complex, which gathers the src kinase c-yes, has been designated MISC for <em>Mobility-inducing signaling complex</em> in comparison with the <em>Death-inducing signaling complex</em> (DISC) <a href="#pbio.1001090-Kischkel1" class="ref-tip">[57]</a>. Recent evidence emphasizes that the tyrosine kinase c-src abrogates the caspase-8 activity through its phosphorylation on tyrosine 380, which serves as a docking site for the recruitment and the activation of p85, the regulatory sub-unit of the class IA PI3K <a href="#pbio.1001090-Senft1" class="ref-tip">[58]</a>. Nevertheless, the implication of caspase-8 in the recruitment and activation of the PI3K signal remains doubtful in the context of the MISC since no caspase-8 or -10 were detected in this CD95-containing complex. In conclusion, even if the CD95-mediated c-yes activation is instrumental in eliciting PI3K/Akt signal and cell migration, the molecular ordering connecting the src kinase to the activation of PI3K/Akt remains to be clarified.</p>
+<a id="article1.body1.sec3.p3" name="article1.body1.sec3.p3" class="link-target"></a><p>Surprisingly, redistribution of CD95 into lipid rafts has initially been described as a crucial step in the induction of the apoptotic signal <a href="#pbio.1001090-Eramo1" class="ref-tip">[59]</a>–<a href="#pbio.1001090-ScheelToellner1" class="ref-tip">[64]</a>. It is tempting to postulate that as we previously reported <a href="#pbio.1001090-Legembre5" class="ref-tip">[65]</a>, at least two different types of lipid rafts can be gathered around CD95, and thus, according to the composition of the recruited lipid platform, an opposite signal may be transduced in the presence of cleaved and membrane-bound CD95L. This hypothesis has still to be confirmed, and furthermore, our observations raise the question of how ligands that only diverge by their stoichiometry may account for the partition of CD95 into different types of lipid rafts.</p>
+<a id="article1.body1.sec3.p4" name="article1.body1.sec3.p4" class="link-target"></a><p>This new observation not only is important to better appreciate the function of seric CD95L in cell biology but also offers the opportunity to gain insight into mechanisms underlying autoimmune disorders. Soluble CD95L was significantly increased in SLE patients as compared to healthy individuals, and furthermore, the concentration of CD95L was correlated with the activity of the autoimmune disease. We were concerned that the mix of cytokines present in the serum of SLE patients may affect the effect of cl-CD95L. However, we showed that in contrast to sera from healthy donors, soluble CD95L present in SLE patients efficiently achieved clustering of CD95 at the leading edge of the emitted pseudopods, which promoted both adhesion and transmigration across endothelial cells of the activated T-lymphocytes. Overall, the naturally processed CD95L cytokine evokes lymphocyte motility, which may account for the accumulation of cytotoxic T-cells in inflamed areas, causing tissue damages associated with chronic inflammatory disorders. Indeed, cell migration contributes to leukocyte extravasation and metastasis transition, among others, and these cellular mechanisms participate in the chronicity of inflammatory disorders and subsequent malignancy occurrence. Identification of cleaved-CD95L as a cytokine underlying these cellular processes may hold promises of new therapeutical approaches to prevent both tissue infiltration and damages. As a consequence and counter-intuitively, these findings point out that soluble CD95L may accelerate tumorigenesis through the activation of pro-survival, pro-proliferative signals and besides by promoting cell migration.</p>
+<a id="article1.body1.sec3.p5" name="article1.body1.sec3.p5" class="link-target"></a><p>In agreement with two recent publications <a href="#pbio.1001090-Bivona1" class="ref-tip">[66]</a>,<a href="#pbio.1001090-Chen2" class="ref-tip">[67]</a>, the concept of CD95-mediated apoptosis contributing to elimination of unwanted and damaged cells can be revisited. Even if the so-called “death receptor” CD95 is not only dedicated to induce cell death, the molecular mechanisms finely tuning the switch from apoptotic to non-apoptosis signals or vice-versa remain unknown. Herein, we show that a crucial factor monitoring the CD95 signaling pathway is its ligand itself. Indeed, the post-translational modification consisting in the cleavage by metalloprotease of the membrane-bound CD95L creates a new ligand displaying totally different functions. Whereas the membrane-bound CD95L helps to contract the immune response and maintains peripheral tolerance, its metalloprotease-cleaved counterparts released in blood circulation induce non-apoptotic signals promoting cell migration, which plays a pivotal function in inflammation and tumorigenesis.</p>
+</div>
+
+<div xmlns:plos="http://plos.org" id="section4" class="section toc-section"><a id="s4" name="s4" data-toc="s4" class="link-target" title="Materials and Methods"></a><h2>Materials and Methods</h2>
+<div id="section1" class="section toc-section"><a id="s4a" name="s4a" class="link-target" title="Ethics Statement"></a>
+<h3>Ethics Statement</h3>
+<a id="article1.body1.sec4.sec1.p1" name="article1.body1.sec4.sec1.p1" class="link-target"></a><p>All clinical investigations have been conducted according to the principles expressed in the Declaration of Helsinki. Blood was sampled from patients diagnosed with SLE after written consent was obtained from each individual. This study was approved by the Institutional Review Board at the Centre Hospitalier Universitaire de Bordeaux.</p>
+</div>
+
+<div id="section2" class="section toc-section"><a id="s4b" name="s4b" class="link-target" title="Patients"></a>
+<h3>Patients</h3>
+<a id="article1.body1.sec4.sec2.p1" name="article1.body1.sec4.sec2.p1" class="link-target"></a><p>All SLE patients fulfilled four or more of the 1982 revised ACR criteria for the disease. C3 and C4 complement components were measured by nephelometry using commercially available kits (Siemens Healthcare, Saint Denis, France).</p>
+</div>
+
+<div id="section3" class="section toc-section"><a id="s4c" name="s4c" class="link-target" title="Antibodies, Plasmids, and Other Reagents"></a>
+<h3>Antibodies, Plasmids, and Other Reagents</h3>
+<a id="article1.body1.sec4.sec3.p1" name="article1.body1.sec4.sec3.p1" class="link-target"></a><p>BTP2, PP2, LY294002, Wortmannin, BAPTA-AM ([1,2-bis-(o-Aminophenoxy)ethane-N,N,N′,N′-tetraacetic Acid Tetra-(acetoxymethyl) Ester]), and 2-APB (2-Aminoethoxydiphenyl borate) were purchased from Calbiochem (Merck Chemicals Ltd., Nottingham, UK). PHA, DAPI, Fura-2AM, FITC-conjugated cholera toxin B subunit, and DiOC6 were purchased from Sigma-Aldrich (L'Isle-d'Abeau-Chesnes, France). Anti-Akt and anti-phospho-Akt antisera were from Cell Signaling Technology, Inc. (Boston, MA, USA). The homemade soluble CD95L (gp190-CD95L) was generated in the laboratory <a href="#pbio.1001090-Legembre2" class="ref-tip">[27]</a>. Anti-caspase-8 (C15) was purchased from Axxora (Coger S.A., Paris, France). Anti-human CD95 mAb (DX2) was from BD Biosciences (Le Pont de Claix, France). Anti-c-Yes, Anti-Akt, anti-Akt-phosphoS473-, anti-PLCγ1, and anti-phospho-PLCγ1 antibodies were from Cell Signaling Technology (Boston, MA, USA). The anti-human Orai1 was from Abcam (Paris, France). Plasmid encoding the EGFP-Lifeact was a kind gift from Dr. R. Wedlich-Söldner (Max Planck Institute of Biochemistry, Martinsried, Germany) <a href="#pbio.1001090-Riedl1" class="ref-tip">[32]</a>. Lck-GFP- and PH<sub>Akt</sub>-GFP-containing vectors were provided by Dr. Rodgers (Oklahoma Medical Research Foundation, Oklahoma City, USA) <a href="#pbio.1001090-Rodgers1" class="ref-tip">[51]</a> and Dr. T. Balla (National Institutes of Health, Bethesda, USA) <a href="#pbio.1001090-Varnai1" class="ref-tip">[68]</a>, respectively. The pCR3-FasL-S126E/L127E came from Dr. P. Schneider (University of Lausanne, Epalinges, Switzerland) <a href="#pbio.1001090-Schneider1" class="ref-tip">[20]</a>. The pEGFP-C2 plasmids encoding GFP-Orai1 and GFP-Orai1<sub>E106A</sub> were kindly provided by Dr. M. Cahalan (University of California, Irvine, CA, USA).</p>
+</div>
+
+<div id="section4" class="section toc-section"><a id="s4d" name="s4d" class="link-target" title="Cell Lines and Peripheral Blood Lymphocytes"></a>
+<h3>Cell Lines and Peripheral Blood Lymphocytes</h3>
+<a id="article1.body1.sec4.sec4.p1" name="article1.body1.sec4.sec4.p1" class="link-target"></a><p>The human leukemic T-cell line Jurkat and the lymphoma T-cell line H9 were maintained in RPMI supplemented with 8% v/v heat-inactivated FCS and 2 mM L-glutamine at 37°C in a 5% CO<sub>2</sub> incubator. 293 cells and the hamster fibroblastic cell line PS120 were cultured in DMEM supplemented with 8% v/v heat-inactivated FCS and 2 mM L-glutamine at 37°C in a 5% CO<sub>2</sub> incubator. PBMCs (peripheral blood mononuclear cells) from healthy donors were isolated by Ficoll centrifugation and washed twice in PBS. Monocytes were removed by a 2 h adherence step and the naive PBLs (peripheral blood lymphocytes) were incubated overnight in RPMI supplemented with 1 µg/ml of PHA. Cells were washed extensively and incubated in the culture medium supplemented with 100 units/ml of recombinant IL-2 (PeproTech Inc., Rocky Hill, NJ, USA) for 6 d. Human umbilical vein endothelial cells (HUVEC) <a href="#pbio.1001090-Jaffe1" class="ref-tip">[69]</a> were grown in human endothelial serum-free medium (Invitrogen, Cergy Pontoise, France) supplemented with 20% FCS, 20 ng/ml basics FGF, 10 ng/ml EGF (Invitrogen), and 1 µg/ml heparin (Sigma-Aldrich).</p>
+<a id="article1.body1.sec4.sec4.p2" name="article1.body1.sec4.sec4.p2" class="link-target"></a><p>In order to select stable clones, Jurkat cells were transfected as previously mentioned and then placed in a medium supplemented with 1.8 mg/ml of neomycin. GFP-, GFP-Orai1<sub>WT</sub>, and GFP-Orai1<sub>E106A</sub>-expressing cells were cloned by limiting dilutions and next selected based on their expression of GFP using flow cytometry. Silencing experiments were performed by lentiviral transduction of H9 T-cells or PS120<sup>CD95</sup> using validated shRNAmir-pGIPZ vectors for c-yes (RHS4430-98843955, -99161516, -98843955), Orai1 (RHS4430-98715881, -101067842), or a nontargeting shRNAmir-pGIPZ vector as a negative control (Open Biosystems, USA). To improve the percentage of transduced T-cells, living cells were harvested 72 h after transduction and green cells (pGIPZ encodes GFP) were sorted by flow cytometry using FACSAria (BD Bioscience).</p>
+</div>
+
+<div id="section5" class="section toc-section"><a id="s4e" name="s4e" class="link-target" title="Cleaved-CD95L Production"></a>
+<h3>Cleaved-CD95L Production</h3>
+<a id="article1.body1.sec4.sec5.p1" name="article1.body1.sec4.sec5.p1" class="link-target"></a><p>293 cells maintained in a 1% FCS-containing medium were transfected using Calcium/Phosphate precipitation method with 3 µg of empty plasmid or wild type CD95L-containing vector. Media containing cleaved CD95L and exosome-bound full-length CD95L were harvested 5 d after transfection. Dead cells and debris were eliminated through two steps of centrifugation (4,500 rpm/15 min), and then exosomes were pelleted via an ultracentrifugation step (100,000 g/2 h). Finally, debris- and exosome-free supernatants were concentrated (10 kDa cut-off centricon) and dialyzed against PBS.</p>
+</div>
+
+<div id="section6" class="section toc-section"><a id="s4f" name="s4f" class="link-target" title="CD95L ELISA"></a>
+<h3>CD95L ELISA</h3>
+<a id="article1.body1.sec4.sec6.p1" name="article1.body1.sec4.sec6.p1" class="link-target"></a><p>Anti-CD95L ELISA (Diaclone, Besançon, France) was performed to accurately quantify the cleaved-CD95L present in sera following the manufacturer's recommendations.</p>
+</div>
+
+<div id="section7" class="section toc-section"><a id="s4g" name="s4g" class="link-target" title="Cell Death Assay"></a>
+<h3>Cell Death Assay</h3>
+<a id="article1.body1.sec4.sec7.p1" name="article1.body1.sec4.sec7.p1" class="link-target"></a><p>Cell viability was assessed using MTT assay, exactly as previously described <a href="#pbio.1001090-Legembre4" class="ref-tip">[63]</a>. In brief, 4.10<sup>4</sup> cells were cultured for 24 h in flat-bottom, 96-well plates with the indicated concentrations of the apoptosis inducer in a final volume of 100 µl. 15 µl of MTT (5 mg/ml in PBS) solution were added, and after 4 h of incubation at 37°C, the absorbance was measured at 570 nm wavelength using the Titertek Labsystems Multiskan reader (Turku, Finland).</p>
+</div>
+
+<div id="section8" class="section toc-section"><a id="s4h" name="s4h" class="link-target" title="Flow Cytometry Analysis"></a>
+<h3>Flow Cytometry Analysis</h3>
+<a id="article1.body1.sec4.sec8.p1" name="article1.body1.sec4.sec8.p1" class="link-target"></a><p>All steps were performed at 4°C. Cells were washed in PBS/1% (w/v) BSA, washed with PBS, and then stained with anti-CD95 mAb (clone DX2) for 30 min at 4°C. Cells were incubated for 30 min with a FITC-conjugated seconfodary antibody and immediately analyzed using FACScalibur (BD Bioscience).</p>
+</div>
+
+<div id="section9" class="section toc-section"><a id="s4i" name="s4i" class="link-target" title="Immunoblot Analysis"></a>
+<h3>Immunoblot Analysis</h3>
+<a id="article1.body1.sec4.sec9.p1" name="article1.body1.sec4.sec9.p1" class="link-target"></a><p>Cells were lyzed for 30 min at 4°C in lysis buffer (25 mM HEPES pH 7.4, 1% v/v Triton X-100, 150 mM NaCl, 2 mM EGTA supplemented with a mix of protease inhibitors; Sigma-Aldrich). Protein concentration was determined by the bicinchoninic acid method (PIERCE, Rockford, IL, USA) according to the manufacturer's protocol. Proteins were separated on a 12% SDS-PAGE and transferred to a nitrocellulose membrane (GE Healthcare, Buckinghamshire, UK). The membrane was blocked 15 min with TBST (50 mM Tris, 160 mM NaCl, 0.05% v/v Tween 20, pH 7.8) containing 5% w/v dried skimmed milk (TBSTM). Primary antibody was incubated overnight at 4°C in TBSTM. The membrane was intensively washed (TBST), and then the peroxydase-labeled anti-rabbit or anti-mouse (SouthernBiotech, Birmingham, Alabama, USA) was added for 45 min. The proteins were visualized with the enhanced chemiluminescence substrate kit (ECL, GE Healthcare).</p>
+</div>
+
+<div id="section10" class="section toc-section"><a id="s4j" name="s4j" class="link-target" title="DISC and MISC immunoprecipitations"></a>
+<h3>DISC and MISC immunoprecipitations</h3>
+<a id="article1.body1.sec4.sec10.p1" name="article1.body1.sec4.sec10.p1" class="link-target"></a><p>The T-cell line H9 and activated PBLs (20.10<sup>6</sup> cells per condition) were incubated with 1 µg/ml of APO1-3 or 100 ng/ml cl-CD95L for 15 min at 4°C (0 min) or at 37°C (15 min). Cells were then lysed and CD95 was immunoprecipitated using protein A-sepharose beads (Sigma-Aldrich). To immunoprecipitate the cl-CD95L-induced CD95-containing complex, 1 µg of Apo1-3 was added in the cell lysate and CD95 was immunoprecipitated as previously mentioned. After extensive washing, the immune complex was resolved using a 12% SDS-PAGE.</p>
+</div>
+
+<div id="section11" class="section toc-section"><a id="s4k" name="s4k" class="link-target" title="Immunofluorescence Imaging"></a>
+<h3>Immunofluorescence Imaging</h3>
+<a id="article1.body1.sec4.sec11.p1" name="article1.body1.sec4.sec11.p1" class="link-target"></a><p>Cells were left to adhere 5 min at room temperature to poly-<sub>L</sub>-Lysine-coated slides and treated with Ig-CD95L or cl-CD95L for indicated times at 37°C. After extensive washing, cells were fixed in PBS containing 4% w/v paraformaldehyde for 15 min. The aldehyde groups were quenched for 10 min using a solution of PBS supplemented with 5% FCS. Cells were incubated with 1 µg/ml of the anti-CD95 mAb (APO1-3) for 30 min at 4°C. Finally, CD95 was revealed using either the Alexa488-conjugated (green) or the Alexa555-conjugated (red) goat anti-mouse antibody (Molecular Probes, Cergy Pontoise, France) in PBS/1% w/v BSA for 30 min at 4°C. Lipid rafts were tagged by FITC-labeled cholera toxin B (CTB). For Orai1 staining, cells were incubated with APO1-3 and 1 µg/ml of the anti-Orai1 mAb in PBS/1% w/v BSA for 60 min at room temperature. CD95 was revealed using secondary Alexa594-coupled goat anti-mouse mAb and Orai1 was observed using Alexa488-conjugated donkey anti-rabbit mAb (Invitrogen, Carlsbad, CA, USA) for 60 min at room temperature. Slides were washed with PBS, dried, and mounted with Fluorescent Mounting Media (Dako, Carpinteria, CA, USA). Images were acquired with a confocal microscope TSC SP5 (Leica, Wetzlar, Germany) with a 63× objective.</p>
+</div>
+
+<div id="section12" class="section toc-section"><a id="s4l" name="s4l" class="link-target" title="In Vitro Motility Assays"></a>
+<h3>In Vitro Motility Assays</h3>
+
+<div id="section1" class="section toc-section"><a id="s4l1" name="s4l1" class="link-target" title="Boyden chamber assay"></a><h4>Boyden chamber assay.</h4><a id="article1.body1.sec4.sec12.sec1.p1" name="article1.body1.sec4.sec12.sec1.p1" class="link-target"></a><p>Boyden chambers (Millipore, Molsheim, France) containing 8 µm pore size positron emission tomograph membranes were cultured in 24-well plates. After hydration of the membranes, 10<sup>5</sup> cells were added to the top chamber in a low serum (1%)-containing medium. The bottom chamber was filled with low serum (1%)-containing medium in the presence or absence of 100 ng/ml of cl-CD95L. Cells were cultured for 24 h at 37°C in a 5% CO2, humidified incubator. To quantify invasion, cells were removed from the top side of the membrane mechanically using a cotton-tipped swab, and invading cells from the reverse side were fixed with methanol and stained with Giemsa. For each experiment, five representative pictures were taken for each insert, then cells were lyzed and absorbance at 560 nm correlated to the amount of Giemsa stain was measured. For experiments in which cells were incubated with inhibitors, cells were pre-incubated with inhibitors for 30 min prior to addition in the top chamber.</p>
+</div>
+
+<div id="section2" class="section toc-section"><a id="s4l2" name="s4l2" class="link-target" title="Wound healing assay"></a><h4>Wound healing assay.</h4><a id="article1.body1.sec4.sec12.sec2.p1" name="article1.body1.sec4.sec12.sec2.p1" class="link-target"></a><p>Cells (10<sup>6</sup>) were seeded in a 6-well plate and cultured until confluence. Next, a straight scratch was performed in the monolayer of cells using a pipette tip. Imaging of the two wound edges were performed using the 10× objective. For each condition, images were acquired at five different positions along the scratch and a representative field was depicted.</p>
+</div>
+</div>
+
+<div id="section13" class="section toc-section"><a id="s4m" name="s4m" class="link-target" title="Adhesion and Transendothelial Migration of Activated T-Lymphocytes"></a>
+<h3>Adhesion and Transendothelial Migration of Activated T-Lymphocytes</h3>
+
+<div id="section1" class="section toc-section"><a id="s4m1" name="s4m1" class="link-target" title="Transmigration"></a><h4>Transmigration.</h4><a id="article1.body1.sec4.sec13.sec1.p1" name="article1.body1.sec4.sec13.sec1.p1" class="link-target"></a><p>Assays for endothelial transmigration of activated PBLs were performed in Boyden chambers with polycarbonate filters of 8 µm pore size (Costar). Activated T-lymphocytes (2×10<sup>6</sup>) were placed in the upper chamber on a confluent monolayer of HUVEC. 1 ml of serum from either healthy or SLE patients was added in the lower reservoir, and after 24 h, transmigrated cells were counted in the lower reservoir by flow cytometry using a standard of 2.5×10<sup>4</sup> fluorescent beads (Flow-count, Beckman Coulter).</p>
+</div>
+
+<div id="section2" class="section toc-section"><a id="s4m2" name="s4m2" class="link-target" title="Adherence"></a><h4>Adherence.</h4><a id="article1.body1.sec4.sec13.sec2.p1" name="article1.body1.sec4.sec13.sec2.p1" class="link-target"></a><p>Determination of T-lymphocyte adherence to endothelial monolayers was performed with a fluorescence multi-well plate reader (Cytifluor, Framingham, MA, USA). Briefly, 2×10<sup>6</sup> activated T-lymphocytes were added to the upper chamber and 1 ml of different plasma samples in the lower reservoir. Cells were allowed to adhere for 1 h at 37°C and 5% CO<sub>2</sub> atmosphere, and after extensive washing with HBSS, cell-associated fluorescence was measured. Results are depicted as relative mean adherence corresponding to the ratio of fluorescence values before and after washing.</p>
+</div>
+</div>
+
+<div id="section14" class="section toc-section"><a id="s4n" name="s4n" class="link-target" title="Video Imaging of Calcium Response in Living Cells"></a>
+<h3>Video Imaging of Calcium Response in Living Cells</h3>
+<a id="article1.body1.sec4.sec14.p1" name="article1.body1.sec4.sec14.p1" class="link-target"></a><p>T-cells were loaded with Fura2-AM (1 µM) at resting temperature for 30 min in Hank's Balanced Salt Solution (HBSS). After washing with HBSS, the cells were incubated for 15 min in the absence of Fura2-AM to complete de-esterification of the dye. Cells were placed in a thermostated chamber (37°C) of an inverted epifluorescence microscope (Olympus IX70) equipped with a ×40, UApo/340–1.15 W water-immersion objective (Olympus), and fluorescence micrograph images were captured at 510 nm and at 12-bit resolution by a fast-scan camera (CoolSNAP fx Monochrome, Photometrics). To minimize UV light exposure, 4×4 binning function was used. Fura2-AM was alternately excited at 340 and 380 nm, and ratios of the resulting images (excitations at 340 and 380 nm and emission filter at 520 nm) were produced at constant intervals (5 s or 10 s according to the stimulus). Fura-2 ratio (F<sub>ratio</sub> 340/380) images were displayed and the F<sub>ratio</sub> values from the regions of interest (ROIs) drawn on individual cells were monitored during the experiments and analyzed later offline with Universal Imaging software, including Metafluor and Metamorph. Each experiment was independently repeated 3 times, and for each experimental condition, we displayed an average of more than 20 single-cell traces. Fluorescent images were pseudocolored using the IMD display mode in MetaFluor and assembled without further manipulation in Photoshop (Adobe). Raw data were acquired with MetaFluor and graphed in Origin (OriginLab). [Ca<sup>2+</sup>]<sub>i</sub> was calculated using the following equation: [Ca<sup>2+</sup>]<sub>i</sub> = K<sub>d</sub>(R−R<sub>min</sub>)/(R−R<sub>max</sub>)×Sf2/Sf1, where K<sub>d</sub> is the Fura2-AM dissociation constant at the two excitation wavelengths (F<sub>340</sub>/F<sub>380</sub>); R<sub>min</sub> is the fluorescence ratio in the presence of minimal calcium, obtained by chelating Ca<sup>2+</sup> with 10 mM EGTA; R<sub>max</sub> is the fluorescence ratio in the presence of excess calcium, obtained by treating cells with 1 µM ionomycin; Sf2 is the fluorescence of the Ca<sup>2+</sup>-free form; and Sf1 is the fluorescence of the Ca<sup>2+</sup>-bound form of Fura2-AM at excitation wavelengths of 380 and 340 nm, respectively.</p>
+<a id="article1.body1.sec4.sec14.p2" name="article1.body1.sec4.sec14.p2" class="link-target"></a><p>In some experiments cells were placed in a Ca<sup>2+</sup>-free medium consisting of the HBSS described above in which CaCl<sub>2</sub> was omitted and 100 µM EGTA was added in order to chelate residual Ca<sup>2+</sup> ions. This medium was added to the cells just before recording to avoid leak of the intracellular calcium stores.</p>
+<a id="article1.body1.sec4.sec14.p3" name="article1.body1.sec4.sec14.p3" class="link-target"></a><p>In experiments combining CD95 immuno-staining and Ca<sup>2+</sup> imaging, cells were incubated or not with 100 ng/ml of cleaved-CD95L at 4°C and then washed. To visualize the plasma membrane distribution of CD95, the cells were incubated at 4°C with the non-agonistic anti-CD95 mAb DX2 (1 µg/ml) associated with an Alexa555-coupled goat anti-mouse mAb (GAM). Finally, the CD95-stained cells were mixed with 1 µM fura-2AM and cl-CD95L for 30 min at RT in HBSS solution. CD95 immuno-staining was imaged at the beginning and at the end of the experiment. Each experiment was independently repeated 3 times, and for each experimental condition, we displayed an average of more than 15 single-cell traces.</p>
+</div>
+</div>
+
+<div xmlns:plos="http://plos.org" id="section5" class="section toc-section"><a id="s5" name="s5" data-toc="s5" class="link-target" title="Supporting Information"></a><h2>Supporting Information</h2><div class="figshare_widget" doi="10.1371/journal.pbio.1001090"></div><div class="supplementary-material"><a name="pbio.1001090.s001" id="pbio.1001090.s001" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s001">Figure S1. </a></h3><a id="article1.body1.sec5.supplementary-material1.caption1.p1" name="article1.body1.sec5.supplementary-material1.caption1.p1" class="link-target"></a><p class="preSiDOI">The naturally processed CD95L fails to trigger caspase-8 activation and cell death. (A) The human embryonic kidney epithelial cell line 293T (HEK) was transfected with wild type CD95L or the mutated CD95L<sup>S126E/L127E</sup>. Cells were lyzed (Cell) and supernatants were harvested (Sn) 5 d after transfection. Dead cells were eliminated from the supernatant by centrifugation (2×4,000 rpm for 15 min), and then exosomes were pelleted using ultracentrifugation (100,000 g/2 h) and lyzed (Exo.). White arrowhead indicates cleaved-CD95L. Black arrowhead depicts full-length CD95L and the star indicates an unknown processed CD95L product. (B) The molecular size of cleaved CD95L was analyzed using size exclusion S-200-HR Sephacryl columns (Amersham Pharmacia, Orsay, France). Fractions were harvested and cl-CD95L was dosed by ELISA. (C) Jurkat and H9 T-cells were treated with 100 ng/ml of the home-made Ig-CD95L (dodecameric) or the naturally processed CD95L (trimeric), and activation of caspase-8 was assessed by following the cleavage of the protease using immunoblot (fragments p41/43 and p18). For each cell, long exposures of the film are depicted to detect the p18 cleaved fragment. Stars indicate irrelevant bands. (D) Indicated cells were incubated for 24 h with an engineered dodecameric Ig-CD95L or the naturally processed homotrimeric CD95L and cell death was assessed by MTT assay.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s001">https://doi.org/10.1371/journal.pbio.1001090.s001</a></p><a id="article1.body1.sec5.supplementary-material1.caption1.p2" name="article1.body1.sec5.supplementary-material1.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s002" id="pbio.1001090.s002" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s002">Figure S2. </a></h3><a id="article1.body1.sec5.supplementary-material2.caption1.p1" name="article1.body1.sec5.supplementary-material2.caption1.p1" class="link-target"></a><p class="preSiDOI">Cleaved CD95L induces formation of CD95-Cap at the extremity of the emitted pseudopod. (A) The leukemic T-cell line H9 was incubated for indicated times with 100 ng/ml of cleaved CD95L, and after extensive washing, cells were fixed. CD95 was stained using an anti-CD95 mAb (APO1-3) and revealed using the secondary Alexa488-conjugated goat anti-mouse antibody (Invitrogen, Carlsbad, CA, USA). Number of cells harboring a CD95-Cap was counted (at least 300 cells counted for each condition). (B) The leukemic T-cell lines CEM and H9 were incubated for 30 min in the presence or absence of 100 ng/ml of cleaved CD95L, and the plasma membrane distribution of CD95 was then analyzed as described in (A). The quantity of cells harboring a CD95-Cap was assessed by counting (300 cells/condition). Values represent means and SD of three independently performed experiments. **<em>p</em>&lt;0.01 and ***<em>p</em>&lt;0.001 as calculated using non-parametric and two-tailed Mann-Whitney test. (C) Leukemic T-cells H9 and CEM were untreated (control) or treated for 30 min with cleaved CD95L (100 ng/ml), and after extensive washing, cells were fixed. CD95 was stained using an anti-CD95 mAb (APO1-3) and revealed using a secondary Alexa488-conjugated goat anti-mouse antibody. Nuclei were stained with DAPI (blue). Slides were washed with PBS, dried, and mounted with Fluoromount (Cliniscience SAS, Montrouge, France). Red arrows depict emitted pseudopods upon CD95 engagement. Images were acquired with a confocal microscope TSC SP5 (Leica, Wetzlar, Germany) with a ApoPLAN 63× objective.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s002">https://doi.org/10.1371/journal.pbio.1001090.s002</a></p><a id="article1.body1.sec5.supplementary-material2.caption1.p2" name="article1.body1.sec5.supplementary-material2.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s003" id="pbio.1001090.s003" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s003">Figure S3. </a></h3><a id="article1.body1.sec5.supplementary-material3.caption1.p1" name="article1.body1.sec5.supplementary-material3.caption1.p1" class="link-target"></a><p class="preSiDOI">CD95 and truncated CD95(1-210)-expressing PS120 clones. (A) <em>Upper panel</em>: analysis of the CD95 expression at the surface of the indicated PS120 clones stably expressing either the CD95 wild type or its death domain truncated counterpart (Δ1-210). Cells were stained with an anti-CD95 mAb (clone DX2), washed, and a PE-coupled goat anti-mouse secondary antibody was used to reveal plasma membrane CD95 by flow cytometry. <em>Lower panel</em>: for each staining, the mean of the fluorescence intensity (MFI), which is correlated to the amount of plasma membrane CD95, was depicted. (B) Indicated PS120 clones expressing either empty vector (PS120<sup>control</sup>), truncated (PS120<sup>CD95(Δ1-210)</sup>), or wild type CD95 (PS120<sup>CD95</sup>) were incubated with the cytotoxic Ig-CD95L or the cleaved CD95L for 24 h and cell death was quantified using viability assay MTT.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s003">https://doi.org/10.1371/journal.pbio.1001090.s003</a></p><a id="article1.body1.sec5.supplementary-material3.caption1.p2" name="article1.body1.sec5.supplementary-material3.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s004" id="pbio.1001090.s004" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s004">Figure S4. </a></h3><a id="article1.body1.sec5.supplementary-material4.caption1.p1" name="article1.body1.sec5.supplementary-material4.caption1.p1" class="link-target"></a><p class="preSiDOI">Cleaved CD95L triggers a pseudopod-localized Ca<sup>2+</sup> rise. <em>Video imaging on living cells</em>: Before application of cl-CD95L, activated T-lymphocytes were loaded with the Ca<sup>2+</sup> indicator Fura-2AM along with EGTA-AM (1 µM, 30 min, room temperature), a slow high-affinity Ca<sup>2+</sup> buffer. Under these conditions, Ca<sup>2+</sup> entering the cell would bind rapidly to the Ca<sup>2+</sup> probe, producing a fluorescent signal, and then be captured by EGTA. Activated T-lymphocytes were bathed in an external medium containing 2 mM Ca<sup>2+</sup> and stimulated with 100 ng/ml of cl-CD95L just after the capture of the ratio images (0 s). Pictures were recorded at the indicated times following the addition of cl-CD95L to assess the formation of localized Ca<sup>2+</sup> influx. Emitted pseudopods were depicted using a white square, and cell migration is indicated by a white arrow. Grey levels were translated to false colors according to a scale shown on the right.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s004">https://doi.org/10.1371/journal.pbio.1001090.s004</a></p><a id="article1.body1.sec5.supplementary-material4.caption1.p2" name="article1.body1.sec5.supplementary-material4.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s005" id="pbio.1001090.s005" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s005">Figure S5. </a></h3><a id="article1.body1.sec5.supplementary-material5.caption1.p1" name="article1.body1.sec5.supplementary-material5.caption1.p1" class="link-target"></a><p class="preSiDOI">The cl-CD95L-mediated calcium response occurs through a PLCγ1/IP3-R-dependent process. (A) The T-cell line Jurkat was incubated for the indicated times with 100 ng/ml of cl-CD95L, and then cells were lyzed. 100 µg of protein was loaded per lane and resolved in a 10% SDS-PAGE. Immunoblots were performed using indicated mAbs (Cell Signaling technology, Ozyme, Saint Quentin, France). (B) <em>Left panel</em>: The PLC-γ1-deficient T-cell Jurkat and its PLC-γ1-reconstituted counterpart were loaded with the calcium probe Fura2-AM (1 µM, 30 min at RT) and then stimulated with 100 ng/ml of cl-CD95L. Ratio images were taken every 10 s. Regions of Interest (ROIs) outlining individual cells were defined in three independent experiments, and the mean ratio in each ROI was plotted versus time. Ratio values were converted to [Ca<sup>2+</sup>]i values using a calibration curve (see <a href="#s4">Materials and Methods</a> section). <em>Right panel</em>: Statistical analyses of the AUC values for the indicated T-cells. *** <em>p</em> values≤0.001 using non-parametric two-tailed Mann-Whitney test. (C, D) <em>Left panels</em>: Jurkat (C) and H9 (D) T-cells were loaded as previously mentioned. The IP3-R inhibitor, 2-APB (20 µM), was applied during the recording as indicated by the unfilled rectangle. Then cells were stimulated with 100 ng/ml of cl-CD95L (black arrow) and the intracellular Ca<sup>2+</sup> was recorded every 10 s. Regions of Interest (ROIs) outlining individual cells were defined in three independently performed experiments and the mean ratio in each ROI was plotted versus time. Ratio values were converted to [Ca<sup>2+</sup>]i values using a calibration curve (see <a href="#s4">Materials and Methods</a> section). Values depict the mean ± SD of the area under the curve (AUC) calculated for 1,000 s. <em>Right panels</em>: statistical analyses of the AUC values. *** <em>p</em> value≤0.001 using non-parametric two-tailed Mann-Whitney test.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s005">https://doi.org/10.1371/journal.pbio.1001090.s005</a></p><a id="article1.body1.sec5.supplementary-material5.caption1.p2" name="article1.body1.sec5.supplementary-material5.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s006" id="pbio.1001090.s006" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s006">Figure S6. </a></h3><a id="article1.body1.sec5.supplementary-material6.caption1.p1" name="article1.body1.sec5.supplementary-material6.caption1.p1" class="link-target"></a><p class="preSiDOI">Extracellular Ca<sup>2+</sup> plays a crucial role in the cl-CD95L-mediated Ca<sup>2+</sup> rise. (A) Indicated T-cells were loaded with 1 µM of the calcium probe Fura-2AM for 30 min at RT. Cells were bathed at 37°C in a medium containing 2 mM Ca<sup>2+</sup> (2 mM [Ca<sup>2+</sup>]<sub>e</sub>) or a Ca<sup>2+</sup>-free medium (0 mM [Ca<sup>2+</sup>]<sub>e</sub>) and then untreated (vehicle) or treated (cl-CD95L) with 100 ng/ml of cl-CD95L. Values were recorded every 10 s. Regions of Interest (ROIs) outlining individual cells were defined in three independently performed experiments and the mean ratio in each ROI was plotted versus time. Ratio values were converted to [Ca<sup>2+</sup>]i values using a calibration curve (see <a href="#s4">Materials and Methods</a> section). For each treatment, the mean ± SD of the area under the curve (AUC) measured for 1,000 s in individual cells is depicted. Basal and maximal levels of [Ca<sup>2+</sup>]<sub>i</sub> are indicated by red and blue dotted lines, respectively. (B) Statistical analyses of the AUC values for indicated cells incubated in the presence of cl-CD95L in a regular (2 mM) or a Ca<sup>2+</sup>-free medium (0 mM). Using non-parametric two-tailed Mann-Whitney test, *** indicates a <em>p</em> value≤0.001. (C) PBLs were untreated (upper panel) or treated (lower panel) with the SOC channel inhibitor BTP-2 (500 nM) and then 100 ng/ml of cl-CD95L was added. For each condition, the mean ± SD of the area under the curve (AUC) measured for 1,000 s is depicted. Basal and maximal levels of [Ca<sup>2+</sup>]<sub>i</sub> are indicated by red and blue dotted lines, respectively. Note that individual calcium oscillations and/or synchronous calcium oscillations (upper panel) lead to apparent calcium oscillations during the plateau phase.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s006">https://doi.org/10.1371/journal.pbio.1001090.s006</a></p><a id="article1.body1.sec5.supplementary-material6.caption1.p2" name="article1.body1.sec5.supplementary-material6.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s007" id="pbio.1001090.s007" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s007">Figure S7. </a></h3><a id="article1.body1.sec5.supplementary-material7.caption1.p1" name="article1.body1.sec5.supplementary-material7.caption1.p1" class="link-target"></a><p class="preSiDOI">BAPTA-AM abrogates the cl-CD95L-mediated Ca<sup>2+</sup> response. (A) H9 T-cells were loaded with 1 µM of the calcium probe Fura-2AM for 30 min at RT. Cells were pre-incubated or not with BAPTA-AM (5 µM) and then stimulated with 100 ng/ml of cl-CD95L. Values were recorded every 10 s. Regions of Interest (ROIs) outlining individual cells were defined in three independently performed experiments, and the mean ratio in each ROI was plotted versus time. Ratio values were converted to [Ca<sup>2+</sup>]i values using a calibration curve (see <a href="#s4">Materials and Methods</a> section). For each treatment, the mean ± SD of the area under the curve (AUC) measured for 1,000 s is depicted. (B) Statistical analyses of the AUC values for H9 T-cells treated or untreated with 5 µM of BAPTA-AM and stimulated with cl-CD95L. Using non-parametric two-tailed Mann-Whitney test, *** indicates a <em>p</em> value≤0.001.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s007">https://doi.org/10.1371/journal.pbio.1001090.s007</a></p><a id="article1.body1.sec5.supplementary-material7.caption1.p2" name="article1.body1.sec5.supplementary-material7.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s008" id="pbio.1001090.s008" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s008">Figure S8. </a></h3><a id="article1.body1.sec5.supplementary-material8.caption1.p1" name="article1.body1.sec5.supplementary-material8.caption1.p1" class="link-target"></a><p class="preSiDOI">Identification of the p110 isoform eliciting the cl-CD95L-mediated cell motility. (A) The table depicts IC50 (nM) of the different isoform-selective inhibitors on the class I PI3Ks. PI3K-α Inh-IV (3-(4-Morpholinothieno[3,2-d]pyrimidin-2-yl)phenol); PI3K-β Inh-VI/TGX-221 ((±)-7-Methyl-2-(morpholin-4-yl)-9-(1-phenylaminoethyl)-pyrido[1,2-a]-pyrimidin-4-one); PI3K-γ Inh (5-Quinoxalin-6-ylmethylene-thiazolidine-2,4-dione); PI3K-δ Inh-X, IC87114; and Wortmannin and LY294002 were tested to ascertain the isoform involved in the cl-CD95L-mediated motility. All the inhibitors came from Calbiochem (Merck Chemicals Ltd., Nottingham, UK). Note: Data were compiled from <em>Billottet et al., 2009, Cancer Research, 69(3):1027-36/Hayakawa et al., 2006, Bioorganic &amp; Medicinal Chemistry, 14(20):6847-58</em>. (B, C, D, and E) For each inhibitor, the concentrations used in the different <em>in cellulo</em> assays were defined according to the respective isoform-selective IC50 indicated in bold in (A). The T-cell line H9 (B) and the fibroblastic cell line PS120<sup>CD95</sup> (C) were pre-incubated with the indicated concentrations of the pan-PI3K inhibitors wortmannin and LY294002 or the isoform-selective inhibitors PI3K-α Inh-IV (α); PI3K-β inh-VI (β); PI3K-γ Inh (γ); and PI3K-δ Inh-X (δ) for 60 min and then untreated (U) or treated for 30 min with 100 ng/ml of cl-CD95L. Cells were lyzed and 100 µg of protein was loaded for each lane. Indicated immunoblots were performed. Bands were scanned and a densitometry analysis was performed using ImageJ. Values below the immunoblots indicate the percentage of phospho-Akt inhibition reached with each selective inhibitor. Data are representative of three independently performed experiments. (D) H9 T-cells were pre-incubated with a concentration of the indicated PI3K inhibitors corresponding to 100-fold their predicted IC<sub>50</sub> (see A) for 60 min, and then cells were incubated in the presence or absence of cl-CD95L (100 ng/ml) for 24 h in a Boyden Chamber in which the porous membrane was covered with a confluent monolayer of endothelial cells (see <a href="#s4">Materials and Methods</a>). Then, the endothelial transmigration of the T-cells was assessed as described in <a href="#s4">Materials and Methods</a>. (E) The fibroblastic PS120<sup>CD95</sup> cell line was pre-incubated with a concentration of the indicated PI3K inhibitors corresponding to 100-fold their predicted IC<sub>50</sub> (see A) for 60 min, and then cells were incubated in the presence or absence of cl-CD95L (100 ng/ml) for 24 h in a Boyden Chamber assay. To quantitatively measure cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed and absorbance was measured at a wavelength of 560 nm. Values represent means and SEM of three independently performed experiments.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s008">https://doi.org/10.1371/journal.pbio.1001090.s008</a></p><a id="article1.body1.sec5.supplementary-material8.caption1.p2" name="article1.body1.sec5.supplementary-material8.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s009" id="pbio.1001090.s009" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s009">Figure S9. </a></h3><a id="article1.body1.sec5.supplementary-material9.caption1.p1" name="article1.body1.sec5.supplementary-material9.caption1.p1" class="link-target"></a><p class="preSiDOI">The caspase activity does not participate in the cl-CD95L-induced cell motility. (A) <em>Wound healing assays</em>: A confluent monolayer of the indicated adherent cells was wounded with a tip. Then, cells were pre-incubated for 30 min with 40 µM of zVAD-fmk and treated or untreated for 24 h with 100 ng/ml of cl-CD95L and pictures were acquired (Bars = 50 µm). Pictures are representative of three independently performed experiments. (B) <em>Upper panels</em>: The CD95-expressing PS120 cells were pre-incubated with or without the pan-caspase inhibitor zVAD-fmk (40 µM) for 30 min and then seeded in the upper compartment of the Boyden chamber in a low FCS (1%)-containing medium. Cells were incubated for 24 h in the presence of absence of 100 ng/ml of cl-CD95L. Then the membrane was removed, the upper side containing the non-migrating cells was wiped out with cotton-tipped swabs, and migrating cells in the opposite side of the filter were fixed with methanol and stained by Giemsa (purple cells). For each experiment, five pictures of random fields were taken and a representative picture was depicted (Bars = 70 µm). <em>Lower panel</em>: To quantify cell motility, Giemsa-stained migrating cells from the lower side of the membrane were lyzed and absorbance was measured at 560 nm. Data represent means and SD of three independently performed experiments.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s009">https://doi.org/10.1371/journal.pbio.1001090.s009</a></p><a id="article1.body1.sec5.supplementary-material9.caption1.p2" name="article1.body1.sec5.supplementary-material9.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div><div class="supplementary-material"><a name="pbio.1001090.s010" id="pbio.1001090.s010" class="link-target"></a><h3 class="siTitle title-small"><a href="article/file?type=supplementary&amp;id=10.1371/journal.pbio.1001090.s010">Figure S10. </a></h3><a id="article1.body1.sec5.supplementary-material10.caption1.p1" name="article1.body1.sec5.supplementary-material10.caption1.p1" class="link-target"></a><p class="preSiDOI">The src kinase c-yes is instrumental in the cl-CD95L-induced cell motility. (A) <em>Wound healing assays</em>: A confluent monolayer of PS120<sup>CD95</sup> adherent cells was wounded with a tip. Cells were pre-incubated with or without 10 µM of the src inhibitor PP2 and then were treated or untreated for 24 h with 100 ng/ml of cl-CD95L. Pictures were acquired to assess the efficiency of the wound healing. Dotted red lines delineate the initial position of the wound. (B) PS120<sup>CD95</sup> Cells were transduced with lentiviral particles containing a c-yes-targeting shRNAmir or a scramble shRNAmir (OpenBiosystem, USA). 48 h after transduction, the confluent monolayer of cells was wounded and cell migration was analyzed in the presence of 100 ng/ml of cl-CD95L for the indicated time. Pictures are representative of three independently performed experiments.</p>
+<p class="siDoi"><a href="https://doi.org/10.1371/journal.pbio.1001090.s010">https://doi.org/10.1371/journal.pbio.1001090.s010</a></p><a id="article1.body1.sec5.supplementary-material10.caption1.p2" name="article1.body1.sec5.supplementary-material10.caption1.p2" class="link-target"></a><p class="postSiDOI">(TIF)</p>
+</div></div>
+
+<div xmlns:plos="http://plos.org" class="section toc-section"><a id="ack" name="ack" data-toc="ack" title="Acknowledgments" class="link-target"></a><h2>Acknowledgments</h2>
+<a id="article1.back1.ack1.p1" name="article1.back1.ack1.p1" class="link-target"></a><p>We are grateful to A-M Vacher (INSERM U916, Institut Bergonié, Bordeaux) for its skilled technical assistance and the L3 (Dr. P. Gripon), cytometry (Dr. V. Lecureur and Dr. D. Gilot), and microscopy (Dr. S. Dutertre) facilities of the IFR140 for their technical supports.</p>
+</div><div xmlns:plos="http://plos.org" class="contributions toc-section"><a id="authcontrib" name="authcontrib" data-toc="authcontrib" title="Author Contributions"></a><h2>Author Contributions</h2><p>The author(s) have made the following declarations about their contributions: Conceived and designed the experiments: PL. Performed the experiments: ST BCD NK ES SD PV. Analyzed the data: ST BCD CCB PB PH PV PL. Contributed reagents/materials/analysis tools: CCB PB JLS TD LC. Wrote the paper: JFM PV PL.</p></div><div xmlns:plos="http://plos.org" class="toc-section"><a id="references" name="references" class="link-target" data-toc="references" title="References"></a><h2>References</h2><ol class="references"><li id="ref1"><span class="order">1.
+ </span><a name="pbio.1001090-Trauth1" id="pbio.1001090-Trauth1" class="link-target"></a>Trauth B. C, Klas C, Peters A. M, Matzku S, Moller P, et al. (1989) Monoclonal antibody-mediated tumor regression by induction of apoptosis. Science 245: 301–305. <ul class="reflinks"><li><a href="#" data-author="Trauth" data-cit="TrauthB.%20CKlasCPetersA.%20MMatzkuSMollerP1989Monoclonal%20antibody-mediated%20tumor%20regression%20by%20induction%20of%20apoptosis.Science245301305" data-title="Monoclonal%20antibody-mediated%20tumor%20regression%20by%20induction%20of%20apoptosis." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Monoclonal+antibody-mediated+tumor+regression+by+induction+of+apoptosis.+Trauth+1989" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref2"><span class="order">2.
+ </span><a name="pbio.1001090-Itoh1" id="pbio.1001090-Itoh1" class="link-target"></a>Itoh N, Yonehara S, Ishii A, Yonehara M, Mizushima S, et al. (1991) The polypeptide encoded by the cDNA for human cell surface antigen Fas can mediate apoptosis. Cell 66: 233–243. <ul class="reflinks"><li><a href="#" data-author="Itoh" data-cit="ItohNYoneharaSIshiiAYoneharaMMizushimaS1991The%20polypeptide%20encoded%20by%20the%20cDNA%20for%20human%20cell%20surface%20antigen%20Fas%20can%20mediate%20apoptosis.Cell66233243" data-title="The%20polypeptide%20encoded%20by%20the%20cDNA%20for%20human%20cell%20surface%20antigen%20Fas%20can%20mediate%20apoptosis." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=The+polypeptide+encoded+by+the+cDNA+for+human+cell+surface+antigen+Fas+can+mediate+apoptosis.+Itoh+1991" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref3"><span class="order">3.
+ </span><a name="pbio.1001090-Siegel1" id="pbio.1001090-Siegel1" class="link-target"></a>Siegel R. M, Frederiksen J. K, Zacharias D. A, Chan F. K, Johnson M, et al. (2000) Fas preassociation required for apoptosis signaling and dominant inhibition by pathogenic mutations. Science 288: 2354–2357. <ul class="reflinks"><li><a href="#" data-author="Siegel" data-cit="SiegelR.%20MFrederiksenJ.%20KZachariasD.%20AChanF.%20KJohnsonM2000Fas%20preassociation%20required%20for%20apoptosis%20signaling%20and%20dominant%20inhibition%20by%20pathogenic%20mutations.Science28823542357" data-title="Fas%20preassociation%20required%20for%20apoptosis%20signaling%20and%20dominant%20inhibition%20by%20pathogenic%20mutations." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Fas+preassociation+required+for+apoptosis+signaling+and+dominant+inhibition+by+pathogenic+mutations.+Siegel+2000" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref4"><span class="order">4.
+ </span><a name="pbio.1001090-Scott1" id="pbio.1001090-Scott1" class="link-target"></a>Scott F. L, Stec B, Pop C, Dobaczewska M. K, Lee J. J, et al. (2008) The Fas-FADD death domain complex structure unravels signalling by receptor clustering. Nature. <ul class="reflinks"><li><a href="#" data-author="Scott" data-cit="ScottF.%20LStecBPopCDobaczewskaM.%20KLeeJ.%20J2008The%20Fas-FADD%20death%20domain%20complex%20structure%20unravels%20signalling%20by%20receptor%20clustering.Nature" data-title="The%20Fas-FADD%20death%20domain%20complex%20structure%20unravels%20signalling%20by%20receptor%20clustering." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=The+Fas-FADD+death+domain+complex+structure+unravels+signalling+by+receptor+clustering.+Scott+2008" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref5"><span class="order">5.
+ </span><a name="pbio.1001090-Cremesti1" id="pbio.1001090-Cremesti1" class="link-target"></a>Cremesti A, Paris F, Grassme H, Holler N, Tschopp J, et al. (2001) Ceramide enables fas to cap and kill. J Biol Chem 276: 23954–23961. <ul class="reflinks"><li><a href="#" data-author="Cremesti" data-cit="CremestiAParisFGrassmeHHollerNTschoppJ2001Ceramide%20enables%20fas%20to%20cap%20and%20kill.J%20Biol%20Chem2762395423961" data-title="Ceramide%20enables%20fas%20to%20cap%20and%20kill." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Ceramide+enables+fas+to+cap+and+kill.+Cremesti+2001" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref6"><span class="order">6.
+ </span><a name="pbio.1001090-Grassme1" id="pbio.1001090-Grassme1" class="link-target"></a>Grassme H, Jekle A, Riehle A, Schwarz H, Berger J, et al. (2001) CD95 signaling via ceramide-rich membrane rafts. J Biol Chem 276: 20589–20596. <ul class="reflinks"><li><a href="#" data-author="Grassme" data-cit="GrassmeHJekleARiehleASchwarzHBergerJ2001CD95%20signaling%20via%20ceramide-rich%20membrane%20rafts.J%20Biol%20Chem2762058920596" data-title="CD95%20signaling%20via%20ceramide-rich%20membrane%20rafts." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=CD95+signaling+via+ceramide-rich+membrane+rafts.+Grassme+2001" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref7"><span class="order">7.
+ </span><a name="pbio.1001090-Hughes1" id="pbio.1001090-Hughes1" class="link-target"></a>Hughes M. A, Harper N, Butterworth M, Cain K, Cohen G. M, et al. (2009) Reconstitution of the death-inducing signaling complex reveals a substrate switch that determines CD95-mediated death or survival. Mol Cell 35: 265–279. <ul class="reflinks"><li><a href="#" data-author="Hughes" data-cit="HughesM.%20AHarperNButterworthMCainKCohenG.%20M2009Reconstitution%20of%20the%20death-inducing%20signaling%20complex%20reveals%20a%20substrate%20switch%20that%20determines%20CD95-mediated%20death%20or%20survival.Mol%20Cell35265279" data-title="Reconstitution%20of%20the%20death-inducing%20signaling%20complex%20reveals%20a%20substrate%20switch%20that%20determines%20CD95-mediated%20death%20or%20survival." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Reconstitution+of+the+death-inducing+signaling+complex+reveals+a+substrate+switch+that+determines+CD95-mediated+death+or+survival.+Hughes+2009" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref8"><span class="order">8.
+ </span><a name="pbio.1001090-Legembre1" id="pbio.1001090-Legembre1" class="link-target"></a>Legembre P, Barnhart B. C, Zheng L, Vijayan S, Straus S. E, et al. (2004) Induction of apoptosis and activation of NF-kappaB by CD95 require different signalling thresholds. EMBO Rep 5: 1084–1089. <ul class="reflinks"><li><a href="#" data-author="Legembre" data-cit="LegembrePBarnhartB.%20CZhengLVijayanSStrausS.%20E2004Induction%20of%20apoptosis%20and%20activation%20of%20NF-kappaB%20by%20CD95%20require%20different%20signalling%20thresholds.EMBO%20Rep510841089" data-title="Induction%20of%20apoptosis%20and%20activation%20of%20NF-kappaB%20by%20CD95%20require%20different%20signalling%20thresholds." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Induction+of+apoptosis+and+activation+of+NF-kappaB+by+CD95+require+different+signalling+thresholds.+Legembre+2004" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref9"><span class="order">9.
+ </span><a name="pbio.1001090-Peter1" id="pbio.1001090-Peter1" class="link-target"></a>Peter M. E, Legembre P, Barnhart B. C (2005) Does CD95 have tumor promoting activities? Biochim Biophys Acta 1755: 25–36. <ul class="reflinks"><li><a href="#" data-author="Peter" data-cit="PeterM.%20ELegembrePBarnhartB.%20C2005Does%20CD95%20have%20tumor%20promoting%20activities%3FBiochim%20Biophys%20Acta17552536" data-title="Does%20CD95%20have%20tumor%20promoting%20activities%3F" target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Does+CD95+have+tumor+promoting+activities%3F+Peter+2005" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref10"><span class="order">10.
+ </span><a name="pbio.1001090-Wajant1" id="pbio.1001090-Wajant1" class="link-target"></a>Wajant H, Pfizenmaier K, Scheurich P (2003) Non-apoptotic Fas signaling. Cytokine Growth Factor Rev 14: 53–66. <ul class="reflinks"><li><a href="#" data-author="Wajant" data-cit="WajantHPfizenmaierKScheurichP2003Non-apoptotic%20Fas%20signaling.Cytokine%20Growth%20Factor%20Rev145366" data-title="Non-apoptotic%20Fas%20signaling." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Non-apoptotic+Fas+signaling.+Wajant+2003" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref11"><span class="order">11.
+ </span><a name="pbio.1001090-Strasser1" id="pbio.1001090-Strasser1" class="link-target"></a>Strasser A, Jost P. J, Nagata S (2009) The many roles of FAS receptor signaling in the immune system. Immunity 30: 180–192. <ul class="reflinks"><li><a href="#" data-author="Strasser" data-cit="StrasserAJostP.%20JNagataS2009The%20many%20roles%20of%20FAS%20receptor%20signaling%20in%20the%20immune%20system.Immunity30180192" data-title="The%20many%20roles%20of%20FAS%20receptor%20signaling%20in%20the%20immune%20system." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=The+many+roles+of+FAS+receptor+signaling+in+the+immune+system.+Strasser+2009" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref12"><span class="order">12.
+ </span><a name="pbio.1001090-Bidere1" id="pbio.1001090-Bidere1" class="link-target"></a>Bidere N, Su H. C, Lenardo M. J (2006) Genetic disorders of programmed cell death in the immune system. Annu Rev Immunol 24: 321–352. <ul class="reflinks"><li><a href="#" data-author="Bidere" data-cit="BidereNSuH.%20CLenardoM.%20J2006Genetic%20disorders%20of%20programmed%20cell%20death%20in%20the%20immune%20system.Annu%20Rev%20Immunol24321352" data-title="Genetic%20disorders%20of%20programmed%20cell%20death%20in%20the%20immune%20system." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Genetic+disorders+of+programmed+cell+death+in+the+immune+system.+Bidere+2006" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref13"><span class="order">13.
+ </span><a name="pbio.1001090-Muschen1" id="pbio.1001090-Muschen1" class="link-target"></a>Muschen M, Rajewsky K, Kronke M, Kuppers R (2002) The origin of CD95-gene mutations in B-cell lymphoma. Trends Immunol 23: 75–80. <ul class="reflinks"><li><a href="#" data-author="Muschen" data-cit="MuschenMRajewskyKKronkeMKuppersR2002The%20origin%20of%20CD95-gene%20mutations%20in%20B-cell%20lymphoma.Trends%20Immunol237580" data-title="The%20origin%20of%20CD95-gene%20mutations%20in%20B-cell%20lymphoma." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=The+origin+of+CD95-gene+mutations+in+B-cell+lymphoma.+Muschen+2002" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref14"><span class="order">14.
+ </span><a name="pbio.1001090-Straus1" id="pbio.1001090-Straus1" class="link-target"></a>Straus S. E, Jaffe E. S, Puck J. M, Dale J. K, Elkon K. B, et al. (2001) The development of lymphomas in families with autoimmune lymphoproliferative syndrome with germline Fas mutations and defective lymphocyte apoptosis. Blood 98: 194–200. <ul class="reflinks"><li><a href="#" data-author="Straus" data-cit="StrausS.%20EJaffeE.%20SPuckJ.%20MDaleJ.%20KElkonK.%20B2001The%20development%20of%20lymphomas%20in%20families%20with%20autoimmune%20lymphoproliferative%20syndrome%20with%20germline%20Fas%20mutations%20and%20defective%20lymphocyte%20apoptosis.Blood98194200" data-title="The%20development%20of%20lymphomas%20in%20families%20with%20autoimmune%20lymphoproliferative%20syndrome%20with%20germline%20Fas%20mutations%20and%20defective%20lymphocyte%20apoptosis." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=The+development+of+lymphomas+in+families+with+autoimmune+lymphoproliferative+syndrome+with+germline+Fas+mutations+and+defective+lymphocyte+apoptosis.+Straus+2001" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref15"><span class="order">15.
+ </span><a name="pbio.1001090-Chen1" id="pbio.1001090-Chen1" class="link-target"></a>Chen J. J, Sun Y, Nabel G. J (1998) Regulation of the proinflammatory effects of Fas ligand (CD95L). Science 282: 1714–1717. <ul class="reflinks"><li><a href="#" data-author="Chen" data-cit="ChenJ.%20JSunYNabelG.%20J1998Regulation%20of%20the%20proinflammatory%20effects%20of%20Fas%20ligand%20%28CD95L%29.Science28217141717" data-title="Regulation%20of%20the%20proinflammatory%20effects%20of%20Fas%20ligand%20%28CD95L%29." target="_new" title="Go to article in CrossRef">
+ View Article
+ </a></li><li><a href="http://scholar.google.com/scholar?q=Regulation+of+the+proinflammatory+effects+of+Fas+ligand+%28CD95L%29.+Chen+1998" target="_new" title="Go to article in Google Scholar">
+ Google Scholar
+ </a></li></ul></li><li id="ref16"><span class="order">16.
+ </span><a name="pbio.1001090-Kang1" id="pbio.10
+</body></html>

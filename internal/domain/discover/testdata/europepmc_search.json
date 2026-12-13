@@ -1,0 +1,84 @@
+{
+  "version": "6.9",
+  "hitCount": 2,
+  "resultList": {
+    "result": [
+      {
+        "id": "43133994",
+        "source": "MED",
+        "pmid": "43133994",
+        "pmcid": "PMC11223344",
+        "doi": "10.14814/phy2.71207",
+        "title": "Innocuous lung thrombosis inhibits sepsis-induced lung injury via endothelial hypoxia-inducible factor-1alpha in mice.",
+        "authorString": "Evans CE, Chakrabarti M.",
+        "authorList": {
+          "author": [
+            {
+              "fullName": "Evans CE",
+              "firstName": "Colin E",
+              "lastName": "Evans",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0002-9251-357X"
+              }
+            },
+            {
+              "fullName": "Chakrabarti M",
+              "firstName": "Mrinmay",
+              "lastName": "Chakrabarti"
+            }
+          ]
+        },
+        "journalInfo": {
+          "issue": "23",
+          "volume": "14",
+          "yearOfPublication": 2026,
+          "journal": {
+            "title": "Physiological reports",
+            "isoAbbreviation": "Physiol Rep"
+          }
+        },
+        "pubYear": "2026",
+        "firstPublicationDate": "2026-12-01",
+        "pageInfo": "e71207",
+        "abstractText": "Patients with sepsis-induced acute lung injury often suffer from pulmonary thrombosis.",
+        "language": "eng",
+        "pubTypeList": {
+          "pubType": ["Journal Article", "Research Support, Non-U.S. Gov't"]
+        },
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Subscription required",
+              "availabilityCode": "S",
+              "documentStyle": "doi",
+              "site": "DOI",
+              "url": "https://doi.org/10.14814/phy2.71207"
+            },
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "pdf",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC11223344?pdf=render"
+            }
+          ]
+        },
+        "isOpenAccess": "Y",
+        "inEPMC": "Y",
+        "inPMC": "Y",
+        "citedByCount": 3
+      },
+      {
+        "id": "PPR999001",
+        "source": "PPR",
+        "doi": "10.1101/2024.01.01.000001",
+        "title": "CRISPR Screening Preprint.",
+        "pubYear": "2024",
+        "authorString": "Alice Smith",
+        "isOpenAccess": "N",
+        "citedByCount": 0
+      }
+    ]
+  }
+}

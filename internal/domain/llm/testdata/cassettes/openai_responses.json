@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: OpenAI Responses API v1 response schema (https://platform.openai.com/docs/api-reference/responses/object, aligned with aisdk-go/testdata/cassettes/openai/responses_generate.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "Openai-Processing-Ms": ["528"],
+          "X-Request-Id": ["REDACTED"]
+        },
+        "body": {
+          "id": "resp_67c8a912f3048190b2e4d5f6a7c89012",
+          "object": "response",
+          "created_at": 1765000002,
+          "status": "completed",
+          "model": "gpt-4.1-mini-2025-04-14",
+          "output": [
+            {
+              "id": "rs_67c8a912f304819001",
+              "type": "reasoning",
+              "summary": [
+                {
+                  "type": "summary_text",
+                  "text": "Extracted structured summary from abstract."
+                }
+              ]
+            },
+            {
+              "id": "msg_67c8a912f304819002",
+              "type": "message",
+              "status": "completed",
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "{\"tldr\":\"Responses API summary\"}",
+                  "annotations": []
+                }
+              ]
+            }
+          ],
+          "usage": {
+            "input_tokens": 64,
+            "output_tokens": 18,
+            "total_tokens": 82,
+            "input_tokens_details": {
+              "cached_tokens": 16
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 6
+            }
+          }
+        }
+      }
+    }
+  ]
+}

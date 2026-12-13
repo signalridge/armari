@@ -1,0 +1,111 @@
+{
+  "metadata": {
+    "file_suffix": "pdf",
+    "producer": {"name": "mineru", "version": "4.4.2"},
+    "document": {"producer_application": "pdfTeX-1.40", "page_count": 2, "page_count_kind": "physical"}
+  },
+  "extensions": {
+    "mineru": {"tier": "standard", "parse_mode": "txt"},
+    "docvortex_layout": {
+      "version": 1,
+      "pages": [
+        {"page_idx": 0, "width_pt": 612.0, "height_pt": 792.0},
+        {"page_idx": 1, "width_pt": 612.0, "height_pt": 792.0}
+      ]
+    }
+  },
+  "pages": [
+    {
+      "page_idx": 0,
+      "blocks": [
+        {"type": "header", "index": 0, "bbox": [0.1, 0.02, 0.9, 0.04],
+         "content": [{"type": "text", "content": "Running header text"}]},
+        {"type": "doc_title", "index": 1, "level": 1, "bbox": [0.1, 0.08, 0.9, 0.12],
+         "content": [{"type": "text", "content": "Cloud and Local Parsing"}]},
+        {"type": "text", "index": 2, "bbox": [0.1, 0.14, 0.9, 0.20],
+         "content": [
+           {"type": "text", "content": "We study how "},
+           {"type": "text", "content": "layout models", "styles": ["bold"]},
+           {"type": "text", "content": " handle "},
+           {"type": "equation_inline", "content": "x<y"},
+           {"type": "text", "content": " and read "},
+           {"type": "hyperlink", "url": "https://example.org/doc", "content": [{"type": "text", "content": "the docs"}]},
+           {"type": "text", "content": " with "},
+           {"type": "code_inline", "content": "mineru-kit"},
+           {"type": "text", "content": "."}
+         ]},
+        {"type": "paragraph_title", "index": 3, "level": 2, "bbox": [0.1, 0.22, 0.4, 0.24],
+         "content": [{"type": "text", "content": "1 Method"}]},
+        {"type": "text", "index": 4, "bbox": [0.1, 0.25, 0.9, 0.31],
+         "content": [{"type": "text", "content": "The method runs on a text layer first."}]},
+        {"type": "paragraph_title", "index": 5, "level": 3, "bbox": [0.1, 0.32, 0.4, 0.34],
+         "content": [{"type": "text", "content": "1.1 Training"}]},
+        {"type": "equation", "index": 6, "bbox": [0.3, 0.36, 0.7, 0.40],
+         "content": "E = mc^2 \\tag{1}"},
+        {"type": "list", "index": 7, "sub_type": "text", "bbox": [0.1, 0.42, 0.9, 0.52],
+         "content": [
+           {"type": "text", "content": [{"type": "text", "content": "first item"}]},
+           {"type": "list", "sub_type": "text", "content": [
+             {"type": "text", "content": [{"type": "text", "content": "nested item"}]}
+           ]},
+           {"type": "text", "content": [{"type": "text", "content": "second item"}]}
+         ]},
+        {"type": "image", "index": 8, "bbox": [0.2, 0.54, 0.8, 0.70],
+         "content": [
+           {"type": "image_body", "index": 8, "bbox": [0.2, 0.54, 0.8, 0.70], "content": "", "image_path": "images/page_0_image_8.jpg"},
+           {"type": "image_caption", "bbox": [0.2, 0.71, 0.8, 0.73],
+            "content": [{"type": "text", "content": "Figure 1: The pipeline."}]},
+           {"type": "image_footnote", "content": [{"type": "text", "content": "Source: authors."}]}
+         ]},
+        {"type": "page_number", "index": 9, "bbox": [0.45, 0.95, 0.55, 0.97],
+         "content": [{"type": "text", "content": "1"}]},
+        {"type": "footer", "index": 10, "bbox": [0.1, 0.97, 0.9, 0.99],
+         "content": [{"type": "text", "content": "Running footer text"}]}
+      ]
+    },
+    {
+      "page_idx": 1,
+      "blocks": [
+        {"type": "table", "index": 0, "bbox": [0.1, 0.10, 0.9, 0.30],
+         "content": [
+           {"type": "table_caption", "bbox": [0.1, 0.08, 0.9, 0.095],
+            "content": [{"type": "text", "content": "Table 1: Latency."}]},
+           {"type": "table_body", "index": 0, "bbox": [0.1, 0.10, 0.9, 0.30],
+            "content": "<table><tr><th>Backend</th><th>ms</th></tr><tr><td>Standard</td><td>420</td></tr></table>"},
+           {"type": "table_footnote", "content": [{"type": "text", "content": "ms per page."}]}
+         ]},
+        {"type": "chart", "index": 1, "bbox": [0.1, 0.32, 0.9, 0.50],
+         "content": [
+           {"type": "chart_body", "index": 1, "bbox": [0.1, 0.32, 0.9, 0.50],
+            "content": "<table><tr><th>x</th><th>y</th></tr><tr><td>1</td><td>2</td></tr></table>"},
+           {"type": "chart_caption", "content": [{"type": "text", "content": "Figure 2: Throughput."}]}
+         ]},
+        {"type": "code", "index": 2, "sub_type": "code", "guess_lang": "python", "bbox": [0.1, 0.52, 0.9, 0.60],
+         "content": [
+           {"type": "code_body", "index": 2, "bbox": [0.1, 0.52, 0.9, 0.60],
+            "content": "def total(xs):\n    return sum(xs)"},
+           {"type": "code_caption", "content": [{"type": "text", "content": "Listing 1: A sum."}]}
+         ]},
+        {"type": "code", "index": 3, "sub_type": "algorithm", "bbox": [0.1, 0.62, 0.9, 0.72],
+         "content": [
+           {"type": "algorithm_body", "index": 3, "bbox": [0.1, 0.62, 0.9, 0.72],
+            "content": [{"type": "text", "content": "while queue not empty do\n    merge(a, b)\nend while"}]},
+           {"type": "code_caption", "content": [{"type": "text", "content": "Algorithm 1: Greedy merge."}]}
+         ]},
+        {"type": "text", "index": 4, "continues_prev": true, "bbox": [0.1, 0.74, 0.9, 0.80],
+         "content": [{"type": "text", "content": "Later text continues the earlier paragraph."}]},
+        {"type": "aside_text", "index": 5, "bbox": [0.95, 0.2, 0.97, 0.8],
+         "content": [{"type": "text", "content": "arXiv margin stamp"}]},
+        {"type": "paragraph_title", "index": 6, "level": 2, "bbox": [0.1, 0.82, 0.4, 0.84],
+         "content": [{"type": "text", "content": "References"}]},
+        {"type": "ref_text", "index": 7, "bbox": [0.1, 0.85, 0.9, 0.88],
+         "content": [{"type": "text", "content": "[1] A. Author. A paper. 2024."}]},
+        {"type": "page_footnote", "index": 8, "bbox": [0.1, 0.90, 0.9, 0.93],
+         "content": [{"type": "text", "content": "Work done during an internship."}]}
+      ]
+    }
+  ],
+  "is_full_document": true,
+  "schema": "docvortex.middle",
+  "schema_version": "2.0"
+}

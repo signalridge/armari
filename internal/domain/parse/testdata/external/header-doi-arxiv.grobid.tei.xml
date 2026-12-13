@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">Attention Is All You Need</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author>
+							<persName><forename type="first">Ashish</forename><surname>Vaswani</surname></persName>
+						</author>
+						<author>
+							<persName><forename type="first">Noam</forename><surname>Shazeer</surname></persName>
+						</author>
+						<title level="a" type="main">Attention Is All You Need</title>
+						<idno type="DOI">10.48550/arXiv.1706.03762</idno>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date type="published" when="2017-06-12">2017-06-12</date>
+						</imprint>
+					</monogr>
+					<idno type="arXiv">arXiv:1706.03762v7</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.9.1" ident="GROBID" when="2026-12-04T15:35+0000"/>
+			</appInfo>
+		</encodingDesc>
+	</teiHeader>
+</TEI>

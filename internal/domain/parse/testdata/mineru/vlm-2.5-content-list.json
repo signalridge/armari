@@ -1,0 +1,21 @@
+[
+  { "type": "header", "text": "Running header text", "page_idx": 0, "bbox": [117, 25, 882, 45] },
+  { "type": "text", "text": "2 Algorithm", "text_level": 1, "page_idx": 0, "bbox": [117, 151, 359, 177] },
+  {
+    "type": "code",
+    "sub_type": "algorithm",
+    "code_caption": ["Algorithm 1: Greedy merge."],
+    "code_body": "while queue not empty do\n    merge(a, b)\nend while",
+    "page_idx": 0,
+    "bbox": [117, 252, 882, 416]
+  },
+  {
+    "type": "code",
+    "sub_type": "code",
+    "guess_lang": "python",
+    "code_caption": [],
+    "code_body": "print(sum(range(10)))",
+    "page_idx": 0,
+    "bbox": [117, 441, 882, 530]
+  }
+]

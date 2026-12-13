@@ -1,0 +1,34 @@
+# Local document parsing services for armari (see spec.md §8.5).
+# Start with: docker compose -f deploy/compose.yaml up -d
+# Both services bind strictly to 127.0.0.1 so PDFs never leave the machine.
+
+services:
+  grobid:
+    # GROBID 0.9.1 (CRF-only lightweight image, ~500 MB compressed).
+    # Supported CPU architectures: linux/amd64, linux/arm64.
+    # Memory requirement: 2 GB RAM minimum (header only); 4 GB RAM recommended
+    # for full-text parsing (/api/processFulltextDocument); 6-8 GB for batch use.
+    # For higher citation/reference accuracy on linux/amd64 with GPU or >=8 GB RAM,
+    # you can switch to: grobid/grobid:0.9.1-full (~14.8 GB, linux/amd64 only).
+    image: grobid/grobid:0.9.1-crf
+    init: true
+    ulimits:
+      core: 0
+    ports:
+      - "127.0.0.1:8070:8070"
+    restart: unless-stopped
+
+  docling-serve:
+    # Docling Serve v1.41.0 (CPU-only PyTorch image, ~4.4 GB).
+    # Supported CPU architectures: linux/amd64, linux/arm64.
+    # Memory requirement: 2 GB RAM minimum for simple pages; 4 GB RAM recommended
+    # for typical layout/OCR/TableFormer inference; 6-8 GB for large/complex PDFs.
+    # On Linux with an NVIDIA GPU, you can switch to:
+    # ghcr.io/docling-project/docling-serve-cu130:v1.41.0 (linux/amd64, linux/arm64).
+    image: ghcr.io/docling-project/docling-serve-cpu:v1.41.0
+    ports:
+      - "127.0.0.1:5001:5001"
+    environment:
+      DOCLING_SERVE_ENABLE_UI: "true"
+      DOCLING_SERVE_ENG_LOC_SHARE_MODELS: "true"
+    restart: unless-stopped

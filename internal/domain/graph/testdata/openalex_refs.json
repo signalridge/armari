@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "id": "https://openalex.org/W2100000001",
+      "doi": "https://doi.org/10.1000/ref-seq2seq",
+      "title": "Sequence to Sequence Learning with Neural Networks",
+      "publication_year": 2014,
+      "cited_by_count": 25000,
+      "authorships": [
+        {"author": {"display_name": "Ilya Sutskever"}}
+      ],
+      "primary_location": {
+        "landing_page_url": "https://papers.nips.cc/paper/5346",
+        "source": {"display_name": "NeurIPS"}
+      }
+    },
+    {
+      "id": "https://openalex.org/W2100000002",
+      "doi": "https://doi.org/10.1000/ref-bahdanau",
+      "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+      "publication_year": 2015,
+      "cited_by_count": 32000,
+      "authorships": [
+        {"author": {"display_name": "Dzmitry Bahdanau"}}
+      ],
+      "primary_location": {
+        "landing_page_url": "https://arxiv.org/abs/1409.0473",
+        "source": {"display_name": "ICLR"}
+      }
+    }
+  ]
+}

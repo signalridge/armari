@@ -1,0 +1,441 @@
+/* armari documentation stylesheet — Archival Paper & Burgundy design system.
+   Palette and typography rhythm follow `src/styles/tokens.css`.
+   Heading serif: Crimson Pro Variable (SIL OFL 1.1, self-hosted in public/fonts/).
+   Body & CJK: system sans stacks; zero CJK webfonts bundled. */
+
+:root {
+	--armari-chrome: #181714;
+	--armari-stage: #201f1c;
+	--armari-surface: #252420;
+	--armari-elevated: #292824;
+	--armari-code-bg: #181714;
+	--armari-teal: #84c6cc;
+	--armari-accent-fg: #211015;
+	--armari-paper-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.08);
+	--armari-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+	--armari-font-display: 'Crimson Pro Variable', 'Iowan Old Style', 'New York', Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	--sl-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+	--sl-font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
+
+	/* Warm charcoal dark palette (tokens.css) */
+	--sl-color-white: #ece8e0;
+	--sl-color-gray-1: #ece8e0;
+	--sl-color-gray-2: #beb8ac;
+	--sl-color-gray-3: #a8a296;
+	--sl-color-gray-4: #837d72;
+	--sl-color-gray-5: #44413b;
+	--sl-color-gray-6: #2b2a26;
+	--sl-color-black: #201f1c;
+
+	--sl-color-accent-low: #302126;
+	--sl-color-accent: #f2b4c4;
+	--sl-color-accent-high: #f8c6d3;
+	--sl-color-text-accent: #f2b4c4;
+
+	--sl-color-bg: var(--armari-stage);
+	--sl-color-bg-nav: var(--armari-chrome);
+	--sl-color-bg-sidebar: var(--armari-chrome);
+	--sl-color-bg-inline-code: #2b2a26;
+	--sl-color-hairline-light: #302e2a;
+	--sl-color-hairline: #302e2a;
+	--sl-color-hairline-shade: #44413b;
+
+	--sl-line-height: 1.68;
+	--sl-text-h1: clamp(1.75rem, 3.6vw, 2.25rem);
+	--sl-text-h2: clamp(1.3rem, 2.6vw, 1.55rem);
+	--sl-text-h3: 1.125rem;
+	--sl-text-h4: 1rem;
+	--sl-nav-height: 3.75rem;
+	--sl-sidebar-width: 17.5rem;
+}
+
+:root[data-theme='light'] {
+	--armari-chrome: #f7f6f2;
+	--armari-stage: #ffffff;
+	--armari-surface: #faf9f6;
+	--armari-elevated: #ffffff;
+	--armari-code-bg: #f7f6f2;
+	--armari-teal: #235e64;
+	--armari-accent-fg: #faf7f8;
+	--armari-paper-shadow: 0 8px 24px rgba(25, 24, 21, 0.08), 0 0 0 1px rgba(25, 24, 21, 0.08);
+
+	/* Warm paper & archival ink light palette (tokens.css) */
+	--sl-color-white: #312f2a;
+	--sl-color-gray-1: #312f2a;
+	--sl-color-gray-2: #4b4842;
+	--sl-color-gray-3: #625f58;
+	--sl-color-gray-4: #85807a;
+	--sl-color-gray-5: #d6d3cb;
+	--sl-color-gray-6: #efede8;
+	--sl-color-gray-7: #f7f6f2;
+	--sl-color-black: #ffffff;
+
+	--sl-color-accent-low: #faf0f3;
+	--sl-color-accent: #6e1f36;
+	--sl-color-accent-high: #58172a;
+	--sl-color-text-accent: #6e1f36;
+
+	--sl-color-bg: var(--armari-stage);
+	--sl-color-bg-nav: var(--armari-chrome);
+	--sl-color-bg-sidebar: var(--armari-chrome);
+	--sl-color-bg-inline-code: #efede8;
+	--sl-color-hairline-light: #eae8e3;
+	--sl-color-hairline: #eae8e3;
+	--sl-color-hairline-shade: #d6d3cb;
+}
+
+:root:lang(zh-CN),
+:root:lang(zh) {
+	--armari-font-display: 'Crimson Pro Variable', 'Iowan Old Style', Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	--sl-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+	--sl-line-height: 1.72;
+}
+
+:root:lang(ja) {
+	--armari-font-display: 'Crimson Pro Variable', 'Iowan Old Style', Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
+	--sl-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans CJK JP', system-ui, sans-serif;
+	--sl-line-height: 1.74;
+}
+
+html {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+::selection {
+	background: color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
+}
+
+:is(a, button, summary, input, [tabindex]):focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+/* ---------- Header & Chrome ---------- */
+
+header.header {
+	border-bottom-color: var(--sl-color-hairline-light);
+}
+
+.site-title img {
+	height: 28px;
+	width: auto;
+}
+
+site-search > button[data-open-modal] {
+	border-color: var(--sl-color-hairline-shade);
+	border-radius: 0.45rem;
+	background: var(--armari-stage);
+	color: var(--sl-color-gray-3);
+	transition:
+		border-color 150ms var(--armari-ease),
+		color 150ms var(--armari-ease);
+}
+
+site-search > button[data-open-modal]:hover {
+	border-color: var(--sl-color-gray-4);
+	color: var(--sl-color-gray-1);
+}
+
+site-search > button[data-open-modal] kbd {
+	border-radius: 0.25rem;
+	background: var(--sl-color-gray-6);
+	font-family: var(--__sl-font);
+}
+
+.social-icons::after {
+	border-color: var(--sl-color-hairline-light);
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar-pane {
+	border-inline-end-color: var(--sl-color-hairline-light);
+}
+
+.sidebar-content .top-level > li + li {
+	margin-top: 1.1rem;
+}
+
+.sidebar-content .large {
+	color: var(--sl-color-gray-1);
+	font-family: var(--__sl-font);
+	font-size: 0.84375rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.sidebar-content summary {
+	padding-block: 0.35em;
+}
+
+.sidebar-content ul ul li {
+	margin-inline-start: 0;
+	border-inline-start: 1px solid var(--sl-color-hairline);
+	padding-inline-start: 0.5rem;
+}
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-text-accent);
+	font-weight: 600;
+}
+
+/* ---------- Typography & Prose ---------- */
+
+.sl-markdown-content {
+	font-size: 0.96875rem;
+	line-height: var(--sl-line-height);
+}
+
+.sl-markdown-content h1,
+.sl-markdown-content h2 {
+	font-family: var(--armari-font-display);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	color: var(--sl-color-white);
+}
+
+.sl-markdown-content h2 {
+	margin-top: 2.25rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--sl-color-hairline-light);
+}
+
+.sl-markdown-content h3 {
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.sl-markdown-content a {
+	color: var(--sl-color-text-accent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
+
+.sl-markdown-content :not(pre) > code {
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0.3rem;
+	padding: 0.12em 0.36em;
+	font-size: 0.84em;
+	background: var(--sl-color-bg-inline-code);
+}
+
+.sl-markdown-content blockquote {
+	border-inline-start: 3px solid var(--sl-color-text-accent);
+	background: var(--armari-surface);
+	padding: 0.75rem 1rem;
+	border-radius: 0 0.4rem 0.4rem 0;
+	color: var(--sl-color-gray-2);
+}
+
+/* ---------- Theme-switching Figures & Lightbox ---------- */
+
+html[data-theme='light'] .armari-only-dark {
+	display: none !important;
+}
+
+html:not([data-theme='light']) .armari-only-light {
+	display: none !important;
+}
+
+.armari-media {
+	margin: 1.5rem 0;
+}
+
+.armari-media-link {
+	display: block;
+	border-radius: 0.625rem;
+	overflow: hidden;
+	border: 1px solid var(--sl-color-hairline-shade);
+	box-shadow: var(--armari-paper-shadow);
+	background: var(--armari-surface);
+	cursor: zoom-in;
+	transition: border-color 150ms var(--armari-ease);
+}
+
+.armari-media-link:hover {
+	border-color: var(--sl-color-text-accent);
+}
+
+.armari-media-link img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.armari-media--diagram .armari-media-link {
+	padding: 0.5rem;
+	background: var(--armari-chrome);
+}
+
+.armari-single-img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.5rem;
+	border: 1px solid var(--sl-color-hairline-shade);
+	box-shadow: var(--armari-paper-shadow);
+}
+
+.armari-lightbox {
+	width: min(94vw, 82rem);
+	max-width: 94vw;
+	max-height: 92vh;
+	margin: auto;
+	padding: 0;
+	border: 1px solid var(--sl-color-hairline-shade);
+	border-radius: 0.75rem;
+	background: var(--sl-color-bg);
+	color: var(--sl-color-white);
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+	overflow: hidden;
+}
+
+.armari-lightbox::backdrop {
+	background: rgba(18, 17, 15, 0.72);
+	backdrop-filter: blur(4px);
+}
+
+.armari-lightbox-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.65rem 1rem;
+	border-bottom: 1px solid var(--sl-color-hairline-light);
+	background: var(--armari-chrome);
+}
+
+.armari-lightbox-caption {
+	font-size: 0.875rem;
+	color: var(--sl-color-gray-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.armari-lightbox-close {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.3rem 0.65rem;
+	border: 1px solid var(--sl-color-hairline-shade);
+	border-radius: 0.4rem;
+	background: var(--sl-color-bg);
+	color: var(--sl-color-gray-1);
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.armari-lightbox-close:hover {
+	border-color: var(--sl-color-text-accent);
+	color: var(--sl-color-text-accent);
+}
+
+.armari-lightbox-stage {
+	padding: 1rem;
+	max-height: calc(92vh - 3.25rem);
+	overflow: auto;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	background: var(--sl-color-bg);
+}
+
+.armari-lightbox-stage img {
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.4rem;
+}
+
+/* ---------- Tables ---------- */
+
+.armari-table-wrap {
+	position: relative;
+	overflow-x: auto;
+	margin: 1.25rem 0;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0.5rem;
+	background: var(--sl-color-bg);
+}
+
+.armari-table-wrap table {
+	margin: 0;
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.875rem;
+}
+
+.armari-table-wrap th {
+	background: var(--armari-chrome);
+	color: var(--sl-color-white);
+	font-weight: 600;
+	text-align: left;
+	border-bottom: 1px solid var(--sl-color-hairline-shade);
+}
+
+.armari-table-wrap th,
+.armari-table-wrap td {
+	padding: 0.6rem 0.85rem;
+	border-bottom: 1px solid var(--sl-color-hairline-light);
+	vertical-align: top;
+}
+
+.armari-table-wrap tr:last-child td {
+	border-bottom: none;
+}
+
+.armari-table-filter {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+	margin-bottom: -0.75rem;
+}
+
+.armari-table-filter-input {
+	flex: 1;
+	min-width: 0;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid var(--sl-color-hairline-shade);
+	border-radius: 0.4rem;
+	background: var(--armari-stage);
+	color: var(--sl-color-white);
+	font-size: 0.84375rem;
+}
+
+.armari-table-filter-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.78rem;
+	color: var(--sl-color-gray-3);
+	font-variant-numeric: tabular-nums;
+}
+
+.armari-table-filter-clear {
+	padding: 0.25rem 0.55rem;
+	border: 1px solid var(--sl-color-hairline-shade);
+	border-radius: 0.35rem;
+	background: var(--armari-chrome);
+	color: var(--sl-color-gray-2);
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+/* ---------- Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

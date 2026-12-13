@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: DeepSeek Chat Completions API v1 json_object + reasoning_content response schema (https://api-docs.deepseek.com/api/create-chat-completion, aligned with aisdk-go/testdata/cassettes/openaicompat/deepseek_reasoning.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "X-Ds-Trace-Id": ["REDACTED"]
+        },
+        "body": {
+          "id": "e4a9b812-3c5d-4f6a-8b90-1234567890ab",
+          "object": "chat.completion",
+          "created": 1765000100,
+          "model": "deepseek-chat",
+          "system_fingerprint": "fp_3d5141a69a_prod0225",
+          "choices": [
+            {
+              "index": 0,
+              "finish_reason": "stop",
+              "logprobs": null,
+              "message": {
+                "role": "assistant",
+                "reasoning_content": "Formatting the structured output as a JSON object.",
+                "content": "```json\n{\"tldr\":\"DeepSeek prompt JSON summary\"}\n```"
+              }
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 60,
+            "completion_tokens": 18,
+            "total_tokens": 78,
+            "prompt_cache_hit_tokens": 24,
+            "prompt_cache_miss_tokens": 36,
+            "completion_tokens_details": {
+              "reasoning_tokens": 9
+            }
+          }
+        }
+      }
+    }
+  ]
+}

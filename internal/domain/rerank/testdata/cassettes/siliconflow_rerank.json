@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: SiliconFlow /v1/rerank response schema (https://docs.siliconflow.cn/en/api-reference/rerank/create-rerank, aligned with aisdk-go/testdata/cassettes/rerankcompat/siliconflow_bge.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/rerank"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "X-Siliconcloud-Trace-Id": ["REDACTED"]
+        },
+        "body": {
+          "id": "0195a3d4-9e72-7b41-a210-4c9f8b2d6e10",
+          "results": [
+            {
+              "index": 2,
+              "relevance_score": 0.9854
+            },
+            {
+              "index": 0,
+              "relevance_score": 0.412
+            }
+          ],
+          "tokens": {
+            "input_tokens": 48,
+            "output_tokens": 0
+          }
+        }
+      }
+    }
+  ]
+}

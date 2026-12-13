@@ -1,0 +1,311 @@
+/* armari UI v2 · First-run wizard (imported by WizardView.ts) */
+
+@layer features {
+  .wiz {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg-chrome);
+    color: var(--ink-primary);
+    overflow-y: auto;
+    /* When the card is taller than the window it scrolls; keep a gap below it instead of touching the edge. */
+    padding-block-end: var(--space-4);
+  }
+
+  /* Keeps the window draggable and clear of the OS caption controls. */
+  .wiz-drag {
+    flex: none;
+    align-self: stretch;
+    height: max(var(--topbar-h), var(--mygo-titlebar-inset-height, 0px));
+    -webkit-app-region: drag;
+  }
+
+  .wiz-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    width: min(100% - var(--space-8), 36rem);
+    margin-block: auto;
+    padding: var(--space-8);
+    background: var(--bg-elevated);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-pop);
+    -webkit-app-region: no-drag;
+  }
+
+  .wiz-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .wiz-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-lg);
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .wiz-eyebrow {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-secondary);
+  }
+
+  .wiz-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .wiz-title {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: var(--fw-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .wiz-lede {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--ink-secondary);
+  }
+
+  .wiz-note,
+  .wiz-hint {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-muted);
+  }
+
+  /* A calm heads-up, not an error: soft tint, no border, primary ink; the icon alone carries the warn tone. */
+  .wiz-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2-5);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--warn-soft);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-primary);
+  }
+
+  .wiz-callout-mark {
+    flex: none;
+    display: inline-flex;
+    margin-block-start: var(--space-0-5);
+    color: var(--warn);
+  }
+
+  /* ── Network mode choices (single-select radio cards) ── */
+  .wiz-choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .wiz-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    text-align: start;
+    font: inherit;
+    color: inherit;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+  }
+
+  .wiz-choice:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-control-hover);
+  }
+
+  .wiz-choice.is-active {
+    background: var(--bg-selected);
+    border-color: var(--line-focus);
+  }
+
+  .wiz-choice:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .wiz-choice-mark {
+    flex: none;
+    display: inline-flex;
+    margin-block-start: var(--space-0-5);
+    color: var(--ink-secondary);
+  }
+
+  .wiz-choice.is-active .wiz-choice-mark {
+    color: var(--accent);
+  }
+
+  .wiz-choice-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+  }
+
+  .wiz-choice-title {
+    font-size: var(--text-base);
+    font-weight: var(--fw-semibold);
+  }
+
+  .wiz-choice-desc {
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-secondary);
+  }
+
+  .wiz-choice-radio {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-4);
+    height: var(--space-4);
+    margin-block-start: var(--space-0-5);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-pill);
+    color: var(--accent-fg);
+  }
+
+  .wiz-choice.is-active .wiz-choice-radio {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ── Library form ── */
+  .wiz-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .wiz-control {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+
+  .wiz-label {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-medium);
+    color: var(--ink-primary);
+  }
+
+  .wiz-dir {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .wiz-dir-input {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  /* ── Done page ── */
+  .wiz-done-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .wiz-tips {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wiz-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--ink-secondary);
+  }
+
+  .wiz-tip-mark {
+    flex: none;
+    display: inline-flex;
+    margin-block-start: var(--space-0-5);
+    color: var(--ink-muted);
+  }
+
+  .wiz-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--danger);
+  }
+
+  /* ── Footer: step dots left, buttons right ── */
+  .wiz-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .wiz-steps {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wiz-dot {
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+    transition: background-color 0.18s var(--ease), width 0.18s var(--ease);
+  }
+
+  .wiz-dot.is-past {
+    background: var(--ink-muted);
+  }
+
+  .wiz-dot.is-current {
+    width: var(--space-5);
+    background: var(--accent);
+  }
+
+  .wiz-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

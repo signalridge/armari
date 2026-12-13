@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari layered architecture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #FAF9F6;
+      --color-ink:     #312F2A;
+      --color-muted:   #5B5851;
+      --color-accent:  #6E1F36;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · System</p>
+    <h1>armari layered architecture</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-light-title architecture-light-desc">
+        <title id="architecture-light-title">armari layered architecture</title>
+        <desc id="architecture-light-desc">Four-layer Go architecture routing Desktop, CLI, HTTP, and MCP entrypoints through op.Registry, domain packages, and SQLite.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#85807A"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6E1F36"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#235E64"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#85807A" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF9F6"/>
+        <line x1="40" y1="40" x2="920" y2="40" stroke="#D6D3CB" stroke-width="0.8"/>
+        <text x="40" y="60" fill="#625F58" font-size="8" font-weight="600" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">TRANSPORT</text>
+        <text x="40" y="74" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">4 entrypoints</text>
+        <line x1="40" y1="152" x2="920" y2="152" stroke="#D6D3CB" stroke-width="0.8"/>
+        <text x="40" y="172" fill="#625F58" font-size="8" font-weight="600" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">APP</text>
+        <text x="40" y="186" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">kernel · daemon</text>
+        <line x1="40" y1="268" x2="920" y2="268" stroke="#D6D3CB" stroke-width="0.8"/>
+        <text x="40" y="288" fill="#625F58" font-size="8" font-weight="600" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">DOMAIN</text>
+        <text x="40" y="302" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">business logic</text>
+        <line x1="40" y1="396" x2="920" y2="396" stroke="#D6D3CB" stroke-width="0.8"/>
+        <text x="40" y="416" fill="#625F58" font-size="8" font-weight="600" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">PLATFORM</text>
+        <text x="40" y="430" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">pure Go · zero cgo</text>
+        <line x1="252" y1="120" x2="252" y2="172" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="444" y1="120" x2="444" y2="172" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="600" y1="120" x2="600" y2="172" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 828,120 V 140 Q 828,148 820,148 H 628 Q 620,148 620,156 V 172" fill="none" stroke="#235E64" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="636" y1="204" x2="672" y2="204" stroke="#6E1F36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="348" y1="236" x2="348" y2="292" stroke="#6E1F36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="592" y1="236" x2="592" y2="292" stroke="#6E1F36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="792" y1="236" x2="792" y2="292" stroke="#235E64" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="348" y1="360" x2="348" y2="416" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="732" y1="360" x2="732" y2="416" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="164" y="56" width="176" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="164" y="56" width="176" height="64" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="172" y="62" width="28" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="186" y="70.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="252" y="90" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Desktop</text>
+        <text x="252" y="106" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">MyGo WebView</text>
+        <rect x="356" y="56" width="176" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="356" y="56" width="176" height="64" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="364" y="62" width="30" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="379" y="70.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+        <text x="444" y="90" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">CLI</text>
+        <text x="444" y="106" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">armari &lt;noun&gt; &lt;verb&gt;</text>
+        <rect x="548" y="56" width="176" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="548" y="56" width="176" height="64" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="556" y="62" width="30" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="571" y="70.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="636" y="90" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">HTTP / Web</text>
+        <text x="636" y="106" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">REST · SSE · OAuth</text>
+        <rect x="740" y="56" width="176" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="740" y="56" width="176" height="64" rx="6" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <rect x="748" y="62" width="30" height="12" rx="2" fill="#FAF9F6" stroke="#235E64" stroke-width="0.8"/>
+        <text x="763" y="70.5" fill="#235E64" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MCP</text>
+        <text x="828" y="90" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">MCP</text>
+        <text x="828" y="106" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">stdio · /mcp</text>
+        <rect x="164" y="172" width="472" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="164" y="172" width="472" height="64" rx="6" fill="#FAF0F3" stroke="#6E1F36" stroke-width="1.4"/>
+        <rect x="172" y="178" width="48" height="12" rx="2" fill="#FAF9F6" stroke="#6E1F36" stroke-width="0.8"/>
+        <text x="196" y="186.5" fill="#6E1F36" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">KERNEL</text>
+        <text x="400" y="206" fill="#6E1F36" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">op.Registry</text>
+        <text x="400" y="222" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">single contract · scopes · parity</text>
+        <rect x="672" y="172" width="244" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="672" y="172" width="244" height="64" rx="6" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <rect x="680" y="178" width="36" height="12" rx="2" fill="#FAF9F6" stroke="#235E64" stroke-width="0.8"/>
+        <text x="698" y="186.5" fill="#235E64" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">HOST</text>
+        <text x="794" y="206" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">resident &amp; pipeline</text>
+        <text x="794" y="222" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">daemon · River workers</text>
+        <rect x="164" y="292" width="368" height="68" rx="6" fill="#FAF9F6"/>
+        <rect x="164" y="292" width="368" height="68" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="172" y="298" width="36" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="190" y="306.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="348" y="328" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Library, Parse &amp; Search</text>
+        <text x="348" y="344" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">pdftext · docjson · chunk · fts5 · vindex</text>
+        <rect x="548" y="292" width="368" height="68" rx="6" fill="#FAF9F6"/>
+        <rect x="548" y="292" width="368" height="68" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="556" y="298" width="30" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="571" y="306.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="732" y="328" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Privacy, Cite &amp; Sync</text>
+        <text x="732" y="344" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">gate · cite · graph · scrape · git · webdav</text>
+        <rect x="164" y="416" width="752" height="64" rx="6" fill="#FAF9F6"/>
+        <rect x="164" y="416" width="752" height="64" rx="6" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <rect x="172" y="422" width="42" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="193" y="430.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">INFRA</text>
+        <text x="540" y="450" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">SQLite &amp; Pure-Go Runtime</text>
+        <text x="540" y="466" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">store · device · sched · config · secret · pdfiumwasm</text>
+        <line x1="40" y1="500" x2="920" y2="500" stroke="#D6D3CB" stroke-width="1"/>
+        <text x="40" y="522" fill="#5B5851" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="128" y="512" width="18" height="12" rx="3" fill="#FAF0F3" stroke="#6E1F36" stroke-width="1.2"/>
+        <text x="154" y="522" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Operation kernel</text>
+        <rect x="326" y="512" width="18" height="12" rx="3" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <text x="352" y="522" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Host &amp; MCP</text>
+        <rect x="524" y="512" width="18" height="12" rx="3" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <text x="550" y="522" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Entry &amp; domain</text>
+        <rect x="722" y="512" width="18" height="12" rx="3" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <text x="748" y="522" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Platform infra</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

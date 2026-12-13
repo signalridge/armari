@@ -1,0 +1,1000 @@
+---
+import { COPY, HTML_LANG, LANGS, LANG_LABEL, type Lang } from './copy';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = COPY[lang];
+const htmlLang = HTML_LANG[lang];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = Astro.site ? new URL(`${base}/${lang}/`, Astro.site).href : undefined;
+const doc = (rel: string) => `${base}/${lang}/${rel}`;
+const asset = (rel: string) => `${base}/${rel}`;
+const REPO = 'https://github.com/signalridge/armari';
+
+const fontCss = [
+	`@font-face{font-family:'Crimson Pro Variable';font-style:normal;font-weight:200 900;font-display:swap;src:url('${base}/fonts/crimson-pro-latin-wght-normal.woff2') format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`,
+	`@font-face{font-family:'Crimson Pro Variable';font-style:normal;font-weight:200 900;font-display:swap;src:url('${base}/fonts/crimson-pro-latin-ext-wght-normal.woff2') format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}`,
+].join('');
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{t.metaTitle}</title>
+		<meta name="description" content={t.metaDescription} />
+		{canonical && <link rel="canonical" href={canonical} />}
+		{
+			Astro.site &&
+				LANGS.map((l) => (
+					<link rel="alternate" hreflang={HTML_LANG[l]} href={new URL(`${base}/${l}/`, Astro.site).href} />
+				))
+		}
+		<link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+		<link
+			rel="preload"
+			href={`${base}/fonts/crimson-pro-latin-wght-normal.woff2`}
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+		<style is:inline set:html={fontCss} />
+		<script is:inline>
+			(function () {
+				try {
+					var saved = localStorage.getItem('starlight-theme');
+					var theme =
+						saved === 'light' || saved === 'dark'
+							? saved
+							: window.matchMedia('(prefers-color-scheme: light)').matches
+								? 'light'
+								: 'dark';
+					document.documentElement.dataset.theme = theme;
+				} catch (e) {
+					document.documentElement.dataset.theme = 'light';
+				}
+			})();
+		</script>
+		<style is:inline>
+			html {
+				background: #201f1c;
+				color: #ece8e0;
+			}
+			html[data-theme='light'] {
+				background: #ffffff;
+				color: #312f2a;
+			}
+			html[data-theme='light'] .only-dark {
+				display: none !important;
+			}
+			html:not([data-theme='light']) .only-light {
+				display: none !important;
+			}
+		</style>
+	</head>
+	<body>
+		<header class="top-bar">
+			<div class="shell top-bar-inner">
+				<a class="brand" href={`${base}/${lang}/`} aria-label="armari">
+					<img class="only-light" src={asset('assets/brand/armari-wordmark-light.svg')} alt="armari" width="128" height="32" />
+					<img class="only-dark" src={asset('assets/brand/armari-wordmark-dark.svg')} alt="armari" width="128" height="32" />
+				</a>
+
+				<nav class="top-nav" aria-label={t.nav.aria}>
+					<a href={doc('get-started/overview/')}>{t.nav.docs}</a>
+					<a href={doc('configure/privacy/')}>{t.nav.configure}</a>
+					<a href={doc('reference/cli/')}>{t.nav.reference}</a>
+					<a href={REPO} target="_blank" rel="noopener noreferrer">{t.nav.github}</a>
+				</nav>
+
+				<div class="top-controls">
+					<label class="sr-only" for="home-lang-select">{t.nav.langLabel}</label>
+					<select id="home-lang-select" class="lang-select" aria-label={t.nav.langLabel}>
+						{
+							LANGS.map((l) => (
+								<option value={`${base}/${l}/`} selected={l === lang}>
+									{LANG_LABEL[l]}
+								</option>
+							))
+						}
+					</select>
+
+					<button
+						type="button"
+						id="home-theme-toggle"
+						class="theme-toggle"
+						data-label-light={t.nav.themeLight}
+						data-label-dark={t.nav.themeDark}
+						aria-label={t.nav.themeDark}
+					>
+						<svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="12" cy="12" r="4" />
+							<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+						</svg>
+						<svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+						</svg>
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<main>
+			<section class="hero">
+				<div class="shell hero-inner">
+					<p class="eyebrow">{t.hero.eyebrow}</p>
+					<h1>{t.hero.title}</h1>
+					<p class="hero-lead">{t.hero.lead}</p>
+					<div class="hero-actions">
+						<a class="btn-primary" href={doc('get-started/quickstart/')}>{t.hero.primaryCta}</a>
+						<a class="btn-secondary" href="#install">{t.hero.secondaryCta}</a>
+					</div>
+
+					<figure class="plate hero-plate">
+						<a
+							class="plate-link"
+							href={asset('assets/screenshots/library-light.png')}
+							data-lightbox-link
+							data-lightbox-alt={t.hero.imageAlt}
+							aria-label={t.hero.imageAlt}
+						>
+							<img class="only-light" src={asset('assets/screenshots/library-light.png')} alt={t.hero.imageAlt} width="1440" height="900" decoding="sync" />
+							<img class="only-dark" src={asset('assets/screenshots/library-dark.png')} alt={t.hero.imageAlt} width="1440" height="900" decoding="sync" />
+						</a>
+					</figure>
+				</div>
+			</section>
+
+			<section class="section features-section" aria-labelledby="features-heading">
+				<div class="shell">
+					<h2 id="features-heading" class="section-heading">{t.featuresHeading}</h2>
+					<div class="feature-list">
+						{
+							t.features.map((feat, idx) => (
+								<article class={`feature-row ${idx % 2 === 1 ? 'feature-row--reverse' : ''}`}>
+									<div class="feature-copy">
+										<p class="feature-kicker">{feat.kicker}</p>
+										<h3>{feat.title}</h3>
+										<p class="feature-body">{feat.body}</p>
+										<p class="feature-detail">{feat.detail}</p>
+										<a class="feature-link" href={doc(feat.linkHref)}>
+											{feat.linkLabel}
+											<span aria-hidden="true"> →</span>
+										</a>
+									</div>
+									<figure class={`plate feature-plate ${feat.lightSrc.endsWith('.svg') ? 'plate--diagram' : ''}`}>
+										<a
+											class="plate-link"
+											href={asset(feat.lightSrc)}
+											data-lightbox-link
+											data-lightbox-alt={feat.alt}
+											aria-label={feat.alt}
+										>
+											<img class="only-light" src={asset(feat.lightSrc)} alt={feat.alt} width={feat.lightSrc.endsWith('.svg') ? undefined : 1440} height={feat.lightSrc.endsWith('.svg') ? undefined : 900} />
+											<img class="only-dark" src={asset(feat.darkSrc)} alt={feat.alt} width={feat.darkSrc.endsWith('.svg') ? undefined : 1440} height={feat.darkSrc.endsWith('.svg') ? undefined : 900} />
+										</a>
+									</figure>
+								</article>
+							))
+						}
+					</div>
+				</div>
+			</section>
+
+			<section id="install" class="section install-section" aria-labelledby="install-heading">
+				<div class="shell install-inner">
+					<div class="install-head">
+						<h2 id="install-heading" class="section-heading">{t.install.heading}</h2>
+						<p class="install-lead">{t.install.lead}</p>
+					</div>
+
+					<div class="install-card">
+						<div class="install-tabs" role="tablist" aria-label={t.install.heading}>
+							{
+								t.install.tabs.map((tab, index) => (
+									<button
+										type="button"
+										role="tab"
+										class="install-tab"
+										id={`tab-${tab.id}`}
+										aria-selected={index === 0 ? 'true' : 'false'}
+										aria-controls={`panel-${tab.id}`}
+										data-tab-id={tab.id}
+									>
+										{tab.label}
+									</button>
+								))
+							}
+						</div>
+
+						{
+							t.install.tabs.map((tab, index) => (
+								<div
+									role="tabpanel"
+									id={`panel-${tab.id}`}
+									aria-labelledby={`tab-${tab.id}`}
+									class="install-panel"
+									hidden={index !== 0}
+								>
+									<p class="install-note">{tab.note}</p>
+									<div class="code-box">
+										<pre><code>{tab.code}</code></pre>
+										<button
+											type="button"
+											class="copy-cmd"
+											data-code={tab.code}
+											data-copy={t.install.copy}
+											data-copied={t.install.copied}
+										>
+											{t.install.copy}
+										</button>
+									</div>
+								</div>
+							))
+						}
+					</div>
+
+					<p class="install-more">
+						<a href={doc(t.install.guideHref)}>{t.install.guideLabel} →</a>
+					</p>
+				</div>
+			</section>
+
+			<section class="section docs-section" aria-labelledby="docs-heading">
+				<div class="shell">
+					<h2 id="docs-heading" class="section-heading">{t.docsSection.heading}</h2>
+					<div class="docs-grid">
+						{
+							t.docsSection.cards.map((card) => (
+								<a class="doc-card" href={doc(card.href)}>
+									<h3>{card.title}</h3>
+									<p>{card.summary}</p>
+								</a>
+							))
+						}
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-footer">
+			<div class="shell footer-inner">
+				<span class="footer-brand">armari · {t.footer.license}</span>
+				<div class="footer-links">
+					<a href={`${base}/llms.txt`}>{t.footer.llms}</a>
+					<a href={REPO} target="_blank" rel="noopener noreferrer">{t.footer.source}</a>
+				</div>
+			</div>
+		</footer>
+
+		<dialog id="home-lightbox" class="lightbox" aria-modal="true" aria-labelledby="home-lightbox-caption">
+			<div class="lightbox-bar">
+				<span id="home-lightbox-caption" class="lightbox-caption"></span>
+				<button type="button" id="home-lightbox-close" class="lightbox-close">Esc</button>
+			</div>
+			<div class="lightbox-stage">
+				<img id="home-lightbox-img" src="" alt="" />
+			</div>
+		</dialog>
+
+		<script>
+			const langSelect = document.getElementById('home-lang-select') as HTMLSelectElement | null;
+			langSelect?.addEventListener('change', () => {
+				if (langSelect.value) window.location.href = langSelect.value;
+			});
+
+			const themeBtn = document.getElementById('home-theme-toggle') as HTMLButtonElement | null;
+			function syncThemeLabel() {
+				if (!themeBtn) return;
+				const isLight = document.documentElement.dataset.theme === 'light';
+				themeBtn.setAttribute('aria-label', isLight ? themeBtn.dataset.labelDark || '' : themeBtn.dataset.labelLight || '');
+			}
+			syncThemeLabel();
+			themeBtn?.addEventListener('click', () => {
+				const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+				document.documentElement.dataset.theme = next;
+				try {
+					localStorage.setItem('starlight-theme', next);
+				} catch {}
+				syncThemeLabel();
+			});
+
+			const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.install-tab'));
+			const panels = Array.from(document.querySelectorAll<HTMLElement>('.install-panel'));
+			for (const tab of tabs) {
+				tab.addEventListener('click', () => {
+					const target = tab.dataset.tabId;
+					for (const item of tabs) item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
+					for (const panel of panels) panel.hidden = panel.id !== `panel-${target}`;
+				});
+			}
+
+			for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-cmd')) {
+				btn.addEventListener('click', async () => {
+					const code = btn.dataset.code || '';
+					const labelCopy = btn.dataset.copy || 'Copy';
+					const labelCopied = btn.dataset.copied || 'Copied';
+					try {
+						await navigator.clipboard.writeText(code);
+						btn.textContent = labelCopied;
+						window.setTimeout(() => {
+							btn.textContent = labelCopy;
+						}, 1600);
+					} catch {}
+				});
+			}
+
+			const dialog = document.getElementById('home-lightbox') as HTMLDialogElement | null;
+			const lbImg = document.getElementById('home-lightbox-img') as HTMLImageElement | null;
+			const lbCaption = document.getElementById('home-lightbox-caption');
+			const lbClose = document.getElementById('home-lightbox-close');
+			let opener: HTMLElement | null = null;
+
+			if (dialog && lbImg && lbCaption && lbClose) {
+				lbClose.addEventListener('click', () => dialog.close());
+				dialog.addEventListener('click', (e) => {
+					if (e.target === dialog) dialog.close();
+				});
+				dialog.addEventListener('close', () => {
+					opener?.focus();
+					opener = null;
+				});
+				for (const anchor of document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox-link]')) {
+					anchor.addEventListener('click', (e) => {
+						if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+						e.preventDefault();
+						const isLight = document.documentElement.dataset.theme === 'light';
+						const img =
+							anchor.querySelector<HTMLImageElement>(isLight ? 'img.only-light' : 'img.only-dark') ||
+							anchor.querySelector<HTMLImageElement>('img');
+						lbImg.src = img?.getAttribute('src') || anchor.href;
+						lbImg.alt = anchor.dataset.lightboxAlt || img?.alt || '';
+						lbCaption.textContent = lbImg.alt;
+						opener = anchor;
+						dialog.showModal();
+						lbClose.focus();
+					});
+				}
+			}
+		</script>
+
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #201f1c;
+				--chrome: #181714;
+				--surface: #252420;
+				--subtle: #2b2a26;
+				--line: #302e2a;
+				--line-strong: #44413b;
+				--ink: #ece8e0;
+				--ink-2: #beb8ac;
+				--ink-muted: #a8a296;
+				--accent: #f2b4c4;
+				--accent-hover: #f8c6d3;
+				--accent-fg: #211015;
+				--accent-soft: #302126;
+				--shadow-plate: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+				--font-display: 'Crimson Pro Variable', 'Iowan Old Style', 'New York', Georgia, 'Songti SC', 'Hiragino Mincho ProN', 'Noto Serif CJK SC', serif;
+				--font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Microsoft YaHei UI', 'Noto Sans CJK SC', 'Noto Sans CJK JP', system-ui, sans-serif;
+				--font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
+			}
+
+			:root[data-theme='light'] {
+				color-scheme: light;
+				--bg: #ffffff;
+				--chrome: #f7f6f2;
+				--surface: #faf9f6;
+				--subtle: #efede8;
+				--line: #eae8e3;
+				--line-strong: #d6d3cb;
+				--ink: #312f2a;
+				--ink-2: #5b5851;
+				--ink-muted: #625f58;
+				--accent: #6e1f36;
+				--accent-hover: #58172a;
+				--accent-fg: #faf7f8;
+				--accent-soft: #faf0f3;
+				--shadow-plate: 0 10px 30px rgba(25, 24, 21, 0.08), 0 0 0 1px rgba(25, 24, 21, 0.08);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--ink-2);
+				font-family: var(--font-sans);
+				font-size: 1rem;
+				line-height: 1.65;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			a {
+				color: inherit;
+			}
+
+			:is(a, button, select):focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+
+			.sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip: rect(0 0 0 0);
+				white-space: nowrap;
+			}
+
+			.shell {
+				width: 100%;
+				max-width: 70rem;
+				margin-inline: auto;
+				padding-inline: clamp(1.125rem, 3vw, 2rem);
+			}
+
+			/* Header */
+			.top-bar {
+				position: sticky;
+				top: 0;
+				z-index: 20;
+				background: color-mix(in srgb, var(--chrome) 92%, transparent);
+				backdrop-filter: blur(10px);
+				border-bottom: 1px solid var(--line);
+			}
+
+			.top-bar-inner {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				min-height: 3.75rem;
+			}
+
+			.brand {
+				display: inline-flex;
+				align-items: center;
+				flex-shrink: 0;
+			}
+
+			.brand img {
+				height: 28px;
+				width: auto;
+				display: block;
+			}
+
+			.top-nav {
+				display: none;
+				align-items: center;
+				gap: 1.5rem;
+				font-size: 0.9rem;
+				font-weight: 500;
+				color: var(--ink-2);
+			}
+
+			.top-nav a {
+				text-decoration: none;
+				transition: color 140ms ease;
+			}
+
+			.top-nav a:hover {
+				color: var(--accent);
+			}
+
+			@media (min-width: 52rem) {
+				.top-nav {
+					display: flex;
+				}
+			}
+
+			.top-controls {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+			}
+
+			.lang-select {
+				height: 2.25rem;
+				padding: 0 0.65rem;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.45rem;
+				background: var(--bg);
+				color: var(--ink);
+				font-family: var(--font-sans);
+				font-size: 0.84375rem;
+				cursor: pointer;
+			}
+
+			.theme-toggle {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 2.25rem;
+				height: 2.25rem;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.45rem;
+				background: var(--bg);
+				color: var(--ink);
+				cursor: pointer;
+			}
+
+			.theme-toggle:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+
+			:root[data-theme='light'] .icon-moon {
+				display: none;
+			}
+
+			:root:not([data-theme='light']) .icon-sun {
+				display: none;
+			}
+
+			/* Hero */
+			.hero {
+				padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2.5rem, 5vw, 4rem);
+				background: linear-gradient(180deg, var(--chrome) 0%, var(--bg) 55%);
+				border-bottom: 1px solid var(--line);
+			}
+
+			.hero-inner {
+				text-align: center;
+			}
+
+			.eyebrow {
+				margin: 0 0 0.9rem;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				letter-spacing: 0.04em;
+				color: var(--ink-muted);
+			}
+
+			h1 {
+				margin: 0 auto;
+				max-width: 24ch;
+				text-wrap: balance;
+				font-family: var(--font-display);
+				font-weight: 600;
+				font-size: clamp(2.125rem, 5vw, 3.35rem);
+				line-height: 1.14;
+				letter-spacing: -0.02em;
+				color: var(--ink);
+			}
+
+			:root:lang(zh-CN) h1,
+			:root:lang(ja) h1 {
+				max-width: 54rem;
+				font-size: clamp(1.85rem, 4.2vw, 2.85rem);
+				line-height: 1.24;
+				text-wrap: normal;
+			}
+
+			.hero-lead {
+				margin: 1.25rem auto 0;
+				max-width: 40rem;
+				font-size: clamp(1rem, 1.5vw, 1.125rem);
+				color: var(--ink-2);
+			}
+
+			.hero-actions {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.75rem;
+				margin-top: 1.75rem;
+			}
+
+			.btn-primary,
+			.btn-secondary {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 2.65rem;
+				padding: 0 1.25rem;
+				border-radius: 0.45rem;
+				font-size: 0.9375rem;
+				font-weight: 500;
+				text-decoration: none;
+				transition: background-color 140ms ease, border-color 140ms ease;
+			}
+
+			.btn-primary {
+				background: var(--accent);
+				color: var(--accent-fg);
+			}
+
+			.btn-primary:hover {
+				background: var(--accent-hover);
+			}
+
+			.btn-secondary {
+				border: 1px solid var(--line-strong);
+				background: var(--bg);
+				color: var(--ink);
+			}
+
+			.btn-secondary:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+
+			.plate {
+				margin: 0;
+			}
+
+			.hero-plate {
+				margin-top: clamp(2rem, 4.5vw, 3rem);
+			}
+
+			.plate-link {
+				display: block;
+				border-radius: 0.65rem;
+				overflow: hidden;
+				border: 1px solid var(--line-strong);
+				box-shadow: var(--shadow-plate);
+				background: var(--surface);
+				cursor: zoom-in;
+			}
+
+			.plate--diagram .plate-link {
+				padding: 0.5rem;
+				background: var(--chrome);
+			}
+
+			.plate-link img {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+
+			/* Features */
+			.section {
+				padding-block: clamp(2.75rem, 6vw, 4.75rem);
+				border-bottom: 1px solid var(--line);
+			}
+
+			.section-heading {
+				margin: 0 0 2.25rem;
+				font-family: var(--font-display);
+				font-weight: 600;
+				font-size: clamp(1.625rem, 3.2vw, 2.15rem);
+				line-height: 1.2;
+				letter-spacing: -0.015em;
+				color: var(--ink);
+			}
+
+			.feature-list {
+				display: flex;
+				flex-direction: column;
+				gap: clamp(2.75rem, 6vw, 4.5rem);
+			}
+
+			.feature-row {
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 1.75rem;
+				align-items: center;
+			}
+
+			@media (min-width: 56rem) {
+				.feature-row {
+					grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+					gap: 3rem;
+				}
+				.feature-row--reverse .feature-copy {
+					order: 2;
+				}
+				.feature-row--reverse .feature-plate {
+					order: 1;
+				}
+			}
+
+			.feature-kicker {
+				margin: 0 0 0.4rem;
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: var(--accent);
+			}
+
+			.feature-copy h3 {
+				margin: 0;
+				font-family: var(--font-display);
+				font-weight: 600;
+				font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+				line-height: 1.24;
+				color: var(--ink);
+			}
+
+			.feature-body {
+				margin: 0.85rem 0 0;
+				color: var(--ink-2);
+			}
+
+			.feature-detail {
+				margin: 0.65rem 0 0;
+				font-size: 0.9375rem;
+				color: var(--ink-muted);
+			}
+
+			.feature-link {
+				display: inline-block;
+				margin-top: 1rem;
+				font-size: 0.9375rem;
+				font-weight: 500;
+				color: var(--accent);
+				text-decoration: none;
+			}
+
+			.feature-link:hover {
+				text-decoration: underline;
+				text-underline-offset: 0.2em;
+			}
+
+			/* Install */
+			.install-section {
+				background: var(--chrome);
+			}
+
+			.install-inner {
+				max-width: 54rem;
+			}
+
+			.install-head .section-heading {
+				margin-bottom: 0.6rem;
+			}
+
+			.install-lead {
+				margin: 0 0 1.5rem;
+				color: var(--ink-2);
+			}
+
+			.install-card {
+				border: 1px solid var(--line-strong);
+				border-radius: 0.6rem;
+				background: var(--bg);
+				overflow: hidden;
+			}
+
+			.install-tabs {
+				display: flex;
+				flex-wrap: wrap;
+				border-bottom: 1px solid var(--line);
+				background: var(--surface);
+			}
+
+			.install-tab {
+				padding: 0.75rem 1.05rem;
+				border: none;
+				border-bottom: 2px solid transparent;
+				background: transparent;
+				color: var(--ink-muted);
+				font-family: var(--font-sans);
+				font-size: 0.875rem;
+				font-weight: 500;
+				cursor: pointer;
+			}
+
+			.install-tab[aria-selected='true'] {
+				color: var(--accent);
+				border-bottom-color: var(--accent);
+				background: var(--bg);
+			}
+
+			.install-panel {
+				padding: 1.15rem 1.25rem;
+			}
+
+			.install-note {
+				margin: 0 0 0.8rem;
+				font-size: 0.875rem;
+				color: var(--ink-muted);
+			}
+
+			.code-box {
+				position: relative;
+				display: flex;
+				align-items: flex-start;
+				justify-content: space-between;
+				gap: 0.75rem;
+				padding: 0.85rem 1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.45rem;
+				background: var(--chrome);
+			}
+
+			.code-box pre {
+				margin: 0;
+				overflow-x: auto;
+				font-family: var(--font-mono);
+				font-size: 0.84375rem;
+				line-height: 1.6;
+				color: var(--ink);
+			}
+
+			.copy-cmd {
+				flex-shrink: 0;
+				padding: 0.32rem 0.68rem;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.35rem;
+				background: var(--bg);
+				color: var(--ink);
+				font-family: var(--font-sans);
+				font-size: 0.78rem;
+				cursor: pointer;
+			}
+
+			.copy-cmd:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+
+			.install-more {
+				margin: 1rem 0 0;
+				font-size: 0.9375rem;
+			}
+
+			.install-more a {
+				color: var(--accent);
+				font-weight: 500;
+				text-decoration: none;
+			}
+
+			.install-more a:hover {
+				text-decoration: underline;
+				text-underline-offset: 0.2em;
+			}
+
+			/* Docs entry grid */
+			.docs-grid {
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 1rem;
+			}
+
+			@media (min-width: 44rem) {
+				.docs-grid {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
+			}
+
+			.doc-card {
+				display: block;
+				padding: 1.25rem 1.35rem;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.55rem;
+				background: var(--surface);
+				text-decoration: none;
+				transition: border-color 140ms ease, background-color 140ms ease;
+			}
+
+			.doc-card:hover {
+				border-color: var(--accent);
+				background: var(--accent-soft);
+			}
+
+			.doc-card h3 {
+				margin: 0;
+				font-family: var(--font-display);
+				font-size: 1.25rem;
+				font-weight: 600;
+				color: var(--ink);
+			}
+
+			.doc-card p {
+				margin: 0.45rem 0 0;
+				font-size: 0.9rem;
+				color: var(--ink-muted);
+			}
+
+			/* Footer */
+			.site-footer {
+				background: var(--chrome);
+				padding-block: 1.5rem;
+			}
+
+			.footer-inner {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem 1.5rem;
+				font-size: 0.84375rem;
+				color: var(--ink-muted);
+			}
+
+			.footer-links {
+				display: flex;
+				gap: 1.25rem;
+			}
+
+			.footer-links a {
+				text-decoration: none;
+			}
+
+			.footer-links a:hover {
+				color: var(--accent);
+				text-decoration: underline;
+			}
+
+			/* Lightbox */
+			.lightbox {
+				width: min(94vw, 82rem);
+				max-width: 94vw;
+				max-height: 92vh;
+				margin: auto;
+				padding: 0;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.65rem;
+				background: var(--bg);
+				color: var(--ink);
+				box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+				overflow: hidden;
+			}
+
+			.lightbox::backdrop {
+				background: rgba(18, 17, 15, 0.72);
+				backdrop-filter: blur(4px);
+			}
+
+			.lightbox-bar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				padding: 0.6rem 1rem;
+				border-bottom: 1px solid var(--line);
+				background: var(--chrome);
+			}
+
+			.lightbox-caption {
+				font-size: 0.875rem;
+				color: var(--ink-2);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.lightbox-close {
+				padding: 0.25rem 0.6rem;
+				border: 1px solid var(--line-strong);
+				border-radius: 0.35rem;
+				background: var(--bg);
+				color: var(--ink);
+				font-size: 0.75rem;
+				cursor: pointer;
+			}
+
+			.lightbox-stage {
+				padding: 1rem;
+				max-height: calc(92vh - 3.2rem);
+				overflow: auto;
+				display: flex;
+				justify-content: center;
+			}
+
+			.lightbox-stage img {
+				max-width: 100%;
+				height: auto;
+				border-radius: 0.4rem;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition-duration: 0.01ms !important;
+					animation-duration: 0.01ms !important;
+				}
+			}
+		</style>
+	</body>
+</html>

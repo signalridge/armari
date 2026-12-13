@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<!--[if IE 8]><html class="no-js lt-ie9"  lang="en" dir="ltr" prefix="og: http://ogp.me/ns#"> <![endif]-->
+<!--[if gt IE 8]><!--> <html class="no-js"  lang="en" dir="ltr" prefix="og: http://ogp.me/ns#"> <!--<![endif]-->
+  <head>
+    <meta charset="utf-8" />
+<link rel="shortcut icon" href="https://www.usenix.org/themes/motherboard/favicon.ico" type="image/vnd.microsoft.icon" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="citation_title" content="{TensorFlow}: A System for {Large-Scale} Machine Learning" />
+<meta name="citation_author" content="Martin Abadi" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="abadi@google.com" />
+<meta name="citation_author" content="Paul Barham" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="pbar@google.com" />
+<meta name="citation_author" content="Jianmin Chen" />
+<meta content="general" name="rating" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="jmchen@google.com" />
+<meta content="Drupal 7 (http://drupal.org)" name="generator" />
+<meta name="citation_author" content="Zhifeng Chen" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="zhifengc@google.com" />
+<meta name="citation_author" content="Andy Davis" />
+<link rel="canonical" href="https://www.usenix.org/conference/osdi16/technical-sessions/presentation/abadi" />
+<meta name="citation_author_institution" content="Google Brain" />
+<link rel="shortlink" href="https://www.usenix.org/node/199318" />
+<meta name="citation_author_email" content="andydavis@google.com" />
+<meta name="citation_author" content="Jeffrey Dean" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="jeff@google.com" />
+<meta name="citation_author" content="Matthieu Devin" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="mdevin@google.com" />
+<meta name="citation_author" content="Sanjay Ghemawat" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="sanjay@google.com" />
+<meta name="citation_author" content="Geoffrey Irving" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="geoffreyi@google.com" />
+<meta content="website" property="og:type" />
+<meta content="USENIX" property="og:site_name" />
+<meta name="citation_author" content="Michael Isard" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta content="TensorFlow: A System for Large-Scale Machine Learning" property="og:title" />
+<meta content="https://www.usenix.org/conference/osdi16/technical-sessions/presentation/abadi" property="og:url" />
+<meta name="citation_author_email" content="misard@google.com" />
+<meta name="citation_author" content="Manjunath Kudlur" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta content="2026-11-10T13:33:59-08:00" property="og:updated_time" />
+<meta name="citation_author_email" content="keveman@google.com" />
+<meta name="citation_author" content="Josh Levenberg" />
+<meta content="https://www.usenix.org/sites/default/files/usenix_2025_og_1200x630.png" property="og:image" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta content="https://www.usenix.org/sites/default/files/usenix_2025_og_1200x630.png" property="og:image:url" />
+<meta name="citation_author_email" content="joshl@google.com" />
+<meta content="https://www.usenix.org/sites/default/files/usenix_2025_og_1200x630.png" property="og:image:secure_url" />
+<meta name="citation_author" content="Rajat Monga" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta content="image/png" property="og:image:type" />
+<meta name="citation_author_email" content="rajatmonga@google.com" />
+<meta name="citation_author" content="Sherry Moore" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="sherrym@google.com" />
+<meta name="citation_author" content="Derek G. Murray" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="mrry@google.com" />
+<meta name="citation_author" content="Benoit Steiner" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="bsteiner@google.com" />
+<meta name="citation_author" content="Paul Tucker" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="tucker@google.com" />
+<meta name="citation_author" content="Vijay Vasudevan" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="vrv@google.com" />
+<meta name="citation_author" content="Pete Warden" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta content="2016-11-02T00:00:00-07:00" property="article:published_time" />
+<meta name="citation_author_email" content="petewarden@google.com" />
+<meta content="2026-11-10T13:33:59-08:00" property="article:modified_time" />
+<meta name="citation_author" content="Martin Wicke" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="wicke@google.com" />
+<meta name="citation_author" content="Yuan Yu" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="yuanbyu@google.com" />
+<meta name="citation_author" content="Xiaoqiang Zheng" />
+<meta name="citation_author_institution" content="Google Brain" />
+<meta name="citation_author_email" content="zhengxq@google.com" />
+<meta name="citation_publication_date" content="2016" />
+<meta name="citation_conference_title" content="12th USENIX Symposium on Operating Systems Design and Implementation (OSDI 16)" />
+<meta name="citation_firstpage" content="265" />
+<meta name="citation_lastpage" content="283" />
+<meta name="citation_isbn" content="978-1-931971-33-1" />
+<meta name="citation_pdf_url" content="https://files.usenix.org/s3fs-public/cdn/osdi16-abadi.pdf" />
+    <title>TensorFlow: A System for Large-Scale Machine Learning | USENIX</title>
+    <link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_nCq0Tqg9eqZPa5fXfe0k9wAX8jnxbXlZ75LfGb5rq7A.css" media="all" />
+<link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_2i5hNf7GrbmdIRSKLAmKbqqhLsXPdxtef5MzSaLSGkY.css" media="all" />
+
+<link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_WuQ7N7s3FQCMZ10IwPuHHTmFbboYlza6RUpvUA0GnLs.css" media="all" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.4.0/css/font-awesome.min.css" media="all" />
+<link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_JILHL6Wb10sizars6LLOOYwch4plY1vMzJw7dixd2OE.css" media="all" />
+<link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_qFgpkJD9LCbzFq1MQrtO4IkZu4u0bPvQ41XA-NJVJPM.css" media="all and (min-width: 60em)" />
+<link rel="stylesheet" href="https://www.usenix.org/s3fs-css/css/css_wzx2lWqmWLMrXRsTdlZprjZhheNa_RSBwK7is7IxX5g.css" media="all" />
+    
+
+  </head>
+  <body class="page node-type-paper scheme-osdi user-is-non-member">
+    <div class="layout--neat_conference" id="page-wrapper"><div id="page">
+<div role="document" class="page">
+  <header id="site-header" class="site-header">
+    <div class="usenix-login-bar">
+        <section class="block block-usenix-login-bar-usenix-login-bar-block usenix-login-bar-block block-usenix-login-bar">
+
+  
+  <a href="/" id="site-logo" class="site-logo back-to-usenix">Back to USENIX</a><div class="item-list"><ul id="usenix-login-bar-links" class="usenix-login-bar-links"><li class="login odd first"><a href="/user/login?destination=conference/osdi16/technical-sessions/presentation/abadi">Sign In</a></li><li class="conference even last"><a href="/conferences">Conferences</a></li></ul></div>
+</section>    </div>
+    <div class="usenix-announcement-banner-region">
+          </div>
+    <div class="outer-wrapper">
+      <div class="header-col2-wrapper">
+              </div>
+      <div class="header-col1-wrapper">
+          <section class="block block-usenix-og-auto-menu-usenix-og-auto-header-menu-logo">
+
+  
+  <a href="/conference/osdi16" class="header-menu-logo-link"><img class="header-menu-logo" src="https://files.usenix.org/s3fs-public/styles/neat_conference_menu_logo/public/osdi16_logo_flat_ol_350.png" width="80" height="42" alt="" /></a>
+</section>  <section class="block block-usenix-og-auto-menu-usenix-og-auto-header-menu">
+
+  
+  <div  class="tb-megamenu tb-megamenu-menu-og-480" role="navigation" aria-label="Main navigation">
+      <button data-target=".nav-collapse" data-toggle="collapse" class="btn btn-navbar tb-megamenu-button" type="button">
+      <i class="fa fa-reorder"></i>
+    </button>
+    <div class="nav-collapse  always-show">
+    <ul  class="tb-megamenu-nav nav level-0 items-6">
+    <li  data-id="28176" data-level="1" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" footer_hide="0" id="" style="" class="tb-megamenu-item level-1 mega dropdown">
+          <a href="/conference/osdi16/registration-information"  class="dropdown-toggle">
+                Attend                      </a>
+        <div  data-class="" data-width="" class="tb-megamenu-submenu dropdown-menu mega-dropdown-menu nav-child">
+  <div class="mega-dropdown-inner">
+    <div  class="tb-megamenu-row row-fluid">
+  <div  data-class="" data-width="4" data-hidewcol="0" id="tb-megamenu-column-1" class="tb-megamenu-column span4  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-2">
+    <li  data-id="32914" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/registration-information"  title="Registration Information">
+                Registration Information                      </a>
+          </li>
+
+  <li  data-id="32915" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/registration-discounts"  title="Registration Discounts">
+                Registration Discounts                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+
+<div  data-class="" data-width="4" data-hidewcol="" id="tb-megamenu-column-2" class="tb-megamenu-column span4  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-1">
+    <li  data-id="32916" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/students-and-grants" >
+                Students and Grants                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+
+<div  data-class="" data-width="4" data-hidewcol="" id="tb-megamenu-column-3" class="tb-megamenu-column span4  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-1">
+    <li  data-id="28179" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/venue-hotel-and-travel" >
+                Venue, Hotel, and Travel                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+</div>
+  </div>
+</div>
+  </li>
+
+  <li  data-id="32925" data-level="1" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-1 mega dropdown">
+          <a href="/conference/osdi16/program"  class="dropdown-toggle" title="Program">
+                Program                      </a>
+        <div  data-class="" data-width="" class="tb-megamenu-submenu dropdown-menu mega-dropdown-menu nav-child">
+  <div class="mega-dropdown-inner">
+    <div  class="tb-megamenu-row row-fluid">
+  <div  data-class="" data-width="6" data-hidewcol="0" id="tb-megamenu-column-4" class="tb-megamenu-column span6  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-1">
+    <li  data-id="32918" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" id="" style="" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/program" >
+                Technical Sessions                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+
+<div  data-class="" data-width="6" data-hidewcol="" id="tb-megamenu-column-5" class="tb-megamenu-column span6  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-3">
+    <li  data-id="32919" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="1" id="" style="" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/activities" >
+                Activities                      </a>
+          </li>
+
+  <li  data-id="32920" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/bofs" >
+                Birds-of-a-Feather Sessions                      </a>
+          </li>
+
+  <li  data-id="32971" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" id="" style="" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/poster-session" >
+                Poster Sessions                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+</div>
+  </div>
+</div>
+  </li>
+
+  <li  data-id="28198" data-level="1" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" id="" style="" class="tb-megamenu-item level-1 mega dropdown">
+          <a href="/conference/osdi16/call-for-papers"  class="dropdown-toggle">
+                Participate                      </a>
+        <div  data-class="" data-width="" class="tb-megamenu-submenu dropdown-menu mega-dropdown-menu nav-child">
+  <div class="mega-dropdown-inner">
+    <div  class="tb-megamenu-row row-fluid">
+  <div  data-class="" data-width="6" data-hidewcol="0" id="tb-megamenu-column-6" class="tb-megamenu-column span6  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-1">
+    <li  data-id="28199" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/call-for-papers" >
+                Call for Papers                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+
+<div  data-class="" data-width="6" data-hidewcol="" id="tb-megamenu-column-7" class="tb-megamenu-column span6  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-1">
+    <li  data-id="32311" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/instructions-authors-and-speakers" >
+                Instructions for Authors and Speakers                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+</div>
+  </div>
+</div>
+  </li>
+
+  <li  data-id="28177" data-level="1" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-1 mega">
+          <a href="/conference/osdi16#sponsors"  title="Sponsorship">
+                Sponsorship                      </a>
+          </li>
+
+  <li  data-id="28178" data-level="1" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" footer_hide="0" id="" style="" class="tb-megamenu-item level-1 mega dropdown">
+          <a href="/conference/osdi16#about"  class="dropdown-toggle">
+                About                      </a>
+        <div  data-class="" data-width="" class="tb-megamenu-submenu dropdown-menu mega-dropdown-menu nav-child">
+  <div class="mega-dropdown-inner">
+    <div  class="tb-megamenu-row row-fluid">
+  <div  data-class="" data-width="12" data-hidewcol="0" id="tb-megamenu-column-8" class="tb-megamenu-column span12  mega-col-nav">
+  <div class="tb-megamenu-column-inner mega-inner clearfix">
+        <ul  class="tb-megamenu-subnav mega-nav level-1 items-5">
+    <li  data-id="28180" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/symposium-organizers"  title="Organizers">
+                Organizers                      </a>
+          </li>
+
+  <li  data-id="28181" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16/help-promote"  title="Help Promote">
+                Help Promote                      </a>
+          </li>
+
+  <li  data-id="28182" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" id="" style="" class="tb-megamenu-item level-2 mega">
+          <a href="/conference/osdi16#authors" >
+                Questions                      </a>
+          </li>
+
+  <li  data-id="32933" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" header_hide="0" id="" style="" class="tb-megamenu-item level-2 mega">
+          <a href="/conferences/coc" >
+                Code of Conduct                      </a>
+          </li>
+
+  <li  data-id="28183" data-level="2" data-type="menu_item" data-class="" data-xicon="" data-caption="" data-alignsub="" data-group="0" data-hidewcol="0" data-hidesub="0" class="tb-megamenu-item level-2 mega">
+          <a href="https://www.usenix.org/conferences/byname/179" >
+                Past Symposia                      </a>
+          </li>
+</ul>
+  </div>
+</div>
+</div>
+  </div>
+</div>
+  </li>
+</ul>
+      </div>
+  </div>
+
+</section>      </div>
+    </div>
+  </header>
+  
+  <main role="main">
+
+    <section id="content">
+              <div class="outer-wrapper">
+                      <h1 id="page-title">TensorFlow: A System for Large-Scale Machine Learning</h1>
+                  </div>
+      
+      
+      
+      <article id="node-199318" class="node node-paper view-mode-full">
+
+        
+  
+  <div class="content">
+    <div class="field field-name-field-paper-people-text field-type-text-long field-label-inline clearfix"><div class="field-label">Authors:&nbsp;</div><div class="field-items field-items"><div class="field-item odd"><p>Martín Abadi, Paul Barham, Jianmin Chen, Zhifeng Chen, Andy Davis, Jeffrey Dean, Matthieu Devin, Sanjay Ghemawat, Geoffrey Irving, Michael Isard, Manjunath Kudlur, Josh Levenberg, Rajat Monga, Sherry Moore, Derek G. Murray, Benoit Steiner, Paul Tucker, Vijay Vasudevan, Pete Warden, Martin Wicke, Yuan Yu, and Xiaoqiang Zheng, <em>Google Brain</em></div></div></div><div class="field field-name-field-paper-description field-type-text-long field-label-above"><div class="field-label">Abstract:&nbsp;</div><div class="field-items field-items"><div class="field-item odd"><p>TensorFlow is a machine learning system that operates at large scale and in heterogeneous environments. Tensor- Flow uses dataflow graphs to represent computation, shared state, and the operations that mutate that state. It maps the nodes of a dataflow graph across many machines in a cluster, and within a machine across multiple computational devices, including multicore CPUs, general-purpose GPUs, and custom-designed ASICs known as Tensor Processing Units (TPUs). This architecture gives flexibility to the application developer: whereas in previous “parameter server” designs the management of shared state is built into the system, TensorFlow enables developers to experiment with novel optimizations and training algorithms. TensorFlow supports a variety of applications, with a focus on training and inference on deep neural networks. Several Google services use TensorFlow in production, we have released it as an open-source project, and it has become widely used for machine learning research. In this paper, we describe the TensorFlow dataflow model and demonstrate the compelling performance that Tensor- Flow achieves for several real-world applications.</p></div></div></div><div class="field field-name-field-paper-people field-type-node-reference field-label-hidden"><div class="field-items field-items"><div class="field-item odd"><article id="node-199514" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199515" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199516" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199517" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199518" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199519" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199520" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199521" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199522" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199523" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199524" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199525" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199526" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199527" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199528" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199529" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199530" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199531" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199532" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199533" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item odd"><article id="node-199534" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div><div class="field-item even"><article id="node-199535" class="node node-speaker view-mode-schedule">
+
+  
+  
+  <div class="content">
+      </div>
+
+        
+    
+</article>
+</div></div></div><div id="node-paper-full-group-open-access-content" class=" group-open-access-content field-group-div"><h2><span>Open Access Media</span></h2><div class="description"><p>USENIX is committed to Open Access to the research presented at our events. Papers and proceedings are freely available to everyone once the event begins. Any video, audio, and/or slides that are posted after the event are also free and open to everyone. <a href="/annual-fund">Support USENIX</a> and our commitment to Open Access.</p>
+</div><div class="field field-name-field-bibtex-node field-type-node-reference field-label-hidden"><div class="field-items field-items"><div class="field-item odd"><div class="bibtex-accordion"><div class="bibtex-accordion-label">BibTeX</div><div class="bibtex-accordion-content"><div class="bibtex-text-entry bibtex-accordion-text-entry">@inproceedings {199317,<br />
+	author = {Mart{\'\i}n Abadi and Paul Barham and Jianmin Chen and Zhifeng Chen and Andy Davis and Jeffrey Dean and Matthieu Devin and Sanjay Ghemawat and Geoffrey Irving and Michael Isard and Manjunath Kudlur and Josh Levenberg and Rajat Monga and Sherry Moore and Derek G. Murray and Benoit Steiner and Paul Tucker and Vijay Vasudevan and Pete Warden and Martin Wicke and Yuan Yu and Xiaoqiang Zheng},<br />
+	title = {{TensorFlow}: A System for {Large-Scale} Machine Learning},<br />
+	booktitle = {12th USENIX Symposium on Operating Systems Design and Implementation (OSDI 16)},<br />
+	year = {2016},<br />
+	isbn = {978-1-931971-33-1},<br />
+	address = {Savannah, GA},<br />
+	pages = {265--283},<br />
+	url = {http://web/conference/osdi16/technical-sessions/presentation/abadi},<br />
+	publisher = {USENIX Association},<br />
+	month = nov<br />
+}<br />
+</div><div class="bibtex-download-link bibtex-accordion-download-link"><a href="/biblio/export/bibtex/199317">Download</a></div></div></div></div></div></div><div class="field field-name-field-presentation-pdf field-type-file field-label-hidden"><div class="field-items field-items"><div class="field-item odd"><span class="file"><img class="file-icon" alt="PDF icon" title="application/pdf" src="/core/modules/file/icons/application-pdf.png" /> <a href="https://files.usenix.org/s3fs-public/cdn/osdi16-abadi.pdf" type="application/pdf; length=2238795" title="osdi16-abadi.pdf">Abadi PDF</a></span></div></div></div><h4>Presentation Audio</h4>
+<div id="usenix-media-audio-1">
+  <audio controls>
+          <source src='https://files.usenix.org/s3fs-public/cdn/osdi16/abadi.mp3'>
+                  <a href="https://files.usenix.org/s3fs-public/cdn/osdi16/abadi.mp3">MP3 Download</a>
+          </audio>
+  <p><a href="https://files.usenix.org/s3fs-public/cdn/osdi16/abadi.mp3">Download Audio</a></p>
+</div>
+</div>  </div>
+
+        
+  <ul class="links inline"><li class="comment-forbidden odd first last"><span><a href="/user/login?destination=comment/reply/199318%23comment-form">Log in</a> or <a href="/user/register?destination=comment/reply/199318%23comment-form">register</a> to post comments</span></li></ul>  
+</article>
+    </section>
+
+  </main>
+
+      <footer id="site-footer" role="contentinfo" class="site-footer">
+              <section class="footer-top">
+            <section class="block block-usenix-og-auto-menu-usenix-og-auto-footer-menu">
+
+  
+  <ul class="menu"><li class="first leaf menu-mlid-28175" header_hide="1"><a href="/conference/osdi16">OSDI &#039;16</a></li>
+<li class="expanded has-children menu-mlid-28176"><a href="/conference/osdi16/registration-information">Attend</a><ul><li class="first leaf menu-mlid-32914"><a href="/conference/osdi16/registration-information" title="">Registration Information</a></li>
+<li class="leaf menu-mlid-32915"><a href="/conference/osdi16/registration-discounts" title="">Registration Discounts</a></li>
+<li class="leaf menu-mlid-32916"><a href="/conference/osdi16/students-and-grants">Students and Grants</a></li>
+<li class="last leaf menu-mlid-28179"><a href="/conference/osdi16/venue-hotel-and-travel">Venue, Hotel, and Travel</a></li>
+</ul></li>
+<li class="expanded has-children menu-mlid-32925"><a href="/conference/osdi16/program" title="Program">Program</a><ul><li class="first leaf menu-mlid-32918"><a href="/conference/osdi16/program">Technical Sessions</a></li>
+<li class="leaf menu-mlid-32919" header_hide="1"><a href="/conference/osdi16/activities">Activities</a></li>
+<li class="leaf menu-mlid-32920"><a href="/conference/osdi16/bofs">Birds-of-a-Feather Sessions</a></li>
+<li class="last leaf menu-mlid-32971"><a href="/conference/osdi16/poster-session">Poster Sessions</a></li>
+</ul></li>
+<li class="expanded has-children menu-mlid-28198"><a href="/conference/osdi16/call-for-papers">Participate</a><ul><li class="first leaf menu-mlid-28199"><a href="/conference/osdi16/call-for-papers">Call for Papers</a></li>
+<li class="last leaf menu-mlid-32311"><a href="/conference/osdi16/instructions-authors-and-speakers">Instructions for Authors and Speakers</a></li>
+</ul></li>
+<li class="leaf menu-mlid-28177"><a href="/conference/osdi16#sponsors" title="Sponsorship">Sponsorship</a></li>
+<li class="last expanded has-children menu-mlid-28178"><a href="/conference/osdi16#about">About</a><ul><li class="first leaf menu-mlid-28180"><a href="/conference/osdi16/symposium-organizers" title="">Organizers</a></li>
+<li class="leaf menu-mlid-28181"><a href="/conference/osdi16/help-promote" title="">Help Promote</a></li>
+<li class="leaf menu-mlid-28182"><a href="/conference/osdi16#authors">Questions</a></li>
+<li class="leaf menu-mlid-32933"><a href="/conferences/coc">Code of Conduct</a></li>
+<li class="last leaf menu-mlid-28183"><a href="https://www.usenix.org/conferences/byname/179">Past Symposia</a></li>
+</ul></li>
+</ul>
+</section>        </section>
+                    <section class="footer-bottom">
+            <section class="block block-usenix-conference-og-conference-social-icon">
+
+  
+  <article id="node-190126" class="node node-conference view-mode-social-icon">
+
+  <div class="content">
+    <a href="http://twitter.com/usenix" target="_blank"><span class="fab fa-x-twitter"></span><span class="offscreen">Twitter</span></a><a href="https://www.facebook.com/usenixassociation" target="_blank"><span class="fab fa-facebook-f"></span><span class="offscreen">Facebook</span></a><a href="https://plus.google.com/+UsenixOrg/posts" target="_blank"><span class="fab fa-google-plus-g"></span><span class="offscreen">Google</span></a><a href="https://www.youtube.com/user/USENIXAssociation" target="_blank"><span class="fab fa-youtube"></span><span class="offscreen">Youtube</span></a>  </div>
+
+</article>
+
+</section>  <section class="block block-menu-menu-footer" role="navigation">
+
+  
+  <ul class="menu-tree menu" data-menu-style="tree" data-clickdown="0" data-collapse="default"><li class="first leaf menu-mlid-2774"><a href="/privacy-policy">Privacy Policy</a></li>
+<li class="last leaf menu-mlid-2775"><a href="/contact">Contact Us</a></li>
+</ul>
+</section>  <section class="block block-block-27">
+
+  
+  <div style="padding-top: .25em;">
+	<p style="color: inherit;">&copy; USENIX <br>
+        EIN 13-3055038</p>
+</div>
+</section>        </section>
+          </footer>
+  </div>
+      </body>
+</html>

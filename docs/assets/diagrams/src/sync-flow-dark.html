@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari multi-device sync flow</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #201F1C;
+      --color-ink:     #ECE8E0;
+      --color-muted:   #BEB8AC;
+      --color-accent:  #F2B4C4;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Data Flow · Sync</p>
+    <h1>armari multi-device sync flow</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sync-flow-dark-title sync-flow-dark-desc">
+        <title id="sync-flow-dark-title">armari multi-device sync flow</title>
+        <desc id="sync-flow-dark-desc">Sync snapshots strip Private papers, exchange Git/LFS or WebDAV objects, run 3-way merge, and commit through a crash-safe SQLite journal.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#837D72" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#201F1C"/>
+        <path d="M 126,144 V 96 Q 126,88 134,88 H 252" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="160" y="68" width="48" height="12" rx="2" fill="#201F1C"/>
+        <text x="184" y="77" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">EXPORT</text>
+        <line x1="444" y1="88" x2="488" y2="88" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="676" y1="76" x2="724" y2="76" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="682" y="50" width="36" height="12" rx="2" fill="#201F1C"/>
+        <text x="700" y="59" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">PUSH</text>
+        <line x1="724" y1="100" x2="676" y2="100" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="678" y="114" width="44" height="12" rx="2" fill="#201F1C"/>
+        <text x="700" y="123" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">FETCH</text>
+        <line x1="582" y1="120" x2="582" y2="240" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="590" y="174" width="84" height="12" rx="2" fill="#201F1C"/>
+        <text x="632" y="183" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">REMOTE + BASE</text>
+        <path d="M 348,120 V 176 Q 348,184 356,184 H 458 Q 466,184 466,192 V 252 Q 466,260 474,260 H 488" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="374" y="162" width="68" height="12" rx="2" fill="#201F1C"/>
+        <text x="408" y="171" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">LOCAL SNAP</text>
+        <line x1="676" y1="272" x2="724" y2="272" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <line x1="488" y1="284" x2="444" y2="284" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <path d="M 252,272 H 134 Q 126,272 126,264 V 224" fill="none" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="146" y="284" width="76" height="12" rx="2" fill="#201F1C"/>
+        <text x="184" y="293" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MATERIALIZE</text>
+        <rect x="44" y="144" width="164" height="80" rx="6" fill="#201F1C"/>
+        <rect x="44" y="144" width="164" height="80" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="52" y="150" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="73" y="158.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+        <text x="126" y="186" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Local Library</text>
+        <text x="126" y="202" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">armari.db · papers/</text>
+        <rect x="252" y="56" width="192" height="64" rx="6" fill="#201F1C"/>
+        <rect x="252" y="56" width="192" height="64" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="260" y="62" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="281" y="70.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="348" y="90" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Snapshot &amp; Redact</text>
+        <text x="348" y="106" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">pre-sync-*.db · strip Private</text>
+        <rect x="488" y="56" width="188" height="64" rx="6" fill="#201F1C"/>
+        <rect x="488" y="56" width="188" height="64" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="496" y="62" width="36" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="514" y="70.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SYNC</text>
+        <text x="582" y="90" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Remote Transport</text>
+        <text x="582" y="106" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">Git + LFS · WebDAV CAS</text>
+        <rect x="724" y="56" width="192" height="64" rx="6" fill="#201F1C"/>
+        <rect x="724" y="56" width="192" height="64" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="732" y="62" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="747" y="70.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="820" y="90" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Remote Peer</text>
+        <text x="820" y="106" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">Git repo · WebDAV objects/</text>
+        <rect x="488" y="240" width="188" height="64" rx="6" fill="#201F1C"/>
+        <rect x="488" y="240" width="188" height="64" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="496" y="246" width="42" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="517" y="254.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MERGE</text>
+        <text x="582" y="274" fill="#F2B4C4" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">3-Way Merge</text>
+        <text x="582" y="290" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">base · local · remote</text>
+        <rect x="252" y="240" width="192" height="64" rx="6" fill="#201F1C"/>
+        <rect x="252" y="240" width="192" height="64" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="260" y="246" width="28" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="274" y="254.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">TX</text>
+        <text x="348" y="274" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Journal &amp; Import</text>
+        <text x="348" y="290" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">SQLite Tx · crash-safe</text>
+        <rect x="724" y="240" width="192" height="64" rx="6" fill="#201F1C"/>
+        <rect x="724" y="240" width="192" height="64" rx="6" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="732" y="246" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="747" y="254.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
+        <text x="820" y="274" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Conflict Log</text>
+        <text x="820" y="290" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">sync_conflicts · copy notes</text>
+        <line x1="40" y1="360" x2="920" y2="360" stroke="#44413B" stroke-width="1"/>
+        <text x="40" y="382" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="128" y="372" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
+        <text x="154" y="382" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">3-way merge</text>
+        <rect x="326" y="372" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <text x="352" y="382" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Sync transport</text>
+        <rect x="524" y="372" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <text x="550" y="382" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Local library</text>
+        <rect x="722" y="372" width="18" height="12" rx="3" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="748" y="382" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Conflict outputs</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

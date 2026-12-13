@@ -1,0 +1,6 @@
+{
+  "url": "https://api.semanticscholar.org/graph/v1/paper/search?fields=title%2Cabstract%2Cyear%2CpublicationDate%2Cvenue%2CpublicationVenue%2Cauthors%2CexternalIds%2Cjournal%2CcitationCount%2CisOpenAccess%2CopenAccessPdf%2CpublicationTypes%2Curl\u0026limit=5\u0026query=CS-492+Final+Project%3A+Toy+Raytracer+Benchmarks+on+Apple+M3",
+  "statusCode": 429,
+  "contentType": "application/json",
+  "body": "{\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-key-form\", \"code\": \"429\"}"
+}

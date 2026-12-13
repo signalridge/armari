@@ -1,0 +1,167 @@
+---
+import config from 'virtual:starlight/user-config';
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+const shouldRenderSearch =
+	config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+const { locale } = Astro.locals.starlightRoute;
+const lang = locale === 'zh-cn' || locale === 'ja' ? locale : 'en';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pathname = Astro.url.pathname;
+
+const LABELS = {
+	en: { aria: 'Primary navigation', home: 'Home', docs: 'Docs', configure: 'Configure', reference: 'Reference' },
+	'zh-cn': { aria: '主导航', home: '首页', docs: '文档', configure: '配置', reference: '参考' },
+	ja: { aria: 'メインナビゲーション', home: 'ホーム', docs: 'ドキュメント', configure: '設定', reference: 'リファレンス' },
+}[lang];
+
+const navItems = [
+	{
+		label: LABELS.home,
+		href: `${base}/${lang}/`,
+		active: pathname === `${base}/${lang}` || pathname === `${base}/${lang}/`,
+	},
+	{
+		label: LABELS.docs,
+		href: `${base}/${lang}/get-started/overview/`,
+		active:
+			pathname.includes(`/${lang}/get-started/`) ||
+			pathname.includes(`/${lang}/use/`) ||
+			pathname.includes(`/${lang}/integrate/`),
+	},
+	{
+		label: LABELS.configure,
+		href: `${base}/${lang}/configure/privacy/`,
+		active: pathname.includes(`/${lang}/configure/`),
+	},
+	{
+		label: LABELS.reference,
+		href: `${base}/${lang}/reference/cli/`,
+		active: pathname.includes(`/${lang}/reference/`),
+	},
+];
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex">
+		<SiteTitle />
+		<nav class="armari-top-nav print:hidden" aria-label={LABELS.aria}>
+			{
+				navItems.map((item) => (
+					<a href={item.href} aria-current={item.active ? 'true' : undefined}>
+						{item.label}
+					</a>
+				))
+			}
+		</nav>
+	</div>
+	<div class="sl-flex print:hidden">{shouldRenderSearch && <Search />}</div>
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<div class="sl-flex social-icons"><SocialIcons /></div>
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<style>
+	@layer starlight.core {
+		.header {
+			display: flex;
+			gap: var(--sl-nav-gap);
+			justify-content: space-between;
+			align-items: center;
+			height: 100%;
+		}
+
+		.title-wrapper {
+			overflow: clip;
+			padding: 0.25rem;
+			margin: -0.25rem;
+			min-width: 0;
+			align-items: center;
+			gap: 1.25rem;
+		}
+
+		.armari-top-nav {
+			display: none;
+			align-items: center;
+			gap: 0.15rem;
+		}
+
+		.armari-top-nav a {
+			padding: 0.3rem 0.6rem;
+			border-radius: 0.4rem;
+			color: var(--sl-color-gray-2);
+			font-size: var(--sl-text-sm);
+			font-weight: 500;
+			line-height: 1.3;
+			text-decoration: none;
+			white-space: nowrap;
+			transition:
+				background-color 140ms var(--armari-ease),
+				color 140ms var(--armari-ease);
+		}
+
+		.armari-top-nav a:hover {
+			background: var(--sl-color-gray-6);
+			color: var(--sl-color-white);
+		}
+
+		.armari-top-nav a[aria-current='true'] {
+			background: var(--sl-color-accent-low);
+			color: var(--sl-color-text-accent);
+			font-weight: 600;
+		}
+
+		@media (min-width: 62rem) {
+			.armari-top-nav {
+				display: flex;
+			}
+		}
+
+		.right-group,
+		.social-icons {
+			gap: 0.9rem;
+			align-items: center;
+		}
+
+		.social-icons::after {
+			content: '';
+			height: 1.75rem;
+			border-inline-end: 1px solid var(--sl-color-hairline-light);
+		}
+
+		@media (min-width: 50rem) {
+			:global(:root[data-has-sidebar]) {
+				--__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
+			}
+			:global(:root:not([data-has-toc])) {
+				--__toc-width: 0rem;
+			}
+			.header {
+				--__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
+				--__main-column-fr: calc(
+					(
+							100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
+								(2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
+								var(--sl-content-width)
+						) / 2
+				);
+				display: grid;
+				grid-template-columns:
+					minmax(
+						calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))),
+						auto
+					)
+					1fr
+					auto;
+				align-content: center;
+			}
+		}
+	}
+</style>

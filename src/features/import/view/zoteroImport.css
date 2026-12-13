@@ -1,0 +1,218 @@
+/* armari UI v2 · Zotero migration panel (imported by ZoteroImportSection.ts) */
+
+@layer features {
+  /* ── Zotero Migration Panel ── */
+  .zotero-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .zotero-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .zotero-picker-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .zotero-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .zotero-toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-2-5) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+
+  .zotero-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .zotero-metric {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-width: 72px;
+    padding: var(--space-1-5) var(--space-2-5);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+
+  .zotero-metric[data-tone="ok"] .zotero-metric-val {
+    color: var(--ok);
+  }
+
+  .zotero-metric[data-tone="warn"] .zotero-metric-val {
+    color: var(--warn);
+  }
+
+  .zotero-metric[data-tone="danger"] .zotero-metric-val {
+    color: var(--danger);
+  }
+
+  .zotero-metric[data-tone="accent"] .zotero-metric-val {
+    color: var(--accent);
+  }
+
+  .zotero-metric-val {
+    font-size: var(--text-base);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-primary);
+    line-height: var(--leading-tight);
+  }
+
+  .zotero-metric-lbl {
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    line-height: var(--leading-tight);
+  }
+
+  .zotero-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+  }
+
+  .zotero-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+  }
+
+  .zotero-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    font-weight: var(--fw-medium);
+    color: var(--ink-secondary);
+    background: var(--bg-chrome);
+    border-bottom: 1px solid var(--line-subtle);
+    padding: var(--space-1-5) var(--space-2-5);
+    white-space: nowrap;
+  }
+
+  .zotero-table td {
+    padding: var(--space-2) var(--space-2-5);
+    border-bottom: 1px solid var(--line-subtle);
+    vertical-align: top;
+    color: var(--ink-primary);
+  }
+
+  .zotero-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .zotero-cell-title {
+    font-weight: var(--fw-medium);
+    color: var(--ink-primary);
+    max-width: 280px;
+  }
+
+  .zotero-cell-sub {
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    max-width: 280px;
+  }
+
+  .zotero-cell-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-width: 180px;
+  }
+
+  .zotero-progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+
+  .zotero-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--fw-medium);
+    color: var(--ink-primary);
+  }
+
+  .zotero-progress-track {
+    width: 100%;
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--bg-hover);
+    overflow: hidden;
+  }
+
+  .zotero-progress-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    transition: width var(--dur-base) var(--ease);
+  }
+
+  .zotero-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2-5) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    font-size: var(--text-xs);
+    color: var(--ink-primary);
+  }
+
+  .zotero-banner[data-tone="ok"] {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+  }
+
+  .zotero-banner[data-tone="warn"] {
+    border-color: var(--warn);
+    background: var(--warn-soft);
+  }
+
+  .zotero-banner[data-tone="danger"] {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .zotero-log-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-height: 140px;
+    overflow: auto;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+}

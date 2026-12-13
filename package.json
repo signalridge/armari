@@ -1,0 +1,31 @@
+{
+  "name": "armari",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "mygo dev",
+    "dev:ios": "mygo dev -platform ios",
+    "dev:android": "mygo dev -platform android",
+    "build": "mygo build",
+    "generate": "mygo generate",
+    "dev:web": "vite",
+    "build:web": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
+    "d3-force": "^3.0.1",
+    "d3-quadtree": "^3.0.2",
+    "lit-html": "^3.3.3",
+    "mygo-runtime": "1.0.0-beta.12"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/d3-force": "^3.0.10",
+    "@types/d3-quadtree": "^3.0.6",
+    "mygo-cli": "1.0.0-beta.10",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

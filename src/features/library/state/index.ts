@@ -1,0 +1,28 @@
+/** State surface of the library feature (stores, actions, types). Cycle-safe: never loads views. */
+export { ocrParseStore } from "./ocrParse";
+export {
+  buildAgentContextMarkdown,
+  compareCollections,
+  compareSmartFilters,
+  copyBibtexForPaper,
+  flattenVisibleTree,
+  formatPaperCreators,
+  type LibraryBucket,
+  libraryStore,
+  loadLibrary,
+  loadPaperDetail,
+  matchAnySearch,
+  moveSelection,
+  refreshLibraryOnEvent,
+  resetLibraryForSwitch,
+  rejectPaperCandidates,
+  resolveTagColor,
+  selectPaper,
+  setSearchQuery,
+  setSelection,
+  setSort,
+  setViewMode,
+  type SidebarSelection,
+  toggleCollectionExpanded,
+  toggleSmartFilterExpanded,
+} from "./library";

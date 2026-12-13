@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Pixel-grid aligned small master for Concept D (64-unit grid = exact 1px at 16x16 & 2px at 32x32) -->
+    <radialGradient id="bg-sf" cx="512" cy="100" r="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="{{BG_TOP}}"/>
+      <stop offset="100%" stop-color="{{BG_BOTTOM}}"/>
+    </radialGradient>
+    <path id="squircle-sf" d="M 320,64 H 704 C 808,64 868,76 912,112 C 948,156 960,216 960,320 V 704 C 960,808 948,868 912,912 C 868,948 808,960 704,960 H 320 C 216,960 156,948 112,912 C 76,868 64,808 64,704 V 320 C 64,216 76,156 112,112 C 156,76 216,64 320,64 Z"/>
+  </defs>
+
+  <use href="#squircle-sf" fill="url(#bg-sf)"/>
+
+  <!-- Crossbar & bookmark tab aligned cleanly for 16px/32px with open upper counter -->
+  <rect x="320" y="568" width="384" height="68" fill="{{ACCENT_TOP}}"/>
+  <path d="M 448,636 H 576 V 768 L 512,728 L 448,768 Z" fill="{{ACCENT_BOTTOM}}"/>
+
+  <!-- Bold pixel-aligned A pillars with generous inner counter -->
+  <path d="M 448,192 H 512 V 348 L 348,832 H 192 L 424,192 Z" fill="{{BOOK2_TOP}}"/>
+  <path d="M 512,192 H 576 L 832,832 H 676 L 512,348 Z" fill="{{BOOK3_TOP}}"/>
+</svg>

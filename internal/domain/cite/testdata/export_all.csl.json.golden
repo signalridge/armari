@@ -1,0 +1,245 @@
+[
+  {
+    "id": "he2024deep",
+    "type": "article-journal",
+    "title": "Deep Residual Learning for ImageNet & LLM Recognition: 100% Accuracy?",
+    "author": [
+      {
+        "family": "He",
+        "given": "Kaiming"
+      },
+      {
+        "family": "Müller",
+        "given": "Hans"
+      },
+      {
+        "family": "张",
+        "given": "伟"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2024,
+          5,
+          12
+        ]
+      ]
+    },
+    "container-title": "IEEE Transactions on Pattern Analysis & Machine Intelligence",
+    "container-title-short": "IEEE TPAMI",
+    "volume": "46",
+    "issue": "5",
+    "page": "100-120",
+    "publisher": "IEEE",
+    "DOI": "10.1109/TPAMI.2024.0001",
+    "PMID": "38123456",
+    "ISSN": "0162-8828",
+    "URL": "https://example.com/papers/100_percent~test",
+    "language": "en",
+    "keyword": "deep learning, computer vision",
+    "abstract": "We evaluate PyTorch & ResNet-50 on #1 benchmark ($O(n)$ cost, ~99% recall, ^2 scaling, \\test)."
+  },
+  {
+    "id": "vaswani2017attention",
+    "type": "paper-conference",
+    "title": "Attention Is All You Need with BERT-based Models",
+    "author": [
+      {
+        "family": "Vaswani",
+        "given": "Ashish"
+      },
+      {
+        "family": "LeCun",
+        "given": "Yann"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2017
+        ]
+      ]
+    },
+    "container-title": "Advances in Neural Information Processing Systems (NeurIPS)",
+    "volume": "30",
+    "page": "5998-6008",
+    "publisher": "Curran Associates",
+    "publisher-place": "Long Beach, CA",
+    "URL": "https://proceedings.neurips.cc/paper/2017"
+  },
+  {
+    "id": "smith2025bayesian",
+    "type": "article",
+    "title": "A Bayesian approach to Markov chains in Go and macOS",
+    "author": [
+      {
+        "family": "Smith",
+        "given": "Alice"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2025,
+          2
+        ]
+      ]
+    },
+    "archive": "arXiv",
+    "archive_location": "2502.12345",
+    "archive_collection": "cs.LG",
+    "URL": "https://arxiv.org/abs/2502.12345",
+    "abstract": "Preprint on arXiv."
+  },
+  {
+    "id": "hastie2009elements",
+    "type": "book",
+    "title": "The Elements of Statistical Learning",
+    "author": [
+      {
+        "family": "Hastie",
+        "given": "Trevor"
+      },
+      {
+        "family": "Tibshirani",
+        "given": "Robert"
+      },
+      {
+        "family": "Friedman",
+        "given": "Jerome"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2009
+        ]
+      ]
+    },
+    "container-title": "Springer Series in Statistics",
+    "edition": "2nd",
+    "publisher": "Springer",
+    "publisher-place": "New York",
+    "DOI": "10.1007/978-0-387-84858-7",
+    "ISBN": "9780387848587"
+  },
+  {
+    "id": "woo2018convolutional",
+    "type": "chapter",
+    "title": "Convolutional Block Attention Module",
+    "author": [
+      {
+        "family": "Woo",
+        "given": "Sanghyun"
+      }
+    ],
+    "editor": [
+      {
+        "family": "Ferrari",
+        "given": "Vittorio"
+      }
+    ],
+    "translator": [
+      {
+        "family": "陈",
+        "given": "静"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2018
+        ]
+      ]
+    },
+    "container-title": "Computer Vision - ECCV 2018",
+    "page": "3-19",
+    "chapter-number": "1",
+    "publisher": "Springer",
+    "DOI": "10.1007/978-3-030-01234-2_1",
+    "ISBN": "9783030012342"
+  },
+  {
+    "id": "ongaro2014distributed",
+    "type": "thesis",
+    "title": "Distributed Consensus in Fault-Tolerant Systems",
+    "author": [
+      {
+        "family": "Ongaro",
+        "given": "Diego"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "publisher": "Stanford University",
+    "publisher-place": "Stanford, CA",
+    "genre": "PhD thesis",
+    "URL": "https://raft.github.io/raft.pdf"
+  },
+  {
+    "id": "openai2023gpt4",
+    "type": "report",
+    "title": "GPT-4 Technical Report",
+    "author": [
+      {
+        "literal": "OpenAI"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    },
+    "publisher": "OpenAI Research",
+    "genre": "Technical Report",
+    "URL": "https://openai.com/research/gpt-4"
+  },
+  {
+    "id": "thegoauthors2024go",
+    "type": "webpage",
+    "title": "Go Programming Language Specification",
+    "author": [
+      {
+        "literal": "The Go Authors"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2024,
+          8,
+          1
+        ]
+      ]
+    },
+    "container-title": "go.dev",
+    "URL": "https://go.dev/ref/spec"
+  },
+  {
+    "id": "doe2022unpublished",
+    "type": "document",
+    "title": "Unpublished Laboratory Dataset Notes",
+    "author": [
+      {
+        "family": "Doe",
+        "given": "Jane"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2022
+        ]
+      ]
+    },
+    "note": "Internal archival artifact"
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "live-recording: redacted from real OpenCode Go API response (aisdk-go/testdata/cassettes/openaicompat/live_opencodego_object.json, 2026-12-06, model deepseek-v4.1-flash)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/zen/go/v1/chat/completions"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cf-Placement": ["REDACTED"],
+          "Cf-Ray": ["REDACTED"],
+          "Content-Type": ["application/json"],
+          "Date": ["Thu, 01 Jan 2026 00:00:00 GMT"],
+          "Server": ["cloudflare"],
+          "Server-Timing": ["REDACTED"],
+          "X-Opencode-Log-Id": ["REDACTED"],
+          "X-Zen-Model": ["deepseek-v4.1-flash"]
+        },
+        "body": {
+          "id": "gw-fixture-0001",
+          "object": "chat.completion",
+          "created": 1767225600,
+          "model": "deepseek-v4.1-flash",
+          "choices": [
+            {
+              "index": 0,
+              "finish_reason": "stop",
+              "message": {
+                "role": "assistant",
+                "content": "{\n  \"domain\": \"multi-vector retrieval / retrieval-augmented systems\",\n  \"methods\": [\n    \"Sparse-Route Indexing (SRI)\",\n    \"two-stage hybrid layout\",\n    \"learned term-routing gates\",\n    \"product-quantized residual blocks\"\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"recall@10\",\n      \"value\": \"98.4%\"\n    },\n    {\n      \"name\": \"median query latency\",\n      \"value\": \"4.3x reduction\"\n    },\n    {\n      \"name\": \"index RAM footprint\",\n      \"value\": \"62% reduction\"\n    }\n  ],\n  \"title\": \"Sparse-Route Indexing for Sub-Millisecond Multi-Vector Retrieval\"\n}",
+                "reasoning_content": "Extract structured metadata from the paper abstract: domain, methods, quantitative metrics, and title."
+              }
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 173,
+            "completion_tokens": 735,
+            "total_tokens": 908,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 571
+            },
+            "cost": 0,
+            "opencode": {
+              "billing_source": "go",
+              "list_cost": 0.00046695,
+              "allowance": 0.00028017,
+              "tokens": {
+                "input": 173,
+                "output": 735,
+                "reasoning": 571,
+                "cache_read": 0,
+                "cache_write_5m": 0,
+                "cache_write_1h": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+standard_english: he2016deep
+stopwords_leading: goodfellow2014survey
+all_stopwords_fallback: shakespeare1603to
+german_umlauts: mueller2021ueber
+german_eszett: gross2020measure
+accented_latin: garcialopez2023evaluation
+nordic_polish_latin: lukasiewicz1951oresund
+chinese_author_english_title: zhang2024efficiency
+chinese_compound_surname: ouyang2022graph
+chinese_umlaut_pinyin: lv2023fast
+chinese_title: li2025shenduxuexi
+institutional_author: worldhealthorganization2023global
+missing_author_and_year: anonanonymous
+latex_braced_title: vaswani2017attention

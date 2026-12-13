@@ -1,0 +1,170 @@
+[
+  {
+    "name": "simplified Chinese family-first without space",
+    "family": "林",
+    "given": "知远",
+    "literal": "",
+    "want": "林知远"
+  },
+  {
+    "name": "compound Chinese surname family-first without space",
+    "family": "欧阳",
+    "given": "修",
+    "literal": "",
+    "want": "欧阳修"
+  },
+  {
+    "name": "traditional Chinese family-first without space",
+    "family": "陳",
+    "given": "思源",
+    "literal": "",
+    "want": "陳思源"
+  },
+  {
+    "name": "Japanese kanji family-first without space",
+    "family": "佐藤",
+    "given": "健太",
+    "literal": "",
+    "want": "佐藤健太"
+  },
+  {
+    "name": "Japanese kanji with iteration mark U+3005",
+    "family": "佐々木",
+    "given": "健一",
+    "literal": "",
+    "want": "佐々木健一"
+  },
+  {
+    "name": "Japanese katakana prolonged sound mark U+30FC",
+    "family": "加藤",
+    "given": "メアリー",
+    "literal": "",
+    "want": "加藤メアリー"
+  },
+  {
+    "name": "Japanese katakana full name with middle dot U+30FB",
+    "family": "フォン・ノイマン",
+    "given": "ジョン",
+    "literal": "",
+    "want": "フォン・ノイマンジョン"
+  },
+  {
+    "name": "Chinese transliterated name with middle dot U+00B7 in family",
+    "family": "买买提·吐尔逊",
+    "given": "",
+    "literal": "",
+    "want": "买买提·吐尔逊"
+  },
+  {
+    "name": "CJK parts containing middle dot U+00B7 and hyphen",
+    "family": "阿不都·热合曼",
+    "given": "艾力",
+    "literal": "",
+    "want": "阿不都·热合曼艾力"
+  },
+  {
+    "name": "Japanese kanji and kana family-first without space",
+    "family": "高橋",
+    "given": "美咲",
+    "literal": "",
+    "want": "高橋美咲"
+  },
+  {
+    "name": "Japanese hiragana family-first without space",
+    "family": "やまだ",
+    "given": "たろう",
+    "literal": "",
+    "want": "やまだたろう"
+  },
+  {
+    "name": "Korean hangul family-first without space",
+    "family": "김",
+    "given": "지훈",
+    "literal": "",
+    "want": "김지훈"
+  },
+  {
+    "name": "Western name given-first with space",
+    "family": "Vaswani",
+    "given": "Ashish",
+    "literal": "",
+    "want": "Ashish Vaswani"
+  },
+  {
+    "name": "German diacritics given-first with space",
+    "family": "Müller",
+    "given": "Katharina",
+    "literal": "",
+    "want": "Katharina Müller"
+  },
+  {
+    "name": "hyphenated Latin given-first with space",
+    "family": "Chang",
+    "given": "Ming-Wei",
+    "literal": "",
+    "want": "Ming-Wei Chang"
+  },
+  {
+    "name": "ALL-CAPS Latin tokens normalized to title case",
+    "family": "GREEN",
+    "given": "BEN",
+    "literal": "",
+    "want": "Ben Green"
+  },
+  {
+    "name": "ALL-CAPS diacritics, hyphen, apostrophe, and Roman numeral preserved",
+    "family": "O'CONNOR III",
+    "given": "JEAN-LUC MÜLLER",
+    "literal": "",
+    "want": "Jean-Luc Müller O'Connor III"
+  },
+  {
+    "name": "mixed-case McDonald and initials preserved verbatim",
+    "family": "McDonald",
+    "given": "J. R.",
+    "literal": "",
+    "want": "J. R. McDonald"
+  },
+  {
+    "name": "mixed Latin family and CJK given keeps space",
+    "family": "Lin",
+    "given": "知远",
+    "literal": "",
+    "want": "知远 Lin"
+  },
+  {
+    "name": "literal institutional name wins verbatim even when ALL-CAPS",
+    "family": "IGNORED",
+    "given": "ALSO",
+    "literal": "  ATLAS Collaboration  ",
+    "want": "ATLAS Collaboration"
+  },
+  {
+    "name": "family only ALL-CAPS normalized",
+    "family": "SHOR",
+    "given": "",
+    "literal": "",
+    "want": "Shor"
+  },
+  {
+    "name": "given only",
+    "family": "",
+    "given": "Ada",
+    "literal": "",
+    "want": "Ada"
+  },
+  {
+    "name": "separator-only string is not treated as CJK",
+    "family": "·",
+    "given": "ー",
+    "literal": "",
+    "want": "ー ·"
+  },
+  {
+    "name": "all empty",
+    "family": "",
+    "given": "",
+    "literal": "",
+    "want": ""
+  }
+]

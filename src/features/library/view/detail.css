@@ -1,0 +1,602 @@
+/* armari UI v2 · Library detail pane: inspector drawer, metadata form, notes (imported by DetailPane.ts) */
+
+@layer features {
+/* ── Right Inspector & Drawer ── */
+.inspector:not(.is-drawer) {
+  position: relative;
+  width: var(--inspector-w);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-inspector);
+  border-inline-start: 1px solid var(--line-subtle);
+  overflow: hidden;
+}
+
+.inspector.is-drawer {
+  background: var(--bg-inspector);
+}
+
+.inspector.is-drawer .ui-drawer-header {
+  min-height: var(--shell-header-h);
+  padding: var(--space-2) var(--space-3);
+}
+
+.inspector.is-drawer .ui-drawer-title {
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector.is-drawer .ui-drawer-body {
+  position: relative;
+  padding: var(--space-0);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.inspector:not(.is-drawer)::after,
+.inspector.is-drawer .ui-drawer-body::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--space-4);
+  background: linear-gradient(to bottom, transparent, var(--bg-inspector));
+  pointer-events: none;
+  z-index: var(--z-sticky);
+}
+
+.insp-bar.ui-toolbar {
+  height: var(--shell-header-h);
+  min-height: var(--shell-header-h);
+  padding-block: var(--space-0);
+  padding-inline: var(--space-3);
+  gap: var(--space-2);
+  background: var(--bg-inspector);
+}
+
+.insp-citekey {
+  max-width: calc(var(--space-10) * 3 + var(--space-5));
+  font-size: var(--text-xs);
+}
+
+.insp-head {
+  padding: var(--space-3) var(--section-padding-x);
+  border-bottom: 1px solid var(--line-subtle);
+  flex: none;
+}
+
+.insp-title {
+  margin: var(--space-0);
+  font-size: var(--text-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-snug);
+  color: var(--ink-primary);
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.insp-authors {
+  margin: var(--space-1-5) var(--space-0) var(--space-0);
+  font-size: var(--text-xs);
+  color: var(--ink-secondary);
+  line-height: var(--leading-normal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  hyphens: none;
+}
+
+.insp-tabs.ui-tabs-underline {
+  /* Tighter than the default tab gap: the German strip (Anmerkungen 3, Notizen 2, Referenzen) is wider than
+     the 360px pane otherwise. */
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  overflow: hidden;
+  flex: none;
+}
+
+.insp-tabs .ui-tab {
+  font-size: var(--text-xs);
+  padding-inline: var(--space-0-5);
+  gap: var(--space-1);
+}
+
+.insp-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--space-4) var(--section-padding-x) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.insp-body::-webkit-scrollbar {
+  width: var(--space-1-5);
+}
+
+.insp-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.insp-body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--line-strong) 75%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.org-controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.star-btn {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--ink-muted);
+}
+
+.star-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--warn);
+}
+
+.star-btn.active {
+  color: var(--warn);
+}
+
+.insp-props {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.insp-props .ui-tag {
+  max-width: 100%;
+}
+
+.insp-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1-5);
+  min-width: 0;
+  width: 100%;
+}
+
+.insp-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+/* Note card header: revision and age on the left, Edit / Delete pinned right and never split across rows
+   (the German and Japanese labels are longer than English). The source badge may wrap to its own row. */
+.insp-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1-5);
+  row-gap: var(--space-1);
+  min-width: 0;
+}
+
+.insp-note-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+/* Per-note Delete is a quiet text action: a red filled chip repeated on every note outweighs the note itself. */
+.insp-note-actions > .ui-btn-danger {
+  background: transparent;
+  border-color: transparent;
+}
+
+.insp-note-actions > .ui-btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.insp-note-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.insp-inline-nowrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  width: 100%;
+}
+
+/* Secondary detail actions: columns are sized by the longest label (auto-fit, no fixed column count),
+   so en/de/ja/zh all fall to one tidy column when narrow and add columns only when every label fits.
+   The destructive action always gets its own full-width row. */
+.insp-quiet-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-10) * 4.5), 1fr));
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.insp-quiet-actions > .ui-btn {
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.insp-quiet-actions > .ui-btn-danger {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-block-start: var(--space-1);
+}
+
+.warn-box {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+
+/* Retraction notice (Zotero 7 style): a tinted strip with a leading status icon, the headline in primary
+   ink, reasons in secondary ink and one quiet link to the notice. Red only for "retracted". */
+.retraction-banner {
+  --retraction-tone: var(--warn);
+  --retraction-soft: var(--warn-soft);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--retraction-soft);
+  border: 1px solid color-mix(in srgb, var(--retraction-tone) 40%, transparent);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+
+.retraction-banner.is-danger {
+  --retraction-tone: var(--danger);
+  --retraction-soft: var(--danger-soft);
+}
+
+/* The plain danger badge text is 4.4:1 on the selected-row tint; darken it toward the ink for AA. */
+.retraction-badge.ui-badge-danger {
+  color: color-mix(in srgb, var(--danger) 80%, var(--ink-primary));
+}
+
+.retraction-banner-ic {
+  display: inline-flex;
+  flex: none;
+  color: var(--retraction-tone);
+}
+
+.retraction-banner-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.retraction-banner-title {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-snug);
+}
+
+.retraction-banner-reasons {
+  color: var(--ink-secondary);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.retraction-banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  color: var(--accent);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.retraction-banner-link:hover {
+  text-decoration: underline;
+}
+
+.retraction-banner-link:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
+}
+
+.danger-box {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+
+.danger-box > strong {
+  color: var(--danger);
+}
+
+.card-callout {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border-inline-start: 3px solid var(--hl-key-line);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hit-box {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border-inline-start: 3px solid var(--search-border);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-primary);
+}
+
+.insp-abstract {
+  font-size: var(--text-xs);
+  color: var(--ink-secondary);
+  line-height: var(--leading-relaxed);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.insp-abstract-hd {
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-muted);
+}
+
+.agent-box {
+  margin-top: auto;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--agent-soft);
+  border: 1px solid color-mix(in srgb, var(--agent) 24%, transparent);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+  min-width: 0;
+}
+
+.agent-box.is-private {
+  background: var(--bg-subtle);
+  border-color: var(--line-subtle);
+  color: var(--ink-muted);
+}
+
+/* ── Metadata Edit Form ── */
+.meta-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.meta-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.meta-label-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meta-label-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
+  color: var(--ink-secondary);
+}
+
+.meta-val-err {
+  font-size: var(--text-xs);
+  color: var(--danger);
+}
+
+.meta-creator-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+}
+
+.creator-edit-main {
+  display: grid;
+  grid-template-columns: calc(var(--space-10) * 2 + var(--space-2)) minmax(0, 1fr) minmax(0, 1fr) var(--control-xs);
+  gap: var(--space-1-5);
+  align-items: center;
+}
+
+.meta-lock {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+/* ── Notes Markdown & References Toolbar ── */
+.insp-md {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  overflow-wrap: anywhere;
+}
+
+.insp-md h4,
+.insp-md h5,
+.insp-md p,
+.insp-md ul,
+.insp-md pre {
+  margin: var(--space-0);
+}
+
+.insp-md ul {
+  padding-inline-start: var(--space-4);
+}
+
+.insp-md code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: var(--space-0) var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+}
+
+.insp-md pre {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+  overflow-x: auto;
+}
+
+.refs-toolbar.ui-toolbar {
+  min-height: var(--control-md);
+  padding: var(--space-0);
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  .insp-bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-h);
+    padding: 6px 12px;
+  }
+  .insp-head,
+  .insp-body {
+    padding-inline: 14px;
+  }
+  .insp-tabs {
+    padding: 0 14px;
+  }
+}
+}
+
+@layer features {
+  /* Annotation list rows: a slim bar in the highlight colour, so rows read like the marks on the page. */
+  .ui-list-leading:has(> .detail-hl-mark) {
+    align-self: stretch;
+  }
+
+  .detail-hl-mark {
+    display: block;
+    width: var(--space-1);
+    align-self: stretch;
+    min-height: var(--space-4);
+    border-radius: var(--radius-pill);
+  }
+}
+
+@layer features {
+  /* Inline note composer: no card around it, so the notes list reads as one stack and the box stays light. */
+  .insp-composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+}
+
+/* Scanned PDF (spec §8.3): a quiet neutral note, not a warning; the file simply is not full-text searchable. */
+.needs-ocr-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-subtle);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+
+.needs-ocr-ic {
+  display: inline-flex;
+  flex: none;
+  color: var(--ink-secondary);
+}
+
+.needs-ocr-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.needs-ocr-hint {
+  color: var(--ink-secondary);
+}
+
+/* The single action sits flush with the text column and a little below it, like the review banner's buttons. */
+.needs-ocr-body > :last-child:is(button) {
+  margin-block-start: var(--space-1);
+}
+
+.insp-hint {
+  font-size: var(--text-xs);
+}

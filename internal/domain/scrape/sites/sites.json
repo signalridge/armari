@@ -1,0 +1,1349 @@
+[
+  {
+    "id": "arxiv",
+    "displayName": "arXiv",
+    "hosts": [
+      "arxiv.org",
+      "export.arxiv.org"
+    ],
+    "minIntervalMs": 3000,
+    "defaultType": "preprint",
+    "defaultVenue": "arXiv",
+    "defaultVenueShort": "arXiv",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "arxiv",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "og:description"
+      ],
+      "date": [
+        "citation_date",
+        "citation_online_date"
+      ],
+      "arxiv_id": [
+        "citation_arxiv_id"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "h1",
+        "attr": "class",
+        "contains": "title",
+        "stripPrefix": "Title:"
+      },
+      {
+        "field": "abstract",
+        "tag": "blockquote",
+        "attr": "class",
+        "contains": "abstract",
+        "stripPrefix": "Abstract:"
+      },
+      {
+        "field": "author",
+        "tag": "div",
+        "attr": "class",
+        "contains": "authors",
+        "childTag": "a",
+        "multi": true
+      },
+      {
+        "field": "pdf_url",
+        "tag": "a",
+        "attr": "class",
+        "contains": "download-pdf",
+        "valueAttr": "href"
+      }
+    ]
+  },
+  {
+    "id": "biorxiv",
+    "displayName": "bioRxiv / medRxiv",
+    "hosts": [
+      "biorxiv.org",
+      "www.biorxiv.org",
+      "medrxiv.org",
+      "www.medrxiv.org"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "preprint",
+    "defaultPublisher": "Cold Spring Harbor Laboratory",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.biorxiv_preprint",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "ieee",
+    "displayName": "IEEE Xplore",
+    "hosts": [
+      "ieeexplore.ieee.org"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "IEEE",
+    "isOpenAccessVenue": false,
+    "embeddedJson": [
+      {
+        "format": "ieee_metadata",
+        "marker": "xplGlobal.document.metadata="
+      }
+    ],
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "acm",
+    "displayName": "ACM Digital Library",
+    "hosts": [
+      "dl.acm.org"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "conference",
+    "defaultPublisher": "ACM",
+    "isOpenAccessVenue": false,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "h1",
+        "attr": "class",
+        "contains": "citation__title"
+      },
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "class",
+        "contains": "abstractSection"
+      },
+      {
+        "field": "venue",
+        "tag": "span",
+        "attr": "class",
+        "contains": "epub-section__title"
+      },
+      {
+        "field": "pages",
+        "tag": "span",
+        "attr": "class",
+        "contains": "pageRange"
+      }
+    ]
+  },
+  {
+    "id": "springer",
+    "displayName": "Springer Link",
+    "hosts": [
+      "link.springer.com",
+      "rd.springer.com"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "Springer",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title",
+        "citation_book_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "language": [
+        "citation_language",
+        "dc.language"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "h1",
+        "attr": "class",
+        "contains": "c-article-title"
+      },
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "id",
+        "contains": "Abs1-content"
+      }
+    ]
+  },
+  {
+    "id": "nature",
+    "displayName": "Nature",
+    "hosts": [
+      "nature.com",
+      "www.nature.com"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "Nature Publishing Group",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "sciencedirect",
+    "displayName": "ScienceDirect / Elsevier",
+    "hosts": [
+      "sciencedirect.com",
+      "www.sciencedirect.com"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "Elsevier",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "embeddedJson": [
+      {
+        "format": "sciencedirect_json",
+        "marker": "type=\"application/json\""
+      }
+    ],
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "span",
+        "attr": "class",
+        "contains": "title-text"
+      },
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "class",
+        "contains": "abstract author"
+      }
+    ]
+  },
+  {
+    "id": "wiley",
+    "displayName": "Wiley Online Library",
+    "hosts": [
+      "onlinelibrary.wiley.com"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "Wiley",
+    "isOpenAccessVenue": false,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_book_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "mdpi",
+    "displayName": "MDPI",
+    "hosts": [
+      "mdpi.com",
+      "www.mdpi.com"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "MDPI",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.mdpi_oa",
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "acl",
+    "displayName": "ACL Anthology",
+    "hosts": [
+      "aclanthology.org",
+      "www.aclweb.org"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "conference",
+    "defaultPublisher": "Association for Computational Linguistics",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.acl_anthology_oa",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "h2",
+        "attr": "id",
+        "contains": "title"
+      },
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "class",
+        "contains": "acl-abstract"
+      }
+    ]
+  },
+  {
+    "id": "pmlr",
+    "displayName": "PMLR",
+    "hosts": [
+      "proceedings.mlr.press"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "conference",
+    "defaultPublisher": "PMLR",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.pmlr_oa",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "id",
+        "contains": "abstract"
+      }
+    ]
+  },
+  {
+    "id": "neurips",
+    "displayName": "NeurIPS Proceedings",
+    "hosts": [
+      "proceedings.neurips.cc",
+      "papers.nips.cc"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "conference",
+    "defaultPublisher": "Curran Associates, Inc.",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.neurips_oa",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "cvf",
+    "displayName": "CVF Open Access",
+    "hosts": [
+      "openaccess.thecvf.com"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "conference",
+    "defaultPublisher": "IEEE/CVF",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.cvf_oa",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date"
+      ],
+      "venue": [
+        "citation_conference_title"
+      ],
+      "publisher": [
+        "citation_publisher"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    },
+    "htmlSelectors": [
+      {
+        "field": "title",
+        "tag": "div",
+        "attr": "id",
+        "contains": "papertitle"
+      },
+      {
+        "field": "abstract",
+        "tag": "div",
+        "attr": "id",
+        "contains": "abstract"
+      }
+    ]
+  },
+  {
+    "id": "openreview",
+    "displayName": "OpenReview",
+    "hosts": [
+      "openreview.net"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "conference",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "openreview.pdf",
+    "embeddedJson": [
+      {
+        "format": "openreview_next_data",
+        "marker": "id=\"__NEXT_DATA__\""
+      }
+    ],
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date"
+      ],
+      "venue": [
+        "citation_conference_title",
+        "citation_journal_title"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "jmlr",
+    "displayName": "JMLR",
+    "hosts": [
+      "jmlr.org",
+      "www.jmlr.org"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "article",
+    "defaultVenue": "Journal of Machine Learning Research",
+    "defaultVenueShort": "JMLR",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.jmlr_oa",
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "pubmed",
+    "displayName": "PubMed / PMC",
+    "hosts": [
+      "pubmed.ncbi.nlm.nih.gov",
+      "pmc.ncbi.nlm.nih.gov",
+      "www.ncbi.nlm.nih.gov"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "article",
+    "isOpenAccessVenue": false,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_date",
+        "citation_publication_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "pmid": [
+        "citation_pmid"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_journal_abbrev"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "tandf",
+    "displayName": "Taylor & Francis / NEJM",
+    "hosts": [
+      "tandfonline.com",
+      "nejm.org"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "Taylor & Francis",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_book_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "jstor",
+    "displayName": "JSTOR",
+    "hosts": [
+      "jstor.org"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "JSTOR",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_book_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "semanticscholar",
+    "displayName": "Semantic Scholar",
+    "hosts": [
+      "semanticscholar.org"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "article",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "description",
+        "og:description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "oxford",
+    "displayName": "Oxford Academic",
+    "hosts": [
+      "academic.oup.com",
+      "global.oup.com"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "Oxford University Press",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_book_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "iop",
+    "displayName": "IOPscience",
+    "hosts": [
+      "iopscience.iop.org"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "IOP Publishing",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_online_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "frontiers",
+    "displayName": "Frontiers",
+    "hosts": [
+      "frontiersin.org"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "Frontiers Media SA",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.frontiers_oa",
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "plos",
+    "displayName": "PLOS",
+    "hosts": [
+      "journals.plos.org",
+      "plosone.org",
+      "plosbiology.org",
+      "plosmedicine.org",
+      "ploscompbiol.org",
+      "plosgenetics.org",
+      "plospathogens.org",
+      "plosntds.org"
+    ],
+    "minIntervalMs": 1200,
+    "defaultType": "article",
+    "defaultPublisher": "Public Library of Science",
+    "isOpenAccessVenue": true,
+    "oaCriterion": "site.plos_oa",
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier"
+      ],
+      "venue": [
+        "citation_journal_title"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher"
+      ],
+      "volume": [
+        "citation_volume"
+      ],
+      "issue": [
+        "citation_issue"
+      ],
+      "pdf_url": [
+        "citation_pdf_url"
+      ]
+    }
+  },
+  {
+    "id": "cnki",
+    "displayName": "CNKI (中国知网)",
+    "hosts": [
+      "kns.cnki.net",
+      "cnki.net",
+      "chn.oversea.cnki.net",
+      "oversea.cnki.net"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "CNKI",
+    "isOpenAccessVenue": false,
+    "jsonLd": false,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title"
+      ]
+    }
+  },
+  {
+    "id": "wanfang",
+    "displayName": "Wanfang Data (万方数据)",
+    "hosts": [
+      "d.wanfangdata.com.cn",
+      "wanfangdata.com.cn",
+      "med.wanfangdata.com.cn"
+    ],
+    "minIntervalMs": 1500,
+    "defaultType": "article",
+    "defaultPublisher": "Wanfang Data",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "dc.date"
+      ],
+      "doi": [
+        "citation_doi"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title"
+      ]
+    }
+  },
+  {
+    "id": "generic",
+    "displayName": "Generic Scholarly Webpage",
+    "hosts": [
+      "*"
+    ],
+    "minIntervalMs": 1000,
+    "defaultType": "article",
+    "isOpenAccessVenue": false,
+    "jsonLd": true,
+    "metaKeys": {
+      "title": [
+        "citation_title",
+        "dc.title",
+        "dcterms.title",
+        "eprints.title",
+        "bepress_citation_title",
+        "og:title"
+      ],
+      "abstract": [
+        "citation_abstract",
+        "dc.description",
+        "dcterms.abstract",
+        "eprints.abstract",
+        "og:description",
+        "description"
+      ],
+      "date": [
+        "citation_publication_date",
+        "citation_date",
+        "citation_online_date",
+        "dc.date",
+        "dcterms.issued",
+        "eprints.date",
+        "bepress_citation_date"
+      ],
+      "doi": [
+        "citation_doi",
+        "dc.identifier",
+        "prism.doi"
+      ],
+      "arxiv_id": [
+        "citation_arxiv_id"
+      ],
+      "pmid": [
+        "citation_pmid"
+      ],
+      "venue": [
+        "citation_journal_title",
+        "citation_conference_title",
+        "citation_book_title",
+        "prism.publicationname",
+        "eprints.publication",
+        "bepress_citation_journal_title"
+      ],
+      "venue_short": [
+        "citation_journal_abbrev"
+      ],
+      "publisher": [
+        "citation_publisher",
+        "dc.publisher",
+        "eprints.publisher",
+        "bepress_citation_publisher"
+      ],
+      "volume": [
+        "citation_volume",
+        "prism.volume",
+        "bepress_citation_volume"
+      ],
+      "issue": [
+        "citation_issue",
+        "prism.number",
+        "bepress_citation_issue"
+      ],
+      "language": [
+        "citation_language",
+        "dc.language"
+      ],
+      "pdf_url": [
+        "citation_pdf_url",
+        "bepress_citation_pdf_url"
+      ]
+    }
+  }
+]

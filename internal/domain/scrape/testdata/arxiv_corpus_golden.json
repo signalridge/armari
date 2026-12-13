@@ -1,0 +1,3423 @@
+[
+  {
+    "id": "1409.3215",
+    "filename": "1409.3215.pdf",
+    "pageCount": 9,
+    "metadata": {
+      "title": "arXiv:1409.3215v3  [cs.CL]  14 Dec 2014",
+      "creator": "dvips(k) 5.991 Copyright 2011 Radical Eye Software",
+      "xmp": {
+        "title": "arXiv:1409.3215v3  [cs.CL]  14 Dec 2014",
+        "date": "2014-12-15T20:32:57-05:00"
+      }
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "arXiv:1409.3215v3 [cs.CL] 14 Dec 2014\nSequence to Sequence Learning\nwith Neural Networks\nIlya Sutskever\nGoogle\nilyasu@google.com\nOriol Vinyals\nGoogle\nvinyals@google.com\nQuoc V. Le\nGoogle\nqvl@google.com\nAbstract\nbecause doing so introduced many short term dependencies between the source",
+      "Lines": [
+        {
+          "Text": "Sequence to Sequence Learning",
+          "FontSize": 17.21540069580078,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 190.32254028320312,
+            "Bottom": 665.5908203125,
+            "Right": 422.19476318359375,
+            "Top": 681.0330810546875
+          }
+        },
+        {
+          "Text": "with Neural Networks",
+          "FontSize": 17.21540069580078,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 225.15614318847656,
+            "Bottom": 648.9074096679688,
+            "Right": 386.9747619628906,
+            "Top": 661.0958862304688
+          }
+        },
+        {
+          "Text": "Ilya Sutskever",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 152.5992431640625,
+            "Bottom": 594.607666015625,
+            "Right": 213.12350463867188,
+            "Top": 603.5341796875
+          }
+        },
+        {
+          "Text": "Quoc V. Le",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 416.26849365234375,
+            "Bottom": 594.896728515625,
+            "Right": 462.64404296875,
+            "Top": 603.5243530273438
+          }
+        },
+        {
+          "Text": "Oriol Vinyals",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 286.90869140625,
+            "Bottom": 594.6077880859375,
+            "Right": 343.19647216796875,
+            "Top": 603.5242919921875
+          }
+        },
+        {
+          "Text": "arXiv:1409.3215v3 [cs.CL] 14 Dec 2014",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 256.739990234375,
+            "Right": 35.099998474121094,
+            "Top": 594.280029296875
+          }
+        },
+        {
+          "Text": "Google",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 424.998779296875,
+            "Bottom": 583.4385375976562,
+            "Right": 453.9841613769531,
+            "Top": 592.4049072265625
+          }
+        },
+        {
+          "Text": "Google",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 300.6788024902344,
+            "Bottom": 583.4384765625,
+            "Right": 329.6641540527344,
+            "Top": 592.4048461914062
+          }
+        },
+        {
+          "Text": "Google",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 167.2386932373047,
+            "Bottom": 583.4383544921875,
+            "Right": 196.22402954101562,
+            "Top": 592.4047241210938
+          }
+        },
+        {
+          "Text": "vinyals@google.com",
+          "FontSize": 9.962639808654785,
+          "FontName": "Courier",
+          "Rect": {
+            "Left": 261.2692565917969,
+            "Bottom": 573.126220703125,
+            "Right": 369.0973205566406,
+            "Top": 581.2258911132812
+          }
+        },
+        {
+          "Text": "ilyasu@google.com",
+          "FontSize": 9.962639808654785,
+          "FontName": "Courier",
+          "Rect": {
+            "Left": 131.74644470214844,
+            "Bottom": 573.1260986328125,
+            "Right": 232.7775115966797,
+            "Top": 581.2257690429688
+          }
+        },
+        {
+          "Text": "qvl@google.com",
+          "FontSize": 9.962639808654785,
+          "FontName": "Courier",
+          "Rect": {
+            "Left": 398.0282897949219,
+            "Bottom": 573.1263427734375,
+            "Right": 481.53759765625,
+            "Top": 580.947021484375
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "Times-Bold",
+          "Rect": {
+            "Left": 283.90765380859375,
+            "Bottom": 533.2449951171875,
+            "Right": 328.209228515625,
+            "Top": 541.6494750976562
+          }
+        },
+        {
+          "Text": "because doing so introduced many short term dependencies between the source",
+          "FontSize": 9.962639808654785,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 143.90992736816406,
+            "Bottom": 296.3992004394531,
+            "Right": 468.0245056152344,
+            "Top": 305.3655700683594
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1409.3215",
+    "wantArxivVersion": "v3",
+    "wantTitle": "Sequence to Sequence Learning with Neural Networks",
+    "wantYear": 2014,
+    "wantAuthors": [
+      "Ilya Sutskever",
+      "Oriol Vinyals",
+      "Quoc V. Le"
+    ]
+  },
+  {
+    "id": "1506.02640",
+    "filename": "1506.02640.pdf",
+    "pageCount": 10,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "You Only Look Once:\nUnified, Real-Time Object Detection\nJoseph Redmon∗\n, Santosh Divvala∗†, Ross Girshick¶\n, Ali Farhadi∗†\nUniversity of Washington∗\n, Allen Institute for AI†\n, Facebook AI Research¶\nhttp://pjreddie.com/yolo/\nAbstract",
+      "Lines": [
+        {
+          "Text": "You Only Look Once:",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 231.0681915283203,
+            "Bottom": 700.4873657226562,
+            "Right": 363.1966857910156,
+            "Top": 713.3272094726562
+          }
+        },
+        {
+          "Text": "Unified, Real-Time Object Detection",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 186.40853881835938,
+            "Bottom": 682.5830688476562,
+            "Right": 408.8033447265625,
+            "Top": 695.3942260742188
+          }
+        },
+        {
+          "Text": "Joseph Redmon∗, Santosh Divvala∗†, Ross Girshick¶, Ali Farhadi∗†",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 136.97955322265625,
+            "Bottom": 652.127685546875,
+            "Right": 457.38385009765625,
+            "Top": 664.6589965820312
+          }
+        },
+        {
+          "Text": "University of Washington∗, Allen Institute for AI†, Facebook AI Research¶",
+          "FontSize": 8.966400146484375,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 161.80958557128906,
+            "Bottom": 638.8163452148438,
+            "Right": 432.67919921875,
+            "Top": 648.779296875
+          }
+        },
+        {
+          "Text": "http://pjreddie.com/yolo/",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 208.46212768554688,
+            "Bottom": 624.602294921875,
+            "Right": 385.9251708984375,
+            "Top": 634.8001098632812
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.10264587402344,
+            "Bottom": 585.6126098632812,
+            "Right": 190.46839904785156,
+            "Top": 594.01708984375
+          }
+        },
+        {
+          "Text": "arXiv:1506.02640v5 [cs.CV] 9 May 2016",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 36.34000015258789,
+            "Top": 581.9400634765625
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1506.02640",
+    "wantArxivVersion": "v5",
+    "wantTitle": "You Only Look Once: Unified, Real-Time Object Detection",
+    "wantYear": 2015,
+    "wantAuthors": [
+      "Joseph Redmon",
+      "Santosh Divvala",
+      "Ross Girshick",
+      "Ali Farhadi"
+    ]
+  },
+  {
+    "id": "1512.03385",
+    "filename": "1512.03385.pdf",
+    "pageCount": 12,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Deep Residual Learning for Image Recognition\nKaiming He Xiangyu Zhang Shaoqing Ren Jian Sun\nMicrosoft Research\n{kahe, v-xiangz, v-shren, jiansun}@microsoft.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "Deep Residual Learning for Image Recognition",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 153.6488494873047,
+            "Bottom": 672.1260375976562,
+            "Right": 441.5340270996094,
+            "Top": 684.980224609375
+          }
+        },
+        {
+          "Text": "Kaiming He",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 136.79747009277344,
+            "Bottom": 627.94970703125,
+            "Right": 194.92364501953125,
+            "Top": 638.7094116210938
+          }
+        },
+        {
+          "Text": "Xiangyu Zhang",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 222.18150329589844,
+            "Bottom": 627.94970703125,
+            "Right": 296.41131591796875,
+            "Top": 638.7094116210938
+          }
+        },
+        {
+          "Text": "Shaoqing Ren",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 324.17132568359375,
+            "Bottom": 627.94970703125,
+            "Right": 390.9052429199219,
+            "Top": 638.7094116210938
+          }
+        },
+        {
+          "Text": "Jian Sun",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 418.1033020019531,
+            "Bottom": 630.3886108398438,
+            "Right": 458.6553649902344,
+            "Top": 638.7094116210938
+          }
+        },
+        {
+          "Text": "Microsoft Research",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 249.283447265625,
+            "Bottom": 613.6994018554688,
+            "Right": 342.9404602050781,
+            "Top": 621.972412109375
+          }
+        },
+        {
+          "Text": "{kahe, v-xiangz, v-shren, jiansun}@microsoft.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMSY10",
+          "Rect": {
+            "Left": 196.20828247070312,
+            "Bottom": 596.9802856445312,
+            "Right": 399.70355224609375,
+            "Top": 606.9329223632812
+          }
+        },
+        {
+          "Text": "arXiv:1512.03385v1 [cs.CV] 10 Dec 2015",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 581.820068359375
+          }
+        },
+        {
+          "Text": "20",
+          "FontSize": 3.340879440307617,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 316.363525390625,
+            "Bottom": 564.5133056640625,
+            "Right": 319.5205993652344,
+            "Top": 566.815185546875
+          }
+        },
+        {
+          "Text": "20",
+          "FontSize": 3.340879440307617,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 438.1905212402344,
+            "Bottom": 564.5133056640625,
+            "Right": 441.34759521484375,
+            "Top": 566.815185546875
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.10256958007812,
+            "Bottom": 557.422607421875,
+            "Right": 190.46832275390625,
+            "Top": 565.8270874023438
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1512.03385",
+    "wantArxivVersion": "v1",
+    "wantTitle": "Deep Residual Learning for Image Recognition",
+    "wantYear": 2015,
+    "wantAuthors": [
+      "Kaiming He",
+      "Xiangyu Zhang",
+      "Shaoqing Ren",
+      "Jian Sun"
+    ]
+  },
+  {
+    "id": "1603.08155",
+    "filename": "1603.08155.pdf",
+    "pageCount": 18,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 413.8580017089844,
+      "Height": 615.1179809570312,
+      "Text": "Perceptual Losses for Real-Time Style Transfer\nand Super-Resolution\nJustin Johnson, Alexandre Alahi, Li Fei-Fei\n{jcjohns, alahi, feifeili}@cs.stanford.edu\nDepartment of Computer Science, Stanford University\nAbstract",
+      "Lines": [
+        {
+          "Text": "arXiv:1603.08155v1 [cs.CV] 27 Mar 2016",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 583.6000366210938
+          }
+        },
+        {
+          "Text": "Perceptual Losses for Real-Time Style Transfer",
+          "FontSize": 14.346199989318848,
+          "FontName": "CMBX12",
+          "Rect": {
+            "Left": 40.6451530456543,
+            "Bottom": 568.2850952148438,
+            "Right": 373.0322265625,
+            "Top": 581.182373046875
+          }
+        },
+        {
+          "Text": "and Super-Resolution",
+          "FontSize": 14.346199989318848,
+          "FontName": "CMBX12",
+          "Rect": {
+            "Left": 130.95477294921875,
+            "Bottom": 550.438232421875,
+            "Right": 282.9527587890625,
+            "Top": 563.220703125
+          }
+        },
+        {
+          "Text": "Justin Johnson, Alexandre Alahi, Li Fei-Fei",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMR10",
+          "Rect": {
+            "Left": 112.13846588134766,
+            "Bottom": 516.6621704101562,
+            "Right": 301.62713623046875,
+            "Top": 525.708251953125
+          }
+        },
+        {
+          "Text": "{jcjohns, alahi, feifeili}@cs.stanford.edu",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMSY9",
+          "Rect": {
+            "Left": 108.8305435180664,
+            "Bottom": 504.3863830566406,
+            "Right": 305.6030578613281,
+            "Top": 513.3438110351562
+          }
+        },
+        {
+          "Text": "Department of Computer Science, Stanford University",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMR9",
+          "Rect": {
+            "Left": 97.71466064453125,
+            "Bottom": 483.9098815917969,
+            "Right": 316.16302490234375,
+            "Top": 492.0603332519531
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMBX9",
+          "Rect": {
+            "Left": 62.74755859375,
+            "Bottom": 443.8778991699219,
+            "Right": 350.8188171386719,
+            "Top": 452.0373229980469
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1603.08155",
+    "wantArxivVersion": "v1",
+    "wantTitle": "Perceptual Losses for Real-Time Style Transfer and Super-Resolution",
+    "wantYear": 2016,
+    "wantAuthors": [
+      "Justin Johnson",
+      "Alexandre Alahi",
+      "Li Fei-Fei"
+    ]
+  },
+  {
+    "id": "1608.06993",
+    "filename": "1608.06993.pdf",
+    "pageCount": 9,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Densely Connected Convolutional Networks\nGao Huang∗\nCornell University\ngh349@cornell.edu\nZhuang Liu∗\nTsinghua University\nliuzhuang13@mails.tsinghua.edu.cn\nLaurens van der Maaten\nFacebook AI Research\nlvdmaaten@fb.com\nKilian Q. Weinberger\nCornell University\nkqw4@cornell.edu\nAbstract\nhttps://github.com/liuzhuang13/DenseNet.",
+      "Lines": [
+        {
+          "Text": "Densely Connected Convolutional Networks",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 163.35385131835938,
+            "Bottom": 672.140380859375,
+            "Right": 431.67083740234375,
+            "Top": 684.980224609375
+          }
+        },
+        {
+          "Text": "Zhuang Liu∗",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 255.24459838867188,
+            "Bottom": 634.6146850585938,
+            "Right": 314.9202575683594,
+            "Top": 645.3743896484375
+          }
+        },
+        {
+          "Text": "Laurens van der Maaten",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 402.0634460449219,
+            "Bottom": 637.0535888671875,
+            "Right": 517.2996215820312,
+            "Top": 645.3743896484375
+          }
+        },
+        {
+          "Text": "Gao Huang∗",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 96.46756744384766,
+            "Bottom": 634.6146850585938,
+            "Right": 154.5292510986328,
+            "Top": 645.2907104492188
+          }
+        },
+        {
+          "Text": "Cornell University",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 79.38375091552734,
+            "Bottom": 620.6676635742188,
+            "Right": 167.60116577148438,
+            "Top": 631.4273681640625
+          }
+        },
+        {
+          "Text": "Tsinghua University",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 237.02423095703125,
+            "Bottom": 620.6676635742188,
+            "Right": 334.00482177734375,
+            "Top": 631.4273681640625
+          }
+        },
+        {
+          "Text": "Facebook AI Research",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 405.4884338378906,
+            "Bottom": 623.1543579101562,
+            "Right": 513.898193359375,
+            "Top": 631.4273681640625
+          }
+        },
+        {
+          "Text": "gh349@cornell.edu",
+          "FontSize": 8.966400146484375,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 78.31088256835938,
+            "Bottom": 607.6551513671875,
+            "Right": 168.67425537109375,
+            "Top": 614.9089965820312
+          }
+        },
+        {
+          "Text": "liuzhuang13@mails.tsinghua.edu.cn",
+          "FontSize": 8.966400146484375,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 197.61990356445312,
+            "Bottom": 607.6551513671875,
+            "Right": 373.8006591796875,
+            "Top": 614.9089965820312
+          }
+        },
+        {
+          "Text": "lvdmaaten@fb.com",
+          "FontSize": 8.966400146484375,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 417.48590087890625,
+            "Bottom": 608.7670288085938,
+            "Right": 502.6756591796875,
+            "Top": 614.9089965820312
+          }
+        },
+        {
+          "Text": "Kilian Q. Weinberger",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 246.6474609375,
+            "Bottom": 586.794677734375,
+            "Right": 349.00787353515625,
+            "Top": 597.5543823242188
+          }
+        },
+        {
+          "Text": "Cornell University",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 253.521728515625,
+            "Bottom": 572.8466796875,
+            "Right": 341.7391357421875,
+            "Top": 583.6063842773438
+          }
+        },
+        {
+          "Text": "arXiv:1608.06993v5 [cs.CV] 28 Jan 2018",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 576.6199951171875
+          }
+        },
+        {
+          "Text": "kqw4@cornell.edu",
+          "FontSize": 8.966400146484375,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 255.1378631591797,
+            "Bottom": 559.8341674804688,
+            "Right": 340.12139892578125,
+            "Top": 567.0880126953125
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.10256958007812,
+            "Bottom": 520.2915649414062,
+            "Right": 190.46832275390625,
+            "Top": 528.696044921875
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1608.06993",
+    "wantArxivVersion": "v5",
+    "wantTitle": "Densely Connected Convolutional Networks",
+    "wantYear": 2016,
+    "wantAuthors": [
+      "Gao Huang",
+      "Zhuang Liu",
+      "Laurens van der Maaten",
+      "Kilian Q. Weinberger"
+    ]
+  },
+  {
+    "id": "1703.06870",
+    "filename": "1703.06870.pdf",
+    "pageCount": 12,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Mask R-CNN\nKaiming He Georgia Gkioxari Piotr Dollar Ross Girshick ´\nFacebook AI Research (FAIR)\nAbstract\nhas been made available at: https://github.com/",
+      "Lines": [
+        {
+          "Text": "Mask R-CNN",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 255.7788543701172,
+            "Bottom": 674.8087768554688,
+            "Right": 339.345458984375,
+            "Top": 684.980224609375
+          }
+        },
+        {
+          "Text": "Piotr Dollar ´",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 312.95806884765625,
+            "Bottom": 637.1013793945312,
+            "Right": 369.5761413574219,
+            "Top": 645.3746337890625
+          }
+        },
+        {
+          "Text": "Kaiming He",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 140.7314910888672,
+            "Bottom": 634.6146850585938,
+            "Right": 198.857666015625,
+            "Top": 645.3743896484375
+          }
+        },
+        {
+          "Text": "Georgia Gkioxari",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 214.42333984375,
+            "Bottom": 634.6146850585938,
+            "Right": 297.52392578125,
+            "Top": 645.3743896484375
+          }
+        },
+        {
+          "Text": "Ross Girshick",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 384.699462890625,
+            "Bottom": 637.0535888671875,
+            "Right": 451.97137451171875,
+            "Top": 645.3743896484375
+          }
+        },
+        {
+          "Text": "Facebook AI Research (FAIR)",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 223.2574920654297,
+            "Bottom": 612.6538696289062,
+            "Right": 368.54901123046875,
+            "Top": 622.9234008789062
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.1026153564453,
+            "Bottom": 579.2255859375,
+            "Right": 190.46836853027344,
+            "Top": 587.6300659179688
+          }
+        },
+        {
+          "Text": "arXiv:1703.06870v3 [cs.CV] 24 Jan 2018",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 576.6199951171875
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1703.06870",
+    "wantArxivVersion": "v3",
+    "wantTitle": "Mask R-CNN",
+    "wantYear": 2017,
+    "wantAuthors": [
+      "Kaiming He",
+      "Georgia Gkioxari",
+      "Piotr Dollar",
+      "Ross Girshick"
+    ]
+  },
+  {
+    "id": "1706.03762",
+    "filename": "1706.03762.pdf",
+    "pageCount": 15,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Provided proper attribution is provided, Google hereby grants permission to\nreproduce the tables and figures in this paper solely for use in journalistic or\nscholarly works.\nAttention Is All You Need\nAshish Vaswani∗\nGoogle Brain\navaswani@google.com\nNoam Shazeer∗\nGoogle Brain\nnoam@google.com\nNiki Parmar∗\nGoogle Research\nnikip@google.com\nJakob Uszkoreit∗\nGoogle Research\nusz@google.com\nLlion Jones∗\nGoogle Research\nllion@google.com\nAidan N. Gomez∗ †\nUniversity of Toronto\naidan@cs.toronto.edu\nŁukasz Kaiser∗\nGoogle Brain\nlukaszkaiser@google.com\nIllia Polosukhin∗ ‡\nillia.polosukhin@gmail.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "Provided proper attribution is provided, Google hereby grants permission to",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 124.85728454589844,
+            "Bottom": 707.4426879882812,
+            "Right": 486.98028564453125,
+            "Top": 718.202392578125
+          }
+        },
+        {
+          "Text": "reproduce the tables and figures in this paper solely for use in journalistic or",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 124.3727798461914,
+            "Bottom": 693.4956665039062,
+            "Right": 487.91845703125,
+            "Top": 704.25537109375
+          }
+        },
+        {
+          "Text": "scholarly works.",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 268.2037048339844,
+            "Bottom": 679.5476684570312,
+            "Right": 345.67340087890625,
+            "Top": 690.307373046875
+          }
+        },
+        {
+          "Text": "Attention Is All You Need",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 211.6429443359375,
+            "Bottom": 629.664306640625,
+            "Right": 399.51458740234375,
+            "Top": 641.852783203125
+          }
+        },
+        {
+          "Text": "arXiv:1706.03762v7 [cs.CL] 2 Aug 2023",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 36.34000015258789,
+            "Top": 576.7000122070312
+          }
+        },
+        {
+          "Text": "Noam Shazeer∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 239.22140502929688,
+            "Bottom": 549.1256713867188,
+            "Right": 304.2120361328125,
+            "Top": 556.1990966796875
+          }
+        },
+        {
+          "Text": "Ashish Vaswani∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 132.99766540527344,
+            "Bottom": 549.1356201171875,
+            "Right": 203.259033203125,
+            "Top": 556.1891479492188
+          }
+        },
+        {
+          "Text": "Niki Parmar∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 338.8514099121094,
+            "Bottom": 549.1356201171875,
+            "Right": 396.00103759765625,
+            "Top": 556.1891479492188
+          }
+        },
+        {
+          "Text": "Jakob Uszkoreit∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 424.32989501953125,
+            "Bottom": 548.3585205078125,
+            "Right": 496.5830383300781,
+            "Top": 556.1891479492188
+          }
+        },
+        {
+          "Text": "Google Brain",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 139.6977996826172,
+            "Bottom": 536.234130859375,
+            "Right": 193.18701171875,
+            "Top": 545.200439453125
+          }
+        },
+        {
+          "Text": "Google Brain",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 243.2508087158203,
+            "Bottom": 536.234130859375,
+            "Right": 296.7400207519531,
+            "Top": 545.200439453125
+          }
+        },
+        {
+          "Text": "Google Research",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 331.7728271484375,
+            "Bottom": 536.234130859375,
+            "Right": 399.657958984375,
+            "Top": 545.200439453125
+          }
+        },
+        {
+          "Text": "Google Research",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 424.8678283691406,
+            "Bottom": 536.234130859375,
+            "Right": 492.7529602050781,
+            "Top": 545.200439453125
+          }
+        },
+        {
+          "Text": "avaswani@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 117.22894287109375,
+            "Bottom": 525.2254638671875,
+            "Right": 215.91847229003906,
+            "Top": 533.6438598632812
+          }
+        },
+        {
+          "Text": "noam@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 230.8015899658203,
+            "Bottom": 525.2254638671875,
+            "Right": 309.0478515625,
+            "Top": 533.6438598632812
+          }
+        },
+        {
+          "Text": "nikip@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 323.8966064453125,
+            "Bottom": 525.2254638671875,
+            "Right": 407.36328125,
+            "Top": 533.6438598632812
+          }
+        },
+        {
+          "Text": "usz@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 422.2215881347656,
+            "Bottom": 525.2254638671875,
+            "Right": 495.2474365234375,
+            "Top": 533.6438598632812
+          }
+        },
+        {
+          "Text": "Aidan N. Gomez∗ †",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 248.8506622314453,
+            "Bottom": 499.128662109375,
+            "Right": 329.7518310546875,
+            "Top": 507.83251953125
+          }
+        },
+        {
+          "Text": "Llion Jones∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 144.4812774658203,
+            "Bottom": 498.3615417480469,
+            "Right": 196.59002685546875,
+            "Top": 506.192138671875
+          }
+        },
+        {
+          "Text": "Łukasz Kaiser∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 394.3143005371094,
+            "Bottom": 499.178466796875,
+            "Right": 459.2940368652344,
+            "Top": 506.192138671875
+          }
+        },
+        {
+          "Text": "Google Research",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 134.86680603027344,
+            "Bottom": 486.2370910644531,
+            "Right": 202.751953125,
+            "Top": 495.20343017578125
+          }
+        },
+        {
+          "Text": "University of Toronto",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 244.71446228027344,
+            "Bottom": 486.2370910644531,
+            "Right": 330.5223388671875,
+            "Top": 495.20343017578125
+          }
+        },
+        {
+          "Text": "Google Brain",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 398.3238220214844,
+            "Bottom": 486.2370910644531,
+            "Right": 451.8130187988281,
+            "Top": 495.20343017578125
+          }
+        },
+        {
+          "Text": "lukaszkaiser@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 365.4168701171875,
+            "Bottom": 475.2284851074219,
+            "Right": 484.9581298828125,
+            "Top": 483.6468811035156
+          }
+        },
+        {
+          "Text": "llion@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 127.44987487792969,
+            "Bottom": 475.22747802734375,
+            "Right": 210.458251953125,
+            "Top": 483.6458740234375
+          }
+        },
+        {
+          "Text": "aidan@cs.toronto.edu",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 235.95492553710938,
+            "Bottom": 477.4491271972656,
+            "Right": 339.7054443359375,
+            "Top": 483.6458740234375
+          }
+        },
+        {
+          "Text": "Illia Polosukhin∗ ‡",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 269.0062561035156,
+            "Bottom": 449.18048095703125,
+            "Right": 346.3098449707031,
+            "Top": 457.8355407714844
+          }
+        },
+        {
+          "Text": "illia.polosukhin@gmail.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 238.79908752441406,
+            "Bottom": 436.1394958496094,
+            "Right": 373.7923583984375,
+            "Top": 444.5578918457031
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 397.0635681152344,
+            "Right": 328.2313232421875,
+            "Top": 405.46807861328125
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1706.03762",
+    "wantArxivVersion": "v7",
+    "wantTitle": "Attention Is All You Need",
+    "wantYear": 2017,
+    "wantAuthors": [
+      "Ashish Vaswani",
+      "Noam Shazeer",
+      "Niki Parmar",
+      "Jakob Uszkoreit",
+      "Llion Jones",
+      "Aidan N. Gomez",
+      "Łukasz Kaiser",
+      "Illia Polosukhin"
+    ]
+  },
+  {
+    "id": "1801.04381",
+    "filename": "1801.04381.pdf",
+    "pageCount": 14,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "MobileNetV2: Inverted Residuals and Linear Bottlenecks\nMark Sandler Andrew Howard Menglong Zhu Andrey Zhmoginov Liang-Chieh Chen\nGoogle Inc.\n{sandler, howarda, menglong, azhmogin, lcchen}@google.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "MobileNetV2: Inverted Residuals and Linear Bottlenecks",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 130.1968536376953,
+            "Bottom": 674.8231201171875,
+            "Right": 481.6070861816406,
+            "Top": 684.980224609375
+          }
+        },
+        {
+          "Text": "Mark Sandler",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 84.09846496582031,
+            "Bottom": 634.99560546875,
+            "Right": 149.38580322265625,
+            "Top": 643.31640625
+          }
+        },
+        {
+          "Text": "Andrew Howard",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 161.49642944335938,
+            "Bottom": 634.99560546875,
+            "Right": 240.4963836669922,
+            "Top": 643.31640625
+          }
+        },
+        {
+          "Text": "Menglong Zhu",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 252.70263671875,
+            "Bottom": 632.5567016601562,
+            "Right": 323.70458984375,
+            "Top": 643.31640625
+          }
+        },
+        {
+          "Text": "Andrey Zhmoginov",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 336.09014892578125,
+            "Bottom": 632.5567016601562,
+            "Right": 429.91461181640625,
+            "Top": 643.31640625
+          }
+        },
+        {
+          "Text": "Liang-Chieh Chen",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 442.2882080078125,
+            "Bottom": 632.5567016601562,
+            "Right": 530.6251831054688,
+            "Top": 643.31640625
+          }
+        },
+        {
+          "Text": "Google Inc.",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 279.54058837890625,
+            "Bottom": 618.6087036132812,
+            "Right": 334.77362060546875,
+            "Top": 629.368408203125
+          }
+        },
+        {
+          "Text": "{sandler, howarda, menglong, azhmogin, lcchen}@google.com",
+          "FontSize": 11.9552001953125,
+          "FontName": "CMSY10",
+          "Rect": {
+            "Left": 156.25979614257812,
+            "Bottom": 604.2781372070312,
+            "Right": 459.32159423828125,
+            "Top": 616.221435546875
+          }
+        },
+        {
+          "Text": "arXiv:1801.04381v4 [cs.CV] 21 Mar 2019",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 583.3599853515625
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 161.2406005859375,
+            "Bottom": 566.0535888671875,
+            "Right": 205.60635375976562,
+            "Top": 574.4580688476562
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1801.04381",
+    "wantArxivVersion": "v4",
+    "wantTitle": "MobileNetV2: Inverted Residuals and Linear Bottlenecks",
+    "wantYear": 2018,
+    "wantAuthors": [
+      "Mark Sandler",
+      "Andrew Howard",
+      "Menglong Zhu",
+      "Andrey Zhmoginov",
+      "Liang-Chieh Chen"
+    ]
+  },
+  {
+    "id": "1810.04805",
+    "filename": "1810.04805.pdf",
+    "pageCount": 16,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 595.2760009765625,
+      "Height": 841.8900146484375,
+      "Text": "BERT: Pre-training of Deep Bidirectional Transformers for\nLanguage Understanding\nJacob Devlin Ming-Wei Chang Kenton Lee Kristina Toutanova\nGoogle AI Language\n{jacobdevlin,mingweichang,kentonl,kristout}@google.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "BERT: Pre-training of Deep Bidirectional Transformers for",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 116.74853515625,
+            "Bottom": 757.2560424804688,
+            "Right": 480.88385009765625,
+            "Top": 770.1102294921875
+          }
+        },
+        {
+          "Text": "Language Understanding",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 221.1235809326172,
+            "Bottom": 741.3160400390625,
+            "Right": 376.44989013671875,
+            "Top": 754.1702270507812
+          }
+        },
+        {
+          "Text": "Jacob Devlin",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 121.85386657714844,
+            "Bottom": 700.7462768554688,
+            "Right": 187.34445190429688,
+            "Top": 710.14306640625
+          }
+        },
+        {
+          "Text": "Ming-Wei Chang",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 202.6590576171875,
+            "Bottom": 699.4312133789062,
+            "Right": 290.18310546875,
+            "Top": 710.14306640625
+          }
+        },
+        {
+          "Text": "Kristina Toutanova",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 379.77532958984375,
+            "Bottom": 701.7266235351562,
+            "Right": 478.5731506347656,
+            "Top": 710.14306640625
+          }
+        },
+        {
+          "Text": "Kenton Lee",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 305.6889953613281,
+            "Bottom": 701.7266235351562,
+            "Right": 364.25750732421875,
+            "Top": 709.9637451171875
+          }
+        },
+        {
+          "Text": "Google AI Language",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 250.1865692138672,
+            "Bottom": 685.3397216796875,
+            "Right": 350.4906921386719,
+            "Top": 696.0994262695312
+          }
+        },
+        {
+          "Text": "{jacobdevlin,mingweichang,kentonl,kristout}@google.com",
+          "FontSize": 11.9552001953125,
+          "FontName": "CMSY10",
+          "Rect": {
+            "Left": 108.64876556396484,
+            "Bottom": 671.0091552734375,
+            "Right": 492.66058349609375,
+            "Top": 682.952392578125
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 158.99855041503906,
+            "Bottom": 608.234619140625,
+            "Right": 203.3643035888672,
+            "Top": 616.6390991210938
+          }
+        },
+        {
+          "Text": "arXiv:1810.04805v2 [cs.CL] 24 May 2019",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 36.34000015258789,
+            "Top": 584.47998046875
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1810.04805",
+    "wantArxivVersion": "v2",
+    "wantTitle": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "wantYear": 2018,
+    "wantAuthors": [
+      "Jacob Devlin",
+      "Ming-Wei Chang",
+      "Kenton Lee",
+      "Kristina Toutanova"
+    ]
+  },
+  {
+    "id": "1909.05088",
+    "filename": "1909.05088.pdf",
+    "pageCount": 6,
+    "metadata": {
+      "creator": "LaTeX with hyperref package"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 595.2760009765625,
+      "Height": 841.8900146484375,
+      "Text": "Getting Gender Right in Neural Machine Translation\nEva Vanmassenhoveα Christian Hardmeierβ\nα ADAPT, School of Computing, Dublin City University, Dublin, Ireland\nfirstname.lastname@adaptcentre.ie\nβ Department of Linguistics and Philology, Uppsala University, Uppsala, Sweden\nchristian.hardmeier@lingfil.uu.se\nAndy Wayα\nAbstract",
+      "Lines": [
+        {
+          "Text": "Getting Gender Right in Neural Machine Translation",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 136.04481506347656,
+            "Bottom": 757.2560424804688,
+            "Right": 461.7896423339844,
+            "Top": 770.1102294921875
+          }
+        },
+        {
+          "Text": "Christian Hardmeierβ",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 242.56881713867188,
+            "Bottom": 730.9268188476562,
+            "Right": 354.6830749511719,
+            "Top": 741.0999145507812
+          }
+        },
+        {
+          "Text": "Andy Wayα",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 418.2835998535156,
+            "Bottom": 728.7031860351562,
+            "Right": 477.2709655761719,
+            "Top": 739.39111328125
+          }
+        },
+        {
+          "Text": "Eva Vanmassenhoveα",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 96.19429016113281,
+            "Bottom": 730.9387817382812,
+            "Right": 204.88999938964844,
+            "Top": 739.2237548828125
+          }
+        },
+        {
+          "Text": "α ADAPT, School of Computing, Dublin City University, Dublin, Ireland",
+          "FontSize": 11.9552001953125,
+          "FontName": "CMMI8",
+          "Rect": {
+            "Left": 123.94669342041016,
+            "Bottom": 700.6527099609375,
+            "Right": 473.84295654296875,
+            "Top": 711.4124145507812
+          }
+        },
+        {
+          "Text": "firstname.lastname@adaptcentre.ie",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 181.67129516601562,
+            "Bottom": 687.0872802734375,
+            "Right": 416.172607421875,
+            "Top": 696.759033203125
+          }
+        },
+        {
+          "Text": "β Department of Linguistics and Philology, Uppsala University, Uppsala, Sweden",
+          "FontSize": 11.9552001953125,
+          "FontName": "CMMI8",
+          "Rect": {
+            "Left": 104.27210235595703,
+            "Bottom": 658.69970703125,
+            "Right": 493.3355712890625,
+            "Top": 671.2509155273438
+          }
+        },
+        {
+          "Text": "christian.hardmeier@lingfil.uu.se",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 181.4202423095703,
+            "Bottom": 645.13427734375,
+            "Right": 416.172607421875,
+            "Top": 654.8060302734375
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 158.9995880126953,
+            "Bottom": 608.234619140625,
+            "Right": 203.36534118652344,
+            "Top": 616.6390991210938
+          }
+        },
+        {
+          "Text": "arXiv:1909.05088v1 [cs.CL] 11 Sep 2019",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 36.31999969482422,
+            "Top": 577.8200073242188
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1909.05088",
+    "wantArxivVersion": "v1",
+    "wantTitle": "Getting Gender Right in Neural Machine Translation",
+    "wantYear": 2019,
+    "wantAuthors": [
+      "Eva Vanmassenhove",
+      "Christian Hardmeier",
+      "Andy Way"
+    ]
+  },
+  {
+    "id": "1910.10683",
+    "filename": "1910.10683.pdf",
+    "pageCount": 67,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Journal of Machine Learning Research 21 (2020) 1-67 Submitted 1/20; Revised 6/20; Published 6/20\nExploring the Limits of Transfer Learning with a Unified\nText-to-Text Transformer\nColin Raffel∗ craffel@gmail.com\nNoam Shazeer∗ noam@google.com\nAdam Roberts∗ adarob@google.com\nKatherine Lee∗ katherinelee@google.com\nSharan Narang sharannarang@google.com\nMichael Matena mmatena@google.com\nYanqi Zhou yanqiz@google.com\nWei Li mweili@google.com\nPeter J. Liu peterjliu@google.com\nGoogle, Mountain View, CA 94043, USA\nEditor: Ivan Titov\nAbstract",
+      "Lines": [
+        {
+          "Text": "Journal of Machine Learning Research 21 (2020) 1-67",
+          "FontSize": 7.970099925994873,
+          "FontName": "LMRoman8-Regular",
+          "Rect": {
+            "Left": 90.41444396972656,
+            "Bottom": 742.0604248046875,
+            "Right": 288.2402648925781,
+            "Top": 750.0225830078125
+          }
+        },
+        {
+          "Text": "Submitted 1/20; Revised 6/20; Published 6/20",
+          "FontSize": 7.970099925994873,
+          "FontName": "LMRoman8-Regular",
+          "Rect": {
+            "Left": 349.1557312011719,
+            "Bottom": 742.0604248046875,
+            "Right": 521.477294921875,
+            "Top": 750.0225830078125
+          }
+        },
+        {
+          "Text": "Exploring the Limits of Transfer Learning with a Unified",
+          "FontSize": 14.346199989318848,
+          "FontName": "LMRoman12-Bold",
+          "Rect": {
+            "Left": 105.02315521240234,
+            "Bottom": 676.5046997070312,
+            "Right": 506.7166748046875,
+            "Top": 689.4163208007812
+          }
+        },
+        {
+          "Text": "Text-to-Text Transformer",
+          "FontSize": 14.346199989318848,
+          "FontName": "LMRoman12-Bold",
+          "Rect": {
+            "Left": 215.86119079589844,
+            "Bottom": 661.3702392578125,
+            "Right": 395.8772888183594,
+            "Top": 671.4843139648438
+          }
+        },
+        {
+          "Text": "Colin Raffel∗",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.69817352294922,
+            "Bottom": 630.2218627929688,
+            "Right": 159.18919372558594,
+            "Top": 637.9960327148438
+          }
+        },
+        {
+          "Text": "craffel@gmail.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 420.0890808105469,
+            "Bottom": 630.201416015625,
+            "Right": 517.7125854492188,
+            "Top": 637.3545532226562
+          }
+        },
+        {
+          "Text": "Noam Shazeer∗",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.42545318603516,
+            "Bottom": 612.5068359375,
+            "Right": 172.7792205810547,
+            "Top": 620.281005859375
+          }
+        },
+        {
+          "Text": "noam@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 425.53240966796875,
+            "Bottom": 612.4863891601562,
+            "Right": 517.71630859375,
+            "Top": 619.6395263671875
+          }
+        },
+        {
+          "Text": "Adam Roberts∗",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 89.97028350830078,
+            "Bottom": 594.7908325195312,
+            "Right": 173.78121948242188,
+            "Top": 602.5650024414062
+          }
+        },
+        {
+          "Text": "adarob@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 415.1037292480469,
+            "Bottom": 594.7703857421875,
+            "Right": 517.7085571289062,
+            "Top": 601.9235229492188
+          }
+        },
+        {
+          "Text": "Katherine Lee∗",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.42545318603516,
+            "Bottom": 577.1303100585938,
+            "Right": 171.80421447753906,
+            "Top": 584.8499755859375
+          }
+        },
+        {
+          "Text": "katherinelee@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 385.0614013671875,
+            "Bottom": 577.0553588867188,
+            "Right": 517.673583984375,
+            "Top": 584.20849609375
+          }
+        },
+        {
+          "Text": "arXiv:1910.10683v4 [cs.LG] 19 Sep 2023",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 36.31999969482422,
+            "Top": 578.3599853515625
+          }
+        },
+        {
+          "Text": "Sharan Narang",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.69818115234375,
+            "Bottom": 557.2880249023438,
+            "Right": 172.6364288330078,
+            "Top": 567.073486328125
+          }
+        },
+        {
+          "Text": "sharannarang@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 379.5540771484375,
+            "Bottom": 559.34033203125,
+            "Right": 517.6954956054688,
+            "Top": 566.4934692382812
+          }
+        },
+        {
+          "Text": "Michael Matena",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.43636322021484,
+            "Bottom": 541.7002563476562,
+            "Right": 178.69097900390625,
+            "Top": 549.3257446289062
+          }
+        },
+        {
+          "Text": "mmatena@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 407.35223388671875,
+            "Bottom": 541.6253051757812,
+            "Right": 517.697998046875,
+            "Top": 548.7784423828125
+          }
+        },
+        {
+          "Text": "Yanqi Zhou",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 89.73028564453125,
+            "Bottom": 521.933349609375,
+            "Right": 152.90487670898438,
+            "Top": 531.6097412109375
+          }
+        },
+        {
+          "Text": "yanqiz@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 419.0503234863281,
+            "Bottom": 522.6141967773438,
+            "Right": 517.7099609375,
+            "Top": 531.0624389648438
+          }
+        },
+        {
+          "Text": "Wei Li",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 89.6098403930664,
+            "Bottom": 506.2474670410156,
+            "Right": 125.33714294433594,
+            "Top": 513.8074340820312
+          }
+        },
+        {
+          "Text": "mweili@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 418.88525390625,
+            "Bottom": 506.1943054199219,
+            "Right": 517.7042846679688,
+            "Top": 513.3474731445312
+          }
+        },
+        {
+          "Text": "Peter J. Liu",
+          "FontSize": 10.909099578857422,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.42548370361328,
+            "Bottom": 488.4997253417969,
+            "Right": 155.81463623046875,
+            "Top": 496.09246826171875
+          }
+        },
+        {
+          "Text": "peterjliu@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRomanCaps10-Regular",
+          "Rect": {
+            "Left": 404.29833984375,
+            "Bottom": 488.47930908203125,
+            "Right": 517.692626953125,
+            "Top": 495.6324462890625
+          }
+        },
+        {
+          "Text": "Google, Mountain View, CA 94043, USA",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRoman10-Italic",
+          "Rect": {
+            "Left": 90.31342315673828,
+            "Bottom": 467.2664489746094,
+            "Right": 267.49822998046875,
+            "Top": 476.4320373535156
+          }
+        },
+        {
+          "Text": "Editor: Ivan Titov",
+          "FontSize": 9.962599754333496,
+          "FontName": "LMRoman10-Bold",
+          "Rect": {
+            "Left": 90.3885726928711,
+            "Bottom": 434.0502014160156,
+            "Right": 174.68743896484375,
+            "Top": 441.0638732910156
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "LMRoman12-Bold",
+          "Rect": {
+            "Left": 280.7652893066406,
+            "Bottom": 398.9400634765625,
+            "Right": 330.9053955078125,
+            "Top": 407.3684997558594
+          }
+        }
+      ]
+    },
+    "wantArxivId": "1910.10683",
+    "wantArxivVersion": "v4",
+    "wantTitle": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+    "wantYear": 2019,
+    "wantAuthors": [
+      "Colin Raffel",
+      "Noam Shazeer",
+      "Adam Roberts",
+      "Katherine Lee",
+      "Sharan Narang",
+      "Michael Matena",
+      "Yanqi Zhou",
+      "Wei Li",
+      "Peter J. Liu"
+    ]
+  },
+  {
+    "id": "2005.11401",
+    "filename": "2005.11401.pdf",
+    "pageCount": 19,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Retrieval-Augmented Generation for\nKnowledge-Intensive NLP Tasks\nPatrick Lewis†‡, Ethan Perez?\n,\nAleksandra Piktus†\n, Fabio Petroni†\n, Vladimir Karpukhin†\n, Naman Goyal†\n, Heinrich Küttler†\n,\nMike Lewis†\n, Wen-tau Yih†\n, Tim Rocktäschel†‡, Sebastian Riedel†‡, Douwe Kiela†\n†Facebook AI Research; ‡University College London; ?New York University;\nplewis@fb.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "Retrieval-Augmented Generation for",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 171.2386016845703,
+            "Bottom": 675.423828125,
+            "Right": 441.41705322265625,
+            "Top": 690.8488159179688
+          }
+        },
+        {
+          "Text": "Knowledge-Intensive NLP Tasks",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 187.0514678955078,
+            "Bottom": 655.4988403320312,
+            "Right": 424.9855041503906,
+            "Top": 670.923828125
+          }
+        },
+        {
+          "Text": "Patrick Lewis†‡, Ethan Perez",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 240.60540771484375,
+            "Bottom": 601.4837036132812,
+            "Right": 364.2442932128906,
+            "Top": 611.7926025390625
+          }
+        },
+        {
+          "Text": "?",
+          "FontSize": 6.973800182342529,
+          "FontName": "CMMI7",
+          "Rect": {
+            "Left": 364.7689208984375,
+            "Bottom": 606.9667358398438,
+            "Right": 368.269775390625,
+            "Top": 610.3071899414062
+          }
+        },
+        {
+          "Text": ",",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 369.4515380859375,
+            "Bottom": 601.4837036132812,
+            "Right": 371.2846374511719,
+            "Top": 604.8112182617188
+          }
+        },
+        {
+          "Text": "Aleksandra Piktus†, Fabio Petroni†, Vladimir Karpukhin†, Naman Goyal†, Heinrich Küttler†,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 114.06764221191406,
+            "Bottom": 573.0556640625,
+            "Right": 512.900634765625,
+            "Top": 583.612548828125
+          }
+        },
+        {
+          "Text": "arXiv:2005.11401v4 [cs.CL] 12 Apr 2021",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 36.31999969482422,
+            "Top": 577.6199951171875
+          }
+        },
+        {
+          "Text": "Mike Lewis†, Wen-tau Yih†, Tim Rocktäschel†‡, Sebastian Riedel†‡, Douwe Kiela†",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 131.6124725341797,
+            "Bottom": 545.1256713867188,
+            "Right": 479.4932556152344,
+            "Top": 555.4335327148438
+          }
+        },
+        {
+          "Text": "†Facebook AI Research;‡University College London;",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMSY7",
+          "Rect": {
+            "Left": 151.62396240234375,
+            "Bottom": 518.0721435546875,
+            "Right": 365.903564453125,
+            "Top": 528.758544921875
+          }
+        },
+        {
+          "Text": "?",
+          "FontSize": 6.973800182342529,
+          "FontName": "CMMI7",
+          "Rect": {
+            "Left": 369.26690673828125,
+            "Bottom": 523.9326782226562,
+            "Right": 372.76776123046875,
+            "Top": 527.2731323242188
+          }
+        },
+        {
+          "Text": "New York University;",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 373.6805114746094,
+            "Bottom": 518.0721435546875,
+            "Right": 460.32525634765625,
+            "Top": 527.0384521484375
+          }
+        },
+        {
+          "Text": "plewis@fb.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "SFTT1000",
+          "Rect": {
+            "Left": 272.1205749511719,
+            "Bottom": 505.1402282714844,
+            "Right": 339.926025390625,
+            "Top": 513.4888916015625
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 465.99456787109375,
+            "Right": 328.2313232421875,
+            "Top": 474.3990783691406
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2005.11401",
+    "wantArxivVersion": "v4",
+    "wantTitle": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "wantYear": 2020,
+    "wantAuthors": [
+      "Patrick Lewis",
+      "Ethan Perez",
+      "Aleksandra Piktus",
+      "Fabio Petroni",
+      "Vladimir Karpukhin",
+      "Naman Goyal",
+      "Heinrich Küttler",
+      "Mike Lewis",
+      "Wen-tau Yih",
+      "Tim Rocktäschel",
+      "Sebastian Riedel",
+      "Douwe Kiela"
+    ]
+  },
+  {
+    "id": "2010.11929",
+    "filename": "2010.11929.pdf",
+    "pageCount": 22,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Published as a conference paper at ICLR 2021\nAN IMAGE IS WORTH 16X16 WORDS:\nTRANSFORMERS FOR IMAGE RECOGNITION AT SCALE\nAlexey Dosovitskiy∗,†\n, Lucas Beyer∗\n, Alexander Kolesnikov∗\n, Dirk Weissenborn∗\n,\nXiaohua Zhai∗\n, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer,\nGeorg Heigold, Sylvain Gelly, Jakob Uszkoreit, Neil Houlsby∗,†\n∗\nequal technical contribution, †\nequal advising\nGoogle Research, Brain Team\n{adosovitskiy, neilhoulsby}@google.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "Published as a conference paper at ICLR 2021",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 108.1594009399414,
+            "Bottom": 754.4790649414062,
+            "Right": 292.0390625,
+            "Top": 763.4354248046875
+          }
+        },
+        {
+          "Text": "AN IMAGE IS WORTH 16X16 WORDS:",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 108.688232421875,
+            "Bottom": 698.2251586914062,
+            "Right": 384.04736328125,
+            "Top": 710.2243041992188
+          }
+        },
+        {
+          "Text": "TRANSFORMERS FOR IMAGE RECOGNITION AT SCALE",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 108.72265625,
+            "Bottom": 678.3001708984375,
+            "Right": 503.3905334472656,
+            "Top": 690.16162109375
+          }
+        },
+        {
+          "Text": ",†, Lucas Beyer∗, Alexander Kolesnikov∗, Dirk Weissenborn∗,",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMMI7",
+          "Rect": {
+            "Left": 226.85806274414062,
+            "Bottom": 645.3916625976562,
+            "Right": 487.099609375,
+            "Top": 655.9495849609375
+          }
+        },
+        {
+          "Text": "Alexey Dosovitskiy∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 141.65765380859375,
+            "Bottom": 645.3916625976562,
+            "Right": 225.447021484375,
+            "Top": 654.3081665039062
+          }
+        },
+        {
+          "Text": "Xiaohua Zhai∗, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 149.1013641357422,
+            "Bottom": 631.588623046875,
+            "Right": 474.74530029296875,
+            "Top": 640.51513671875
+          }
+        },
+        {
+          "Text": ",†",
+          "FontSize": 6.973800182342529,
+          "FontName": "CMMI7",
+          "Rect": {
+            "Left": 440.10302734375,
+            "Bottom": 622.5975341796875,
+            "Right": 444.80523681640625,
+            "Top": 628.9924926757812
+          }
+        },
+        {
+          "Text": "Georg Heigold, Sylvain Gelly, Jakob Uszkoreit, Neil Houlsby∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 178.48458862304688,
+            "Bottom": 618.4255981445312,
+            "Right": 438.6919860839844,
+            "Top": 627.362060546875
+          }
+        },
+        {
+          "Text": "∗equal technical contribution,†equal advising",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMSY7",
+          "Rect": {
+            "Left": 221.30963134765625,
+            "Bottom": 604.5750732421875,
+            "Right": 402.9679870605469,
+            "Top": 615.2625122070312
+          }
+        },
+        {
+          "Text": "Google Research, Brain Team",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 252.33177185058594,
+            "Bottom": 591.632080078125,
+            "Right": 371.912841796875,
+            "Top": 600.598388671875
+          }
+        },
+        {
+          "Text": "{adosovitskiy,",
+          "FontSize": 9.962599754333496,
+          "FontName": "CMSY10",
+          "Rect": {
+            "Left": 200.1172637939453,
+            "Bottom": 578.0872192382812,
+            "Right": 279.49896240234375,
+            "Top": 588.0398559570312
+          }
+        },
+        {
+          "Text": "neilhoulsby}@google.com",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusMonL-Regu",
+          "Rect": {
+            "Left": 288.5948486328125,
+            "Bottom": 578.0872192382812,
+            "Right": 424.48541259765625,
+            "Top": 588.0398559570312
+          }
+        },
+        {
+          "Text": "arXiv:2010.11929v2 [cs.CV] 3 Jun 2021",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 571.52001953125
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 278.46728515625,
+            "Bottom": 539.1965942382812,
+            "Right": 333.54998779296875,
+            "Top": 547.3787231445312
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2010.11929",
+    "wantArxivVersion": "v2",
+    "wantTitle": "An Image Is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+    "wantYear": 2020,
+    "wantAuthors": [
+      "Alexey Dosovitskiy",
+      "Lucas Beyer",
+      "Alexander Kolesnikov",
+      "Dirk Weissenborn",
+      "Xiaohua Zhai",
+      "Thomas Unterthiner",
+      "Mostafa Dehghani",
+      "Matthias Minderer",
+      "Georg Heigold",
+      "Sylvain Gelly",
+      "Jakob Uszkoreit",
+      "Neil Houlsby"
+    ]
+  },
+  {
+    "id": "2103.14030",
+    "filename": "2103.14030.pdf",
+    "pageCount": 14,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows\nZe Liu†* Yutong Lin†* Yue Cao* Han Hu*‡ Yixuan Wei†\nZheng Zhang Stephen Lin Baining Guo\nMicrosoft Research Asia\n{v-zeliu1,v-yutlin,yuecao,hanhu,v-yixwe,zhez,stevelin,bainguo}@microsoft.com\nAbstract",
+      "Lines": [
+        {
+          "Text": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 64.78311157226562,
+            "Bottom": 672.1260375976562,
+            "Right": 530.5469360351562,
+            "Top": 684.9945678710938
+          }
+        },
+        {
+          "Text": "Ze Liu†*",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 142.04759216308594,
+            "Bottom": 637.1013793945312,
+            "Right": 180.71432495117188,
+            "Top": 647.079833984375
+          }
+        },
+        {
+          "Text": "Yutong Lin†*",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 193.8380126953125,
+            "Bottom": 634.6146850585938,
+            "Right": 255.1351318359375,
+            "Top": 646.935791015625
+          }
+        },
+        {
+          "Text": "Yue Cao*",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 271.3819885253906,
+            "Bottom": 637.0535888671875,
+            "Right": 315.40106201171875,
+            "Top": 646.935791015625
+          }
+        },
+        {
+          "Text": "Han Hu*‡",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 331.61212158203125,
+            "Bottom": 637.1013793945312,
+            "Right": 376.4078063964844,
+            "Top": 646.935791015625
+          }
+        },
+        {
+          "Text": "Yixuan Wei†",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 392.574951171875,
+            "Bottom": 637.0894165039062,
+            "Right": 452.3307189941406,
+            "Top": 646.935791015625
+          }
+        },
+        {
+          "Text": "Zheng Zhang",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 196.9375457763672,
+            "Bottom": 620.6666870117188,
+            "Right": 260.5511779785156,
+            "Top": 631.4263916015625
+          }
+        },
+        {
+          "Text": "Stephen Lin",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 276.35595703125,
+            "Bottom": 620.6786499023438,
+            "Right": 333.7887268066406,
+            "Top": 631.4263916015625
+          }
+        },
+        {
+          "Text": "Baining Guo",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 349.11529541015625,
+            "Bottom": 620.6666870117188,
+            "Right": 409.99114990234375,
+            "Top": 631.4263916015625
+          }
+        },
+        {
+          "Text": "Microsoft Research Asia",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 238.32742309570312,
+            "Bottom": 609.2063598632812,
+            "Right": 357.01861572265625,
+            "Top": 617.4793701171875
+          }
+        },
+        {
+          "Text": "{v-zeliu1,v-yutlin,yuecao,hanhu,v-yixwe,zhez,stevelin,bainguo}@microsoft.com",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMSY9",
+          "Rect": {
+            "Left": 94.60550689697266,
+            "Bottom": 593.1333618164062,
+            "Right": 501.2099609375,
+            "Top": 602.0907592773438
+          }
+        },
+        {
+          "Text": "arXiv:2103.14030v2 [cs.CV] 17 Aug 2021",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 36.34000015258789,
+            "Top": 583.1800537109375
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.10255432128906,
+            "Bottom": 554.16455078125,
+            "Right": 190.4683074951172,
+            "Top": 562.5690307617188
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2103.14030",
+    "wantArxivVersion": "v2",
+    "wantTitle": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+    "wantYear": 2021,
+    "wantAuthors": [
+      "Ze Liu",
+      "Yutong Lin",
+      "Yue Cao",
+      "Han Hu",
+      "Yixuan Wei",
+      "Zheng Zhang",
+      "Stephen Lin",
+      "Baining Guo"
+    ]
+  },
+  {
+    "id": "2111.06377",
+    "filename": "2111.06377.pdf",
+    "pageCount": 14,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Masked Autoencoders Are Scalable Vision Learners\nKaiming He∗,† Xinlei Chen∗ Saining Xie Yanghao Li Piotr Dollar Ross Girshick ´\n∗\nequal technical contribution †\nproject lead\nFacebook AI Research (FAIR)\nAbstract",
+      "Lines": [
+        {
+          "Text": "Masked Autoencoders Are Scalable Vision Learners",
+          "FontSize": 14.346199989318848,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 138.7578582763672,
+            "Bottom": 677.6437377929688,
+            "Right": 456.26800537109375,
+            "Top": 687.8295288085938
+          }
+        },
+        {
+          "Text": ",†",
+          "FontSize": 7.970099925994873,
+          "FontName": "CMMI8",
+          "Rect": {
+            "Left": 151.646240234375,
+            "Bottom": 651.1803588867188,
+            "Right": 156.54867553710938,
+            "Top": 658.4969482421875
+          }
+        },
+        {
+          "Text": "Piotr Dollar ´",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 373.22674560546875,
+            "Bottom": 648.4403686523438,
+            "Right": 429.85009765625,
+            "Top": 656.713623046875
+          }
+        },
+        {
+          "Text": "Kaiming He∗",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 88.31448364257812,
+            "Bottom": 645.9536743164062,
+            "Right": 150.34524536132812,
+            "Top": 656.71337890625
+          }
+        },
+        {
+          "Text": "Xinlei Chen∗",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 167.72254943847656,
+            "Bottom": 648.392578125,
+            "Right": 229.3822479248047,
+            "Top": 656.71337890625
+          }
+        },
+        {
+          "Text": "Saining Xie",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 241.026123046875,
+            "Bottom": 645.9536743164062,
+            "Right": 297.0721130371094,
+            "Top": 656.71337890625
+          }
+        },
+        {
+          "Text": "Yanghao Li",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 307.6524658203125,
+            "Bottom": 645.9536743164062,
+            "Right": 362.6702880859375,
+            "Top": 656.71337890625
+          }
+        },
+        {
+          "Text": "Ross Girshick",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 440.1076354980469,
+            "Bottom": 648.392578125,
+            "Right": 507.37957763671875,
+            "Top": 656.71337890625
+          }
+        },
+        {
+          "Text": "†project lead",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMSY6",
+          "Rect": {
+            "Left": 337.3739013671875,
+            "Bottom": 626.9852905273438,
+            "Right": 382.7466125488281,
+            "Top": 636.9482421875
+          }
+        },
+        {
+          "Text": "∗equal technical contribution",
+          "FontSize": 8.966400146484375,
+          "FontName": "CMSY6",
+          "Rect": {
+            "Left": 213.025634765625,
+            "Bottom": 626.9942016601562,
+            "Right": 316.5110168457031,
+            "Top": 635.5195922851562
+          }
+        },
+        {
+          "Text": "Facebook AI Research (FAIR)",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 223.2574462890625,
+            "Bottom": 607.2098388671875,
+            "Right": 368.5489807128906,
+            "Top": 617.4793701171875
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.10256958007812,
+            "Bottom": 579.4505615234375,
+            "Right": 190.46832275390625,
+            "Top": 587.8550415039062
+          }
+        },
+        {
+          "Text": "arXiv:2111.06377v3 [cs.CV] 19 Dec 2021",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 580.9400634765625
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2111.06377",
+    "wantArxivVersion": "v3",
+    "wantTitle": "Masked Autoencoders Are Scalable Vision Learners",
+    "wantYear": 2021,
+    "wantAuthors": [
+      "Kaiming He",
+      "Xinlei Chen",
+      "Saining Xie",
+      "Yanghao Li",
+      "Piotr Dollar",
+      "Ross Girshick"
+    ]
+  },
+  {
+    "id": "2303.08774",
+    "filename": "2303.08774.pdf",
+    "pageCount": 100,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "GPT-4 Technical Report\nOpenAI∗\nAbstract",
+      "Lines": [
+        {
+          "Text": "GPT-4 Technical Report",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 217.36695861816406,
+            "Bottom": 675.4410400390625,
+            "Right": 395.2536926269531,
+            "Top": 690.8488159179688
+          }
+        },
+        {
+          "Text": "OpenAI∗",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 289.1886901855469,
+            "Bottom": 621.16064453125,
+            "Right": 326.6120300292969,
+            "Top": 630.0771484375
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 581.8555908203125,
+            "Right": 328.2313232421875,
+            "Top": 590.2600708007812
+          }
+        },
+        {
+          "Text": "arXiv:2303.08774v6 [cs.CL] 4 Mar 2024",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 576.4000244140625
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2303.08774",
+    "wantArxivVersion": "v6",
+    "wantTitle": "GPT-4 Technical Report",
+    "wantYear": 2023,
+    "wantAuthors": null
+  },
+  {
+    "id": "2305.10601",
+    "filename": "2305.10601.pdf",
+    "pageCount": 14,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Tree of Thoughts: Deliberate Problem Solving\nwith Large Language Models\nShunyu Yao\nPrinceton University\nDian Yu\nGoogle DeepMind\nJeffrey Zhao\nGoogle DeepMind\nIzhak Shafran\nGoogle DeepMind\nThomas L. Griffiths\nPrinceton University\nYuan Cao\nGoogle DeepMind\nKarthik Narasimhan\nPrinceton University\nAbstract\nprompts: https://github.com/princeton-nlp/tree-of-thought-llm.",
+      "Lines": [
+        {
+          "Text": "Tree of Thoughts: Deliberate Problem Solving",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 136.68768310546875,
+            "Bottom": 675.423828125,
+            "Right": 474.987548828125,
+            "Top": 690.8660888671875
+          }
+        },
+        {
+          "Text": "with Large Language Models",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 198.33595275878906,
+            "Bottom": 655.4988403320312,
+            "Right": 412.9603271484375,
+            "Top": 670.923828125
+          }
+        },
+        {
+          "Text": "Shunyu Yao",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 138.2677001953125,
+            "Bottom": 601.2266235351562,
+            "Right": 189.1566619873047,
+            "Top": 610.153076171875
+          }
+        },
+        {
+          "Text": "Izhak Shafran",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 421.9122619628906,
+            "Bottom": 603.0796508789062,
+            "Right": 482.7140197753906,
+            "Top": 610.153076171875
+          }
+        },
+        {
+          "Text": "Dian Yu",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 245.2524871826172,
+            "Bottom": 603.1294555664062,
+            "Right": 279.7131042480469,
+            "Top": 610.1431274414062
+          }
+        },
+        {
+          "Text": "Jeffrey Zhao",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 330.3439025878906,
+            "Bottom": 601.2266235351562,
+            "Right": 384.2515563964844,
+            "Top": 610.1431274414062
+          }
+        },
+        {
+          "Text": "Princeton University",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 122.64640808105469,
+            "Bottom": 590.1881103515625,
+            "Right": 204.57882690429688,
+            "Top": 599.1544189453125
+          }
+        },
+        {
+          "Text": "Google DeepMind",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 225.61080932617188,
+            "Bottom": 590.1881103515625,
+            "Right": 299.6329345703125,
+            "Top": 599.1544189453125
+          }
+        },
+        {
+          "Text": "Google DeepMind",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 320.5058288574219,
+            "Bottom": 590.1881103515625,
+            "Right": 394.5279235839844,
+            "Top": 599.1544189453125
+          }
+        },
+        {
+          "Text": "Google DeepMind",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 415.40081787109375,
+            "Bottom": 590.1881103515625,
+            "Right": 489.42291259765625,
+            "Top": 599.1544189453125
+          }
+        },
+        {
+          "Text": "arXiv:2305.10601v2 [cs.CL] 3 Dec 2023",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 574.4600219726562
+          }
+        },
+        {
+          "Text": "Thomas L. Griffiths",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 142.121826171875,
+            "Bottom": 563.9916381835938,
+            "Right": 226.5050506591797,
+            "Top": 571.0551147460938
+          }
+        },
+        {
+          "Text": "Yuan Cao",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 282.9464416503906,
+            "Bottom": 563.9916381835938,
+            "Right": 324.540283203125,
+            "Top": 571.0551147460938
+          }
+        },
+        {
+          "Text": "Karthik Narasimhan",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 381.0928955078125,
+            "Bottom": 564.0015869140625,
+            "Right": 470.01904296875,
+            "Top": 571.0551147460938
+          }
+        },
+        {
+          "Text": "Princeton University",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 143.2873992919922,
+            "Bottom": 551.09912109375,
+            "Right": 225.2198028564453,
+            "Top": 560.0654296875
+          }
+        },
+        {
+          "Text": "Google DeepMind",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 266.8918151855469,
+            "Bottom": 551.09912109375,
+            "Right": 340.9139099121094,
+            "Top": 560.0654296875
+          }
+        },
+        {
+          "Text": "Princeton University",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 384.4794006347656,
+            "Bottom": 551.09912109375,
+            "Right": 466.41180419921875,
+            "Top": 560.0654296875
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 511.9245300292969,
+            "Right": 328.2313232421875,
+            "Top": 520.3290405273438
+          }
+        },
+        {
+          "Text": "prompts: https://github.com/princeton-nlp/tree-of-thought-llm.",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 143.9158172607422,
+            "Bottom": 310.25653076171875,
+            "Right": 458.1542053222656,
+            "Top": 319.4420471191406
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2305.10601",
+    "wantArxivVersion": "v2",
+    "wantTitle": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+    "wantYear": 2023,
+    "wantAuthors": [
+      "Shunyu Yao",
+      "Dian Yu",
+      "Jeffrey Zhao",
+      "Izhak Shafran",
+      "Thomas L. Griffiths",
+      "Yuan Cao",
+      "Karthik Narasimhan"
+    ]
+  },
+  {
+    "id": "2310.06825",
+    "filename": "2310.06825.pdf",
+    "pageCount": 9,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Mistral 7B\nAlbert Q. Jiang, Alexandre Sablayrolles, Arthur Mensch, Chris Bamford,\nDevendra Singh Chaplot, Diego de las Casas, Florian Bressand, Gianna Lengyel,\nGuillaume Lample, Lucile Saulnier, Lélio Renard Lavaud, Marie-Anne Lachaux,\nPierre Stock, Teven Le Scao, Thibaut Lavril, Thomas Wang, Timothée Lacroix,\nWilliam El Sayed\nAbstract\nCode: https://github.com/mistralai/mistral-src\nWebpage: https://mistral.ai/news/announcing-mistral-7b/",
+      "Lines": [
+        {
+          "Text": "Mistral 7B",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 266.7920227050781,
+            "Bottom": 678.7291870117188,
+            "Right": 344.6228332519531,
+            "Top": 690.8488159179688
+          }
+        },
+        {
+          "Text": "Albert Q. Jiang, Alexandre Sablayrolles, Arthur Mensch, Chris Bamford,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 150.0016632080078,
+            "Bottom": 624.4386596679688,
+            "Right": 461.82110595703125,
+            "Top": 633.3751220703125
+          }
+        },
+        {
+          "Text": "Devendra Singh Chaplot, Diego de las Casas, Florian Bressand, Gianna Lengyel,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 135.36148071289062,
+            "Bottom": 613.5296630859375,
+            "Right": 476.5107421875,
+            "Top": 622.4661254882812
+          }
+        },
+        {
+          "Text": "Guillaume Lample, Lucile Saulnier, Lélio Renard Lavaud, Marie-Anne Lachaux,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 134.30062866210938,
+            "Bottom": 602.6306762695312,
+            "Right": 477.8010559082031,
+            "Top": 611.766357421875
+          }
+        },
+        {
+          "Text": "Pierre Stock, Teven Le Scao, Thibaut Lavril, Thomas Wang, Timothée Lacroix,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 137.9564208984375,
+            "Bottom": 591.711669921875,
+            "Right": 473.93505859375,
+            "Top": 600.8573608398438
+          }
+        },
+        {
+          "Text": "William El Sayed",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 269.2383117675781,
+            "Bottom": 580.8126831054688,
+            "Right": 342.732421875,
+            "Top": 589.7391357421875
+          }
+        },
+        {
+          "Text": "arXiv:2310.06825v1 [cs.CL] 10 Oct 2023",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 576.1400146484375
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 444.4595642089844,
+            "Right": 328.2313232421875,
+            "Top": 452.86407470703125
+          }
+        },
+        {
+          "Text": "Code: https://github.com/mistralai/mistral-src",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 144.3541717529297,
+            "Bottom": 318.1105041503906,
+            "Right": 381.1244201660156,
+            "Top": 327.2960205078125
+          }
+        },
+        {
+          "Text": "Webpage: https://mistral.ai/news/announcing-mistral-7b/",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 143.55628967285156,
+            "Bottom": 307.2015075683594,
+            "Right": 429.52288818359375,
+            "Top": 316.38702392578125
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2310.06825",
+    "wantArxivVersion": "v1",
+    "wantTitle": "Mistral 7B",
+    "wantYear": 2023,
+    "wantAuthors": [
+      "Albert Q. Jiang",
+      "Alexandre Sablayrolles",
+      "Arthur Mensch",
+      "Chris Bamford",
+      "Devendra Singh Chaplot",
+      "Diego de las Casas",
+      "Florian Bressand",
+      "Gianna Lengyel",
+      "Guillaume Lample",
+      "Lucile Saulnier",
+      "Lélio Renard Lavaud",
+      "Marie-Anne Lachaux",
+      "Pierre Stock",
+      "Teven Le Scao",
+      "Thibaut Lavril",
+      "Thomas Wang",
+      "Timothée Lacroix",
+      "William El Sayed"
+    ]
+  },
+  {
+    "id": "2401.04088",
+    "filename": "2401.04088.pdf",
+    "pageCount": 13,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "Mixtral of Experts\nAlbert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch,\nBlanche Savary, Chris Bamford, Devendra Singh Chaplot, Diego de las Casas,\nEmma Bou Hanna, Florian Bressand, Gianna Lengyel, Guillaume Bour,\nGuillaume Lample, Lélio Renard Lavaud, Lucile Saulnier, Marie-Anne Lachaux,\nPierre Stock, Sandeep Subramanian, Sophia Yang, Szymon Antoniak, Teven Le Scao,\nThéophile Gervet, Thibaut Lavril, Thomas Wang, Timothée Lacroix, William El Sayed\nAbstract\nCode: https://github.com/mistralai/mistral-src\nWebpage: https://mistral.ai/news/mixtral-of-experts/",
+      "Lines": [
+        {
+          "Text": "Mixtral of Experts",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 237.8710174560547,
+            "Bottom": 675.4410400390625,
+            "Right": 373.889892578125,
+            "Top": 690.8488159179688
+          }
+        },
+        {
+          "Text": "Albert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 152.64166259765625,
+            "Bottom": 621.150634765625,
+            "Right": 459.180908203125,
+            "Top": 630.0870971679688
+          }
+        },
+        {
+          "Text": "Blanche Savary, Chris Bamford, Devendra Singh Chaplot, Diego de las Casas,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 140.80540466308594,
+            "Bottom": 610.2416381835938,
+            "Right": 471.0854187011719,
+            "Top": 619.1781005859375
+          }
+        },
+        {
+          "Text": "Emma Bou Hanna, Florian Bressand, Gianna Lengyel, Guillaume Bour,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 154.66439819335938,
+            "Bottom": 599.3326416015625,
+            "Right": 459.71917724609375,
+            "Top": 608.2591552734375
+          }
+        },
+        {
+          "Text": "Guillaume Lample, Lélio Renard Lavaud, Lucile Saulnier, Marie-Anne Lachaux,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 135.5456085205078,
+            "Bottom": 588.4326782226562,
+            "Right": 479.0460205078125,
+            "Top": 597.568359375
+          }
+        },
+        {
+          "Text": "Pierre Stock, Sandeep Subramanian, Sophia Yang, Szymon Antoniak, Teven Le Scao,",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 126.2503890991211,
+            "Bottom": 577.513671875,
+            "Right": 488.13177490234375,
+            "Top": 586.4501342773438
+          }
+        },
+        {
+          "Text": "Théophile Gervet, Thibaut Lavril, Thomas Wang, Timothée Lacroix, William El Sayed",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 122.0218276977539,
+            "Bottom": 566.6046752929688,
+            "Right": 490.0700988769531,
+            "Top": 575.7503662109375
+          }
+        },
+        {
+          "Text": "arXiv:2401.04088v1 [cs.LG] 8 Jan 2024",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 237.74000549316406,
+            "Right": 35.099998474121094,
+            "Top": 570.8400268554688
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656005859375,
+            "Bottom": 436.2875671386719,
+            "Right": 328.2313232421875,
+            "Top": 444.69207763671875
+          }
+        },
+        {
+          "Text": "Code: https://github.com/mistralai/mistral-src",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 144.3541717529297,
+            "Bottom": 250.59849548339844,
+            "Right": 381.1244201660156,
+            "Top": 259.78399658203125
+          }
+        },
+        {
+          "Text": "Webpage: https://mistral.ai/news/mixtral-of-experts/",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 143.55628967285156,
+            "Bottom": 239.7592315673828,
+            "Right": 413.8616943359375,
+            "Top": 248.87501525878906
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2401.04088",
+    "wantArxivVersion": "v1",
+    "wantTitle": "Mixtral of Experts",
+    "wantYear": 2024,
+    "wantAuthors": [
+      "Albert Q. Jiang",
+      "Alexandre Sablayrolles",
+      "Antoine Roux",
+      "Arthur Mensch",
+      "Blanche Savary",
+      "Chris Bamford",
+      "Devendra Singh Chaplot",
+      "Diego de las Casas",
+      "Emma Bou Hanna",
+      "Florian Bressand",
+      "Gianna Lengyel",
+      "Guillaume Bour",
+      "Guillaume Lample",
+      "Lélio Renard Lavaud",
+      "Lucile Saulnier",
+      "Marie-Anne Lachaux",
+      "Pierre Stock",
+      "Sandeep Subramanian",
+      "Sophia Yang",
+      "Szymon Antoniak",
+      "Teven Le Scao",
+      "Théophile Gervet",
+      "Thibaut Lavril",
+      "Thomas Wang",
+      "Timothée Lacroix",
+      "William El Sayed"
+    ]
+  },
+  {
+    "id": "2402.17764",
+    "filename": "2402.17764.pdf",
+    "pageCount": 8,
+    "metadata": {
+      "creator": "LaTeX with hyperref"
+    },
+    "page1": {
+      "Number": 1,
+      "Width": 612,
+      "Height": 792,
+      "Text": "The Era of 1-bit LLMs:\nAll Large Language Models are in 1.58 Bits\nShuming Ma∗ Hongyu Wang∗ Lingxiao Ma Lei Wang Wenhui Wang\nShaohan Huang Li Dong Ruiping Wang Jilong Xue Furu Wei⋄\nhttps://aka.ms/GeneralAI\nAbstract",
+      "Lines": [
+        {
+          "Text": "The Era of 1-bit LLMs:",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 220.6466827392578,
+            "Bottom": 678.7291870117188,
+            "Right": 392.7662353515625,
+            "Top": 690.8488159179688
+          }
+        },
+        {
+          "Text": "All Large Language Models are in 1.58 Bits",
+          "FontSize": 17.21540069580078,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 146.36294555664062,
+            "Bottom": 655.4988403320312,
+            "Right": 464.6929016113281,
+            "Top": 670.923828125
+          }
+        },
+        {
+          "Text": "Shuming Ma∗ Hongyu Wang∗ Lingxiao Ma",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 151.53469848632812,
+            "Bottom": 601.2246704101562,
+            "Right": 341.6807861328125,
+            "Top": 610.1611328125
+          }
+        },
+        {
+          "Text": "Lei Wang",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 351.95220947265625,
+            "Bottom": 601.2246704101562,
+            "Right": 392.7391052246094,
+            "Top": 610.1511840820312
+          }
+        },
+        {
+          "Text": "Wenhui Wang",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 403.06036376953125,
+            "Bottom": 601.2246704101562,
+            "Right": 463.13482666015625,
+            "Top": 610.1511840820312
+          }
+        },
+        {
+          "Text": "Furu Wei⋄",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 413.6273498535156,
+            "Bottom": 592.2185668945312,
+            "Right": 457.92547607421875,
+            "Top": 599.5516357421875
+          }
+        },
+        {
+          "Text": "Shaohan Huang",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 163.67572021484375,
+            "Bottom": 590.315673828125,
+            "Right": 231.54095458984375,
+            "Top": 599.2521362304688
+          }
+        },
+        {
+          "Text": "Li Dong",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 241.86221313476562,
+            "Bottom": 590.315673828125,
+            "Right": 276.1036682128906,
+            "Top": 599.2421875
+          }
+        },
+        {
+          "Text": "Ruiping Wang",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 286.4946594238281,
+            "Bottom": 590.315673828125,
+            "Right": 347.704833984375,
+            "Top": 599.2421875
+          }
+        },
+        {
+          "Text": "Jilong Xue",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 357.86669921875,
+            "Bottom": 590.315673828125,
+            "Right": 403.32598876953125,
+            "Top": 599.2421875
+          }
+        },
+        {
+          "Text": "https://aka.ms/GeneralAI",
+          "FontSize": 9.962599754333496,
+          "FontName": "NimbusRomNo9L-Regu",
+          "Rect": {
+            "Left": 254.62368774414062,
+            "Bottom": 579.297119140625,
+            "Right": 354.7976379394531,
+            "Top": 588.2534790039062
+          }
+        },
+        {
+          "Text": "arXiv:2402.17764v1 [cs.CL] 27 Feb 2024",
+          "FontSize": 20,
+          "FontName": "Times-Roman",
+          "Rect": {
+            "Left": 18.34000015258789,
+            "Bottom": 232.74002075195312,
+            "Right": 35.099998474121094,
+            "Top": 578.0800170898438
+          }
+        },
+        {
+          "Text": "Abstract",
+          "FontSize": 11.9552001953125,
+          "FontName": "NimbusRomNo9L-Medi",
+          "Rect": {
+            "Left": 283.8656311035156,
+            "Bottom": 562.7886352539062,
+            "Right": 328.23138427734375,
+            "Top": 571.193115234375
+          }
+        }
+      ]
+    },
+    "wantArxivId": "2402.17764",
+    "wantArxivVersion": "v1",
+    "wantTitle": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits",
+    "wantYear": 2024,
+    "wantAuthors": [
+      "Shuming Ma",
+      "Hongyu Wang",
+      "Lingxiao Ma",
+      "Lei Wang",
+      "Wenhui Wang",
+      "Shaohan Huang",
+      "Li Dong",
+      "Ruiping Wang",
+      "Jilong Xue",
+      "Furu Wei"
+    ]
+  }
+]

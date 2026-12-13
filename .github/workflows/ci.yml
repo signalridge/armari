@@ -1,0 +1,197 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  CGO_ENABLED: "0"
+jobs:
+  check:
+    name: Lint, Test & Codegen
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Cache Bun packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Check gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: Go vet (host and cross targets)
+        run: |
+          go vet ./...
+          GOOS=darwin GOARCH=amd64 go vet ./...
+          GOOS=darwin GOARCH=arm64 go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=arm64 go vet ./...
+          GOOS=linux GOARCH=amd64 go vet ./...
+          GOOS=linux GOARCH=arm64 go vet ./...
+      - name: Go test
+        run: go test -count=1 ./...
+      - name: Typecheck frontend (tsc)
+        run: bun run typecheck
+      - name: Install system CJK fallback fonts for reader tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Frontend unit tests (bun test)
+        run: bun test src
+      - name: Eval and harness unit tests (python unittest)
+        run: python3 -m unittest discover -s eval -p "test_*.py"
+      - name: Build frontend
+        run: bun run build:web
+      - name: Check i18n, codegen, assets, repo hygiene, and dependency licenses
+        run: |
+          bunx mygo i18n check
+          bunx mygo generate
+          go run ./internal/tools/armari-gen -check
+          go run ./internal/tools/gen-assets -check
+          go run ./internal/tools/gen-notices -check -report-only
+          go run ./internal/tools/repo-check
+          git diff --exit-code
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Working tree has uncommitted changes after codegen/notice checks:"
+            git status --short
+            exit 1
+          fi
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: macos-arm64, os: macos-latest, platform: darwin/arm64}
+          - {name: windows-amd64, os: ubuntu-latest, platform: windows/amd64}
+          - {name: linux-amd64, os: ubuntu-latest, platform: linux/amd64}
+          - {name: linux-arm64, os: ubuntu-latest, platform: linux/arm64}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Cache Bun packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Install NSIS for Windows installer
+        if: matrix.platform == 'windows/amd64' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+      - name: Build ${{ matrix.platform }}
+        run: bun run build -- -platform "${{ matrix.platform }}"
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: armari-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            build/*/*.dmg
+            build/*/*.exe
+            build/*/*.deb
+            build/*/*.rpm
+            build/*/*.tar.gz
+  windows-test:
+    name: Windows Native Tests
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run Windows logging, secret, and daemon tests
+        run: go test -count=1 ./internal/platform/logging/... ./internal/platform/secret/... ./internal/app/daemon/...
+  container-smoke:
+    name: Container Smoke (non-root read-only)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build container image
+        run: docker build -t armari:ci-smoke .
+      - name: Verify non-root user and read-only healthcheck smoke
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect --format '{{.Config.User}}' armari:ci-smoke)" = "65532:65532"
+
+          EMPTY_VOL=$(mktemp -d)
+          WORK=$(mktemp -d)
+          CID=""
+          cleanup() {
+            if [ -n "$CID" ]; then
+              docker rm -f "$CID" >/dev/null 2>&1 || true
+            fi
+            # Volume contents are owned by the container user (65532); the runner has passwordless sudo.
+            sudo rm -rf "$EMPTY_VOL" "$WORK" || true
+          }
+          trap cleanup EXIT
+
+          chmod 0777 "$EMPTY_VOL"
+          if docker run --rm --read-only --tmpfs /tmp -v "$EMPTY_VOL:/var/lib/armari" armari:ci-smoke serve; then
+            echo "expected empty-volume serve to fail closed"
+            exit 1
+          fi
+          test ! -e "$EMPTY_VOL/data/armari.db"
+          test ! -e "$EMPTY_VOL/data/device.db"
+
+          mkdir -p "$WORK/data" "$WORK/library" "$WORK/config"
+          chmod 0777 "$WORK" "$WORK/data" "$WORK/library" "$WORK/config"
+          docker run --rm --read-only --tmpfs /tmp -v "$WORK:/var/lib/armari" \
+            armari:ci-smoke library init
+
+          CID=$(docker run -d --read-only --tmpfs /tmp -v "$WORK:/var/lib/armari" \
+            armari:ci-smoke serve --http-listen 127.0.0.1:43115)
+
+          ready=0
+          for _ in $(seq 1 60); do
+            if docker exec "$CID" /usr/local/bin/armari healthcheck; then
+              ready=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$ready" != "1" ]; then
+            echo "container failed healthcheck; dumping container logs:"
+            docker logs "$CID" || true
+            exit 1
+          fi
+
+          docker stop -t 15 "$CID"
+          exit_code=$(docker wait "$CID")
+          test "$exit_code" = "0"

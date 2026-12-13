@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+    <head>
+        <meta charset="UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="applicable-device" content="pc,mobile">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="max-image-preview:large">
+            <meta name="access" content="Yes">
+        <meta name="360-site-verification" content="1268d79b5e96aecf3ff2a7dac04ad990" />
+        <title>UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation | International Journal of Computer Vision | Springer Nature Link</title>
+    <meta name="twitter:site" content="@SpringerLink"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:image:alt" content="Content cover image"/>
+    <meta name="twitter:title" content="UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation"/>
+    <meta name="twitter:description" content="International Journal of Computer Vision - Flow-guided synthesis provides a popular framework for video frame interpolation, where optical flow is firstly estimated to warp input frames, and then..."/>
+    <meta name="twitter:image" content="https://media.springernature.com/m685/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig1_HTML.png"/>
+    <meta name="journal_id" content="11263"/>
+    <meta name="dc.title" content="UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation"/>
+    <meta name="dc.source" content="International Journal of Computer Vision 2024 133:1"/>
+    <meta name="dc.format" content="text/html"/>
+    <meta name="dc.publisher" content="Springer"/>
+    <meta name="dc.date" content="2024-07-17"/>
+    <meta name="dc.type" content="OriginalPaper"/>
+    <meta name="dc.language" content="En"/>
+    <meta name="dc.copyright" content="2024 The Author(s), under exclusive licence to Springer Science+Business Media, LLC, part of Springer Nature"/>
+    <meta name="dc.rights" content="2024 The Author(s), under exclusive licence to Springer Science+Business Media, LLC, part of Springer Nature"/>
+    <meta name="dc.rightsAgent" content="journalpermissions@springernature.com"/>
+    <meta name="dc.description" content="Flow-guided synthesis provides a popular framework for video frame interpolation, where optical flow is firstly estimated to warp input frames, and then the intermediate frame is synthesized from warped representations. Within this framework, optical flow is typically estimated from coarse-to-fine by a pyramid network, but the intermediate frame is commonly synthesized in a single pass, missing the opportunity of refining possible imperfect synthesis for high-resolution and large motion cases. While cascading several synthesis networks is a natural idea, it is nontrivial to unify iterative estimation of both optical flow and intermediate frame into a compact, flexible, and general framework. In this paper, we present UPR-Net, a novel Unified Pyramid Recurrent Network for frame interpolation. Cast in a flexible pyramid framework, UPR-Net exploits lightweight recurrent modules for both bi-directional flow estimation and intermediate frame synthesis. At each pyramid level, it leverages estimated bi-directional flow to generate forward-warped representations for frame synthesis; across pyramid levels, it enables iterative refinement for both optical flow and intermediate frame. We show that our iterative synthesis significantly improves the interpolation robustness on large motion cases, and the recurrent module design enables flexible resolution-aware adaptation in testing. When trained on low-resolution data, UPR-Net can achieve excellent performance on both low- and high-resolution benchmarks. Despite being extremely lightweight (1.7M parameters), the base version of UPR-Net competes favorably with many methods that rely on much heavier architectures. Code and trained models are publicly available at: https://github.com/srcn-ivl/UPR-Net ."/>
+    <meta name="prism.issn" content="1573-1405"/>
+    <meta name="prism.publicationName" content="International Journal of Computer Vision"/>
+    <meta name="prism.publicationDate" content="2024-07-17"/>
+    <meta name="prism.volume" content="133"/>
+    <meta name="prism.number" content="1"/>
+    <meta name="prism.section" content="OriginalPaper"/>
+    <meta name="prism.startingPage" content="16"/>
+    <meta name="prism.endingPage" content="30"/>
+    <meta name="prism.copyright" content="2024 The Author(s), under exclusive licence to Springer Science+Business Media, LLC, part of Springer Nature"/>
+    <meta name="prism.rightsAgent" content="journalpermissions@springernature.com"/>
+    <meta name="prism.url" content="https://link.springer.com/article/10.1007/s11263-024-02164-x"/>
+    <meta name="prism.doi" content="doi:10.1007/s11263-024-02164-x"/>
+    <meta name="citation_pdf_url" content="https://link.springer.com/content/pdf/10.1007/s11263-024-02164-x.pdf"/>
+    <meta name="citation_fulltext_html_url" content="https://link.springer.com/article/10.1007/s11263-024-02164-x"/>
+    <meta name="citation_journal_title" content="International Journal of Computer Vision"/>
+    <meta name="citation_journal_abbrev" content="Int J Comput Vis"/>
+    <meta name="citation_publisher" content="Springer US"/>
+    <meta name="citation_issn" content="1573-1405"/>
+    <meta name="citation_title" content="UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation"/>
+    <meta name="citation_volume" content="133"/>
+    <meta name="citation_issue" content="1"/>
+    <meta name="citation_publication_date" content="2025/01"/>
+    <meta name="citation_online_date" content="2024/07/17"/>
+    <meta name="citation_firstpage" content="16"/>
+    <meta name="citation_lastpage" content="30"/>
+    <meta name="citation_article_type" content="Article"/>
+    <meta name="citation_language" content="en"/>
+    <meta name="dc.identifier" content="doi:10.1007/s11263-024-02164-x"/>
+    <meta name="DOI" content="10.1007/s11263-024-02164-x"/>
+    <meta name="size" content="324013"/>
+    <meta name="citation_doi" content="10.1007/s11263-024-02164-x"/>
+    <meta name="citation_springer_api_url" content="http://api.springer.com/xmldata/jats?q=doi:10.1007/s11263-024-02164-x&amp;api_key="/>
+    <meta name="description" content="Flow-guided synthesis provides a popular framework for video frame interpolation, where optical flow is firstly estimated to warp input frames, and then th"/>
+    <meta name="dc.creator" content="Jin, Xin"/>
+    <meta name="dc.creator" content="Wu, Longhai"/>
+    <meta name="dc.creator" content="Chen, Jie"/>
+    <meta name="dc.creator" content="Chen, Youxin"/>
+    <meta name="dc.creator" content="Koo, Jayoon"/>
+    <meta name="dc.creator" content="Hahm, Cheul-Hee"/>
+    <meta name="dc.creator" content="Chen, Zhao-Min"/>
+    <meta name="dc.subject" content="Computer Imaging, Vision, Pattern Recognition and Graphics"/>
+    <meta name="dc.subject" content="Artificial Intelligence"/>
+    <meta name="dc.subject" content="Image Processing and Computer Vision"/>
+    <meta name="dc.subject" content="Pattern Recognition"/>
+    <meta name="citation_reference" content="Bao, W., Lai, W. S., Ma, C., Zhang, X., Gao, Z., &amp; Yang, M. H. (2019). Depth-aware video frame interpolation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp.3703-3712)."/>
+    <meta name="citation_reference" content="citation_journal_title=IEEE Transactions on Pattern Analysis and Machine Intelligence; citation_title=Memc-net: Motion estimation and motion compensation driven neural network for video interpolation and enhancement; citation_author=W Bao, WS Lai, X Zhang, Z Gao, MH Yang; citation_volume=43; citation_issue=3; citation_publication_date=2019; citation_pages=933-948; citation_doi=10.1109/TPAMI.2019.2941941; citation_id=CR2"/>
+    <meta name="citation_reference" content="Charbonnier, P., Blanc-Feraud, L., Aubert, G., &amp; Barlaud, M. (1994, November). Two deterministic half-quadratic regularization algorithms for computed imaging. In Proceedings of 1st international conference on image processing (Vol. 2, pp. 168-172). IEEE."/>
+    <meta name="citation_reference" content="Chen, Q., &amp; Koltun, V. (2017). Photographic image synthesis with cascaded refinement networks. In Proceedings of the IEEE international conference on computer vision (pp. 1511-1520)."/>
+    <meta name="citation_reference" content="Cheng, X., &amp; Chen, Z. (2020, April). Video frame interpolation via deformable separable convolution. In Proceedings of the AAAI Conference on Artificial Intelligence (Vol. 34, No. 07, pp. 10607-10614)."/>
+    <meta name="citation_reference" content="citation_journal_title=In Proceedings of the AAAI Conference on Artificial Intelligence; citation_title=Channel attention is all you need for video frame interpolation; citation_author=M Choi, H Kim, B Han, N Xu, KM Lee; citation_volume=34; citation_issue=07; citation_publication_date=2020; citation_pages=10663-10671; citation_doi=10.1609/aaai.v34i07.6693; citation_id=CR6"/>
+    <meta name="citation_reference" content="citation_journal_title=Advances in Neural Information Processing Systems; citation_title=Deep generative image models using a Laplacian pyramid of adversarial networks; citation_author=EL Denton, S Chintala, R Fergus; citation_volume=2015; citation_publication_date=2015; citation_pages=1486-1494; citation_id=CR7"/>
+    <meta name="citation_reference" content="Ding, T., Liang, L., Zhu, Z., &amp; Zharkov, I. (2021). Cdfi: Compression-driven network design for frame interpolation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 8001-8011)."/>
+    <meta name="citation_reference" content="Esser, P., Rombach, R., Blattmann, A., &amp; Ommer, B. (2021). Imagebart: Bidirectional context with multinomial diffusion for autoregressive image synthesis. Advances in Neural Information Processing Systems, 34, 3518&#8211;3532."/>
+    <meta name="citation_reference" content="Flynn, J., Neulander, I., Philbin, J., &amp; Snavely, N. (2016). Deepstereo: Learning to predict new views from the world&#8217;s imagery. In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 5515-5524)."/>
+    <meta name="citation_reference" content="Huang, Z., Zhang, T., Heng, W., Shi, B., &amp; Zhou, S. (2022, October). Real-time intermediate flow estimation for video frame interpolation. In European Conference on Computer Vision (pp. 624-642). Cham: Springer Nature Switzerland."/>
+    <meta name="citation_reference" content="Ilg, E., Mayer, N., Saikia, T., Keuper, M., Dosovitskiy, A., &amp; Brox, T. (2017). Flownet 2.0: Evolution of optical flow estimation with deep networks. In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 2462-2470)."/>
+    <meta name="citation_reference" content="Jiang, H., Sun, D., Jampani, V., Yang, M. H., Learned-Miller, E., &amp; Kautz, J. (2018). Super slomo: High quality estimation of multiple intermediate frames for video interpolation. In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 9000-9008)."/>
+    <meta name="citation_reference" content="Jin, X., Wu, L., Shen, G., Chen, Y., Chen, J., Koo, J., &amp; Hahm, C. H. (2023). Enhanced bi-directional motion estimation for video frame interpolation. In Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (pp. 5049-5057)."/>
+    <meta name="citation_reference" content="Jin, X., Wu, L., Chen, J., Chen, Y., Koo, J., &amp; Hahm, C. H. (2023). A unified pyramid recurrent network for video frame interpolation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (pp. 1578-1587)."/>
+    <meta name="citation_reference" content="Kong, L., Jiang, B., Luo, D., Chu, W., Huang, X., Tai, Y., ... &amp; Yang, J. (2022). IFRNet: Intermediate feature refine network for efficient frame interpolation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (pp. 1969-1978)."/>
+    <meta name="citation_reference" content="Lee, H., Kim, T., Chung, T. Y., Pak, D., Ban, Y., &amp; Lee, S. (2020). Adacof: Adaptive collaboration of flows for video frame interpolation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 5316-5325)."/>
+    <meta name="citation_reference" content="Lee, S., Choi, N., &amp; Choi, W. I. (2022). Enhanced correlation matching based video frame interpolation. In Proceedings of the IEEE/CVF winter conference on applications of computer vision (pp. 2839-2847)."/>
+    <meta name="citation_reference" content="Liu, Z., Yeh, R. A., Tang, X., Liu, Y., &amp; Agarwala, A. (2017). Video frame synthesis using deep voxel flow. In Proceedings of the IEEE international conference on computer vision (pp. 4463-4471)."/>
+    <meta name="citation_reference" content="Loshchilov, I., &amp; Hutter, F. (2017). Decoupled weight decay regularization. arXiv preprint 
+                  arXiv:1711.05101
+                ."/>
+    <meta name="citation_reference" content="citation_journal_title=IEEE Transactions on Image Processing; citation_title=Novel integration of frame rate up conversion and HEVC coding based on rate-distortion optimization; citation_author=G Lu, X Zhang, L Chen, Z Gao; citation_volume=27; citation_issue=2; citation_publication_date=2017; citation_pages=678-691; citation_doi=10.1109/TIP.2017.2767782; citation_id=CR21"/>
+    <meta name="citation_reference" content="Lu, L., Wu, R., Lin, H., Lu, J., &amp; Jia, J. (2022). Video frame interpolation with transformer. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (pp. 3532-3542)."/>
+    <meta name="citation_reference" content="Lu, Y., Valmadre, J., Wang, H., Kannala, J., Harandi, M., &amp; Torr, P. (2020). Devon: Deformable volume network for learning optical flow. In Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (pp. 2705-2713)."/>
+    <meta name="citation_reference" content="Meister, S., Hur, J., &amp; Roth, S. (2018, April). Unflow: Unsupervised learning of optical flow with a bidirectional census loss. In Proceedings of the AAAI conference on artificial intelligence (Vol. 32, No. 1)."/>
+    <meta name="citation_reference" content="Meyer, S., Djelouah, A., McWilliams, B., Sorkine-Hornung, A., Gross, M., &amp; Schroers, C. (2018). Phasenet for video frame interpolation. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (pp. 498-507)."/>
+    <meta name="citation_reference" content="Niklaus, S., &amp; Liu, F. (2018). Context-aware synthesis for video frame interpolation. In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 1701-1710)."/>
+    <meta name="citation_reference" content="Niklaus, S., &amp; Liu, F. (2020). Softmax splatting for video frame interpolation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 5437-5446)."/>
+    <meta name="citation_reference" content="Niklaus, S., Mai, L., &amp; Liu, F. (2017). Video frame interpolation via adaptive separable convolution. In Proceedings of the IEEE international conference on computer vision (pp. 261-270)."/>
+    <meta name="citation_reference" content="Park, J., Ko, K., Lee, C., &amp; Kim, C. S. (2020). Bmbc: Bilateral motion estimation with bilateral cost volume for video interpolation. In Computer Vision-ECCV 2020: 16th European Conference, Glasgow, UK, August 23-28, 2020, Proceedings, Part XIV 16 (pp. 109-125). Springer International Publishing."/>
+    <meta name="citation_reference" content="Park, J., Lee, C., &amp; Kim, C. S. (2021). Asymmetric bilateral motion estimation for video frame interpolation. In Proceedings of the IEEE/CVF international conference on computer vision (pp. 14539-14548)."/>
+    <meta name="citation_reference" content="Sim, H., Oh, J., &amp; Kim, M. (2021). Xvfi: extreme video frame interpolation. In Proceedings of the IEEE/CVF international conference on computer vision (pp. 14489-14498)."/>
+    <meta name="citation_reference" content="Siyao, L., Zhao, S., Yu, W., Sun, W., Metaxas, D., Loy, C. C., &amp; Liu, Z. (2021). Deep animation video interpolation in the wild. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 6587-6595)."/>
+    <meta name="citation_reference" content="Soomro, K., Zamir, A. R., &amp; Shah, M. (2012). UCF101: A dataset of 101 human actions classes from videos in the wild. arXiv preprint 
+                  arXiv:1212.0402
+                ."/>
+    <meta name="citation_reference" content="Sun, D., Yang, X., Liu, M. Y., &amp; Kautz, J. (2018). Pwc-net: Cnns for optical flow using pyramid, warping, and cost volume. In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 8934-8943)."/>
+    <meta name="citation_reference" content="Teed, Z., &amp; Deng, J. (2020). Raft: Recurrent all-pairs field transforms for optical flow. In Computer Vision-ECCV 2020: 16th European Conference, Glasgow, UK, August 23-28, 2020, Proceedings, Part II 16 (pp. 402-419). Springer International Publishing."/>
+    <meta name="citation_reference" content="citation_journal_title=IEEE Transactions on Image Processing; citation_title=Image quality assessment: From error visibility to structural similarity; citation_author=Z Wang, AC Bovik, HR Sheikh, EP Simoncelli; citation_volume=13; citation_issue=4; citation_publication_date=2004; citation_pages=600-612; citation_doi=10.1109/TIP.2003.819861; citation_id=CR36"/>
+    <meta name="citation_reference" content="citation_journal_title=International Journal of Computer Vision; citation_title=Video enhancement with task-oriented flow; citation_author=T Xue, B Chen, J Wu, D Wei, WT Freeman; citation_volume=127; citation_publication_date=2019; citation_pages=1106-1125; citation_doi=10.1007/s11263-018-01144-2; citation_id=CR37"/>
+    <meta name="citation_reference" content="Zhang, H., Zhao, Y., &amp; Wang, R. (2020, August). A flexible recurrent residual pyramid network for video frame interpolation. In European conference on computer vision (pp. 474-491). Cham: Springer International Publishing."/>
+    <meta name="citation_author" content="Jin, Xin"/>
+    <meta name="citation_author_email" content="xin.jin@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics (China) R and D Center, Nanjing, China"/>
+    <meta name="citation_author" content="Wu, Longhai"/>
+    <meta name="citation_author_email" content="longhai.wu@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics (China) R and D Center, Nanjing, China"/>
+    <meta name="citation_author" content="Chen, Jie"/>
+    <meta name="citation_author_email" content="ada.chen@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics (China) R and D Center, Nanjing, China"/>
+    <meta name="citation_author" content="Chen, Youxin"/>
+    <meta name="citation_author_email" content="yx113.chen@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics (China) R and D Center, Nanjing, China"/>
+    <meta name="citation_author" content="Koo, Jayoon"/>
+    <meta name="citation_author_email" content="j.goo@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics Co., Suwon, South Korea"/>
+    <meta name="citation_author" content="Hahm, Cheul-Hee"/>
+    <meta name="citation_author_email" content="chhahm@samsung.com"/>
+    <meta name="citation_author_institution" content="Samsung Electronics Co., Suwon, South Korea"/>
+    <meta name="citation_author" content="Chen, Zhao-Min"/>
+    <meta name="citation_author_email" content="chenzhaomin123@gmail.com"/>
+    <meta name="citation_author_institution" content="The College of Computer Science and Artificial Intelligence, Wenzhou University, Wenzhou, China"/>
+    <meta name="format-detection" content="telephone=no"/>
+    <meta name="citation_cover_date" content="2025/01/01"/>
+    <meta property="og:url" content="https://link.springer.com/article/10.1007/s11263-024-02164-x"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:site_name" content="SpringerLink"/>
+    <meta property="og:title" content="UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation - International Journal of Computer Vision"/>
+    <meta property="og:description" content="Flow-guided synthesis provides a popular framework for video frame interpolation, where optical flow is firstly estimated to warp input frames, and then the intermediate frame is synthesized from warped representations. Within this framework, optical flow is typically estimated from coarse-to-fine by a pyramid network, but the intermediate frame is commonly synthesized in a single pass, missing the opportunity of refining possible imperfect synthesis for high-resolution and large motion cases. While cascading several synthesis networks is a natural idea, it is nontrivial to unify iterative estimation of both optical flow and intermediate frame into a compact, flexible, and general framework. In this paper, we present UPR-Net, a novel Unified Pyramid Recurrent Network for frame interpolation. Cast in a flexible pyramid framework, UPR-Net exploits lightweight recurrent modules for both bi-directional flow estimation and intermediate frame synthesis. At each pyramid level, it leverages estimated bi-directional flow to generate forward-warped representations for frame synthesis; across pyramid levels, it enables iterative refinement for both optical flow and intermediate frame. We show that our iterative synthesis significantly improves the interpolation robustness on large motion cases, and the recurrent module design enables flexible resolution-aware adaptation in testing. When trained on low-resolution data, UPR-Net can achieve excellent performance on both low- and high-resolution benchmarks. Despite being extremely lightweight (1.7M parameters), the base version of UPR-Net competes favorably with many methods that rely on much heavier architectures. Code and trained models are publicly available at: https://github.com/srcn-ivl/UPR-Net ."/>
+    <meta property="og:image" content="https://media.springernature.com/m685/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig1_HTML.png"/>
+        <meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#e6e6e6">
+    <script type="application/ld+json">{"mainEntity":{"headline":"UPR-Net: A Unified Pyramid Recurrent Network for Video Frame Interpolation","description":"Flow-guided synthesis provides a popular framework for video frame interpolation, where optical flow is firstly estimated to warp input frames, and then the intermediate frame is synthesized from warped representations. Within this framework, optical flow is typically estimated from coarse-to-fine by a pyramid network, but the intermediate frame is commonly synthesized in a single pass, missing the opportunity of refining possible imperfect synthesis for high-resolution and large motion cases. While cascading several synthesis networks is a natural idea, it is nontrivial to unify iterative estimation of both optical flow and intermediate frame into a compact, flexible, and general framework. In this paper, we present UPR-Net, a novel Unified Pyramid Recurrent Network for frame interpolation. Cast in a flexible pyramid framework, UPR-Net exploits lightweight recurrent modules for both bi-directional flow estimation and intermediate frame synthesis. At each pyramid level, it leverages estimated bi-directional flow to generate forward-warped representations for frame synthesis; across pyramid levels, it enables iterative refinement for both optical flow and intermediate frame. We show that our iterative synthesis significantly improves the interpolation robustness on large motion cases, and the recurrent module design enables flexible resolution-aware adaptation in testing. When trained on low-resolution data, UPR-Net can achieve excellent performance on both low- and high-resolution benchmarks. Despite being extremely lightweight (1.7M parameters), the base version of UPR-Net competes favorably with many methods that rely on much heavier architectures. Code and trained models are publicly available at: \n                https://github.com/srcn-ivl/UPR-Net\n                \n              .","datePublished":"2024-07-17T00:00:00Z","dateModified":"2024-07-17T00:00:00Z","pageStart":"16","pageEnd":"30","sameAs":"https://doi.org/10.1007/s11263-024-02164-x","keywords":["Video frame interpolation","Optical flow","Frame synthesis","Pyramid network","Recurrent network","Computer Imaging","Vision","Pattern Recognition and Graphics","Artificial Intelligence","Image Processing and Computer Vision","Pattern Recognition"],"image":["https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig1_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig2_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig3_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig4_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig5_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig6_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig7_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig8_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig9_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig10_HTML.png","https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs11263-024-02164-x/MediaObjects/11263_2024_2164_Fig11_HTML.png"],"isPartOf":{"name":"International Journal of Computer Vision","issn":["1573-1405","0920-5691"],"volumeNumber":"133","@type":["Periodical","PublicationVolume"]},"publisher":{"name":"Springer US","logo":{"url":"https://www.springernature.com/app-sn/public/images/logo-springernature.png","@type":"ImageObject"},"@type":"Organization"},"author":[{"name":"Xin Jin","url":"http://orcid.org/0000-0001-5508-7957","affiliation":[{"name":"Samsung Electronics (China) R and D Center","address":{"name":"Samsung Electronics (China) R and D Center, Nanjing, China","@type":"PostalAddress"},"@type":"Organization"}],"email":"xin.jin@samsung.com","@type":"Person"},{"name":"Longhai Wu","affiliation":[{"name":"Samsung Electronics (China) R and D Center","address":{"name":"Samsung Electronics (China) R and D Center, Nanjing, China","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"},{"name":"Jie Chen","affiliation":[{"name":"Samsung Electronics (China) R and D Center","address":{"name":"Samsung Electronics (China) R and D Center, Nanjing, China","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"},{"name":"Youxin Chen","affiliation":[{"name":"Samsung Electronics (China) R and D Center","address":{"name":"Samsung Electronics (China) R and D Center, Nanjing, China","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"},{"name":"Jayoon Koo","affiliation":[{"name":"Samsung Electronics Co.","address":{"name":"Samsung Electronics Co., Suwon, South Korea","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"},{"name":"Cheul-Hee Hahm","affiliation":[{"name":"Samsung Electronics Co.","address":{"name":"Samsung Electronics Co., Suwon, South Korea","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"},{"name":"Zhao-Min Chen","affiliation":[{"name":"Wenzhou University","address":{"name":"The College of Computer Science and Artificial Intelligence, Wenzhou University, Wenzhou, China","@type":"PostalAddress"},"@type":"Organization"}],"@type":"Person"}],"isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":".main-content"},"@type":"ScholarlyArticle"},"@context":"https://schema.org","@type":"WebPage"}</script>
+    </head>
+<body></body>
+</html>

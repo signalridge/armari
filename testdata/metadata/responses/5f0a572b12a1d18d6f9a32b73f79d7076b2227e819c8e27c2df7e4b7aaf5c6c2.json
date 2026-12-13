@@ -1,0 +1,6 @@
+{
+  "url": "https://api.openalex.org/works/https:%2F%2Fdoi.org%2F10.9999%2Farmari.nonexistent.202601",
+  "statusCode": 404,
+  "contentType": "application/json",
+  "body": "{\"error\": \"Not Found\", \"message\": \"Work https://doi.org/10.9999/armari.nonexistent.202601 not found\"}"
+}

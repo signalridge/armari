@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "documented-wire-payload: OpenAI Embeddings API v1 response schema with out-of-order data indices (https://platform.openai.com/docs/api-reference/embeddings/create, aligned with aisdk-go/testdata/cassettes/openai/embeddings.json; commercial key not available in CI)",
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/embeddings"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": ["application/json"],
+          "Openai-Processing-Ms": ["64"],
+          "Openai-Version": ["2020-10-01"],
+          "X-Request-Id": ["REDACTED"]
+        },
+        "body": {
+          "object": "list",
+          "model": "text-embedding-3-small",
+          "data": [
+            {
+              "object": "embedding",
+              "index": 1,
+              "embedding": [0.0, 0.6, 0.8, 0.0]
+            },
+            {
+              "object": "embedding",
+              "index": 0,
+              "embedding": [0.6, 0.8, 0.0, 0.0]
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 11,
+            "total_tokens": 11
+          }
+        }
+      }
+    }
+  ]
+}

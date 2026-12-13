@@ -1,0 +1,304 @@
+/* armari UI v2 · Shell chrome: rail, sidebar header and toast host (formerly the head and tail of library.css) */
+
+@layer features {
+
+.rail {
+  width: var(--rail-w);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-chrome);
+  border-inline-end: 1px solid var(--line-subtle);
+  overflow: hidden;
+  user-select: none;
+}
+
+.rail.is-drawer .ui-drawer-body {
+  padding: var(--space-0);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+html[data-vibrancy="true"][data-platform="mac"] .rail:not(.is-drawer) {
+  background: color-mix(in srgb, var(--bg-chrome) 86%, transparent);
+}
+
+.rail-top {
+  height: var(--shell-header-h);
+  min-height: var(--shell-header-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-0);
+  padding-inline-start: max(var(--space-3), var(--mygo-titlebar-inset-left, 0px));
+  padding-inline-end: var(--space-2-5);
+  border-bottom: 1px solid var(--line-subtle);
+  -webkit-app-region: drag;
+}
+
+.rail-top button,
+.rail-top .ui-badge {
+  -webkit-app-region: no-drag;
+}
+
+.rail-primary-wrap {
+  padding: var(--space-2) var(--space-2) var(--space-0);
+  flex: none;
+}
+
+.rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-2) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.rail-tree-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding-inline-start: calc(var(--tree-depth, 0) * var(--space-3-5));
+}
+
+.rail-tree-node > .ui-nav-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tree-caret {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--ink-muted);
+  border-radius: var(--radius-xs);
+}
+
+.tree-caret:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.tree-caret-spacer {
+  width: var(--space-4);
+  flex: none;
+}
+
+.nav-more-anchor {
+  position: absolute;
+  inset-inline-end: var(--space-1);
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: var(--z-sticky);
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.rail-tree-node:hover .nav-more-anchor,
+.rail-tree-node:focus-within .nav-more-anchor,
+.nav-more-anchor.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.rail-tree-node:hover > .ui-nav-item,
+.rail-tree-node:focus-within > .ui-nav-item,
+.rail-tree-node.is-menu-open > .ui-nav-item {
+  padding-inline-end: var(--space-7);
+}
+
+.nav-more-anchor .ui-icon-btn {
+  background: var(--bg-chrome);
+}
+
+.rail-tree-node:hover .nav-more-anchor .ui-icon-btn {
+  background: var(--bg-hover);
+}
+
+.rail-tag-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+
+/* ── Bottom-Center Toast Host (clears bottom-right Agent Copy CTA, D7) ── */
+.toast-host {
+  position: fixed;
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  transform: translateX(-50%);
+  bottom: calc(var(--statusbar-h) + var(--space-3));
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  max-width: min(calc(var(--space-10) * 10), calc(100vw - var(--space-8)));
+  pointer-events: none;
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--text-sm);
+  color: var(--ink-primary);
+  pointer-events: auto;
+}
+
+/* Errors and warnings keep the neutral elevated surface and ink text; only the icon and the border
+   carry the tone, so the message stays readable (danger-on-danger-soft was low contrast). */
+.toast-danger {
+  border-color: var(--danger);
+}
+
+.toast-danger .ui-toast-ic {
+  color: var(--danger);
+}
+
+.toast-warn {
+  border-color: var(--warn);
+}
+
+.toast-warn .ui-toast-ic {
+  color: var(--warn);
+}
+
+.toast-item {
+  align-items: flex-start;
+}
+
+.toast-item .ui-toast-ic,
+.toast-item > .icon-btn {
+  margin-block-start: var(--space-0-5);
+}
+
+.toast-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.toast-msg {
+  overflow-wrap: anywhere;
+}
+
+.toast-details summary {
+  display: inline-block;
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  border-radius: var(--radius-xs);
+}
+
+.toast-details summary:hover {
+  color: var(--ink-primary);
+}
+
+.toast-details summary:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--space-0-5);
+}
+
+.toast-detail-text {
+  display: block;
+  margin-block-start: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.lib-cloud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  flex: none;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.lib-cloud-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.lib-cloud-btn:disabled {
+  color: var(--fg-disabled);
+  background: var(--bg-disabled);
+  cursor: default;
+}
+
+.icon-btn:not(.ui-icon-btn) {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  flex: none;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.icon-btn:not(.ui-icon-btn):hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.icon-btn:not(.ui-icon-btn):active:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.icon-btn:not(.ui-icon-btn).active {
+  background: var(--bg-selected);
+  color: var(--accent);
+}
+
+.icon-btn:not(.ui-icon-btn):disabled {
+  background: transparent;
+  color: var(--fg-disabled);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+mark.hit {
+  background: var(--search-bg);
+  color: var(--search-ink);
+  padding: 0 var(--space-0-5);
+  border-radius: var(--space-0-5);
+  border-bottom: 1.5px solid var(--search-border);
+}
+}

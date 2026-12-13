@@ -1,0 +1,146 @@
+/* armari UI v2 · Merge dialog (imported by MergeDialog.ts) */
+
+@layer features {
+  /* ── Merge Dialog ── */
+  .merge-sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2-5);
+  }
+
+  .merge-side-card {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1-5);
+    text-align: start;
+    cursor: pointer;
+    min-width: 0;
+    transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  }
+
+  .merge-side-card:hover {
+    background: var(--bg-hover);
+  }
+
+  .merge-side-card.is-kept {
+    background: var(--bg-selected);
+    border-color: var(--accent);
+  }
+
+  .merge-side-card:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-inset-offset);
+  }
+
+  .merge-side-title {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-primary);
+    line-height: var(--leading-snug);
+    hyphens: none;
+  }
+
+  .merge-table-wrap {
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-md);
+    overflow: auto;
+    max-height: calc(var(--space-10) * 6 + var(--space-5));
+    background: var(--bg-surface);
+  }
+
+  .merge-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--text-xs);
+  }
+
+  .merge-tbl th,
+  .merge-tbl td {
+    padding: var(--space-2) var(--space-2-5);
+    border-bottom: 1px solid var(--line-subtle);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .merge-tbl thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-chrome);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-muted);
+  }
+
+  .merge-col-name {
+    width: calc(var(--space-10) * 3);
+    font-weight: var(--fw-medium);
+    color: var(--ink-secondary);
+  }
+
+  .merge-col-result {
+    color: var(--ink-primary);
+    background: var(--bg-chrome);
+  }
+
+  .merge-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-1-5);
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .merge-choice:hover {
+    background: var(--bg-hover);
+  }
+
+  .merge-choice.is-chosen {
+    background: var(--accent-soft);
+  }
+
+  .merge-val {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .merge-conflicts-box {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .merge-conflict-card {
+    padding: var(--space-2-5);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+
+  .merge-conflict-opts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  @media (max-width: 720px) {
+    .merge-sides,
+    .merge-conflict-opts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

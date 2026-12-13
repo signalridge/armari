@@ -1,0 +1,320 @@
+/* armari UI v2 · Citation Graph Feature Layer (map / timeline canvas stage, tooltip, legend, paper list) */
+
+@layer features {
+  .graph-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+    background: var(--bg-stage);
+  }
+
+  .graph-side {
+    flex: none;
+    width: calc(var(--space-10) * 7);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-inline-end: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+
+  .graph-side-body,
+  .graph-wide-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .graph-wide-list {
+    background: var(--bg-stage);
+  }
+
+  .graph-side-body .ui-list-item,
+  .graph-wide-list .ui-list-item {
+    align-items: flex-start;
+    padding: var(--space-2-5) var(--space-3);
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .graph-side-body .ui-list-item[data-hover="true"],
+  .graph-wide-list .ui-list-item[data-hover="true"] {
+    background: var(--bg-hover);
+  }
+
+  .graph-side-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .graph-side-title {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-medium);
+    line-height: var(--leading-snug);
+    color: var(--ink-primary);
+  }
+
+  .graph-side-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+  }
+
+  /* Visually hidden but exposed to assistive tech: the accessible mirror of the canvas. */
+  .graph-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .graph-canvas-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .graph-map {
+    position: absolute;
+    inset: 0;
+  }
+
+  .graph-canvas {
+    display: block;
+    /* A stale bitmap size (ResizeObserver lag after the toolbar wraps) must never overflow the stage. */
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: none;
+    cursor: grab;
+    outline: none;
+  }
+
+  .graph-canvas.is-hovering-node {
+    cursor: pointer;
+  }
+
+  .graph-canvas.is-panning {
+    cursor: grabbing;
+  }
+
+  .graph-canvas:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-inset-offset);
+  }
+
+  .graph-controls {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-end: var(--space-3);
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+  }
+
+  .graph-axis-label {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-3);
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    pointer-events: none;
+  }
+
+  .graph-tip {
+    position: absolute;
+    z-index: var(--z-popover);
+    width: calc(var(--space-10) * 7);
+    max-width: calc(100% - var(--space-4));
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-pop);
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+  }
+
+  .graph-tip[hidden] {
+    display: none;
+  }
+
+  .graph-tip-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .graph-tip-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--fw-semibold);
+    line-height: var(--leading-snug);
+    color: var(--ink-primary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .graph-tip-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .graph-tip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+  }
+
+  .graph-legend {
+    position: absolute;
+    inset-inline-end: var(--space-3);
+    inset-block-end: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    max-width: min(30rem, calc(100% - var(--space-6)));
+  }
+
+  .graph-legend-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .graph-legend-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: var(--space-1) var(--space-4);
+    padding-inline-end: var(--space-1);
+  }
+
+  .graph-legend-title {
+    margin: 0;
+    font-weight: var(--fw-semibold);
+    color: var(--ink-primary);
+  }
+
+  .graph-legend-years {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .graph-ramp {
+    width: calc(var(--space-10) * 3);
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      to right,
+      var(--graph-year-1),
+      var(--graph-year-2),
+      var(--graph-year-3),
+      var(--graph-year-4),
+      var(--graph-year-5),
+      var(--graph-year-6)
+    );
+  }
+
+  .graph-legend-note {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .graph-arrow {
+    width: var(--space-3);
+    text-align: center;
+  }
+
+  .graph-dot {
+    --dot: var(--graph-year-4);
+    flex: none;
+    display: inline-block;
+    width: var(--space-3);
+    height: var(--space-3);
+    margin-block-start: var(--space-0-5);
+    border-radius: var(--radius-pill);
+    box-sizing: border-box;
+  }
+
+  .graph-dot.is-filled {
+    background: var(--dot);
+  }
+
+  .graph-dot.is-hollow {
+    background: color-mix(in srgb, var(--dot) 18%, var(--bg-stage));
+    border: 1px solid var(--dot);
+  }
+
+  .graph-dot.is-seed {
+    box-shadow: 0 0 0 2px var(--bg-stage), 0 0 0 3.5px var(--ink-primary);
+  }
+
+  .graph-dot-sm {
+    width: var(--space-2);
+    height: var(--space-2);
+  }
+
+  .graph-dot-lg {
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+
+  .graph-isolated-hint {
+    position: absolute;
+    /* Top band, where the map has no overlay. controller.insets() reserves it as a top inset, so
+       Fit keeps the (centered) seed node and its label clear of it and of the legend below. */
+    inset-inline: 0;
+    inset-block-start: var(--space-3);
+    margin-inline: auto;
+    width: max-content;
+    max-width: min(calc(var(--space-10) * 12), calc(100% - var(--space-8)));
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-chrome);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-2-5);
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    line-height: var(--leading-normal);
+  }
+
+  .graph-isolated-text {
+    margin: var(--space-0);
+  }
+}

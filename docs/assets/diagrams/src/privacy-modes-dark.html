@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari outbound privacy gate</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #201F1C;
+      --color-ink:     #ECE8E0;
+      --color-muted:   #BEB8AC;
+      --color-accent:  #F2B4C4;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · Privacy</p>
+    <h1>armari outbound privacy gate</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="privacy-modes-dark-title privacy-modes-dark-desc">
+        <title id="privacy-modes-dark-title">armari outbound privacy gate</title>
+        <desc id="privacy-modes-dark-desc">Every outbound HTTP request passes feature toggle, loopback, Private paper, network mode, and host approval checks before leaving the process.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#837D72" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#201F1C"/>
+        <line x1="384" y1="88" x2="384" y2="116" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="384" y1="180" x2="384" y2="212" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="392" y="190" width="32" height="12" rx="2" fill="#201F1C"/>
+        <text x="408" y="199" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <line x1="384" y1="276" x2="384" y2="308" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="396" y="286" width="24" height="12" rx="2" fill="#201F1C"/>
+        <text x="408" y="295" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <line x1="384" y1="372" x2="384" y2="404" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="396" y="382" width="24" height="12" rx="2" fill="#201F1C"/>
+        <text x="408" y="391" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <line x1="384" y1="468" x2="384" y2="508" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="392" y="482" width="48" height="12" rx="2" fill="#201F1C"/>
+        <text x="416" y="491" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">ONLINE</text>
+        <line x1="308" y1="244" x2="224" y2="244" stroke="#84C6CC" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="252" y="224" width="32" height="12" rx="2" fill="#201F1C"/>
+        <text x="268" y="233" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <line x1="284" y1="536" x2="224" y2="536" stroke="#84C6CC" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="238" y="516" width="36" height="12" rx="2" fill="#201F1C"/>
+        <text x="256" y="525" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+        <path d="M 460,148 H 552 Q 560,148 560,156 V 212 Q 560,220 568,220 H 668" fill="none" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <rect x="492" y="128" width="24" height="12" rx="2" fill="#201F1C"/>
+        <text x="504" y="137" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <path d="M 460,340 H 532 Q 540,340 540,332 V 256 Q 540,248 548,248 H 668" fill="none" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <rect x="488" y="320" width="32" height="12" rx="2" fill="#201F1C"/>
+        <text x="504" y="329" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <path d="M 460,436 H 572 Q 580,436 580,428 V 284 Q 580,276 588,276 H 668" fill="none" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <rect x="490" y="416" width="52" height="12" rx="2" fill="#201F1C"/>
+        <text x="516" y="425" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">OFFLINE</text>
+        <path d="M 484,536 H 604 Q 612,536 612,528 V 340 Q 612,332 620,332 H 786 Q 794,332 794,324 V 296" fill="none" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <rect x="516" y="516" width="48" height="12" rx="2" fill="#201F1C"/>
+        <text x="540" y="525" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">DENIED</text>
+        <rect x="272" y="36" width="224" height="52" rx="24" fill="#201F1C"/>
+        <rect x="272" y="36" width="224" height="52" rx="24" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <text x="384" y="60" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Outbound HTTP Request</text>
+        <text x="384" y="75" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">kind · URL · Paper.Private</text>
+        <polygon points="384,116 460,148 384,180 308,148" fill="#201F1C"/>
+        <polygon points="384,116 460,148 384,180 308,148" fill="#252420" stroke="#ECE8E0" stroke-width="1.2"/>
+        <text x="384" y="146" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Feature</text>
+        <text x="384" y="160" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">enabled?</text>
+        <polygon points="384,212 460,244 384,276 308,244" fill="#201F1C"/>
+        <polygon points="384,212 460,244 384,276 308,244" fill="#252420" stroke="#ECE8E0" stroke-width="1.2"/>
+        <text x="384" y="242" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Loopback</text>
+        <text x="384" y="256" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">service?</text>
+        <polygon points="384,308 460,340 384,372 308,340" fill="#201F1C"/>
+        <polygon points="384,308 460,340 384,372 308,340" fill="#252420" stroke="#ECE8E0" stroke-width="1.2"/>
+        <text x="384" y="338" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Private</text>
+        <text x="384" y="352" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">paper?</text>
+        <polygon points="384,404 460,436 384,468 308,436" fill="#201F1C"/>
+        <polygon points="384,404 460,436 384,468 308,436" fill="#252420" stroke="#ECE8E0" stroke-width="1.2"/>
+        <text x="384" y="434" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Network</text>
+        <text x="384" y="448" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">mode?</text>
+        <rect x="284" y="508" width="200" height="56" rx="6" fill="#201F1C"/>
+        <rect x="284" y="508" width="200" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="292" y="514" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="313" y="522.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK</text>
+        <text x="384" y="537" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Host &amp; Mode Scope</text>
+        <text x="384" y="553" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">approval · CheckRedirect</text>
+        <rect x="40" y="212" width="184" height="64" rx="6" fill="#201F1C"/>
+        <rect x="40" y="212" width="184" height="64" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="48" y="218" width="42" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="69" y="226.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL</text>
+        <text x="132" y="246" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Loopback Allowed</text>
+        <text x="132" y="262" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">127.0.0.1 · Ollama · GROBID</text>
+        <rect x="40" y="504" width="184" height="64" rx="6" fill="#201F1C"/>
+        <rect x="40" y="504" width="184" height="64" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="48" y="510" width="30" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="63" y="518.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+        <text x="132" y="538" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Request Allowed</text>
+        <text x="132" y="554" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">scoped · hops re-checked</text>
+        <rect x="668" y="200" width="252" height="96" rx="6" fill="#201F1C"/>
+        <rect x="668" y="200" width="252" height="96" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="676" y="206" width="36" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="694" y="214.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DENY</text>
+        <text x="794" y="250" fill="#F2B4C4" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Blocked (0 bytes sent)</text>
+        <text x="794" y="266" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">local parse · FTS5 · embed still run</text>
+        <line x1="40" y1="572" x2="920" y2="572" stroke="#44413B" stroke-width="1"/>
+        <text x="40" y="594" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="128" y="584" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
+        <text x="154" y="594" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Fail-closed block</text>
+        <rect x="326" y="584" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <text x="352" y="594" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Permitted path</text>
+        <line x1="524" y1="590" x2="548" y2="590" stroke="#F2B4C4" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-accent)"/>
+        <text x="556" y="594" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Denied branch</text>
+        <line x1="722" y1="590" x2="746" y2="590" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="754" y="594" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Allowed branch</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

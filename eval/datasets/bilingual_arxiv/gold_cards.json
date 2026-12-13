@@ -1,0 +1,392 @@
+{
+  "version": "1.0",
+  "description": "10 manually curated gold PaperCard annotations grounded in real parsed open-access arXiv PDFs (EN/ZH/JA coverage).",
+  "papers": [
+    {
+      "id": "arxiv-2402.03216",
+      "arxiv_id": "2402.03216",
+      "title": "M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation",
+      "year": 2024,
+      "venue": "arXiv",
+      "paper_file": "papers/2402.03216.json",
+      "gold": {
+        "tldr": "M3-Embedding unifies dense, multi-vector, and sparse retrieval across 100+ languages and up to 8,192 tokens via self-knowledge distillation and efficient batching.",
+        "paper_type": "method",
+        "research_problem": "Existing text embedding models struggle to simultaneously support over 100 languages, multiple retrieval functionalities (dense, sparse, multi-vector), and granularities up to 8,192 tokens.",
+        "contributions": [
+          {"text": "Introduces M3-Embedding supporting multi-linguality across 100+ languages, multi-functionality (dense, sparse, multi-vector), and multi-granularity up to 8,192 tokens."},
+          {"text": "Proposes self-knowledge distillation integrating relevance scores from different retrieval functions as a teacher signal."},
+          {"text": "Designs an efficient length-grouped batching strategy with cross-GPU broadcasting to support large batch sizes and long sequences."}
+        ],
+        "methods": [
+          {"name": "M3-Embedding", "description": "Unified embedding model trained with self-knowledge distillation across dense, sparse, and multi-vector retrieval heads."},
+          {"name": "Self-Knowledge Distillation", "description": "Combines scores from dense, sparse, and multi-vector retrieval as teacher signals during training."},
+          {"name": "MCLS", "description": "Multi-CLS pooling inserting multiple CLS tokens for long document inference."}
+        ],
+        "datasets": [
+          {"name": "MIRACL", "role": "both"},
+          {"name": "Mr. TyDi", "role": "train"},
+          {"name": "MultiLongDoc", "role": "both"},
+          {"name": "MKQA", "role": "eval"}
+        ],
+        "results": [
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "M3-Embedding (Dense)", "value": "69.2", "is_proposed": true},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "M3-Embedding (All)", "value": "71.5", "is_proposed": true},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "mE5-large", "value": "66.6", "is_proposed": false},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "BM25", "value": "31.9", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Potential performance variations across all 100+ supported languages and diverse language families are not thoroughly analyzed."}
+        ],
+        "future_work": [
+          {"text": "Conduct further analysis and evaluation across a broader range of languages and linguistic characteristics."}
+        ],
+        "code_url": "https://github.com/FlagOpen/FlagEmbedding",
+        "keywords": ["text embedding", "multilingual retrieval", "self-knowledge distillation", "hybrid retrieval", "long-document retrieval"]
+      }
+    },
+    {
+      "id": "arxiv-2402.05672",
+      "arxiv_id": "2402.05672",
+      "title": "Multilingual E5 Text Embeddings: A Technical Report",
+      "year": 2024,
+      "venue": "arXiv",
+      "paper_file": "papers/2402.05672.json",
+      "gold": {
+        "tldr": "Multilingual E5 (small, base, large, and instruction-tuned) extends English E5 to multilingual text retrieval via contrastive pre-training on 1B pairs and labeled fine-tuning.",
+        "paper_type": "empirical",
+        "research_problem": "Most existing embedding models are trained exclusively on English text, limiting retrieval and semantic similarity performance in multilingual contexts.",
+        "contributions": [
+          {"text": "Releases open-source multilingual E5 text embedding models in small, base, and large sizes."},
+          {"text": "Applies two-stage training combining weakly-supervised contrastive pre-training on 1 billion multilingual text pairs with supervised fine-tuning on ~1.6M labeled pairs."},
+          {"text": "Introduces an instruction-tuned multilingual E5 model matching English-only SOTA models and surpassing LaBSE on bitext mining."}
+        ],
+        "methods": [
+          {"name": "mE5-small", "description": "Compact multilingual E5 embedding model trained with two-stage contrastive pre-training and fine-tuning."},
+          {"name": "mE5-base", "description": "Base-sized multilingual E5 embedding model."},
+          {"name": "mE5-large", "description": "Large multilingual E5 embedding model."},
+          {"name": "mE5-large-instruct", "description": "Instruction-tuned multilingual E5 model leveraging synthetic multilingual data."}
+        ],
+        "datasets": [
+          {"name": "MIRACL", "role": "both"},
+          {"name": "MTEB", "role": "eval"},
+          {"name": "MS-MARCO", "role": "train"},
+          {"name": "Mr. TyDi", "role": "train"},
+          {"name": "BUCC 2018", "role": "eval"}
+        ],
+        "results": [
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "mE5-small", "value": "60.8", "is_proposed": true},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "Recall@100 (Avg)", "system": "mE5-small", "value": "92.4", "is_proposed": true},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "nDCG@10 (Avg)", "system": "mE5-large", "value": "66.5", "is_proposed": true},
+          {"task": "multilingual retrieval", "dataset": "MIRACL", "metric": "Recall@100 (Avg)", "system": "mE5-large", "value": "94.3", "is_proposed": true}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/microsoft/unilm",
+        "keywords": ["multilingual embeddings", "contrastive learning", "text retrieval", "e5"]
+      }
+    },
+    {
+      "id": "arxiv-2305.08322",
+      "arxiv_id": "2305.08322",
+      "title": "C-EVAL: A Multi-Level Multi-Discipline Chinese Evaluation Suite for Foundation Models",
+      "year": 2023,
+      "venue": "arXiv",
+      "paper_file": "papers/2305.08322.json",
+      "gold": {
+        "tldr": "C-EVAL is a 13,948-question Chinese evaluation benchmark spanning 52 disciplines and four educational/professional difficulty levels.",
+        "paper_type": "benchmark",
+        "research_problem": "Lack of comprehensive Chinese multi-discipline benchmarks to evaluate advanced knowledge and reasoning of foundation models without English geographic bias.",
+        "contributions": [
+          {"text": "Introduces C-EVAL with 13,948 multiple-choice questions across 52 disciplines and four difficulty levels (middle school, high school, college, professional)."},
+          {"text": "Provides a C-EVAL HARD subset requiring advanced reasoning and chain-of-thought explanations for dev examples."},
+          {"text": "Evaluates 11 contemporary foundation models in zero-shot, five-shot answer-only, and chain-of-thought settings."}
+        ],
+        "methods": [
+          {"name": "Answer-Only (AO) Prompting", "description": "Zero-shot and five-shot multiple-choice evaluation extracting direct answer options."},
+          {"name": "Chain-of-Thought (COT) Prompting", "description": "Five-shot prompting with step-by-step explanations."}
+        ],
+        "datasets": [
+          {"name": "C-EVAL", "role": "eval"},
+          {"name": "C-EVAL HARD", "role": "eval"}
+        ],
+        "results": [
+          {"task": "Chinese multi-discipline QA", "dataset": "C-EVAL (test)", "metric": "Five-shot AO Accuracy", "system": "GPT-4", "value": "68.7%", "unit": "%", "is_proposed": false},
+          {"task": "Chinese multi-discipline QA", "dataset": "C-EVAL (test)", "metric": "Five-shot AO Accuracy", "system": "ChatGPT", "value": "54.4%", "unit": "%", "is_proposed": false},
+          {"task": "Chinese multi-discipline QA", "dataset": "C-EVAL (test)", "metric": "Five-shot AO Accuracy", "system": "Claude-v1.3", "value": "54.2%", "unit": "%", "is_proposed": false},
+          {"task": "Chinese multi-discipline QA", "dataset": "C-EVAL HARD", "metric": "Five-shot COT Accuracy", "system": "GPT-4", "value": "56.8%", "unit": "%", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Not authorized to evaluate and publicize results for several closed Chinese commercial models at publication time."},
+          {"text": "Even GPT-4 only reaches around 66-69% accuracy, showing substantial room for improvement in Chinese reasoning."}
+        ],
+        "future_work": [],
+        "code_url": "https://github.com/hkust-nlp/ceval",
+        "keywords": ["chinese benchmark", "evaluation suite", "foundation models", "c-eval", "chain-of-thought"]
+      }
+    },
+    {
+      "id": "arxiv-2310.19349",
+      "arxiv_id": "2310.19349",
+      "title": "Japanese SimCSE Technical Report",
+      "year": 2023,
+      "venue": "arXiv",
+      "paper_file": "papers/2310.19349.json",
+      "gold": {
+        "tldr": "Systematic study of Supervised and Unsupervised SimCSE for Japanese sentence embeddings across 24 pre-trained models and multiple NLI/unlabeled corpora.",
+        "paper_type": "empirical",
+        "research_problem": "Lack of strong, systematically evaluated open baselines for Japanese sentence embedding models.",
+        "contributions": [
+          {"text": "Evaluates SimCSE across 24 pre-trained Japanese and multilingual models, five supervised NLI datasets, and four unsupervised datasets."},
+          {"text": "Introduces NU-NLI, NU-SNLI, and NU-MNLI Japanese NLI datasets and identifies optimal training hyperparameters."},
+          {"text": "Releases four pre-trained Japanese SimCSE sentence embedding models achieving strong Japanese STS performance."}
+        ],
+        "methods": [
+          {"name": "Supervised SimCSE", "description": "Contrastive fine-tuning using Japanese NLI premise-hypothesis entailment and contradiction pairs."},
+          {"name": "Unsupervised SimCSE", "description": "Contrastive fine-tuning using standard dropout as minimal data augmentation on raw Japanese sentences."}
+        ],
+        "datasets": [
+          {"name": "JSICK", "role": "both"},
+          {"name": "JSTS", "role": "eval"},
+          {"name": "JSNLI", "role": "train"},
+          {"name": "JaNLI", "role": "train"},
+          {"name": "NU-NLI", "role": "train"}
+        ],
+        "results": [
+          {"task": "Japanese STS", "dataset": "JSICK (test)", "metric": "Spearman correlation x100", "system": "cl-tohoku/bert-base-japanese-v2 (Supervised SimCSE)", "value": "83.39", "is_proposed": true},
+          {"task": "Japanese STS", "dataset": "JSTS (val)", "metric": "Spearman correlation x100", "system": "cl-tohoku/bert-large-japanese-v2 (Supervised SimCSE)", "value": "82.98", "is_proposed": true}
+        ],
+        "limitations": [
+          {"text": "JSTS shares data with JGLUE JNLI, posing potential data leakage risks if used as a development set when training on JNLI."}
+        ],
+        "future_work": [
+          {"text": "Encourage further advancements in Japanese sentence embedding research using the released models as baselines."}
+        ],
+        "code_url": "https://github.com/hppRC/simple-simcse-ja",
+        "keywords": ["japanese nlp", "sentence embeddings", "simcse", "contrastive learning", "sts"]
+      }
+    },
+    {
+      "id": "arxiv-2404.09260",
+      "arxiv_id": "2404.09260",
+      "title": "JaFIn: Japanese Financial Instruction Dataset",
+      "year": 2024,
+      "venue": "arXiv",
+      "paper_file": "papers/2404.09260.json",
+      "gold": {
+        "tldr": "JaFIn is a manually constructed Japanese financial instruction tuning dataset that improves Japanese LLMs on domain-specific financial benchmarks and dialogue.",
+        "paper_type": "benchmark",
+        "research_problem": "General-purpose Japanese LLMs lack domain-specific instruction tuning data for Japanese financial knowledge and Q&A tasks.",
+        "contributions": [
+          {"text": "Constructs JaFIn, a Japanese financial instruction dataset from government websites, financial FAQs, and Wikipedia."},
+          {"text": "Instruction-tunes three Japanese LLMs (llm-jp-1.3b-v1.0, japanese-large-lm-1.7b, japanese-large-lm-3.6b) using LoRA on JaFIn."},
+          {"text": "Demonstrates quantitative improvements on a Japanese financial benchmark and qualitative gains in Japanese financial Q&A."}
+        ],
+        "methods": [
+          {"name": "LoRA Instruction Tuning", "description": "Parameter-efficient fine-tuning of Japanese LLMs on JaFIn instruction-response pairs."}
+        ],
+        "datasets": [
+          {"name": "JaFIn", "role": "train"},
+          {"name": "chabsa", "role": "eval"},
+          {"name": "cma_basics", "role": "eval"},
+          {"name": "cpa_audit", "role": "eval"},
+          {"name": "fp2", "role": "eval"},
+          {"name": "security_sales_1", "role": "eval"}
+        ],
+        "results": [
+          {"task": "Japanese financial benchmark", "dataset": "Japanese financial benchmark (Ave.)", "metric": "Average score", "system": "llm-jp-1.3b-v1.0-fin", "value": "0.4265", "is_proposed": true},
+          {"task": "Japanese financial benchmark", "dataset": "Japanese financial benchmark (Ave.)", "metric": "Average score", "system": "llm-jp-1.3b-v1.0", "value": "0.4256", "is_proposed": false},
+          {"task": "Japanese financial benchmark", "dataset": "Japanese financial benchmark (Ave.)", "metric": "Average score", "system": "japanese-large-lm-3.6b-fin", "value": "0.3924", "is_proposed": true},
+          {"task": "Japanese financial benchmark", "dataset": "Japanese financial benchmark (Ave.)", "metric": "Average score", "system": "japanese-large-lm-3.6b", "value": "0.3809", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Heavy reliance on Japanese government websites may cause JaFIn to lack critical viewpoints on financial systems."},
+          {"text": "Fine-tuned smaller models can still produce factual errors or repetitive text on unseen topics."}
+        ],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["japanese llm", "financial domain", "instruction tuning", "jafin", "lora"]
+      }
+    },
+    {
+      "id": "arxiv-2407.18940",
+      "arxiv_id": "2407.18940",
+      "title": "LitSearch: A Retrieval Benchmark for Scientific Literature Search",
+      "year": 2024,
+      "venue": "arXiv",
+      "paper_file": "papers/2407.18940.json",
+      "gold": {
+        "tldr": "LitSearch introduces 597 manually curated scientific literature search queries showing strong gains from instruction-tuned embeddings and GPT-4o reranking over BM25.",
+        "paper_type": "benchmark",
+        "research_problem": "Existing retrieval benchmarks do not adequately test realistic scientific literature search questions requiring conceptual understanding across full articles.",
+        "contributions": [
+          {"text": "Releases LitSearch, a 597-question retrieval benchmark combining inline-citation GPT-4 questions and author-written questions."},
+          {"text": "Benchmarks BM25, dense retrievers (GTR-T5-large, Instructor-XL, E5-large-v2, GritLM-7B), and GPT-4o reranking strategies."},
+          {"text": "Demonstrates a 24.8% absolute recall@5 gap between BM25 and GritLM-7B, plus an additional 4.4% gain from LLM reranking."}
+        ],
+        "methods": [
+          {"name": "BM25", "description": "Lexical retrieval baseline."},
+          {"name": "GritLM-7B", "description": "Instruction-finetuned generative/embedding dense retriever."},
+          {"name": "GPT-4o Reranking", "description": "Vanilla and one-hop citation-graph LLM reranking over top retrieved papers."}
+        ],
+        "datasets": [
+          {"name": "LitSearch", "role": "eval"}
+        ],
+        "results": [
+          {"task": "scientific paper retrieval", "dataset": "LitSearch (Avg. Broad)", "metric": "Recall@20", "system": "GritLM-7B", "value": "70.8", "is_proposed": false},
+          {"task": "scientific paper retrieval", "dataset": "LitSearch (Avg. Specific)", "metric": "Recall@5", "system": "GritLM-7B", "value": "74.8", "is_proposed": false},
+          {"task": "scientific paper retrieval", "dataset": "LitSearch (Avg. Broad)", "metric": "Recall@20", "system": "BM25", "value": "39.9", "is_proposed": false},
+          {"task": "scientific paper retrieval", "dataset": "LitSearch (Avg. Specific)", "metric": "Recall@5", "system": "BM25", "value": "50.0", "is_proposed": false},
+          {"task": "scientific paper retrieval", "dataset": "LitSearch (Avg. Specific)", "metric": "Recall@5", "system": "E5-large-v2", "value": "56.2", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Embeddings only index paper titles and abstracts due to context-length constraints, rather than full paper texts."}
+        ],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["scientific retrieval", "benchmark", "litsearch", "dense retrieval", "llm reranking"]
+      }
+    },
+    {
+      "id": "arxiv-2307.08691",
+      "arxiv_id": "2307.08691",
+      "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+      "year": 2023,
+      "venue": "arXiv",
+      "paper_file": "papers/2307.08691.json",
+      "gold": {
+        "tldr": "FlashAttention-2 improves GPU occupancy and reduces non-matmul FLOPs and shared memory communication, achieving ~2x speedup over FlashAttention and up to 225 TFLOPs/s in GPT training.",
+        "paper_type": "system",
+        "research_problem": "FlashAttention still reaches only 25-40% of theoretical maximum GPU FLOPs/s due to suboptimal work partitioning and non-matmul overhead.",
+        "contributions": [
+          {"text": "Tweaks the FlashAttention algorithm to reduce non-matmul FLOPs by rescaling intermediate outputs lazily."},
+          {"text": "Parallelizes both forward and backward passes along the sequence length dimension in addition to batch and head dimensions."},
+          {"text": "Distributes warps within each thread block to minimize shared memory reads/writes and avoid split-K synchronization."}
+        ],
+        "methods": [
+          {"name": "FlashAttention-2", "description": "IO-aware exact attention kernel with reduced non-matmul FLOPs, sequence-length parallelism, and warp work partitioning."}
+        ],
+        "datasets": [
+          {"name": "A100 Attention Benchmark", "role": "eval"},
+          {"name": "GPT-style End-to-End Training", "role": "eval"}
+        ],
+        "results": [
+          {"task": "end-to-end GPT training", "dataset": "A100 80GB (GPT-style)", "metric": "Training throughput", "system": "FlashAttention-2", "value": "225 TFLOPs/s", "unit": "TFLOPs/s", "is_proposed": true}
+        ],
+        "limitations": [
+          {"text": "Backward pass still requires synchronization across warps due to dependencies among Q, K, V, O, dO, dQ, dK, and dV."}
+        ],
+        "future_work": [],
+        "code_url": "https://github.com/Dao-AILab/flash-attention",
+        "keywords": ["flashattention-2", "gpu kernels", "transformer efficiency", "sequence parallelism", "io-aware attention"]
+      }
+    },
+    {
+      "id": "arxiv-2309.06180",
+      "arxiv_id": "2309.06180",
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "year": 2023,
+      "venue": "SOSP",
+      "paper_file": "papers/2309.06180.json",
+      "gold": {
+        "tldr": "PagedAttention partitions LLM KV caches into non-contiguous fixed-size blocks like OS virtual memory, enabling vLLM to achieve near-zero fragmentation and higher serving throughput.",
+        "paper_type": "system",
+        "research_problem": "Existing LLM serving systems suffer severe GPU KV-cache memory waste from internal/external fragmentation and redundant duplication, limiting batch size and throughput.",
+        "contributions": [
+          {"text": "Proposes PagedAttention, storing KV cache in non-contiguous physical memory blocks mapped via a block table."},
+          {"text": "Builds vLLM on PagedAttention with zero-copy block sharing and copy-on-write for parallel sampling and beam search."},
+          {"text": "Demonstrates 1.7x-2.7x higher request rates than Orca (Oracle) and 2.7x-8x over Orca (Max) on ShareGPT."}
+        ],
+        "methods": [
+          {"name": "PagedAttention", "description": "Attention algorithm operating over non-contiguous fixed-size KV-cache blocks inspired by virtual memory paging."},
+          {"name": "vLLM", "description": "High-throughput LLM serving engine built on PagedAttention with block-level KV sharing."}
+        ],
+        "datasets": [
+          {"name": "ShareGPT", "role": "eval"},
+          {"name": "Alpaca", "role": "eval"}
+        ],
+        "results": [
+          {"task": "LLM serving memory saving", "dataset": "Alpaca (OPT-13B, beam width 6)", "metric": "KV memory saving", "system": "vLLM", "value": "55.16%", "unit": "%", "is_proposed": true},
+          {"task": "LLM serving memory saving", "dataset": "Alpaca (OPT-13B, parallel sampling 6)", "metric": "KV memory saving", "system": "vLLM", "value": "9.79%", "unit": "%", "is_proposed": true}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "https://github.com/vllm-project/vllm",
+        "keywords": ["pagedattention", "vllm", "kv cache", "llm serving", "virtual memory"]
+      }
+    },
+    {
+      "id": "arxiv-2308.13418",
+      "arxiv_id": "2308.13418",
+      "title": "Nougat: Neural Optical Understanding for Academic Documents",
+      "year": 2023,
+      "venue": "arXiv",
+      "paper_file": "papers/2308.13418.json",
+      "gold": {
+        "tldr": "Nougat is a visual Transformer OCR model that converts scientific PDF page images directly into lightweight markup including mathematical expressions and tables.",
+        "paper_type": "method",
+        "research_problem": "PDF extraction and conventional OCR fail to preserve semantic structure and mathematical expressions in scientific documents.",
+        "contributions": [
+          {"text": "Introduces Nougat, an end-to-end Swin Transformer encoder and autoregressive decoder converting PDF page images to MultiMarkdown."},
+          {"text": "Constructs a paired dataset of scientific PDFs and LaTeXML-derived markup from arXiv and PubMed Central."},
+          {"text": "Releases pre-trained Nougat models and inference/repetition-detection code."}
+        ],
+        "methods": [
+          {"name": "Nougat", "description": "End-to-end visual encoder-decoder (Swin Transformer + mBART) mapping scientific PDF page images to markup."}
+        ],
+        "datasets": [
+          {"name": "arXiv", "role": "both"},
+          {"name": "PubMed Central (PMC)", "role": "train"}
+        ],
+        "results": [
+          {"task": "scientific document OCR", "dataset": "Nougat Test Set (All)", "metric": "BLEU", "system": "Nougat base (350M)", "value": "89.1", "is_proposed": true},
+          {"task": "scientific document OCR", "dataset": "Nougat Test Set (All)", "metric": "Edit distance", "system": "Nougat base (350M)", "value": "0.071", "is_proposed": true},
+          {"task": "scientific document OCR", "dataset": "Nougat Test Set (All)", "metric": "F1", "system": "Nougat base (350M)", "value": "93.1", "is_proposed": true},
+          {"task": "scientific document OCR", "dataset": "Nougat Test Set (All)", "metric": "BLEU", "system": "GROBID", "value": "55.6", "is_proposed": false},
+          {"task": "scientific document OCR", "dataset": "Nougat Test Set (All)", "metric": "F1", "system": "GROBID", "value": "73.0", "is_proposed": false}
+        ],
+        "limitations": [
+          {"text": "Autoregressive decoding can suffer from repetitive generation loops requiring variance-based repetition detection."}
+        ],
+        "future_work": [
+          {"text": "Accelerate future work on scientific text recognition and scanned book accessibility."}
+        ],
+        "code_url": "https://github.com/facebookresearch/nougat",
+        "keywords": ["nougat", "document ocr", "scientific pdf", "visual transformer", "latex markup"]
+      }
+    },
+    {
+      "id": "arxiv-2106.15147",
+      "arxiv_id": "2106.15147",
+      "title": "SCARF: Self-Supervised Contrastive Learning using Random Feature Corruption",
+      "year": 2022,
+      "venue": "ICLR",
+      "paper_file": "papers/2106.15147.json",
+      "gold": {
+        "tldr": "SCARF performs self-supervised contrastive pre-training on tabular data by forming corrupted views through random feature masking and marginal resampling.",
+        "paper_type": "method",
+        "research_problem": "Contrastive self-supervised learning relies on domain-specific augmentations in vision and NLP, leaving real-world tabular datasets underserved.",
+        "contributions": [
+          {"text": "Proposes SCARF, generating contrastive views for tabular inputs by corrupting a random subset of features via marginal resampling."},
+          {"text": "Evaluates SCARF across 69 real-world tabular classification datasets from OpenML-CC18 under full labels, 25% labels, and 30% label noise."},
+          {"text": "Demonstrates that SCARF outperforms autoencoder baselines and complements regularization methods such as dropout, mixup, and distillation."}
+        ],
+        "methods": [
+          {"name": "SCARF", "description": "Self-supervised contrastive pre-training with InfoNCE loss over views corrupted by random feature resampling."}
+        ],
+        "datasets": [
+          {"name": "OpenML-CC18", "role": "eval"}
+        ],
+        "results": [
+          {"task": "tabular classification", "dataset": "OpenML-CC18 (100% labeled, control)", "metric": "Average relative accuracy gain", "system": "SCARF", "value": "2.352", "is_proposed": true},
+          {"task": "tabular classification", "dataset": "OpenML-CC18 (25% labeled, control)", "metric": "Average relative accuracy gain", "system": "SCARF", "value": "3.692", "is_proposed": true},
+          {"task": "tabular classification", "dataset": "OpenML-CC18 (100% labeled, control)", "metric": "Average relative accuracy gain", "system": "AE no noise", "value": "1.107", "is_proposed": false}
+        ],
+        "limitations": [],
+        "future_work": [],
+        "code_url": "",
+        "keywords": ["scarf", "tabular data", "contrastive learning", "self-supervised learning", "openml-cc18"]
+      }
+    }
+  ]
+}

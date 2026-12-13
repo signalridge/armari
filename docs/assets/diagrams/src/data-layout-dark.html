@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari storage and directory layout</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #201F1C;
+      --color-ink:     #ECE8E0;
+      --color-muted:   #BEB8AC;
+      --color-accent:  #F2B4C4;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Tree · Storage</p>
+    <h1>armari storage and directory layout</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-layout-dark-title data-layout-dark-desc">
+        <title id="data-layout-dark-title">armari storage and directory layout</title>
+        <desc id="data-layout-dark-desc">armari separates config.toml, application dataDir (SQLite, models, sync, daemon runtime), and libraryDir attachments and derived cache.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
+          <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#837D72" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#201F1C"/>
+        <line x1="200" y1="196" x2="228" y2="196" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 256,68 H 236 Q 228,68 228,76 V 196" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <line x1="228" y1="196" x2="256" y2="196" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 228,196 V 364 Q 228,372 236,372 H 256" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <line x1="464" y1="196" x2="492" y2="196" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 520,132 H 500 Q 492,132 492,140 V 196" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <line x1="492" y1="196" x2="520" y2="196" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 492,196 V 252 Q 492,260 500,260 H 520" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <line x1="464" y1="372" x2="492" y2="372" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 520,340 H 500 Q 492,340 492,348 V 372" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <path d="M 492,372 V 396 Q 492,404 500,404 H 520" fill="none" stroke="#837D72" stroke-width="1.2"/>
+        <rect x="40" y="168" width="160" height="56" rx="6" fill="#201F1C"/>
+        <rect x="40" y="168" width="160" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="48" y="174" width="36" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="66" y="182.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">ROOT</text>
+        <text x="120" y="197" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari Storage</text>
+        <text x="120" y="213" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OS user paths</text>
+        <rect x="256" y="40" width="208" height="56" rx="6" fill="#201F1C"/>
+        <rect x="256" y="40" width="208" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="264" y="46" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="279" y="54.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CFG</text>
+        <text x="360" y="69" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">config.toml</text>
+        <text x="360" y="85" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">~/.config/armari/</text>
+        <rect x="256" y="168" width="208" height="56" rx="6" fill="#201F1C"/>
+        <rect x="256" y="168" width="208" height="56" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="264" y="174" width="30" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="279" y="182.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DIR</text>
+        <text x="360" y="197" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">dataDir/</text>
+        <text x="360" y="213" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">App Support / XDG / AppData</text>
+        <rect x="256" y="344" width="208" height="56" rx="6" fill="#201F1C"/>
+        <rect x="256" y="344" width="208" height="56" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="264" y="350" width="30" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="279" y="358.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DIR</text>
+        <text x="360" y="373" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">libraryDir/</text>
+        <text x="360" y="389" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">~/armari (default)</text>
+        <rect x="520" y="104" width="400" height="56" rx="6" fill="#201F1C"/>
+        <rect x="520" y="104" width="400" height="56" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="528" y="110" width="28" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="542" y="118.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="720" y="133" fill="#F2B4C4" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Databases &amp; Named Libraries</text>
+        <text x="720" y="149" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">device.db · armari.db · libraries/&lt;name&gt;/</text>
+        <rect x="520" y="168" width="400" height="56" rx="6" fill="#201F1C"/>
+        <rect x="520" y="168" width="400" height="56" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="528" y="174" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="549" y="182.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+        <text x="720" y="197" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Models, Sync &amp; Backups</text>
+        <text x="720" y="213" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">models/ · sync/&lt;id&gt;/ · backups/pre-sync-*.db</text>
+        <rect x="520" y="232" width="400" height="56" rx="6" fill="#201F1C"/>
+        <rect x="520" y="232" width="400" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="528" y="238" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="543" y="246.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">RUN</text>
+        <text x="720" y="261" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Daemon Runtime &amp; Logs</text>
+        <text x="720" y="277" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">daemon.sock · daemon.json · armari.lock · logs/</text>
+        <rect x="520" y="312" width="400" height="56" rx="6" fill="#201F1C"/>
+        <rect x="520" y="312" width="400" height="56" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="528" y="318" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="549" y="326.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+        <text x="720" y="341" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Managed PDFs</text>
+        <text x="720" y="357" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">papers/&lt;2-hex&gt;/&lt;paper_id&gt;/&lt;file&gt;.pdf</text>
+        <rect x="520" y="376" width="400" height="56" rx="6" fill="#201F1C"/>
+        <rect x="520" y="376" width="400" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="528" y="382" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="549" y="390.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+        <text x="720" y="405" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Derived Parse Artifacts</text>
+        <text x="720" y="421" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">derived/&lt;sha256&gt;/&lt;parser&gt;-&lt;ver&gt;-&lt;hash&gt;/doc.json</text>
+        <line x1="40" y1="452" x2="920" y2="452" stroke="#44413B" stroke-width="1"/>
+        <text x="40" y="474" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="128" y="464" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
+        <text x="154" y="474" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">SQLite databases</text>
+        <rect x="326" y="464" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <text x="352" y="474" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Root directory</text>
+        <rect x="524" y="464" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <text x="550" y="474" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Managed assets</text>
+        <rect x="722" y="464" width="18" height="12" rx="3" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <text x="748" y="474" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Config &amp; runtime</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

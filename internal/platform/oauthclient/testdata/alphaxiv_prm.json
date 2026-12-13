@@ -1,0 +1,1 @@
+{"resource":"https://api.alphaxiv.org/mcp/v1","authorization_servers":["https://api.alphaxiv.org/auth"],"scopes_supported":["email","profile"],"bearer_methods_supported":["header"]}

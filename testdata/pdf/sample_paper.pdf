@@ -1,0 +1,67 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 8 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+7 0 obj
+<< /Length 473 >>
+stream
+BT
+/F1 9 Tf 72 760 Td (Proceedings of the 41st International Conference on Machine Learning (ICML 2024)) Tj
+ET
+BT
+/F1 9 Tf 0 1 -1 0 28 220 Tm (arXiv:2401.12345v2 [cs.LG] 20 Jan 2024) Tj
+ET
+BT
+/F2 18 Tf 72 710 Td (Efficient Pure-Go Extraction of) Tj
+0 -22 Td (Academic Identifiers from PDFs) Tj
+ET
+BT
+/F1 11 Tf 72 650 Td (Alice Smith, Bob Jones) Tj
+0 -24 Td (DOI: https://doi.org/10.1145/3442188.3445922) Tj
+0 -18 Td (Abstract: We evaluate text extraction in pure Go.) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Length 89 >>
+stream
+BT
+/F1 10 Tf 72 740 Td (Page two body text with reference 10.5555/3295222.3295349.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Title (Efficient Pure-Go Extraction of Academic Identifiers from PDFs) /Subject (arXiv:2401.12345v2) /Author (Alice Smith) >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000000393 00000 n 
+0000000463 00000 n 
+0000000538 00000 n 
+0000001062 00000 n 
+0000001201 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Info 9 0 R >>
+startxref
+1346
+%%EOF

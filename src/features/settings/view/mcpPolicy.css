@@ -1,0 +1,56 @@
+@layer features {
+/* ── Settings > MCP: per-library local MCP policy ── */
+.mcp-policy-warn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--ink-primary);
+  font-size: var(--text-xs);
+}
+
+.mcp-policy-dirs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mcp-policy-dirs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.mcp-policy-dir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  font-size: var(--text-xs);
+  min-width: 0;
+}
+
+.mcp-policy-dir > .mono {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mcp-policy-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mcp-policy-input {
+  flex: 1 1 calc(var(--space-10) * 4);
+  min-width: 0;
+}
+}

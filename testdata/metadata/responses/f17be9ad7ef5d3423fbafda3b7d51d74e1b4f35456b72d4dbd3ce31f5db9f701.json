@@ -1,0 +1,6 @@
+{
+  "url": "https://api.crossref.org/works/10.9999%2Farmari.fake.999999",
+  "statusCode": 404,
+  "contentType": "text/plain",
+  "body": "Resource not found."
+}

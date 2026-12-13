@@ -1,0 +1,69 @@
+=== empty ===
+IN:  
+OUT: 
+
+=== spec_contrastive ===
+IN:  对比学习
+OUT: 对 比 学 习 对比 比学 学习
+
+=== single_han ===
+IN:  对
+OUT: 对
+
+=== two_han ===
+IN:  对比
+OUT: 对 比 对比
+
+=== latin_plain ===
+IN:  Contrastive Learning for Tabular Data
+OUT: Contrastive Learning for Tabular Data
+
+=== latin_diacritics ===
+IN:  Café résumé naïve Müller François
+OUT: Café résumé naïve Müller François
+
+=== mixed_cjk_latin ===
+IN:  Transformer对比学习2024
+OUT: Transformer 对 比 学 习 对比 比学 学习 2024
+
+=== mixed_with_spaces ===
+IN:  基于 Transformer 的对比学习方法 ResNet-50
+OUT: 基 于 基于 Transformer 的 对 比 学 习 方 法 的对 对比 比学 学习 习方 方法 ResNet-50
+
+=== japanese_kanji_kana ===
+IN:  日本語の自然言語処理と機械学習
+OUT: 日 本 語 の 自 然 言 語 処 理 と 機 械 学 習 日本 本語 語の の自 自然 然言 言語 語処 処理 理と と機 機械 械学 学習
+
+=== japanese_katakana_long ===
+IN:  データベースとコーヒーのテスト
+OUT: デ ー タ ベ ー ス と コ ー ヒ ー の テ ス ト デー ータ タベ ベー ース スと とコ コー ーヒ ヒー ーの のテ テス スト
+
+=== japanese_iteration ===
+IN:  日々の研究と人々の論文
+OUT: 日 々 の 研 究 と 人 々 の 論 文 日々 々の の研 研究 究と と人 人々 々の の論 論文
+
+=== nfkc_fullwidth_ligature ===
+IN:  Ｈｅｌｌｏ　对比学习（ﬁle）２０２４
+OUT: Hello 对 比 学 习 对比 比学 学习 (file)2024
+
+=== cjk_punct ===
+IN:  对比学习：一种自监督方法。
+OUT: 对 比 学 习 对比 比学 学习 : 一 种 自 监 督 方 法 一种 种自 自监 监督 督方 方法 。
+
+=== korean_hangul ===
+IN:  대조학습과 트랜스포머
+OUT: 대 조 학 습 과 트 랜 스 포 머 대조 조학 학습 습과 과트 트랜 랜스 스포 포머
+
+=== pdf_layout_gap_zh ===
+IN:  两个 B-rep 实体模型的曲 面求交
+和成员判别
+OUT: 两 个 两个 B-rep 实 体 模 型 的 曲 面 求 交 和 成 员 判 别 实体 体模 模型 型的 的曲 曲面 面求 求交 交和 和成 成员 员判 判别
+
+=== pdf_layout_gap_ja ===
+IN:  情報の消化効率の評 価モデル
+OUT: 情 報 の 消 化 効 率 の 評 価 モ デ ル 情報 報の の消 消化 化効 効率 率の の評 評価 価モ モデ デル
+
+=== cjk_latin_space_kept ===
+IN:  基于 Transformer 的方法
+OUT: 基 于 基于 Transformer 的 方 法 的方 方法
+

@@ -1,0 +1,406 @@
+{
+  "papers": [
+    {
+      "id": "ls-arxiv-1706.03762",
+      "title": "Attention Is All You Need",
+      "abstract": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "year": 2017,
+      "venue": "NeurIPS",
+      "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar"],
+      "tags": ["transformer", "attention", "nlp"],
+      "chunks": [
+        "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+        "Scaled dot-product attention computes compatibility weights between queries and keys divided by the square root of the key dimension to prevent softmax saturation."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2005.11401",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "abstract": "We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) models which combine pre-trained parametric and non-parametric memory for language generation.",
+      "year": 2020,
+      "venue": "NeurIPS",
+      "authors": ["Patrick Lewis", "Ethan Perez", "Aleksandra Piktus"],
+      "tags": ["rag", "retrieval", "qa"],
+      "chunks": [
+        "RAG models combine a parametric seq2seq generator with a dense non-parametric Wikipedia index accessed through a neural retriever.",
+        "Grounding generation in retrieved passages improves factual accuracy and reduces hallucination on open-domain question answering."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2204.07550",
+      "title": "ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction",
+      "abstract": "While neural retrieval methods have recently surpassed term-matching approaches in effectiveness, they incur substantial memory overhead. ColBERTv2 pairs denoised supervision with residual centroid compression.",
+      "year": 2022,
+      "venue": "NAACL",
+      "authors": ["Keshav Santhanam", "Omar Khattab", "Jon Saad-Falcon"],
+      "tags": ["retrieval", "late-interaction", "compression"],
+      "chunks": [
+        "ColBERTv2 pairs denoised supervision with residual centroid compression to cut late-interaction vector storage by 6 to 10 times.",
+        "On MS MARCO Passage ranking, compressed multi-vector representations retain high MRR@10 while fitting comfortably in memory."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2407.18940",
+      "title": "LitSearch: A Retrieval Benchmark for Scientific Literature Search",
+      "abstract": "We introduce LitSearch, a benchmark comprising 597 realistic questions about recent machine learning and NLP papers paired with ground-truth cited articles.",
+      "year": 2024,
+      "venue": "EMNLP",
+      "authors": ["Anirudh Ajith", "Mengzhou Xia", "Alexis Chevalier"],
+      "tags": ["benchmark", "scientific-search", "rag"],
+      "chunks": [
+        "LitSearch contains 597 natural information-seeking questions derived from author-written literature review statements and GPT-4 rewrites.",
+        "Evaluating dense and lexical retrievers on LitSearch reveals strong gains from hybrid ranking and full-text passage indexing."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2307.08691",
+      "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+      "abstract": "Scaling Transformers to long context lengths requires IO-aware exact attention kernels. FlashAttention-2 reduces non-matmul FLOPs and parallelizes across sequence length.",
+      "year": 2023,
+      "venue": "ICLR",
+      "authors": ["Tri Dao"],
+      "tags": ["attention", "gpu", "llm-inference"],
+      "chunks": [
+        "FlashAttention-2 reorders inner and outer loops to keep accumulators in SRAM registers and parallelize work across the sequence length dimension.",
+        "On A100 GPUs, FlashAttention-2 achieves up to 225 TFLOPs/s, nearly doubling the utilization of FlashAttention-1."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2306.14048",
+      "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+      "abstract": "Large language model key-value caches consume gigabytes of GPU memory. We discover that a small set of heavy-hitter tokens dominate attention weights and propose H2O eviction.",
+      "year": 2023,
+      "venue": "NeurIPS",
+      "authors": ["Zhenyu Zhang", "Ying Sheng", "Tianyi Zhou"],
+      "tags": ["kv-cache", "eviction", "llm-inference"],
+      "chunks": [
+        "During autoregressive decoding, attention matrices are highly sparse and dominated by a small subset of heavy-hitter tokens.",
+        "H2O formulates KV-cache eviction as a submodular optimization problem balancing recent tokens and heavy-hitter accumulators."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2211.17192",
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "abstract": "Inference from large autoregressive models is slow due to serial token generation. Speculative decoding uses a smaller draft model to propose candidate continuations verified in parallel.",
+      "year": 2022,
+      "venue": "ICML",
+      "authors": ["Yaniv Leviathan", "Matan Kalman", "Yossi Matias"],
+      "tags": ["speculative", "decoding", "llm-inference"],
+      "chunks": [
+        "Speculative decoding samples candidate tokens from a lightweight draft model and validates them in a single parallel forward pass of the target model.",
+        "Rejection sampling guarantees the exact output distribution of the target model without quality degradation."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2106.09685",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "abstract": "Pre-trained language models can be adapted to downstream tasks without updating all weights by injecting trainable low-rank decomposition matrices into Transformer layers.",
+      "year": 2021,
+      "venue": "ICLR",
+      "authors": ["Edward J. Hu", "Yelong Shen", "Phillip Wallis"],
+      "tags": ["lora", "fine-tuning", "transformers"],
+      "chunks": [
+        "LoRA freezes the pre-trained weight matrices and learns low-rank update deltas A and B in each attention projection.",
+        "Because adapter weights can be merged linearly at inference time, LoRA introduces zero additional serving latency."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2205.13147",
+      "title": "Matryoshka Representation Learning",
+      "abstract": "Learned representations are typically fixed-dimension vectors. Matryoshka Representation Learning (MRL) encodes coarse-to-fine information so leading vector prefixes remain accurate.",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "authors": ["Aditya Kusupati", "Gantavya Bhatt", "Aniket Rege"],
+      "tags": ["embeddings", "truncation", "mrl"],
+      "chunks": [
+        "Matryoshka Representation Learning optimizes nested losses over exponentially spaced prefixes such as 64, 128, 256, and 768 dimensions.",
+        "Prefix truncation to 256 dimensions reduces vector memory and dot-product latency by 3x with minimal accuracy loss."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2106.15147",
+      "title": "SCARF: Self-Supervised Contrastive Learning using Random Feature Corruption",
+      "abstract": "Contrastive self-supervised learning relies on domain-specific augmentations that are absent in tabular datasets. SCARF creates views by randomly corrupting feature subsets.",
+      "year": 2021,
+      "venue": "ICLR",
+      "authors": ["Dara Bahri", "Heinrich Jiang", "Yi Tay"],
+      "tags": ["tabular", "contrastive", "self-supervised"],
+      "chunks": [
+        "SCARF forms positive pairs by replacing a random fraction of tabular feature columns with draws from each column's empirical marginal distribution.",
+        "On OpenML-CC18 classification tasks, SCARF outperforms supervised baselines especially under label noise and limited labels."
+      ]
+    },
+    {
+      "id": "ls-arxiv-0907.2842",
+      "title": "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods",
+      "abstract": "Combining ranked lists from multiple information retrieval systems without parameter tuning is challenging. Reciprocal Rank Fusion scores documents by 1/(k+rank).",
+      "year": 2009,
+      "venue": "SIGIR",
+      "authors": ["Gordon V. Cormack", "Charles L. A. Clarke", "Stefan Buettcher"],
+      "tags": ["rrf", "fusion", "retrieval"],
+      "chunks": [
+        "Reciprocal Rank Fusion assigns each document a combined score equal to the sum of 1/(60 + rank) across all participating rankers.",
+        "With constant k=60, RRF prevents top-ranked outliers from dominating while consistently improving retrieval effectiveness over single rankers."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2408.09869",
+      "title": "Docling Technical Report: Structured PDF Conversion for AI Pipelines",
+      "abstract": "Parsing scientific PDFs accurately requires layout detection, reading order reconstruction, and table structure recovery. Docling delivers fast local PDF-to-JSON conversion.",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Christoph Auer", "Maksym Lysak", "Ahmed Nassar"],
+      "tags": ["pdf-parsing", "layout", "docjson"],
+      "chunks": [
+        "Docling combines a layout analysis model with TableFormer to reconstruct multi-column reading order, equations, and table cells with bounding boxes.",
+        "Normalized page bounding coordinates enable downstream retrieval systems to highlight exact evidence regions inside PDF viewers."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2101.03961",
+      "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+      "abstract": "Mixture-of-Experts layers increase parameter count without increasing per-token FLOPs. Switch Transformers route each token to a single top-1 expert.",
+      "year": 2021,
+      "venue": "JMLR",
+      "authors": ["William Fedus", "Barret Zoph", "Noam Shazeer"],
+      "tags": ["moe", "sparse-routing", "scaling"],
+      "chunks": [
+        "Routing each token to only k=1 expert simplifies communication overhead and improves training stability when paired with an auxiliary load-balancing loss.",
+        "Capacity factors bound per-expert buffer sizes so hardware tensor shapes remain static during distributed training."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2206.00927",
+      "title": "DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling",
+      "abstract": "Diffusion probabilistic models produce high-quality samples but require slow iterative denoising. DPM-Solver analytically integrates the linear part of diffusion ODEs.",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "authors": ["Cheng Lu", "Yuhao Zhou", "Fan Bao"],
+      "tags": ["diffusion", "ode-solver", "sampling"],
+      "chunks": [
+        "By exploiting the semi-linear structure of probability flow ODEs, DPM-Solver achieves converged image synthesis in 10 to 20 function evaluations.",
+        "Exact exponential integration avoids discretization errors common in generic Euler and DDIM samplers."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2103.14030",
+      "title": "Nova: Recursive Zero-Knowledge Arguments from Folding Schemes",
+      "abstract": "Incrementally verifiable computation traditionally requires verifying a full SNARK inside every step circuit. Nova introduces a folding scheme for relaxed R1CS.",
+      "year": 2021,
+      "venue": "CRYPTO",
+      "authors": ["Abhiram Kothapalli", "Srinath Setty", "Ioanna Tzialla"],
+      "tags": ["zkp", "folding", "cryptography"],
+      "chunks": [
+        "Nova folds two relaxed R1CS instances into a single instance using Pedersen commitments and a random linear combination challenge.",
+        "This reduces the recursive verifier circuit to a small constant number of group operations per iteration."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2201.09333",
+      "title": "How Powerful are Subgraph-Aware Graph Neural Networks?",
+      "abstract": "Standard message-passing neural networks cannot distinguish graphs beyond the 1-Weisfeiler-Lehman isomorphism test. Subgraph-aware aggregation overcomes this limit.",
+      "year": 2022,
+      "venue": "ICLR",
+      "authors": ["Beatrice Bevilacqua", "Fabrizio Frasca", "Derek Lim"],
+      "tags": ["gnn", "wl-test", "subgraph"],
+      "chunks": [
+        "Aggregating representations across rooted ego-subgraphs allows GNNs to count triangles and cycles invisible to 1-WL message passing.",
+        "On molecular graph benchmarks such as ZINC-12k, subgraph-aware policies substantially reduce prediction MAE."
+      ]
+    },
+    {
+      "id": "ls-arxiv-1512.03385",
+      "title": "Deep Residual Learning for Image Recognition",
+      "abstract": "Deeper neural networks are harder to optimize due to vanishing gradients and degradation. Residual learning reformulates layers as learning residual functions F(x)+x.",
+      "year": 2015,
+      "venue": "CVPR",
+      "authors": ["Kaiming He", "Xiangyu Zhang", "Shaoqing Ren"],
+      "tags": ["resnet", "computer-vision", "skip-connections"],
+      "chunks": [
+        "Identity shortcut connections add neither extra parameters nor computational complexity while allowing gradients to flow unimpeded across 152 layers.",
+        "Residual networks won first place on ImageNet ILSVRC 2015 classification, detection, and localization."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2402.03300",
+      "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+      "abstract": "We introduce Group Relative Policy Optimization (GRPO), a reinforcement learning algorithm that eliminates the critic model by estimating baselines from group scores.",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Zhihong Shao", "Peiyi Wang", "Qihao Zhu"],
+      "tags": ["rl", "grpo", "reasoning"],
+      "chunks": [
+        "Group Relative Policy Optimization samples a group of outputs for each prompt and normalizes rewards relative to the group mean and standard deviation.",
+        "Dropping the value network cuts RL memory footprint in half during mathematical reasoning post-training."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2004.04906",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "abstract": "Open-domain QA relies on fast passage retrieval over millions of documents. Dense Passage Retrieval (DPR) learns dual-encoder embeddings trained with in-batch negatives.",
+      "year": 2020,
+      "venue": "EMNLP",
+      "authors": ["Vladimir Karpukhin", "Barlas Oguz", "Sewon Min"],
+      "tags": ["dpr", "dense-retrieval", "qa"],
+      "chunks": [
+        "DPR uses independent BERT encoders for questions and passages scored by inner product and indexed for maximum inner product search.",
+        "Combining in-batch negatives with BM25 hard negatives substantially boosts top-20 passage recall over BM25 alone."
+      ]
+    },
+    {
+      "id": "ls-arxiv-2305.18290",
+      "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "abstract": "Aligning language models from human preferences typically uses complex PPO reinforcement learning. Direct Preference Optimization (DPO) optimizes a simple closed-form classification loss.",
+      "year": 2023,
+      "venue": "NeurIPS",
+      "authors": ["Rafael Rafailov", "Archit Sharma", "Eric Mitchell"],
+      "tags": ["alignment", "dpo", "preference-learning"],
+      "chunks": [
+        "DPO reparameterizes the reward function directly in terms of the policy log-probability ratio against a frozen reference model.",
+        "Eliminating explicit reward-model fitting and online rollouts makes preference alignment stable with binary cross-entropy optimization."
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "ls-q01",
+      "category": "lexical",
+      "query": "Scaled dot-product attention square root softmax saturation",
+      "relevant_papers": ["ls-arxiv-1706.03762"],
+      "expected_quotes": ["compatibility weights between queries and keys divided by the square root"]
+    },
+    {
+      "id": "ls-q02",
+      "category": "hybrid",
+      "query": "non-parametric Wikipedia index neural retriever reduce hallucination",
+      "relevant_papers": ["ls-arxiv-2005.11401"],
+      "expected_quotes": ["dense non-parametric Wikipedia index accessed through a neural retriever"]
+    },
+    {
+      "id": "ls-q03",
+      "category": "lexical",
+      "query": "residual centroid compression late-interaction vector storage",
+      "relevant_papers": ["ls-arxiv-2204.07550"],
+      "expected_quotes": ["residual centroid compression to cut late-interaction vector storage"]
+    },
+    {
+      "id": "ls-q04",
+      "category": "lexical",
+      "query": "597 natural information-seeking questions literature review",
+      "relevant_papers": ["ls-arxiv-2407.18940"],
+      "expected_quotes": ["597 natural information-seeking questions derived from author-written literature review"]
+    },
+    {
+      "id": "ls-q05",
+      "category": "hybrid",
+      "query": "SRAM registers sequence length dimension A100 TFLOPs",
+      "relevant_papers": ["ls-arxiv-2307.08691"],
+      "expected_quotes": ["keep accumulators in SRAM registers and parallelize work across the sequence length"]
+    },
+    {
+      "id": "ls-q06",
+      "category": "lexical",
+      "query": "heavy-hitter tokens submodular KV-cache eviction",
+      "relevant_papers": ["ls-arxiv-2306.14048"],
+      "expected_quotes": ["KV-cache eviction as a submodular optimization problem"]
+    },
+    {
+      "id": "ls-q07",
+      "category": "hybrid",
+      "query": "draft model rejection sampling exact target distribution",
+      "relevant_papers": ["ls-arxiv-2211.17192"],
+      "expected_quotes": ["Rejection sampling guarantees the exact output distribution of the target model"]
+    },
+    {
+      "id": "ls-q08",
+      "category": "lexical",
+      "query": "trainable low-rank update deltas attention projection zero latency",
+      "relevant_papers": ["ls-arxiv-2106.09685"],
+      "expected_quotes": ["learns low-rank update deltas A and B in each attention projection"]
+    },
+    {
+      "id": "ls-q09",
+      "category": "hybrid",
+      "query": "nested losses prefix truncation 256 dimensions memory",
+      "relevant_papers": ["ls-arxiv-2205.13147"],
+      "expected_quotes": ["Prefix truncation to 256 dimensions reduces vector memory"]
+    },
+    {
+      "id": "ls-q10",
+      "category": "lexical",
+      "query": "tabular feature columns empirical marginal distribution corruption",
+      "relevant_papers": ["ls-arxiv-2106.15147"],
+      "expected_quotes": ["empirical marginal distribution"]
+    },
+    {
+      "id": "ls-q11",
+      "category": "lexical",
+      "query": "Reciprocal Rank Fusion 60 rank participating rankers",
+      "relevant_papers": ["ls-arxiv-0907.2842"],
+      "expected_quotes": ["sum of 1/(60 + rank) across all participating rankers"]
+    },
+    {
+      "id": "ls-q12",
+      "category": "hybrid",
+      "query": "TableFormer multi-column reading order bounding boxes PDF",
+      "relevant_papers": ["ls-arxiv-2408.09869"],
+      "expected_quotes": ["reconstruct multi-column reading order, equations, and table cells with bounding boxes"]
+    },
+    {
+      "id": "ls-q13",
+      "category": "lexical",
+      "query": "top-1 expert auxiliary load-balancing loss capacity factors",
+      "relevant_papers": ["ls-arxiv-2101.03961"],
+      "expected_quotes": ["auxiliary load-balancing loss"]
+    },
+    {
+      "id": "ls-q14",
+      "category": "hybrid",
+      "query": "semi-linear probability flow ODE 10 to 20 function evaluations",
+      "relevant_papers": ["ls-arxiv-2206.00927"],
+      "expected_quotes": ["converged image synthesis in 10 to 20 function evaluations"]
+    },
+    {
+      "id": "ls-q15",
+      "category": "lexical",
+      "query": "relaxed R1CS Pedersen commitments recursive verifier circuit",
+      "relevant_papers": ["ls-arxiv-2103.14030"],
+      "expected_quotes": ["folds two relaxed R1CS instances into a single instance using Pedersen commitments"]
+    },
+    {
+      "id": "ls-q16",
+      "category": "lexical",
+      "query": "rooted ego-subgraphs triangles cycles 1-WL message passing",
+      "relevant_papers": ["ls-arxiv-2201.09333"],
+      "expected_quotes": ["count triangles and cycles invisible to 1-WL message passing"]
+    },
+    {
+      "id": "ls-q17",
+      "category": "hybrid",
+      "query": "identity shortcut connections gradients 152 layers ILSVRC",
+      "relevant_papers": ["ls-arxiv-1512.03385"],
+      "expected_quotes": ["Identity shortcut connections add neither extra parameters nor computational complexity"]
+    },
+    {
+      "id": "ls-q18",
+      "category": "lexical",
+      "query": "Group Relative Policy Optimization drops value network",
+      "relevant_papers": ["ls-arxiv-2402.03300"],
+      "expected_quotes": ["Dropping the value network cuts RL memory footprint in half"]
+    },
+    {
+      "id": "ls-q19",
+      "category": "lexical",
+      "query": "dual-encoder BERT in-batch negatives BM25 hard negatives",
+      "relevant_papers": ["ls-arxiv-2004.04906"],
+      "expected_quotes": ["Combining in-batch negatives with BM25 hard negatives substantially boosts top-20 passage recall"]
+    },
+    {
+      "id": "ls-q20",
+      "category": "hybrid",
+      "query": "reparameterizes reward function reference model binary cross-entropy",
+      "relevant_papers": ["ls-arxiv-2305.18290"],
+      "expected_quotes": ["reparameterizes the reward function directly in terms of the policy log-probability ratio"]
+    }
+  ]
+}

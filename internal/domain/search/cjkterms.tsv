@@ -1,0 +1,136 @@
+# Curated CJK to English computer-science terms for single-term query expansion.
+#
+# Provenance: written by hand (Claude Sonnet 5.5, 2026-12-11) from the standard
+# Japanese (katakana / kanji) and simplified Chinese terminology used in CS and ML
+# textbooks and arXiv titles. It was NOT extracted from, or fitted to, any paper
+# corpus or eval query set. Every English phrase is the common arXiv-title form.
+#
+# Columns (tab separated): ja forms | zh forms | English forms. Forms inside a column
+# are separated by "|"; "-" means none. The first English form is the canonical one;
+# later forms are spelling variants the keyword leg should also match (the FTS index
+# does no stemming). Keys are matched after NFKC + lower-casing, and only when the
+# whole query is exactly one key. Limit: 300 CJK surface forms (enforced by test).
+強化学習	强化学习	reinforcement learning
+深層強化学習	深度强化学习	deep reinforcement learning
+教師あり学習	监督学习	supervised learning
+教師なし学習	无监督学习	unsupervised learning
+半教師あり学習	半监督学习	semi-supervised learning
+自己教師あり学習	自监督学习	self-supervised learning
+転移学習	迁移学习	transfer learning
+メタ学習	元学习	meta-learning
+連合学習	联邦学习	federated learning
+継続学習	持续学习	continual learning|lifelong learning
+能動学習	主动学习	active learning
+模倣学習	模仿学习	imitation learning
+対照学習	对比学习	contrastive learning
+表現学習	表示学习	representation learning
+少数ショット学習	小样本学习	few-shot learning
+ゼロショット学習	零样本学习	zero-shot learning
+深層学習|ディープラーニング	深度学习	deep learning
+機械学習	机器学习	machine learning
+ニューラルネットワーク	神经网络	neural network|neural networks
+畳み込みニューラルネットワーク	卷积神经网络	convolutional neural network|convolutional neural networks
+再帰型ニューラルネットワーク	循环神经网络	recurrent neural network|recurrent neural networks
+グラフニューラルネットワーク	图神经网络	graph neural network|graph neural networks
+トランスフォーマー	-	transformer|transformers
+注意機構|アテンション	注意力机制	attention mechanism|attention
+自己注意	自注意力	self-attention
+損失関数	损失函数	loss function
+勾配降下法	梯度下降	gradient descent
+確率的勾配降下法	随机梯度下降	stochastic gradient descent
+誤差逆伝播法|逆伝播	反向传播	backpropagation
+過学習	过拟合	overfitting
+最適化	优化	optimization
+ファインチューニング|微調整	微调	fine-tuning|finetuning
+事前学習	预训练	pre-training|pretraining
+知識蒸留	知识蒸馏	knowledge distillation
+量子化	量化	quantization
+モデル圧縮	模型压缩	model compression
+低ランク適応	低秩适应	low-rank adaptation
+混合エキスパート	混合专家	mixture of experts
+埋め込み	嵌入	embedding|embeddings
+単語埋め込み	词向量	word embedding|word embeddings
+クラスタリング	聚类	clustering
+分類	分类	classification
+ベイズ最適化	贝叶斯优化	bayesian optimization
+ベイズ	贝叶斯	bayesian
+変分オートエンコーダ	变分自编码器	variational autoencoder
+オートエンコーダ	自编码器	autoencoder
+敵対的生成ネットワーク	生成对抗网络	generative adversarial network|generative adversarial networks
+拡散モデル	扩散模型	diffusion model|diffusion models
+生成モデル	生成模型	generative model|generative models
+画像生成	图像生成	image generation|image synthesis
+自然言語処理	自然语言处理	natural language processing
+言語モデル	语言模型	language model|language models
+大規模言語モデル	大语言模型	large language model|large language models
+基盤モデル	基础模型	foundation model|foundation models
+事前学習済み言語モデル	预训练语言模型	pre-trained language model|pretrained language model
+機械翻訳	机器翻译	machine translation
+質問応答	问答|问答系统	question answering
+対話システム	对话系统	dialogue system|dialogue systems
+文書要約|テキスト要約	文本摘要	text summarization|summarization
+感情分析	情感分析	sentiment analysis
+固有表現認識	命名实体识别	named entity recognition
+形態素解析	-	morphological analysis
+単語分割	分词	word segmentation
+構文解析	句法分析	syntactic parsing|parsing
+情報抽出	信息抽取	information extraction
+情報検索	信息检索	information retrieval
+検索拡張生成	检索增强生成	retrieval-augmented generation|retrieval augmented generation
+密検索	稠密检索	dense retrieval
+再ランキング	重排序	reranking|re-ranking
+プロンプトエンジニアリング	提示工程	prompt engineering
+プロンプト	提示词	prompt|prompts
+思考の連鎖|思考連鎖	思维链	chain-of-thought|chain of thought
+文脈内学習	上下文学习	in-context learning
+指示チューニング	指令微调	instruction tuning
+人間のフィードバックからの強化学習	基于人类反馈的强化学习	reinforcement learning from human feedback|RLHF
+ハルシネーション	幻觉	hallucination|hallucinations
+エージェント	智能体	agent|agents
+ツール利用	工具调用	tool use|tool learning
+長文脈	长上下文	long context
+言語理解	语言理解	language understanding
+テキスト分類	文本分类	text classification
+多言語	多语言	multilingual
+音声認識	语音识别	speech recognition
+音声合成	语音合成	speech synthesis|text-to-speech
+コンピュータビジョン	计算机视觉	computer vision
+画像認識	图像识别	image recognition
+物体検出	目标检测	object detection
+画像分類	图像分类	image classification
+セマンティックセグメンテーション	语义分割	semantic segmentation
+セグメンテーション	图像分割	image segmentation|segmentation
+物体追跡	目标跟踪	object tracking
+光学文字認識	光学字符识别	optical character recognition|OCR
+マルチモーダル	多模态	multimodal|multi-modal
+視覚言語モデル	视觉语言模型	vision-language model|vision-language models
+医用画像	医学图像	medical image|medical imaging
+自動運転	自动驾驶	autonomous driving
+ロボット	机器人	robot|robots|robotics
+ドローン	无人机	drone|drones|UAV
+推薦システム	推荐系统	recommender system|recommender systems|recommendation
+協調フィルタリング	协同过滤	collaborative filtering
+知識グラフ	知识图谱	knowledge graph|knowledge graphs
+グラフ埋め込み	图嵌入	graph embedding|graph embeddings
+ベクトル検索	向量检索	vector search
+差分プライバシー	差分隐私	differential privacy
+プライバシー保護	隐私保护	privacy protection|privacy-preserving
+暗号	密码学	cryptography
+敵対的攻撃	对抗攻击	adversarial attack|adversarial attacks
+敵対的サンプル	对抗样本	adversarial example|adversarial examples
+バックドア攻撃	后门攻击	backdoor attack|backdoor attacks
+異常検知	异常检测	anomaly detection
+時系列予測	时间序列预测	time series forecasting
+時系列	时间序列	time series
+データ拡張	数据增强	data augmentation
+データセット	数据集	dataset|datasets
+ベンチマーク	基准测试	benchmark|benchmarks
+分散学習	分布式训练	distributed training
+量子コンピュータ	量子计算	quantum computing
+投機的デコーディング	投机解码	speculative decoding
+因果推論	因果推断	causal inference
+マルコフ決定過程	马尔可夫决策过程	Markov decision process
+状態空間モデル	状态空间模型	state space model|state space models
+スケーリング則	缩放定律	scaling laws|scaling law
+説明可能性	可解释性	interpretability|explainability
+コード生成	代码生成	code generation

@@ -1,0 +1,333 @@
+@layer features {
+/* ── Bottom Statusbar (28px) ── */
+.statusbar {
+  min-height: var(--statusbar-h);
+  height: var(--statusbar-h);
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-0) var(--space-3);
+  border-top: 1px solid var(--line-subtle);
+  background: var(--bg-chrome);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  user-select: none;
+}
+
+.st-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-xs);
+  padding: var(--space-0) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  flex: none;
+}
+
+.st-btn:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.st-lib-name {
+  font-weight: var(--fw-semibold);
+  color: var(--ink-primary);
+  max-width: calc(var(--space-10) * 6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-privacy-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1099px) {
+  .st-hide-md {
+    display: none !important;
+  }
+}
+
+.st-danger-ic {
+  display: inline-flex;
+  align-items: center;
+  color: var(--danger);
+}
+
+.shell-daemon-strip {
+  margin: var(--space-0);
+  border-radius: var(--space-0);
+}
+
+.st-sep {
+  width: 1px;
+  height: var(--space-3);
+  background: var(--line-strong);
+  flex: none;
+}
+
+/* The status items are already separated by their gap; at narrow widths the dividers only cost width. */
+@media (max-width: 640px) {
+  .st-sep {
+    display: none;
+  }
+}
+
+/* Below 520px the bar keeps its state items; Settings shrinks to its icon (the button keeps its
+   aria-label and tooltip) and the web-only source link goes. */
+@media (max-width: 520px) {
+  .st-collapse-xs,
+  .st-hide-xs {
+    display: none !important;
+  }
+}
+
+.st-dot {
+  width: var(--space-1-5);
+  height: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--ok);
+  flex: none;
+}
+
+.st-dot.agent {
+  background: var(--agent);
+}
+
+.st-dot.warn {
+  background: var(--warn);
+}
+
+.st-dot.danger {
+  background: var(--danger);
+}
+
+.mini-bar {
+  width: calc(var(--space-10) + var(--space-3));
+  height: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--line-strong);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.mini-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ── Scrim / Dialogs / ⌘K Palette / Import ── */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--bg-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.scrim-top {
+  align-items: flex-start;
+  padding-top: 66px;
+}
+
+.dialog-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100vh - 72px);
+}
+
+
+/* ── Empty & Error States ── */
+.empty-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.st-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-md);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-ic.danger {
+  background: var(--danger-soft);
+  border-color: transparent;
+  color: var(--danger);
+}
+
+.st-title {
+  font-size: 15px;
+  font-weight: var(--fw-semibold);
+  color: var(--ink-primary);
+}
+
+.warn-box {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--bg-chrome);
+  border-inline-start: 3px solid var(--warn);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warn-box.is-danger {
+  border-inline-start-color: var(--danger);
+}
+
+.err-modal {
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-modal);
+  max-width: 480px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daemon-strip {
+  margin: 8px 16px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Utilities ── */
+.row { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.grow { flex: 1; min-width: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+/* Page badge in annotation rows: equal width keeps the right-aligned trailing column on one edge. */
+.detail-page-badge { min-width: 6ch; justify-content: center; font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+.sec-ink { color: var(--ink-secondary); }
+
+.drawer-scrim {
+  position: fixed;
+  inset: 0 0 var(--statusbar-h) 0;
+  background: color-mix(in srgb, var(--ink-primary) 28%, transparent);
+  z-index: 44;
+}
+
+.rail.is-drawer:not(.ui-drawer-panel),
+.set-nav.is-drawer:not(.ui-drawer-panel) {
+  position: fixed;
+  top: 0;
+  inset-inline-start: 0;
+  bottom: var(--statusbar-h);
+  width: min(260px, 84vw);
+  z-index: 45;
+  box-shadow: var(--shadow-modal);
+}
+
+.inspector.is-drawer:not(.ui-drawer-panel) {
+  position: fixed;
+  top: 0;
+  inset-inline-end: 0;
+  bottom: var(--statusbar-h);
+  width: min(368px, 100vw);
+  z-index: 45;
+  box-shadow: var(--shadow-modal);
+}
+
+@media (max-width: 799px) {
+  .scrim {
+    padding: 12px;
+  }
+  .scrim-top {
+    padding-top: 24px;
+  }
+  .st-hide-sm {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .crumb {
+    margin-inline-end: auto;
+  }
+  .sg-item {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+}
+
+.shortcut-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.keymap-conflict-banner {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.keymap-error {
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+
+/* Detail pane: quiet inline actions & editable notes (UI v2, borderless) */
+.note-item-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+}

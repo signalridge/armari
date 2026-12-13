@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Full-bleed Windows & Linux master (912x912 centered in 1024x1024, no outer drop shadow) -->
+    <filter id="mark-shadow-f" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#0A0907" flood-opacity="0.38"/>
+    </filter>
+    <filter id="notch-shadow-f" x="-30%" y="-10%" width="160%" height="145%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1A1713" flood-opacity="0.26"/>
+    </filter>
+
+    <radialGradient id="bg-f" cx="512" cy="100" r="840" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34322D"/>
+      <stop offset="100%" stop-color="#171613"/>
+    </radialGradient>
+    <radialGradient id="bg-sheen-f" cx="512" cy="100" r="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6E695E" stop-opacity="0.18"/>
+      <stop offset="68%" stop-color="#171613" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim-light-f" x1="512" y1="56" x2="512" y2="968" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="20%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="pillar-l-f" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4E0D5"/>
+    </linearGradient>
+    <linearGradient id="pillar-r-f" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDD9CF"/>
+      <stop offset="100%" stop-color="#BEB9AE"/>
+    </linearGradient>
+    <linearGradient id="bridge-f" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+    <linearGradient id="notch-f" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7D354A"/>
+      <stop offset="100%" stop-color="#56182A"/>
+    </linearGradient>
+
+    <path id="squircle-flat" d="M 328,56 H 696 C 804,56 863,68 910,114 C 956,161 968,220 968,328 V 696 C 968,804 956,863 910,910 C 863,956 804,968 696,968 H 328 C 220,968 161,956 114,910 C 68,863 56,804 56,696 V 328 C 56,220 68,161 114,114 C 161,68 220,56 328,56 Z"/>
+    <clipPath id="squircle-flat-clip">
+      <use href="#squircle-flat"/>
+    </clipPath>
+  </defs>
+
+  <use href="#squircle-flat" fill="url(#bg-f)"/>
+
+  <g clip-path="url(#squircle-flat-clip)">
+    <use href="#squircle-flat" fill="url(#bg-sheen-f)"/>
+    <use href="#squircle-flat" fill="none" stroke="url(#rim-light-f)" stroke-width="5"/>
+
+    <g transform="translate(512,512) scale(1.106) translate(-512,-512)">
+      <rect x="176" y="176" width="672" height="672" rx="132" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3"/>
+      <g filter="url(#mark-shadow-f)">
+        <path d="M 366,544 H 658 L 680,608 H 344 Z" fill="url(#bridge-f)"/>
+        <path d="M 464,244 H 512 V 396 L 372,764 H 274 C 254,764 242,744 250,726 L 434,264 C 440,252 451,244 464,244 Z" fill="url(#pillar-l-f)"/>
+        <path d="M 512,244 H 560 C 573,244 584,252 590,264 L 774,726 C 782,744 770,764 750,764 H 652 L 512,396 Z" fill="url(#pillar-r-f)"/>
+        <line x1="512" y1="244" x2="512" y2="396" stroke="#2B2925" stroke-width="4" opacity="0.28"/>
+        <g filter="url(#notch-shadow-f)">
+          <path d="M 488,608 H 536 V 698 L 512,676 L 488,698 Z" fill="url(#notch-f)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

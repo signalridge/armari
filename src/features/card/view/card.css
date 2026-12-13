@@ -1,0 +1,104 @@
+/* armari UI v2 · Paper card tab (imported by CardTab.ts) */
+
+@layer features {
+/* ── Paper Card Tab ── */
+.card-pane-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.card-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2-5);
+  border-top: 1px solid var(--line-subtle);
+}
+
+.card-section-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-secondary);
+}
+
+.card-scalar-box,
+.card-entry-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2) var(--space-0);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.card-entry-box:last-child {
+  border-bottom: 0;
+}
+
+.card-scalar-label {
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-muted);
+}
+
+.card-scalar-val {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.card-ev-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-0-5);
+}
+
+.card-quote {
+  margin: var(--space-0);
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: 2px solid var(--line-strong);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-secondary);
+}
+
+.card-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2-5);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chrome);
+  border: 1px solid var(--line-subtle);
+}
+
+.card-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1-5);
+}
+
+.card-ungrounded-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.card-noquote-toggle {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.card-link {
+  color: var(--accent);
+  text-decoration: underline;
+  word-break: break-all;
+}
+}

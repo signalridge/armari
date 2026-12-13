@@ -1,0 +1,149 @@
+/* armari UI v2 · Base Layer (reset, typography defaults, accent :focus-visible ring, drag & scrollbar hygiene) */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-stage);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-body);
+    font-synthesis: none;
+    text-autospace: normal;
+    accent-color: var(--accent);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--line-strong) 65%, transparent) transparent;
+  }
+
+  #app {
+    width: 100%;
+    height: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    hyphens: none;
+    text-wrap: balance;
+  }
+
+  /* Orphan control: short multi-line copy wraps evenly, prose avoids one-word last lines. */
+  :where(.ui-empty-title, .ui-dialog-title, .ui-list-title-wrap) {
+    text-wrap: balance;
+  }
+
+  :where(p, .ui-empty-desc, .ui-field-desc, .ui-list-subtitle, .dlg-note) {
+    text-wrap: pretty;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Hide native number spinbuttons so narrow numeric boxes stay clean (DV1) */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Ensure interactive controls inside frameless window drag regions stay clickable (P65) */
+  :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="tab"],
+    [role="switch"],
+    .seg,
+    .ui-seg,
+    .popover-anchor
+  ) {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Strict :focus-visible policy using brand accent token (never browser default blue) */
+  :focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
+  :where(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    summary,
+    [tabindex],
+    [role="button"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"],
+    [role="menuitem"]
+  ):focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .arm-ic {
+    flex: none;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  html[dir="rtl"] .arm-ic.is-rtl-mirror {
+    transform: scaleX(-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
