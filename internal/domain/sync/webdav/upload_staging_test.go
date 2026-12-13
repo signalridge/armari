@@ -95,7 +95,7 @@ func TestWebDAVUpload_StagesBinaryBeforeHashingPreventingTOCTOUMismatch(t *testi
 		t.Fatalf("new GET request: %v", err)
 	}
 	req.SetBasicAuth("alice", "dav-secret-token")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("GET uploaded object: %v", err)
 	}

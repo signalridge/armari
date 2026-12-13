@@ -9,12 +9,14 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"net/http"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	armsync "github.com/signalridge/armari/internal/domain/sync"
@@ -50,6 +52,9 @@ func NewDevice(t *testing.T, name string, backends map[string]armsync.Backend) *
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	t.Cleanup(tr.CloseIdleConnections)
+
 	secrets := NewMemSecretStore()
 	eng, err := armsync.NewEngine(armsync.EngineOptions{
 		DB:         db,
@@ -57,6 +62,7 @@ func NewDevice(t *testing.T, name string, backends map[string]armsync.Backend) *
 		DeviceName: name,
 		Secrets:    secrets,
 		Backends:   backends,
+		HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: tr},
 	})
 	if err != nil {
 		t.Fatalf("NewEngine (%s): %v", name, err)

@@ -49,7 +49,7 @@ func TestWebDAVLock_ReleaseAndAbortUsePrepareHTTP(t *testing.T) {
 	srv := httptest.NewServer(dav)
 	defer srv.Close()
 
-	rt := &requirePreparedTransport{}
+	rt := &requirePreparedTransport{base: srv.Client().Transport}
 	root := t.TempDir()
 	libDir := filepath.Join(root, "lib")
 	if err := os.MkdirAll(libDir, 0o755); err != nil {
