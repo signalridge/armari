@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { TemplateResult } from "lit-html";
-import { appStore } from "../../../shell/app";
+import { appStore, closeImportDialog, openImportDialog } from "../../../shell/app";
 import { settingsStore } from "../../settings/state/settings";
 import { setActiveCatalogLocale } from "../../../i18n/localeState";
 import { renderImportDialog } from "./ImportDialog";
@@ -32,16 +32,18 @@ describe("ImportDialog UI v2 polish", () => {
   const initialSettings = settingsStore.get();
 
   afterEach(() => {
-    appStore.set(initialApp);
+    closeImportDialog();
+    const seq = appStore.get().importOpenSeq;
+    appStore.set({ ...initialApp, importOpenSeq: seq });
     settingsStore.set(initialSettings);
     setActiveCatalogLocale("en");
   });
 
   test("explains privacy mode in plain words with privacy link, omits unlabeled plus & empty preview box, and drops check icon when disabled", () => {
     setActiveCatalogLocale("de");
+    openImportDialog([], "standard");
     appStore.update((s) => ({
       ...s,
-      importOpen: true,
       headless: true,
       canExposePaths: false,
       importStagedPaths: [],

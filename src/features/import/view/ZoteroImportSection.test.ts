@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { TemplateResult } from "lit-html";
 import { resetOpClient, setOpClientForTests } from "../../../api/client";
 import { OpClientError, type ImportZoteroOut, type Job, type JobRef, type OpClient, type PaperGetOut } from "../../../api/ops.gen";
@@ -49,6 +49,15 @@ async function waitForCondition(pred: () => boolean, timeoutMs = 2000): Promise<
     await new Promise((r) => setTimeout(r, 15));
   }
 }
+
+beforeEach(() => {
+  resetZoteroDraft();
+  closeImportDialog();
+  resetOpClient();
+  setActiveCatalogLocale("en");
+  appStore.update((s) => ({ ...s, canExposePaths: true, headless: false, inMyGo: true }));
+  libraryStore.update((s) => ({ ...s, detailPaper: null, selectedPaperId: null }));
+});
 
 afterEach(() => {
   resetZoteroDraft();

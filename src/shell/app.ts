@@ -296,6 +296,8 @@ export function closeQuickPasteModal(): void {
   restoreFocusOrigin();
 }
 
+let nextImportOpenSeq = 1;
+
 export function openImportDialog(
   stagedPaths: string[] = [],
   tab: "standard" | "zotero" = "standard",
@@ -306,7 +308,7 @@ export function openImportDialog(
     return {
       ...s,
       importOpen: true,
-      importOpenSeq: s.importOpenSeq + 1,
+      importOpenSeq: nextImportOpenSeq++,
       importInitialTab: tab,
       importStagedPaths: merged,
     };

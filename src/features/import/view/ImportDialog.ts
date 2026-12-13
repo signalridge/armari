@@ -457,6 +457,7 @@ function syncExternalStagedPaths(): void {
 export function renderImportDialog(onRefresh: () => void): TemplateResult | typeof nothing {
   const app = appStore.get();
   if (!app.importOpen) {
+    importDraft.seenOpenSeq = -1;
     return nothing;
   }
 
