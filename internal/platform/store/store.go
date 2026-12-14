@@ -84,9 +84,10 @@ type DB struct {
 }
 
 // Open initializes dataDir, acquires a shared process lock on armari.lock,
-// verifies or initializes the pre-1.0 schema from 0001_init.sql (acquiring an
-// exclusive lock when initializing a fresh database), and opens separate
-// single-writer and multi-reader SQLite connection pools.
+// initializes a fresh database or automatically migrates an older compatible
+// database through the embedded numbered SQL migrations (acquiring an
+// exclusive lock and writing a pre-migration backup before upgrading), and
+// opens separate single-writer and multi-reader SQLite connection pools.
 func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	if dataDir == "" {
 		return nil, errors.New("store: dataDir is required")
@@ -104,10 +105,12 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 		return nil, err
 	}
 
-	initSQL, targetFP, err := loadInitSchema(opts.Migrations)
+	plan, err := loadMigrations(opts.Migrations)
 	if err != nil {
 		return nil, fmt.Errorf("load schema: %w", err)
 	}
+	targetVer := plan.targetVersion()
+	targetFP := plan.targetFingerprint()
 
 	dbPath := filepath.Join(absDataDir, dbName)
 	lock := newProcessLockNamed(absDataDir, lockName)
@@ -127,60 +130,75 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 		}
 	}()
 
-	currentFP, hasExisting, err := inspectSchema(ctx, dbPath)
+	state, err := inspectSchema(ctx, dbPath)
 	if err != nil {
 		return nil, err
 	}
-	if hasExisting && currentFP != targetFP {
-		return nil, schemaMismatchError(absDataDir, currentFP, targetFP)
+	action, err := plan.classify(absDataDir, state)
+	if err != nil {
+		return nil, err
 	}
 
-	if !hasExisting {
-		// Upgrade shared lock to exclusive lock for initial schema creation.
+	if action == migrationActionInit || action == migrationActionMigrate {
+		// Upgrade shared lock to exclusive lock for initial schema creation or
+		// automatic forward migration.
 		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release shared lock before init: %w", err)
+			return nil, fmt.Errorf("release shared lock before schema update: %w", err)
 		}
 		ok, err := lock.tryExclusive()
 		if err != nil {
-			return nil, fmt.Errorf("acquire exclusive lock for init: %w", err)
+			return nil, fmt.Errorf("acquire exclusive lock for schema update: %w", err)
 		}
 		if !ok {
-			return nil, fmt.Errorf("cannot initialize while another process holds the lock: %w", ErrLockBusy)
+			return nil, fmt.Errorf("cannot update schema while another process holds the lock: %w", ErrLockBusy)
 		}
 
-		// Re-inspect under exclusive lock in case another process initialized first.
-		currentFP, hasExisting, err = inspectSchema(ctx, dbPath)
+		// Re-inspect under exclusive lock in case another process initialized or migrated first.
+		state, err = inspectSchema(ctx, dbPath)
 		if err != nil {
 			return nil, err
 		}
-		if hasExisting && currentFP != targetFP {
-			return nil, schemaMismatchError(absDataDir, currentFP, targetFP)
+		action, err = plan.classify(absDataDir, state)
+		if err != nil {
+			return nil, err
 		}
-		if !hasExisting {
-			if err := initSchema(ctx, dbPath, initSQL, targetFP); err != nil {
+		switch action {
+		case migrationActionInit:
+			if err := initSchema(ctx, dbPath, plan); err != nil {
+				return nil, err
+			}
+		case migrationActionMigrate:
+			if err := migrateSchema(ctx, dbPath, plan, state.version, true, dsnModeReadWrite); err != nil {
 				return nil, err
 			}
 		}
 
 		// Downgrade back to shared lock for normal operation.
 		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release exclusive lock after init: %w", err)
+			return nil, fmt.Errorf("release exclusive lock after schema update: %w", err)
 		}
 		ok, err = lock.tryShared()
 		if err != nil {
-			return nil, fmt.Errorf("re-acquire shared lock after init: %w", err)
+			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", err)
 		}
 		if !ok {
-			return nil, fmt.Errorf("re-acquire shared lock after init: %w", ErrLockBusy)
+			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", ErrLockBusy)
 		}
 
 		// Re-check once more in case another process touched the database in the window.
-		postFP, postExisting, err := inspectSchema(ctx, dbPath)
+		postState, err := inspectSchema(ctx, dbPath)
 		if err != nil {
 			return nil, err
 		}
-		if !postExisting || postFP != targetFP {
-			return nil, schemaMismatchError(absDataDir, postFP, targetFP)
+		postAction, err := plan.classify(absDataDir, postState)
+		if err != nil {
+			return nil, err
+		}
+		if postAction != migrationActionReady {
+			return nil, fmt.Errorf(
+				"%w: database in %s did not reach target schema version %d (got version %d, fingerprint %s)",
+				ErrSchemaMismatch, absDataDir, targetVer, postState.version, postState.fingerprint,
+			)
 		}
 	}
 
@@ -221,7 +239,7 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 		dataDir:           absDataDir,
 		dbPath:            dbPath,
 		appVersion:        appVersion,
-		schemaVersion:     currentSchemaVersion,
+		schemaVersion:     targetVer,
 		schemaFingerprint: targetFP,
 		writer:            writer,
 		reader:            reader,
@@ -271,7 +289,7 @@ func OpenExisting(ctx context.Context, dataDir string, opts Options) (*DB, error
 		return nil, fmt.Errorf("database %s is uninitialized: %w", dbPath, ErrStoreNotFound)
 	}
 
-	_, targetFP, err := loadInitSchema(opts.Migrations)
+	plan, err := loadMigrations(opts.Migrations)
 	if err != nil {
 		return nil, fmt.Errorf("load schema: %w", err)
 	}
@@ -292,15 +310,15 @@ func OpenExisting(ctx context.Context, dataDir string, opts Options) (*DB, error
 		}
 	}()
 
-	currentFP, hasExisting, err := inspectSchema(ctx, dbPath)
+	state, err := inspectSchema(ctx, dbPath)
 	if err != nil {
 		return nil, err
 	}
-	if !hasExisting {
+	if !state.hasExisting {
 		return nil, fmt.Errorf("database %s has no initialized schema: %w", dbPath, ErrStoreNotFound)
 	}
-	if currentFP != targetFP {
-		return nil, schemaMismatchError(absDataDir, currentFP, targetFP)
+	if _, err := plan.classify(absDataDir, state); err != nil {
+		return nil, err
 	}
 
 	maxRead := opts.MaxReadConns
@@ -327,8 +345,8 @@ func OpenExisting(ctx context.Context, dataDir string, opts Options) (*DB, error
 		dataDir:           absDataDir,
 		dbPath:            dbPath,
 		appVersion:        appVersion,
-		schemaVersion:     currentSchemaVersion,
-		schemaFingerprint: currentFP,
+		schemaVersion:     state.version,
+		schemaFingerprint: state.fingerprint,
 		reader:            reader,
 		lock:              lock,
 		closeCh:           make(chan struct{}),

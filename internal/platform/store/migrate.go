@@ -9,6 +9,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -18,51 +22,191 @@ import (
 
 const (
 	initSchemaFileName       = "0001_init.sql"
-	currentSchemaVersion     = 1
 	metaKeySchemaVersion     = "schema_version"
 	metaKeySchemaFingerprint = "schema_fingerprint"
 )
 
-// ErrSchemaMismatch is returned when an existing database or backup does not
-// match the schema fingerprint expected by this build of armari.
+// migrationFilePattern enforces strictly numbered migration filenames such as
+// 0001_init.sql, 0002_add_notes_index.sql, etc.
+var migrationFilePattern = regexp.MustCompile(`^(\d{4})_[a-z0-9][a-z0-9_]*\.sql$`)
+
+// ErrSchemaMismatch is returned when an existing database or backup has an
+// unrecognized, corrupted, or newer-than-supported schema.
 var ErrSchemaMismatch = errors.New("store: database schema does not match this version")
 
-// InitSchemaFingerprint returns the SHA-256 fingerprint of the embedded
-// 0001_init.sql schema after stripping SQL comments and excess whitespace.
-func InitSchemaFingerprint() (string, error) {
-	_, fp, err := loadInitSchema(nil)
-	return fp, err
+type migrationStep struct {
+	version     int
+	name        string
+	sql         string
+	fingerprint string // cumulative SHA-256 of normalized SQL from version 1..version
 }
 
-func loadInitSchema(fsys fs.FS) (sqlText string, fingerprint string, err error) {
+type migrationPlan struct {
+	steps []migrationStep
+}
+
+func (p *migrationPlan) targetVersion() int {
+	return len(p.steps)
+}
+
+func (p *migrationPlan) targetFingerprint() string {
+	return p.steps[len(p.steps)-1].fingerprint
+}
+
+func (p *migrationPlan) fingerprintForVersion(version int) (string, bool) {
+	if version < 1 || version > len(p.steps) {
+		return "", false
+	}
+	return p.steps[version-1].fingerprint, true
+}
+
+func (p *migrationPlan) stepsFrom(currentVersion int) []migrationStep {
+	if currentVersion < 0 {
+		currentVersion = 0
+	}
+	if currentVersion >= len(p.steps) {
+		return nil
+	}
+	return p.steps[currentVersion:]
+}
+
+type migrationAction int
+
+const (
+	migrationActionInit migrationAction = iota
+	migrationActionReady
+	migrationActionMigrate
+)
+
+type schemaState struct {
+	hasExisting bool
+	version     int
+	fingerprint string
+}
+
+// InitSchemaFingerprint returns the cumulative SHA-256 fingerprint of the
+// embedded SQLite migration sequence after stripping SQL comments and excess
+// whitespace. For a single 0001_init.sql file this matches the legacy
+// single-file fingerprint verbatim.
+func InitSchemaFingerprint() (string, error) {
+	plan, err := loadMigrations(nil)
+	if err != nil {
+		return "", err
+	}
+	return plan.targetFingerprint(), nil
+}
+
+// loadMigrations reads and validates the contiguous numbered *.sql migration
+// sequence from fsys (defaulting to migrations.FS).
+func loadMigrations(fsys fs.FS) (*migrationPlan, error) {
 	if fsys == nil {
 		fsys = migrations.FS
 	}
 	entries, err := fs.ReadDir(fsys, ".")
 	if err != nil {
-		return "", "", fmt.Errorf("read migrations directory: %w", err)
+		return nil, fmt.Errorf("read migrations directory: %w", err)
 	}
 
-	foundInit := false
+	var steps []migrationStep
+	seen := make(map[int]string)
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".sql") {
 			continue
 		}
-		if entry.Name() != initSchemaFileName {
-			return "", "", fmt.Errorf("incremental migrations are not supported before 1.0: unexpected file %s", entry.Name())
+		m := migrationFilePattern.FindStringSubmatch(entry.Name())
+		if m == nil {
+			return nil, fmt.Errorf("invalid migration filename %q (want NNNN_name.sql)", entry.Name())
 		}
-		foundInit = true
-	}
-	if !foundInit {
-		return "", "", fmt.Errorf("missing %s", initSchemaFileName)
+		ver, err := strconv.Atoi(m[1])
+		if err != nil || ver < 1 {
+			return nil, fmt.Errorf("invalid migration version in %q", entry.Name())
+		}
+		if prev, dup := seen[ver]; dup {
+			return nil, fmt.Errorf("duplicate migration version %d (%q and %q)", ver, prev, entry.Name())
+		}
+		raw, err := fs.ReadFile(fsys, entry.Name())
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", entry.Name(), err)
+		}
+		seen[ver] = entry.Name()
+		steps = append(steps, migrationStep{
+			version: ver,
+			name:    entry.Name(),
+			sql:     string(raw),
+		})
 	}
 
-	raw, err := fs.ReadFile(fsys, initSchemaFileName)
-	if err != nil {
-		return "", "", fmt.Errorf("read %s: %w", initSchemaFileName, err)
+	if len(steps) == 0 {
+		return nil, fmt.Errorf("missing %s", initSchemaFileName)
 	}
-	sqlText = string(raw)
-	return sqlText, schemaFingerprint(sqlText), nil
+	sort.Slice(steps, func(i, j int) bool {
+		return steps[i].version < steps[j].version
+	})
+
+	if steps[0].version != 1 {
+		return nil, fmt.Errorf("missing %s (lowest migration version is %d)", initSchemaFileName, steps[0].version)
+	}
+	for i := range steps {
+		wantVer := i + 1
+		if steps[i].version != wantVer {
+			return nil, fmt.Errorf("non-contiguous migration versions: expected %04d before %s", wantVer, steps[i].name)
+		}
+	}
+
+	var acc strings.Builder
+	for i := range steps {
+		norm := normalizeSchemaSQL(steps[i].sql)
+		if i > 0 {
+			acc.WriteByte('\n')
+		}
+		acc.WriteString(norm)
+		sum := sha256.Sum256([]byte(acc.String()))
+		steps[i].fingerprint = hex.EncodeToString(sum[:])
+	}
+
+	return &migrationPlan{steps: steps}, nil
+}
+
+// classify determines whether an existing database is ready, eligible for
+// automatic forward migration, needs initialization, or must be rejected with
+// ErrSchemaMismatch without modifying any bytes.
+func (p *migrationPlan) classify(dataDir string, state schemaState) (migrationAction, error) {
+	if !state.hasExisting {
+		return migrationActionInit, nil
+	}
+
+	targetVer := p.targetVersion()
+	targetFP := p.targetFingerprint()
+
+	if state.fingerprint == "" {
+		return 0, fmt.Errorf(
+			"%w: database in %s has no schema_fingerprint (expected %s); manually delete the data directory or choose another data directory to rebuild",
+			ErrSchemaMismatch, dataDir, targetFP,
+		)
+	}
+
+	if state.version > targetVer {
+		return 0, fmt.Errorf(
+			"%w: database in %s has schema_version %d (newer than supported version %d); upgrade armari to open this database",
+			ErrSchemaMismatch, dataDir, state.version, targetVer,
+		)
+	}
+
+	if state.version == targetVer && state.fingerprint == targetFP {
+		return migrationActionReady, nil
+	}
+
+	if state.version >= 1 && state.version < targetVer {
+		expectedAtVer, ok := p.fingerprintForVersion(state.version)
+		if ok && state.fingerprint == expectedAtVer {
+			return migrationActionMigrate, nil
+		}
+	}
+
+	return 0, fmt.Errorf(
+		"%w: database in %s has schema_fingerprint %s (version %d, expected %s at version %d); manually delete the data directory or choose another data directory to rebuild",
+		ErrSchemaMismatch, dataDir, state.fingerprint, state.version, targetFP, targetVer,
+	)
 }
 
 func schemaFingerprint(sqlText string) string {
@@ -177,67 +321,66 @@ func normalizeSchemaSQL(sqlText string) string {
 	return string(out)
 }
 
-// inspectSchema reads schema_fingerprint from an existing database without
-// modifying any file bytes or switching journal modes.
-func inspectSchema(ctx context.Context, dbPath string) (fingerprint string, hasExistingSchema bool, err error) {
+// inspectSchema reads schema_version and schema_fingerprint from an existing
+// database without modifying any file bytes or switching journal modes.
+func inspectSchema(ctx context.Context, dbPath string) (schemaState, error) {
 	info, err := os.Stat(dbPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", false, nil
+			return schemaState{}, nil
 		}
-		return "", false, fmt.Errorf("stat database: %w", err)
+		return schemaState{}, fmt.Errorf("stat database: %w", err)
 	}
 	if info.Size() == 0 {
-		return "", false, nil
+		return schemaState{}, nil
 	}
 
 	roDB, err := sql.Open("sqlite", buildDSN(dbPath, dsnModeReadOnlyRaw))
 	if err != nil {
-		return "", false, fmt.Errorf("open database read-only: %w", err)
+		return schemaState{}, fmt.Errorf("open database read-only: %w", err)
 	}
 	defer roDB.Close()
 
 	var tableCount int
 	if err := roDB.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type IN ('table','view')").Scan(&tableCount); err != nil {
-		return "", false, fmt.Errorf("inspect sqlite_master: %w", err)
+		return schemaState{}, fmt.Errorf("inspect sqlite_master: %w", err)
 	}
 	if tableCount == 0 {
-		return "", false, nil
+		return schemaState{}, nil
 	}
+
+	state := schemaState{hasExisting: true}
 
 	var metaCount int
 	if err := roDB.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='meta'").Scan(&metaCount); err != nil {
-		return "", false, fmt.Errorf("check meta table: %w", err)
+		return schemaState{}, fmt.Errorf("check meta table: %w", err)
 	}
 	if metaCount == 0 {
-		return "", true, nil
+		return state, nil
 	}
 
-	var raw string
-	err = roDB.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = ?", metaKeySchemaFingerprint).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", true, nil
+	var rawFP string
+	err = roDB.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = ?", metaKeySchemaFingerprint).Scan(&rawFP)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return schemaState{}, fmt.Errorf("read meta.%s: %w", metaKeySchemaFingerprint, err)
 	}
-	if err != nil {
-		return "", false, fmt.Errorf("read meta.%s: %w", metaKeySchemaFingerprint, err)
+	state.fingerprint = strings.TrimSpace(rawFP)
+
+	var rawVer string
+	err = roDB.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = ?", metaKeySchemaVersion).Scan(&rawVer)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return schemaState{}, fmt.Errorf("read meta.%s: %w", metaKeySchemaVersion, err)
 	}
-	return strings.TrimSpace(raw), true, nil
+	if v, convErr := strconv.Atoi(strings.TrimSpace(rawVer)); convErr == nil && v > 0 {
+		state.version = v
+	}
+
+	return state, nil
 }
 
-func schemaMismatchError(dataDir, gotFP, wantFP string) error {
-	if gotFP == "" {
-		return fmt.Errorf(
-			"%w: database in %s has no schema_fingerprint (expected %s); manually delete the data directory or choose another data directory to rebuild",
-			ErrSchemaMismatch, dataDir, wantFP,
-		)
-	}
-	return fmt.Errorf(
-		"%w: database in %s has schema_fingerprint %s (expected %s); manually delete the data directory or choose another data directory to rebuild",
-		ErrSchemaMismatch, dataDir, gotFP, wantFP,
-	)
-}
-
-func initSchema(ctx context.Context, dbPath, initSQL, fingerprint string) error {
+// initSchema creates a fresh database by executing all migration steps 1..N
+// inside a single atomic transaction and recording schema metadata.
+func initSchema(ctx context.Context, dbPath string, plan *migrationPlan) error {
 	migDB, err := sql.Open("sqlite", buildDSN(dbPath, dsnModeReadWrite))
 	if err != nil {
 		return fmt.Errorf("open database for initialization: %w", err)
@@ -255,24 +398,14 @@ func initSchema(ctx context.Context, dbPath, initSQL, fingerprint string) error 
 		}
 	}()
 
-	if _, err := tx.ExecContext(ctx, initSQL); err != nil {
-		return fmt.Errorf("execute %s: %w", initSchemaFileName, err)
+	for _, step := range plan.steps {
+		if _, err := tx.ExecContext(ctx, step.sql); err != nil {
+			return fmt.Errorf("execute %s: %w", step.name, err)
+		}
 	}
 
-	if _, err := tx.ExecContext(
-		ctx,
-		"INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-		metaKeySchemaFingerprint, fingerprint,
-	); err != nil {
-		return fmt.Errorf("write meta.%s: %w", metaKeySchemaFingerprint, err)
-	}
-
-	if _, err := tx.ExecContext(
-		ctx,
-		"INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-		metaKeySchemaVersion, fmt.Sprintf("%d", currentSchemaVersion),
-	); err != nil {
-		return fmt.Errorf("write meta.%s: %w", metaKeySchemaVersion, err)
+	if err := writeSchemaMetaTx(ctx, tx, plan.targetVersion(), plan.targetFingerprint()); err != nil {
+		return err
 	}
 
 	libUUID, err := newLibraryUUID()
@@ -295,6 +428,144 @@ func initSchema(ctx context.Context, dbPath, initSQL, fingerprint string) error 
 		return fmt.Errorf("commit schema initialization: %w", err)
 	}
 	tx = nil
+	return nil
+}
+
+// backupBeforeMigration writes a self-contained checkpointed snapshot next to
+// dbPath using SQLite VACUUM INTO before any migration statements run.
+func backupBeforeMigration(ctx context.Context, dbPath string, fromVersion, toVersion int) (string, error) {
+	backupPath := fmt.Sprintf("%s.pre-v%d-to-v%d.bak", dbPath, fromVersion, toVersion)
+	tmpPath := backupPath + ".tmp"
+	_ = os.Remove(tmpPath)
+
+	absTmp, err := filepath.Abs(tmpPath)
+	if err != nil {
+		return "", fmt.Errorf("resolve pre-migration backup path: %w", err)
+	}
+
+	srcDB, err := sql.Open("sqlite", buildDSN(dbPath, dsnModeReadWrite))
+	if err != nil {
+		return "", fmt.Errorf("open database for pre-migration backup: %w", err)
+	}
+	srcDB.SetMaxOpenConns(1)
+	_, vacuumErr := srcDB.ExecContext(ctx, "VACUUM INTO ?", absTmp)
+	closeErr := srcDB.Close()
+	if vacuumErr != nil {
+		_ = os.Remove(absTmp)
+		return "", fmt.Errorf("create pre-migration backup %s: %w", backupPath, vacuumErr)
+	}
+	if closeErr != nil {
+		_ = os.Remove(absTmp)
+		return "", fmt.Errorf("close database after pre-migration backup: %w", closeErr)
+	}
+
+	_ = os.Chmod(absTmp, 0o600)
+	_ = os.Remove(backupPath)
+	if err := os.Rename(absTmp, backupPath); err != nil {
+		_ = os.Remove(absTmp)
+		return "", fmt.Errorf("publish pre-migration backup %s: %w", backupPath, err)
+	}
+	return backupPath, nil
+}
+
+// migrateSchema upgrades an existing database from fromVersion to
+// plan.targetVersion() inside a single atomic transaction. When createBackup is
+// true, a clean VACUUM INTO snapshot is saved beside dbPath first.
+//
+// Foreign key enforcement is suspended on the dedicated migration connection
+// outside the transaction (SQLite ignores PRAGMA foreign_keys inside a
+// transaction) so migrations can perform standard table rebuilds without
+// triggering ON DELETE CASCADE; PRAGMA foreign_key_check and
+// PRAGMA integrity_check run before COMMIT so broken migrations roll back
+// cleanly.
+func migrateSchema(ctx context.Context, dbPath string, plan *migrationPlan, fromVersion int, createBackup bool, mode dsnMode) error {
+	pending := plan.stepsFrom(fromVersion)
+	if len(pending) == 0 {
+		return nil
+	}
+
+	var backupPath string
+	if createBackup {
+		var err error
+		backupPath, err = backupBeforeMigration(ctx, dbPath, fromVersion, plan.targetVersion())
+		if err != nil {
+			return err
+		}
+	}
+
+	wrapErr := func(err error) error {
+		if backupPath != "" {
+			return fmt.Errorf("%w (pre-migration backup kept at %s)", err, backupPath)
+		}
+		return err
+	}
+
+	migDB, err := sql.Open("sqlite", buildDSN(dbPath, mode))
+	if err != nil {
+		return wrapErr(fmt.Errorf("open database for migration: %w", err))
+	}
+	defer migDB.Close()
+	migDB.SetMaxOpenConns(1)
+
+	conn, err := migDB.Conn(ctx)
+	if err != nil {
+		return wrapErr(fmt.Errorf("acquire migration connection: %w", err))
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.Background(), "PRAGMA foreign_keys = ON")
+		_ = conn.Close()
+	}()
+
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+		return wrapErr(fmt.Errorf("disable foreign_keys for migration: %w", err))
+	}
+
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return wrapErr(fmt.Errorf("begin migration transaction: %w", err))
+	}
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	for _, step := range pending {
+		if _, err := tx.ExecContext(ctx, step.sql); err != nil {
+			return wrapErr(fmt.Errorf("execute migration %s: %w", step.name, err))
+		}
+	}
+
+	if err := writeSchemaMetaTx(ctx, tx, plan.targetVersion(), plan.targetFingerprint()); err != nil {
+		return wrapErr(err)
+	}
+
+	if err := checkSchemaTxIntegrity(ctx, tx); err != nil {
+		return wrapErr(fmt.Errorf("post-migration integrity check: %w", err))
+	}
+
+	if err := tx.Commit(); err != nil {
+		return wrapErr(fmt.Errorf("commit migration transaction: %w", err))
+	}
+	tx = nil
+	return nil
+}
+
+func writeSchemaMetaTx(ctx context.Context, tx *sql.Tx, version int, fingerprint string) error {
+	if _, err := tx.ExecContext(
+		ctx,
+		"INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+		metaKeySchemaFingerprint, fingerprint,
+	); err != nil {
+		return fmt.Errorf("write meta.%s: %w", metaKeySchemaFingerprint, err)
+	}
+	if _, err := tx.ExecContext(
+		ctx,
+		"INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+		metaKeySchemaVersion, strconv.Itoa(version),
+	); err != nil {
+		return fmt.Errorf("write meta.%s: %w", metaKeySchemaVersion, err)
+	}
 	return nil
 }
 

@@ -29,7 +29,7 @@ Where alternative layouts differed, this architecture prefers minimal churn unle
 | `internal/` | All private Go packages (`transport`, `app`, `domain`, `platform`, `tools`, `archtest`, `testkit`, and `e2e`). |
 | `src/` | Shared TypeScript + `lit-html` + pure CSS variable frontend for desktop WebView and headless Web UI (`index.html` entry). |
 | `contracts/` | Generated deterministic JSON Schema snapshot (`ops.lock.json`) for all registered ops. |
-| `migrations/` | Pre-1.0 embedded SQLite schemas (`0001_init.sql` for library DB, `device/0001_init.sql` for `device.db`). |
+| `migrations/` | Embedded numbered SQLite migrations (`0001_init.sql`, `0002_*.sql`, … for library DB; `device/0001_init.sql`, … for `device.db`). |
 | `locales/` | Source i18n message catalogs (`en`, `zh-Hans`, `zh-Hant`, `de`, `ja`) and MyGo-generated `catalog_gen.go`. |
 | `deploy/` | Production headless container compose and systemd service unit examples. |
 | `eval/` | Non-shipped evaluation harnesses, corpus prep scripts, live upstream contract probers, perf PDF/scroll tools, and E2E drivers. |
@@ -198,7 +198,7 @@ Frontend rules:
 | An upstream academic API client/struct | `internal/domain/provider/<api>` (shared client/structs) + mapper in `scrape` / `discover` / `graph`, gated by `privacy` | Duplicated structs per consumer or direct `http.DefaultClient` |
 | Business logic and SQLite table queries | The owning `internal/domain/<pkg>` | `internal/platform/*` or `internal/transport/*` |
 | A pure data type shared by `>= 2` domain packages | `internal/domain/model/<concept>.go` (named after the domain concept) | `model/<batch-name>.go`, or `model/` when only 1 package uses it |
-| A pre-1.0 SQLite column or table | `migrations/0001_init.sql` (library DB) or `migrations/device/0001_init.sql` (device DB) | Incremental `0002_*.sql` files |
+| A new SQLite column or table | Next numbered `migrations/000N_<name>.sql` (library DB) or `migrations/device/000N_<name>.sql` (device DB) | Editing already-released `0001_init.sql` in place |
 | Cross-cutting infrastructure without business nouns | `internal/platform/<pkg>` | `internal/domain/*` |
 | A desktop window, menu, tray, or native OS dialog | `internal/app/shell` or `internal/transport/desktop` (plus `src/api/host.ts`) | Any other package (no `mygo` imports elsewhere) |
 | A frontend view, state, or style | `src/features/<feature>/` (`state/`, `view/` incl. `view/*.css`, co-located tests); only cross-feature shell chrome goes in `src/styles/` + all 5 `locales/*.json` | Unlocalized strings or hardcoded hex colors outside `tokens.css` |

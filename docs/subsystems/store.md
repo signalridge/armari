@@ -9,20 +9,21 @@
 
 ## 数据的唯一来源
 
-- **结构定义**：[migrations/0001_init.sql](../../migrations/0001_init.sql) 嵌入于 [migrations.go](../../migrations/migrations.go) 的 `FS`（测试可通过 `Options.Migrations` / `RestoreOptions.Migrations` 注入；1.0 前不再支持多文件增量迁移）。
-- **结构指纹**：运行时对 `0001_init.sql` 去除 SQL 注释与多余空白后计算的 SHA-256 十六进制摘要，建库时写入 `meta` 表的 `schema_fingerprint` 键（同时保留 `schema_version = '1'`）。
-- **备份清单与校验真相**：备份目录中的 `manifest.json`（含 `schema_fingerprint` 与 `schema_version`）必须与备份数据库快照 `armari.db` 内的 `meta.schema_fingerprint`、`meta.schema_version` 及 `attachments` 表逐项一致。
+- **结构定义**：`migrations/` 下连续编号的 SQL 迁移序列（基线 [migrations/0001_init.sql](../../migrations/0001_init.sql) 与后续 `0002_*.sql`…）嵌入于 [migrations.go](../../migrations/migrations.go) 的 `FS`（测试可通过 `Options.Migrations` / `RestoreOptions.Migrations` 注入；编号必须从 `0001` 起严格连续且无缺口）。
+- **结构指纹**：运行时对 `0001..N` 每一步去除 SQL 注释与多余空白后计算的累计 SHA-256 十六进制摘要（单文件 `0001_init.sql` 时与历史指纹完全一致），建库或迁移后写入 `meta` 表的 `schema_fingerprint` 与 `schema_version` 键。
+- **备份清单与校验真相**：备份目录中的 `manifest.json`（含 `schema_fingerprint` 与 `schema_version`）必须与备份数据库快照 `armari.db` 内的 `meta.schema_fingerprint`、`meta.schema_version` 及 `attachments` 表逐项一致；允许恢复历史兼容版本备份（在暂存阶段自动前向迁移至当前版本），拒绝未来版本或篡改指纹的备份。
 - **恢复后重建信号**：`settings` 表中的键 `SettingNeedsRebuild`（`"restore.needs_rebuild"`）。
 
 ## 主要运行路径
 
-### 打开与结构校验
+### 打开与自动迁移
 
-- **正常打开**：[`Open`](../../internal/platform/store/store.go) 创建 `dataDir`（若不存在），在 `armari.lock` 上获取共享锁，调用 [`loadInitSchema`](../../internal/platform/store/migrate.go) 读取单一 `0001_init.sql`（拒绝任何额外的 `.sql` 增量脚本）并计算规范化结构指纹，随后调用 [`inspectSchema`](../../internal/platform/store/migrate.go) 以只读模式检查既有库：
-  - 已有表结构但 `meta.schema_fingerprint` 缺失或与当前指纹不一致：立即返回 `ErrSchemaMismatch`（错误信息包含 `dataDir` 路径并提示用户手动删除或更换数据目录），绝不自动删除、改名或覆盖数据库，且不改写文件字节、不生成 `-wal`/`-shm`。
-  - 尚无表结构（文件不存在、0 字节或空库）：释放共享锁、申请独占锁（不可得则返回 `ErrLockBusy`）、在独占锁下复查、调用 [`initSchema`](../../internal/platform/store/migrate.go) 在单事务内执行 `0001_init.sql` 并写入 `meta.schema_fingerprint` 与 `meta.schema_version`，提交前运行 `PRAGMA foreign_key_check` 与 `PRAGMA integrity_check`（不通过则整批回滚），最后降级回共享锁并再次复核指纹。
+- **正常打开**：[`Open`](../../internal/platform/store/store.go) 创建 `dataDir`（若不存在），在 `armari.lock` 上获取共享锁，调用 [`loadMigrations`](../../internal/platform/store/migrate.go) 读取连续编号迁移计划并计算各版本累计结构指纹，随后调用 [`inspectSchema`](../../internal/platform/store/migrate.go) 以只读模式检查既有库：
+  - 已有表结构且 `schema_version` 低于当前版本、同时 `meta.schema_fingerprint` 与该历史版本的累计指纹精确匹配：释放共享锁、申请独占锁（不可得则返回 `ErrLockBusy`）、复核状态、先通过 `VACUUM INTO` 在同目录原子写出升级前备份 `<db>.pre-v<old>-to-v<new>.bak`，再调用 [`migrateSchema`](../../internal/platform/store/migrate.go) 在单连接单事务内（事务外临时关闭 `foreign_keys` 以兼容 SQLite 12 步建表重构）按序执行待迁移脚本、更新 `meta.schema_version`/`meta.schema_fingerprint` 并在提交前跑 `PRAGMA foreign_key_check` 与 `PRAGMA integrity_check`（任意失败整批回滚并保留备份），最后降级回共享锁复核。
+  - 已有表结构但 `meta.schema_fingerprint` 缺失、与已知版本不符，或 `schema_version` 高于当前程序支持版本：立即返回 `ErrSchemaMismatch`（错误信息包含 `dataDir` 路径），绝不自动删除、改名或改写任何文件字节。
+  - 尚无表结构（文件不存在、0 字节或空库）：升级独占锁、调用 [`initSchema`](../../internal/platform/store/migrate.go) 在单事务内按序执行全部迁移 `1..N` 并写入 `meta.schema_fingerprint`、`meta.schema_version` 与 `meta.library_uuid`，提交前跑完整性校验，最后降级回共享锁复核。
   - 打开单连接写入池 `Writer()`（`_txlock=immediate`）和并发只读池 `Reader()`（`query_only=ON`）。读池由 [`configureReaderPool`](../../internal/platform/store/store.go) 限定：每个只读连接的页缓存为 512 KiB（`readerCacheKiB`），空闲连接最多保留 4 个且 30 s 后关闭。每个 SQLite 连接各有私有页缓存，默认 2 MiB × 每 CPU 一个常驻连接，在 1 万篇文献库上占应用空闲内存约 30 MiB。
-- **只读检查既有库**：[`OpenExisting`](../../internal/platform/store/store.go) 要求 `dataDir` 和非空且已初始化的 `armari.db` 必须已存在，否则返回 `ErrStoreNotFound` 且不创建目录、锁文件或数据库；若结构指纹缺失或不匹配则返回 `ErrSchemaMismatch`，不改写文件字节。
+- **只读检查既有库**：[`OpenExisting`](../../internal/platform/store/store.go) 要求 `dataDir` 和非空且已初始化的 `armari.db` 必须已存在，否则返回 `ErrStoreNotFound` 且不创建目录、锁文件或数据库；接受任意已识别兼容版本（`1..N` 且指纹匹配）以便只读校验 `library_uuid` 或升级前备份，绝不改写文件字节；若指纹缺失、不匹配或版本高于当前支持上限则返回 `ErrSchemaMismatch`。
 
 ### 跨进程锁与变更监听
 

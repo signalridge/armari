@@ -349,6 +349,24 @@ func Restore(ctx context.Context, backupDir, newDataDir string, opts RestoreOpti
 	}
 
 	stagedDBPath := filepath.Join(absDataDir, filepath.FromSlash(stagedDBRel))
+	plan, err := loadMigrations(opts.Migrations)
+	if err != nil {
+		return fmt.Errorf("load migrations for restore: %w", err)
+	}
+	stagedState, err := inspectSchema(ctx, stagedDBPath)
+	if err != nil {
+		return fmt.Errorf("inspect staged database schema: %w", err)
+	}
+	action, err := plan.classify(absDataDir, stagedState)
+	if err != nil {
+		return err
+	}
+	if action == migrationActionMigrate {
+		if err := migrateSchema(ctx, stagedDBPath, plan, stagedState.version, false, dsnModeRestoreStaging); err != nil {
+			return fmt.Errorf("migrate restored database from v%d to v%d: %w", stagedState.version, plan.targetVersion(), err)
+		}
+	}
+
 	stagedDB, err := sql.Open("sqlite", buildDSN(stagedDBPath, dsnModeRestoreStaging))
 	if err != nil {
 		return fmt.Errorf("open staged database: %w", err)

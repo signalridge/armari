@@ -405,9 +405,9 @@ func TestRestoreVerifiesManifestAgainstSnapshotDB(t *testing.T) {
 	}
 	_ = dbNext.Close()
 
-	_, baseFP, err := loadInitSchema(nil)
+	baseFP, err := InitSchemaFingerprint()
 	if err != nil {
-		t.Fatalf("loadInitSchema: %v", err)
+		t.Fatalf("InitSchemaFingerprint: %v", err)
 	}
 
 	// 5a. Manifest claims baseFP while snapshot DB has nextFP (with fsNext Migrations) -> ErrSchemaMismatch.

@@ -522,17 +522,33 @@ func loadAndVerifyManifest(ctx context.Context, absBackup string, backupRoot *os
 		return nil, fmt.Errorf("unsupported backup format version %d", manifest.FormatVersion)
 	}
 
-	_, expectedFP, err := loadInitSchema(migrationsFS)
+	plan, err := loadMigrations(migrationsFS)
 	if err != nil {
 		return nil, fmt.Errorf("load schema for fingerprint check: %w", err)
 	}
+	targetVer := plan.targetVersion()
+	targetFP := plan.targetFingerprint()
 	if manifest.SchemaFingerprint == "" {
-		return nil, fmt.Errorf("%w: backup manifest has no schema_fingerprint (expected %s)", ErrSchemaMismatch, expectedFP)
+		return nil, fmt.Errorf("%w: backup manifest has no schema_fingerprint (expected %s)", ErrSchemaMismatch, targetFP)
 	}
-	if manifest.SchemaFingerprint != expectedFP {
+	if manifest.SchemaVersion > targetVer {
+		return nil, fmt.Errorf(
+			"%w: backup schema_version %d is newer than supported version %d; upgrade armari to restore it",
+			ErrSchemaMismatch, manifest.SchemaVersion, targetVer,
+		)
+	}
+	if manifest.SchemaVersion >= 1 {
+		wantAtVer, _ := plan.fingerprintForVersion(manifest.SchemaVersion)
+		if manifest.SchemaFingerprint != wantAtVer {
+			return nil, fmt.Errorf(
+				"%w: backup schema_fingerprint %s does not match expected %s (version %d)",
+				ErrSchemaMismatch, manifest.SchemaFingerprint, wantAtVer, manifest.SchemaVersion,
+			)
+		}
+	} else if manifest.SchemaFingerprint != targetFP {
 		return nil, fmt.Errorf(
 			"%w: backup schema_fingerprint %s does not match expected %s",
-			ErrSchemaMismatch, manifest.SchemaFingerprint, expectedFP,
+			ErrSchemaMismatch, manifest.SchemaFingerprint, targetFP,
 		)
 	}
 
@@ -559,12 +575,19 @@ func loadAndVerifyManifest(ctx context.Context, absBackup string, backupRoot *os
 		return nil, fmt.Errorf("read backup snapshot metadata: %w", err)
 	}
 	if snapFP == "" {
-		return nil, fmt.Errorf("%w: backup snapshot has no schema_fingerprint (expected %s)", ErrSchemaMismatch, expectedFP)
+		return nil, fmt.Errorf("%w: backup snapshot has no schema_fingerprint (expected %s)", ErrSchemaMismatch, targetFP)
 	}
-	if snapFP != expectedFP {
+	if snapSchemaVer > targetVer {
 		return nil, fmt.Errorf(
-			"%w: backup snapshot schema_fingerprint %s does not match expected %s",
-			ErrSchemaMismatch, snapFP, expectedFP,
+			"%w: backup snapshot schema_version %d is newer than supported version %d; upgrade armari to restore it",
+			ErrSchemaMismatch, snapSchemaVer, targetVer,
+		)
+	}
+	wantSnapFP, ok := plan.fingerprintForVersion(snapSchemaVer)
+	if !ok || snapFP != wantSnapFP {
+		return nil, fmt.Errorf(
+			"%w: backup snapshot schema_fingerprint %s (version %d) does not match expected %s",
+			ErrSchemaMismatch, snapFP, snapSchemaVer, targetFP,
 		)
 	}
 	if snapFP != manifest.SchemaFingerprint {

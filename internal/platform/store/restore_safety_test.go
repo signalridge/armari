@@ -395,21 +395,38 @@ func TestB1_M02_OpenExistingBackupAndRestoreDefaultLibrary(t *testing.T) {
 	}
 }
 
-// M-02 (part 2): loadInitSchema must reject missing 0001_init.sql and incremental files.
+// M-02 (part 2): loadMigrations must reject missing 0001_init.sql, gaps, duplicates, and invalid filenames.
 func TestB1_M02_LoadInitSchemaRejectsInvalidFiles(t *testing.T) {
-	fsExtra := fstest.MapFS{
+	fsGap := fstest.MapFS{
 		"0001_init.sql": &fstest.MapFile{Data: []byte("CREATE TABLE t1 (id INTEGER PRIMARY KEY);")},
 		"0003_gap.sql":  &fstest.MapFile{Data: []byte("CREATE TABLE t3 (id INTEGER PRIMARY KEY);")},
 	}
-	if _, _, err := loadInitSchema(fsExtra); err == nil {
-		t.Fatal("expected loadInitSchema to reject extra incremental sql file 0003_gap.sql")
+	if _, err := loadMigrations(fsGap); err == nil {
+		t.Fatal("expected loadMigrations to reject non-contiguous sql file 0003_gap.sql")
 	}
 
 	fsMissing := fstest.MapFS{
 		"0002_start.sql": &fstest.MapFile{Data: []byte("CREATE TABLE t2 (id INTEGER PRIMARY KEY);")},
 	}
-	if _, _, err := loadInitSchema(fsMissing); err == nil {
-		t.Fatal("expected loadInitSchema to reject migrations FS without 0001_init.sql")
+	if _, err := loadMigrations(fsMissing); err == nil {
+		t.Fatal("expected loadMigrations to reject migrations FS without 0001_init.sql")
+	}
+
+	fsBadName := fstest.MapFS{
+		"0001_init.sql": &fstest.MapFile{Data: []byte("CREATE TABLE t1 (id INTEGER PRIMARY KEY);")},
+		"notes.sql":     &fstest.MapFile{Data: []byte("CREATE TABLE t2 (id INTEGER PRIMARY KEY);")},
+	}
+	if _, err := loadMigrations(fsBadName); err == nil {
+		t.Fatal("expected loadMigrations to reject unnumbered sql file notes.sql")
+	}
+
+	fsDup := fstest.MapFS{
+		"0001_init.sql":  &fstest.MapFile{Data: []byte("CREATE TABLE t1 (id INTEGER PRIMARY KEY);")},
+		"0002_first.sql": &fstest.MapFile{Data: []byte("CREATE TABLE t2 (id INTEGER PRIMARY KEY);")},
+		"0002_other.sql": &fstest.MapFile{Data: []byte("CREATE TABLE t3 (id INTEGER PRIMARY KEY);")},
+	}
+	if _, err := loadMigrations(fsDup); err == nil {
+		t.Fatal("expected loadMigrations to reject duplicate version 0002")
 	}
 }
 

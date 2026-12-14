@@ -9,7 +9,7 @@
 
 ## 数据的唯一来源
 
-- **结构定义**：[migrations/device/0001_init.sql](../../migrations/device/0001_init.sql) 嵌入于 [migrations/device/migrations.go](../../migrations/device/migrations.go) 的 `FS`。1.0 前只保留单一初始化脚本，结构变更直接修改该文件。
+- **结构定义**：`migrations/device/` 下连续编号的 SQL 迁移序列（基线 [migrations/device/0001_init.sql](../../migrations/device/0001_init.sql) 与后续 `0002_*.sql`…）嵌入于 [migrations/device/migrations.go](../../migrations/device/migrations.go) 的 `FS`，复用 `store` 的自动备份与前向增量迁移机制。
 - **结构指纹与进程锁**：复用 [`store.Open`](../../internal/platform/store/store.go) / [`store.OpenExisting`](../../internal/platform/store/store.go)（通过 `DBFileName: "device.db"` 与 `LockFileName: "device.lock"`），与 `armari.db` 共存同一 `dataDir` 且锁互不干扰。
 - **策略版本**：`meta['policy_revision']` 在修改库联网模式、批准或撤销出站服务、撤销令牌时在同一 SQLite 事务内单调递增，供上层核对最新已提交策略。
 

@@ -1,11 +1,12 @@
-// Package devicemigrations embeds the pre-1.0 device.db SQLite schema
-// initialization script (0001_init.sql). Before 1.0, schema changes are made
-// directly in 0001_init.sql without adding incremental migrations.
+// Package devicemigrations embeds the numbered SQLite schema migrations for
+// device.db (starting at 0001_init.sql, followed by contiguous 0002_*.sql, ...).
+// Keep already-released migration files immutable and add a new numbered file
+// for every schema change so existing databases auto-migrate safely on startup.
 package devicemigrations
 
 import "embed"
 
-// FS holds the embedded device.db SQL schema file (0001_init.sql).
+// FS holds the embedded device.db SQL migration files.
 //
 //go:embed *.sql
 var FS embed.FS

@@ -344,14 +344,28 @@ func TestRestoreRejectsFingerprintMismatchWithoutModifyingEitherSide(t *testing.
 	}
 }
 
-func TestLoadInitSchemaRejectsIncrementalMigrations(t *testing.T) {
+func TestLoadMigrationsAcceptsContiguousAndRejectsGaps(t *testing.T) {
 	ctx := context.Background()
-	fsMulti := fstest.MapFS{
+	fsValid := fstest.MapFS{
 		"0001_init.sql":  &fstest.MapFile{Data: []byte(defaultInitSQL(t))},
 		"0002_extra.sql": &fstest.MapFile{Data: []byte("CREATE TABLE extra (id INTEGER PRIMARY KEY);")},
 	}
-	if _, err := Open(ctx, t.TempDir(), Options{Migrations: fsMulti}); err == nil {
-		t.Fatal("expected Open to reject incremental migration file 0002_extra.sql")
+	db, err := Open(ctx, t.TempDir(), Options{Migrations: fsValid})
+	if err != nil {
+		t.Fatalf("expected Open to accept contiguous migration 0002_extra.sql, got %v", err)
+	}
+	if db.SchemaVersion() != 2 {
+		_ = db.Close()
+		t.Fatalf("SchemaVersion = %d, want 2", db.SchemaVersion())
+	}
+	_ = db.Close()
+
+	fsGap := fstest.MapFS{
+		"0001_init.sql": &fstest.MapFile{Data: []byte(defaultInitSQL(t))},
+		"0003_gap.sql":  &fstest.MapFile{Data: []byte("CREATE TABLE gap (id INTEGER PRIMARY KEY);")},
+	}
+	if _, err := Open(ctx, t.TempDir(), Options{Migrations: fsGap}); err == nil {
+		t.Fatal("expected Open to reject non-contiguous migration file 0003_gap.sql")
 	}
 }
 
@@ -386,11 +400,11 @@ func TestInspectSchemaReadsActiveWALWithoutImmutable(t *testing.T) {
 
 	dbPath := filepath.Join(dataDir, dbFileName)
 	wantFP := schemaFingerprint(defaultInitSQL(t))
-	gotFP, hasExisting, err := inspectSchema(ctx, dbPath)
+	state, err := inspectSchema(ctx, dbPath)
 	if err != nil {
 		t.Fatalf("inspectSchema with active DB: %v", err)
 	}
-	if !hasExisting || gotFP != wantFP {
-		t.Fatalf("inspectSchema = (%q, %v), want (%q, true)", gotFP, hasExisting, wantFP)
+	if !state.hasExisting || state.fingerprint != wantFP || state.version != 1 {
+		t.Fatalf("inspectSchema = %+v, want (hasExisting=true, version=1, fp=%q)", state, wantFP)
 	}
 }

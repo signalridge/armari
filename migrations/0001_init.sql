@@ -1,5 +1,5 @@
 -- armari 初始结构。来源：spec.md §5.2、§5.3、§19.6（v0.4）。
--- 1.0 前单文件初始化结构；改表直接修改此文件，不要新增增量迁移。
+-- armari 文献库 SQLite 基线结构（v1）；已冻结，后续表结构变更请新增 0002_*.sql 等连续编号迁移脚本。
 
 CREATE TABLE papers (
   id            TEXT NOT NULL PRIMARY KEY,

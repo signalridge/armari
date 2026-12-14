@@ -53,13 +53,30 @@ func TestOpenCoexistsWithLibraryDBAndEnforcesSchemaFingerprint(t *testing.T) {
 		t.Fatalf("device.Close: %v", err)
 	}
 
-	// Incremental migration file must be rejected.
+	// Contiguous incremental migrations auto-upgrade device.db; non-contiguous gaps are rejected.
+	migDir := t.TempDir()
+	baseDev, err := Open(ctx, migDir, Options{})
+	if err != nil {
+		t.Fatalf("device.Open base for migration: %v", err)
+	}
+	_ = baseDev.Close()
+
 	multiFS := fstest.MapFS{
 		"0001_init.sql":  &fstest.MapFile{Data: []byte(defaultDeviceSQL(t))},
 		"0002_extra.sql": &fstest.MapFile{Data: []byte("CREATE TABLE extra (id TEXT PRIMARY KEY);")},
 	}
-	if _, err := Open(ctx, t.TempDir(), Options{Migrations: multiFS}); err == nil {
-		t.Fatal("expected Open to reject incremental migration file")
+	upgradedDev, err := Open(ctx, migDir, Options{Migrations: multiFS})
+	if err != nil {
+		t.Fatalf("expected Open to auto-migrate contiguous 0002_extra.sql, got %v", err)
+	}
+	_ = upgradedDev.Close()
+
+	gapFS := fstest.MapFS{
+		"0001_init.sql": &fstest.MapFile{Data: []byte(defaultDeviceSQL(t))},
+		"0003_gap.sql":  &fstest.MapFile{Data: []byte("CREATE TABLE gap (id TEXT PRIMARY KEY);")},
+	}
+	if _, err := Open(ctx, t.TempDir(), Options{Migrations: gapFS}); err == nil {
+		t.Fatal("expected Open to reject non-contiguous migration file 0003_gap.sql")
 	}
 
 	// Schema mismatch must return ErrSchemaMismatch without deleting or altering device.db.
