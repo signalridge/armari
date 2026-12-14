@@ -101,16 +101,19 @@ func mainWindowOptions(goos string) mygo.WindowOptions {
 		opts.Vibrancy = mygo.VibrancySidebar
 	case "windows":
 		opts.TitleBarStyle = mygo.TitleBarHidden
-		// Match --topbar-h (44px) so Windows 11 caption buttons fill the full header
-		// height from top edge to bottom divider with centered glyphs.
-		opts.TitleBarHeight = 44
+		// Fit comfortably above the Windows 11 taskbar on 1080p@150% / 1280x800 displays.
+		opts.Width = 1240
+		opts.Height = 740
+		// Match --titlebar-h (40px) so Windows 11 caption buttons sit cleanly inside
+		// the slim unified chrome title bar with centered glyphs.
+		opts.TitleBarHeight = 40
 		opts.Transparent = true
 		opts.Vibrancy = mygo.VibrancySidebar
 	case "linux":
 		opts.TitleBarStyle = mygo.TitleBarHidden
-		// Match --topbar-h (44px) for GTK headerbar window controls. Keep
+		// Match --titlebar-h (40px) for GTK headerbar window controls. Keep
 		// Transparent=false on Linux so MyGo keeps GTK CSD shadows and resize edges.
-		opts.TitleBarHeight = 44
+		opts.TitleBarHeight = 40
 	}
 	return opts
 }

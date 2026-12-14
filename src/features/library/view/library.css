@@ -13,8 +13,8 @@
 }
 
 .topbar {
-  height: var(--shell-header-h);
-  min-height: var(--shell-header-h);
+  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   flex: none;
   display: flex;
   flex-wrap: nowrap;
@@ -25,28 +25,7 @@
   border-bottom: 1px solid var(--line-subtle);
   background: var(--bg-stage);
   overflow: hidden;
-  -webkit-app-region: drag;
-}
-
-.topbar.is-rail-collapsed {
-  padding-inline-start: max(var(--space-4), calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3)));
-}
-
-html[data-host="desktop"][data-platform="mac"] .topbar.is-rail-collapsed {
-  padding-inline-start: max(var(--space-4), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
-}
-
-/* Reserve top-right window control room on .topbar only when .main-col reaches the window's right edge
-   (single-pane workspaces, compact viewports, or empty library). When the docked right inspector is open,
-   .insp-bar owns the top-right inset instead so .topbar has no dead-zone gap in the middle of the window. */
-.workspace:not(:has(> aside.inspector)) > .main-col > .topbar,
-.graph-body:not(:has(> aside.inspector)) > .main-col > .topbar {
-  padding-inline-end: max(var(--space-4), var(--titlebar-safe-inline-end));
-}
-
-html[data-host="desktop"][data-platform="win"] .workspace:not(:has(> aside.inspector)) > .main-col > .topbar,
-html[data-host="desktop"][data-platform="win"] .graph-body:not(:has(> aside.inspector)) > .main-col > .topbar {
-  padding-inline-end: max(var(--space-4), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
+  -webkit-app-region: no-drag;
 }
 
 .topbar button,

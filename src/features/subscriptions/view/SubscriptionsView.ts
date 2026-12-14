@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import "./subscriptions.css";
-import { appStore, isNarrowSidebarViewport, navigate, toggleSidebar } from "../../../shell/app";
+import { navigate } from "../../../shell/app";
 import { discoverStore, loadDiscoverSources, subscribableSources } from "../../discover/state";
 import { selectPaper } from "../../library/state";
 import {
@@ -52,7 +52,6 @@ let editSubSources: string[] = [];
 let confirmDeleteSubId: string | null = null;
 
 export function renderSubscriptionsView(onRefresh: () => void): TemplateResult {
-  const app = appStore.get();
   const st = subscriptionsStore.get();
   const disc = discoverStore.get();
   // alphaXiv spends account quota on every search, so subscriptions never offer it.
@@ -66,8 +65,6 @@ export function renderSubscriptionsView(onRefresh: () => void): TemplateResult {
   const hasUnreadInView = activeSub ? activeSub.unreadCount > 0 : st.unreadTotal > 0;
   const hasSubscriptions = st.subscriptions.length > 0;
 
-  const narrowSidebar = app.sidebarCollapsed || isNarrowSidebarViewport(app.viewportWidth);
-
   const toggleCreateForm = (): void => {
     showCreateForm = !showCreateForm;
     if (showCreateForm && subSources.length === 0) {
@@ -77,16 +74,7 @@ export function renderSubscriptionsView(onRefresh: () => void): TemplateResult {
   };
 
   return html`<main class="main-col">
-    <header class="topbar ${narrowSidebar ? "is-rail-collapsed" : ""}">
-      ${narrowSidebar
-        ? iconButton({
-            iconName: "panel-left",
-            size: "sm",
-            ariaLabel: m.navExpandRail(),
-            title: m.navExpandRail(),
-            onClick: () => toggleSidebar(),
-          })
-        : nothing}
+    <header class="topbar">
       <div class="crumb"><span>${m.subscriptionsTitle()}</span></div>
       <span class="grow"></span>
       ${button({

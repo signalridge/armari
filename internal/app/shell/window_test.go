@@ -165,16 +165,19 @@ func TestMainWindowOptionsByPlatform(t *testing.T) {
 	}
 
 	win := mainWindowOptions("windows")
-	if win.TitleBarStyle != mygo.TitleBarHidden || win.TitleBarHeight != 44 {
-		t.Errorf("windows titlebar = (%q, %d), want (%q, 44)", win.TitleBarStyle, win.TitleBarHeight, mygo.TitleBarHidden)
+	if win.TitleBarStyle != mygo.TitleBarHidden || win.TitleBarHeight != 40 {
+		t.Errorf("windows titlebar = (%q, %d), want (%q, 40)", win.TitleBarStyle, win.TitleBarHeight, mygo.TitleBarHidden)
+	}
+	if win.Width != 1240 || win.Height != 740 {
+		t.Errorf("windows size = %dx%d, want 1240x740", win.Width, win.Height)
 	}
 	if !win.Transparent || win.Vibrancy != mygo.VibrancySidebar {
 		t.Errorf("windows vibrancy = (%v, %q), want (true, %q)", win.Transparent, win.Vibrancy, mygo.VibrancySidebar)
 	}
 
 	lin := mainWindowOptions("linux")
-	if lin.TitleBarStyle != mygo.TitleBarHidden || lin.TitleBarHeight != 44 {
-		t.Errorf("linux titlebar = (%q, %d), want (%q, 44)", lin.TitleBarStyle, lin.TitleBarHeight, mygo.TitleBarHidden)
+	if lin.TitleBarStyle != mygo.TitleBarHidden || lin.TitleBarHeight != 40 {
+		t.Errorf("linux titlebar = (%q, %d), want (%q, 40)", lin.TitleBarStyle, lin.TitleBarHeight, mygo.TitleBarHidden)
 	}
 	if lin.Transparent {
 		t.Errorf("linux Transparent = true, want false so GTK CSD shadows remain enabled")

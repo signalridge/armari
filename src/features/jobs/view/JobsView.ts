@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import "./jobs.css";
 import type { PaperSummaryView } from "../../../api/ops.gen";
-import { appStore, isNarrowSidebarViewport, navigate, toggleSidebar } from "../../../shell/app";
+import { navigate } from "../../../shell/app";
 import { currentLibraryScope } from "../../../shell/libraryScope";
 import {
   cancelJob,
@@ -17,7 +17,7 @@ import {
 } from "../state/jobs";
 import { libraryStore } from "../../library/state";
 import { badge, countBadge } from "../../../ui/badge";
-import { button, emptyState, iconButton } from "../../../ui/controls";
+import { button, emptyState } from "../../../ui/controls";
 import { icon } from "../../../ui/icons";
 import { sanitizePaperText } from "../../../ui/sanitizer";
 import { formatRelativeTime } from "../../../ui/format";
@@ -96,11 +96,9 @@ function resolveSkippedSettingsSection(error: string | undefined): "parsers" | "
 }
 
 export function renderJobsView(): TemplateResult {
-  const app = appStore.get();
   const st = jobsStore.get();
   const lib = libraryStore.get();
   const { m, locale } = useMessages();
-  const narrowSidebar = app.sidebarCollapsed || isNarrowSidebarViewport(app.viewportWidth);
   const rowScope = st.libraryScope;
   const rowActionsEnabled = rowScope === currentLibraryScope();
 
@@ -169,16 +167,7 @@ export function renderJobsView(): TemplateResult {
   }
 
   return html`<main class="main-col">
-    <header class="topbar ${narrowSidebar ? "is-rail-collapsed" : ""}">
-      ${narrowSidebar
-        ? iconButton({
-            iconName: "panel-left",
-            size: "sm",
-            ariaLabel: m.navExpandRail(),
-            title: m.navExpandRail(),
-            onClick: () => toggleSidebar(),
-          })
-        : nothing}
+    <header class="topbar">
       ${button({
         label: m.viewBackToLibrary(),
         size: "sm",

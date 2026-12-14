@@ -149,12 +149,13 @@
     --dialog-w-md: 540px;
     --dialog-w-lg: 720px;
     --venue-badge-max-w: 180px;
+    --titlebar-h: 40px;
     --topbar-h: 44px;
     --statusbar-h: 28px;
     /* NOTE: Never define --mygo-titlebar-* on :root — MyGo injects them on startup (R1/R4). */
     --titlebar-safe-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
     --titlebar-safe-inline-end: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3));
-    --shell-header-h: max(var(--topbar-h), var(--mygo-titlebar-height, 0px));
+    --shell-header-h: max(var(--titlebar-h), var(--mygo-titlebar-height, 0px));
   }
 
   /* ── Light Theme Colors & Surfaces (non-color tokens stay on :root so :lang() is never overridden) ── */

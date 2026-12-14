@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import "./discover.css";
-import { appStore, isNarrowSidebarViewport, navigate, toggleSidebar } from "../../../shell/app";
+import { navigate } from "../../../shell/app";
 import {
   ALPHAXIV_SOURCE,
   addDiscoverResultToLibrary,
@@ -17,7 +17,7 @@ import {
 import { selectPaper } from "../../library/state";
 import { findActiveApproval, grantApproval, revokeApproval, settingsStore } from "../../settings/state";
 import { badge } from "../../../ui/badge";
-import { button, emptyState, iconButton, textInput } from "../../../ui/controls";
+import { button, emptyState, textInput } from "../../../ui/controls";
 import { icon } from "../../../ui/icons";
 import { sanitizePaperText } from "../../../ui/sanitizer";
 import { formatCreatorList } from "../../../ui/creators";
@@ -26,7 +26,6 @@ import { formatVenueBadge } from "../../../ui/venue";
 import { renderAlphaXivAccount } from "./AlphaXivAccount";
 
 export function renderDiscoverView(): TemplateResult {
-  const app = appStore.get();
   const st = discoverStore.get();
   settingsStore.get();
   const { m, locale } = useMessages();
@@ -49,19 +48,8 @@ export function renderDiscoverView(): TemplateResult {
   );
   const pendingOriginEntries = selectedOriginEntries.filter((x) => !x.approval);
 
-  const narrowSidebar = app.sidebarCollapsed || isNarrowSidebarViewport(app.viewportWidth);
-
   return html`<main class="main-col">
-    <header class="topbar ${narrowSidebar ? "is-rail-collapsed" : ""}">
-      ${narrowSidebar
-        ? iconButton({
-            iconName: "panel-left",
-            size: "sm",
-            ariaLabel: m.navExpandRail(),
-            title: m.navExpandRail(),
-            onClick: () => toggleSidebar(),
-          })
-        : nothing}
+    <header class="topbar">
       <div class="crumb"><span>${m.discoverTitle()}</span></div>
       <div class="disc-topbar-search">
         ${textInput({

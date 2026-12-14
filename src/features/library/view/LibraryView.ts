@@ -5,12 +5,9 @@ import { ACTION_TABLE_BY_ID } from "../../../api/actions.gen";
 import {
   appStore,
   isCompactDetailViewport,
-  isNarrowSidebarViewport,
   navigate,
-  openCmdk,
   openDetailDrawer,
   openImportDialog,
-  toggleSidebar,
 } from "../../../shell/app";
 import { openExportDialog } from "../../cite/state";
 import {
@@ -37,7 +34,7 @@ import {
   getDescendantIds,
 } from "../state/library";
 import { settingsStore } from "../../settings/state";
-import { badge, keycap } from "../../../ui/badge";
+import { badge } from "../../../ui/badge";
 import {
   button,
   emptyState,
@@ -83,7 +80,6 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
   const hasQuery = lib.query.trim().length > 0;
   const searchNotice = hasQuery ? formatSearchWarnings(lib.searchWarnings, m) : undefined;
   const isWeb = app.headless || !app.canExposePaths;
-  const showSidebarToggle = app.sidebarCollapsed || isNarrowSidebarViewport(app.viewportWidth);
   const showDetailToggle = isCompactDetailViewport(app.viewportWidth) && Boolean(lib.selectedPaperId);
 
   const activeCount = hasQuery ? lib.searchTotal : lib.total ?? lib.items.length;
@@ -114,15 +110,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
   const crumbText = breadcrumbLabel();
 
   return html`<main class="main-col">
-    <header class="topbar ${showSidebarToggle ? "is-rail-collapsed" : ""}">
-      ${showSidebarToggle
-        ? iconButton({
-            iconName: "panel-left",
-            ariaLabel: m.navExpandRail(),
-            onClick: () => toggleSidebar(),
-          })
-        : nothing}
-
+    <header class="topbar">
       <div class="crumb">
         <span class="crumb-title" title=${crumbText}>${crumbText}</span>
         ${activeCount > 0 && !hasQuery /* the subbar already carries the search count */
@@ -132,27 +120,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
           : nothing}
       </div>
 
-      <div class="topbar-search ${hasQuery ? "is-query" : ""}">
-        <button
-          type="button"
-          class="cmd-trigger ${hasQuery ? "has-query" : ""}"
-          aria-label=${m.toolbarSearchAria()}
-          title=${hasQuery ? lib.query : m.cmdTriggerPlaceholder()}
-          @click=${() => openCmdk()}
-        >
-          ${icon("search", 14)}
-          <span class="q-text">${hasQuery ? lib.query : m.topbarSearchPlaceholder()}</span>
-          ${!hasQuery && paletteShortcutText ? keycap({ keys: paletteShortcutText }) : nothing}
-        </button>
-        ${hasQuery
-          ? iconButton({
-              iconName: "x",
-              ariaLabel: m.toolbarClearSearch(),
-              size: "sm",
-              onClick: () => setSearchQuery(""),
-            })
-          : nothing}
-      </div>
+      <span class="grow"></span>
 
       ${hasQuery
         ? inTrash

@@ -5,10 +5,8 @@ import {
   appStore,
   closeDetailDrawer,
   isCompactDetailViewport,
-  isNarrowSidebarViewport,
   navigate,
   openDetailDrawer,
-  toggleSidebar,
 } from "../../../shell/app";
 import {
   graphStore,
@@ -38,7 +36,6 @@ export function renderGraphView(): TemplateResult {
   const { m } = useMessages();
   const compact = isCompactDetailViewport(app.viewportWidth);
   const showMap = st.viewMode !== "list";
-  const narrowSidebar = app.sidebarCollapsed || isNarrowSidebarViewport(app.viewportWidth);
 
   const seedOptions = [
     { value: "", label: m.graphAllLocalOption() },
@@ -63,16 +60,7 @@ export function renderGraphView(): TemplateResult {
 
   return html`<div class="graph-body">
     <main class="main-col">
-      <header class="topbar ${narrowSidebar ? "is-rail-collapsed" : ""}">
-        ${narrowSidebar
-          ? iconButton({
-              iconName: "panel-left",
-              size: "sm",
-              ariaLabel: m.navExpandRail(),
-              title: m.navExpandRail(),
-              onClick: () => toggleSidebar(),
-            })
-          : nothing}
+      <header class="topbar">
         <div class="crumb">
           <span class="crumb-title" title=${m.graphTitle()}>${m.graphTitle()}</span>
           ${st.nodes.length > 0

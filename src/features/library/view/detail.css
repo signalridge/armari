@@ -18,15 +18,9 @@
 }
 
 .inspector.is-drawer .ui-drawer-header {
-  min-height: var(--shell-header-h);
+  min-height: var(--topbar-h);
   align-items: center;
-  padding-block: var(--space-2);
-  padding-inline-start: var(--space-3);
-  padding-inline-end: max(var(--space-3), var(--titlebar-safe-inline-end));
-}
-
-html[data-host="desktop"][data-platform="win"] .inspector.is-drawer .ui-drawer-header {
-  padding-inline-end: max(var(--space-3), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
+  padding: var(--space-2) var(--space-3);
 }
 
 .inspector.is-drawer .ui-drawer-title {
@@ -59,20 +53,14 @@ html[data-host="desktop"][data-platform="win"] .inspector.is-drawer .ui-drawer-h
 
 .insp-bar.ui-toolbar,
 .insp-bar.insp-bar-empty {
-  height: var(--shell-header-h);
-  min-height: var(--shell-header-h);
+  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   padding-block: var(--space-0);
-  padding-inline-start: var(--space-3);
-  padding-inline-end: max(var(--space-3), var(--titlebar-safe-inline-end));
+  padding-inline: var(--space-3);
   gap: var(--space-2);
   background: var(--bg-inspector);
   border-bottom: 1px solid var(--line-subtle);
-  -webkit-app-region: drag;
-}
-
-html[data-host="desktop"][data-platform="win"] .insp-bar.ui-toolbar,
-html[data-host="desktop"][data-platform="win"] .insp-bar.insp-bar-empty {
-  padding-inline-end: max(var(--space-3), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
+  -webkit-app-region: no-drag;
 }
 
 .insp-bar.ui-toolbar .ui-toolbar-leading {

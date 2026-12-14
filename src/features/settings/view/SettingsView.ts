@@ -5,12 +5,10 @@ import {
   closeMobileSidebar,
   isNarrowSidebarViewport,
   navigate,
-  toggleSidebar,
 } from "../../../shell/app";
 import { type AppRoute, type SettingsSection } from "../../../shell/router";
 import { loadSettings, settingsStore } from "../state/settings";
-import { badge } from "../../../ui/badge";
-import { button, emptyState, iconButton } from "../../../ui/controls";
+import { button, emptyState } from "../../../ui/controls";
 import { drawer } from "../../../ui/drawer";
 import { icon } from "../../../ui/icons";
 import { type ActionDef } from "../../../ui/keyboard";
@@ -35,7 +33,6 @@ export function renderSettingsView(
   const st = settingsStore.get();
   const app = appStore.get();
   const { m } = useMessages();
-  const isWeb = app.headless || !app.canExposePaths;
   const narrow = isNarrowSidebarViewport(app.viewportWidth);
   const libLabel = currentLibraryName(m);
   const libHeadingFull = `${m.settingsLibraryGroup()} · ${libLabel}`;
@@ -60,7 +57,6 @@ export function renderSettingsView(
   ];
 
   const activeItem = navDefs.find((i) => i.section === route.section) ?? navDefs[0]!;
-  const backLabel = m.settingsBack().replace(/^[←\s]+/, "").trim() || m.settingsBack();
   const onSelectSection = (sec: SettingsSection) => {
     if (narrow) closeMobileSidebar();
     navigate({ name: "settings", section: sec });
@@ -120,7 +116,7 @@ export function renderSettingsView(
     </div>
   `;
 
-  return html`<div class="set-body">
+  return html`<div class="set-body ${narrow ? "is-nav-hidden" : ""}">
     ${narrow
       ? drawer({
           open: app.mobileSidebarOpen,
@@ -132,38 +128,11 @@ export function renderSettingsView(
           content: navGroups,
         })
       : html`<aside class="set-nav" aria-label=${m.settingsNavAria()}>
-          <div class="rail-top">
-            ${isWeb ? badge({ label: m.headlessWebBadge(), tone: "accent" }) : html`<span></span>`}
-            ${button({
-              label: backLabel,
-              variant: "ghost",
-              size: "sm",
-              iconName: "arrow-left",
-              onClick: () => navigate({ name: "library" }),
-            })}
-          </div>
           ${navGroups}
         </aside>`}
 
     <main class="set-stage">
-      <header class="breadcrumb-bar ${narrow ? "is-narrow-crumb" : ""}">
-        ${narrow
-          ? html`
-              ${iconButton({
-                iconName: "panel-left",
-                ariaLabel: m.settingsNavAria(),
-                size: "sm",
-                onClick: () => toggleSidebar(),
-              })}
-              ${button({
-                label: backLabel,
-                variant: "ghost",
-                size: "sm",
-                iconName: "arrow-left",
-                onClick: () => navigate({ name: "library" }),
-              })}
-            `
-          : nothing}
+      <header class="breadcrumb-bar">
         <nav class="breadcrumb-trail" aria-label=${m.settingsNavAria()}>
           <span class="breadcrumb-root">${m.navSettings()}</span>
           <span class="breadcrumb-sep" aria-hidden="true">/</span>

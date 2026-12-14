@@ -29,6 +29,7 @@ import { renderGraphView } from "../features/graph/view/GraphView";
 import { renderImportDialog } from "../features/import/view/ImportDialog";
 import { renderLibraryView } from "../features/library/view/LibraryView";
 import { renderSettingsView } from "../features/settings/view/SettingsView";
+import { renderWindowTitlebar } from "./Shell";
 import { renderSidebar } from "./Sidebar";
 import { renderStatusBar } from "./StatusBar";
 import { flattenTemplateStrings, installComponentHooks, renderTemplateToString } from "./components.testkit";
@@ -562,7 +563,7 @@ describe("lit-html view templates", () => {
     expect(quickPasteStore.get().feedback).not.toContain("he2016deep");
   });
 
-  test("LibraryView search badge follows palette.toggle binding from ActionRegistry", () => {
+  test("Shell titlebar search badge follows palette.toggle binding from ActionRegistry", () => {
     libraryStore.update((s) => ({ ...s, query: "" }));
     const reg = createActionRegistry();
     for (const entry of ACTION_TABLE) {
@@ -577,14 +578,19 @@ describe("lit-html view templates", () => {
     }
     appStore.update((s) => ({ ...s, platform: "mac" }));
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "Alt+Space" }, "mac");
-    const customHtml = renderTemplateToString(renderLibraryView(undefined, reg.get("palette.toggle")));
+    const customHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
     expect(customHtml).toContain("⌥Space</kbd>");
     expect(customHtml).not.toContain("⌘K</kbd>");
 
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "" }, "mac");
-    const unboundHtml = renderTemplateToString(renderLibraryView(undefined, reg.get("palette.toggle")));
+    const unboundHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
     expect(unboundHtml).not.toContain("⌘K</kbd>");
     expect(unboundHtml).not.toContain("⌥Space</kbd>");
+
+    appStore.update((s) => ({ ...s, platform: "win" }));
+    reg.applyKeymap(ACTION_TABLE, {}, "win");
+    const winHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
+    expect(winHtml).toContain("Ctrl+K</kbd>");
   });
 
   test("Settings shortcuts view shows action table and keymap conflicts", () => {

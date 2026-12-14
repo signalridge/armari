@@ -4,7 +4,6 @@ import {
   closeMobileSidebar,
   isNarrowSidebarViewport,
   navigate,
-  toggleSidebar,
 } from "./app";
 import type { AppRoute } from "./router";
 import {
@@ -20,7 +19,7 @@ import {
   type SidebarSelection,
 } from "../features/library/state";
 import { subscriptionsStore } from "../features/subscriptions/state";
-import { badge, countBadge } from "../ui/badge";
+import { countBadge } from "../ui/badge";
 import { iconButton, menuPopover, type MenuItem } from "../ui/controls";
 import { drawer } from "../ui/drawer";
 import { icon, type IconName } from "../ui/icons";
@@ -491,14 +490,6 @@ export function renderSidebar(activeRoute: AppRoute): TemplateResult | typeof no
   }
 
   return html`<nav class="rail" aria-label=${m.navAria()}>
-    <div class="rail-top">
-      ${isWeb ? badge({ label: m.headlessWebBadge(), tone: "accent" }) : html`<span></span>`}
-      ${iconButton({
-        iconName: "panel-left",
-        ariaLabel: m.navCollapseRail(),
-        onClick: () => toggleSidebar(),
-      })}
-    </div>
     ${primaryNav}
     ${scrollBody}
   </nav>`;

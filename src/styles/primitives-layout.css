@@ -921,10 +921,10 @@
     white-space: nowrap;
   }
 
-  /* ── Drawer (logical docking, visible close button, Esc, focus trap/restore) ── */
+  /* ── Drawer (logical docking below unified titlebar, visible close button, Esc, focus trap/restore) ── */
   .ui-drawer-scrim {
     position: fixed;
-    inset: 0;
+    inset: var(--shell-header-h) 0 0 0;
     z-index: var(--z-drawer-backdrop);
     background: var(--bg-backdrop);
     display: flex;
@@ -973,22 +973,10 @@
     border-bottom: 1px solid var(--line-subtle);
   }
 
-  .ui-drawer-side-start .ui-drawer-header {
-    padding-inline-start: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3)));
-  }
-
-  html[data-host="desktop"][data-platform="mac"] .ui-drawer-side-start .ui-drawer-header {
-    padding-inline-start: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
-  }
-
+  .ui-drawer-side-start .ui-drawer-header,
   .ui-drawer-side-end .ui-drawer-header {
-    min-height: var(--shell-header-h);
+    min-height: var(--topbar-h);
     align-items: center;
-    padding-inline-end: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
-  }
-
-  html[data-host="desktop"][data-platform="win"] .ui-drawer-side-end .ui-drawer-header {
-    padding-inline-end: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
   }
 
   .ui-drawer-heading {

@@ -25,15 +25,9 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  background: var(--bg-chrome);
-  border-inline-end: 1px solid var(--line-subtle);
+  background: transparent;
   overflow: hidden;
   user-select: none;
-}
-
-html[data-vibrancy="true"][data-platform="mac"] .rail,
-html[data-vibrancy="true"][data-platform="win"] .rail {
-  background: color-mix(in srgb, var(--bg-chrome) 86%, transparent);
 }
 
 .rail-top {
@@ -191,7 +185,6 @@ html[data-vibrancy="true"][data-platform="win"] .rail {
   padding: 7px 16px;
   border-bottom: 1px solid var(--line-subtle);
   background: var(--bg-stage);
-  -webkit-app-region: drag;
 }
 
 .topbar-search {
