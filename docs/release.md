@@ -4,6 +4,16 @@
 
 ## 发一个版本
 
+支持两种发版方式：
+
+### 方式 A：Release Please 自动发版（推荐，与 `mare` 一致）
+
+1. 合并带 Conventional Commits 标题的提交（如 `feat: ...`、`fix: ...`）到 `main`（PR 会由 [`.github/workflows/pr-title.yml`](../.github/workflows/pr-title.yml) 给出非阻断提示）。
+2. [`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml) 自动维护一个 `chore: release X.Y.Z` PR，更新 `CHANGELOG.md`、`.release-please-manifest.json` 和 `mygo.config.ts` 中的版本号。
+3. 审核并合并该 PR 后，`release-please` 自动创建 `vX.Y.Z` 标签与草稿 Release；配置了 `GH_PAT` 后会自动触发 `Release` 工作流，上传全部构建产物并发布该 Release，同时自动更新 `homebrew-tap` 和 `scoop-bucket`。
+
+### 方式 B：手动打 tag 或 `workflow_dispatch`
+
 1. 确认 `main` 的 CI 全绿。
 2. 在 `main` 上打带注释的 `v*` 标签并推送（版本号为语义化版本，预发布加后缀，如 `v0.2.0-rc.1`）：
 
@@ -11,6 +21,8 @@
    git tag -a v0.2.0 -m "armari v0.2.0"
    git push origin v0.2.0
    ```
+
+   也可以在 GitHub Actions 的 `Release` 工作流点击 `Run workflow`：不填 `tag` 为演练（仅构建校验，不发布）；填入已有 `v*` 标签（如 `v0.1.4`）则会重新构建并发布该标签。
 
 3. 工作流按顺序执行：
    - `verify`：`make release-check`（`make check` + 开源许可证审计），标签必须是合法语义化版本。
@@ -37,8 +49,9 @@
 ## 需要的权限与密钥
 
 可选的自建密钥：
-- `HOMEBREW_TAP_TOKEN`：对 `signalridge/homebrew-tap`（以及未单独配 `SCOOP_BUCKET_TOKEN` 时对 `signalridge/scoop-bucket`）具有 `contents: write` 的细粒度 PAT；缺失时跳过自动推送并上传渲染产物。
-- `SCOOP_BUCKET_TOKEN`：可选，对 `signalridge/scoop-bucket` 具有 `contents: write` 的细粒度 PAT。
+- `GH_PAT`：推荐统一配置（与 `signalridge/mare` 相同名称），对 `signalridge/armari`（`contents: write`、`pull-requests: write`）、`signalridge/homebrew-tap`（`contents: write`）与 `signalridge/scoop-bucket`（`contents: write`）具备权限的 PAT；配置后 `Release Please` 合并自动触发完整发版，并一步同步 Homebrew 与 Scoop。
+- `HOMEBREW_TAP_TOKEN`：可选，单独覆盖 `signalridge/homebrew-tap`（未配时回退 `GH_PAT`）。
+- `SCOOP_BUCKET_TOKEN`：可选，单独覆盖 `signalridge/scoop-bucket`（未配时依次回退 `HOMEBREW_TAP_TOKEN`、`GH_PAT`）。
 - `WINGET_TOKEN`：可选，具有 `public_repo` 权限、对应账号已 fork `microsoft/winget-pkgs` 的经典 PAT，供 [`.github/workflows/winget.yml`](../.github/workflows/winget.yml) 自动提交 WinGet 更新 PR。
 
 其余全部使用内置 `GITHUB_TOKEN` 与 OIDC：

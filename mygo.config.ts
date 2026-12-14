@@ -3,7 +3,7 @@ import { defineConfig } from "mygo-cli";
 export default defineConfig({
   name: "armari",
   identifier: "com.signalridge.armari",
-  version: "0.1.0",
+  version: "0.1.4", // x-release-please-version
   icon: "resources/icon.png",
   resourcesExclude: ["icon/**"],
   urlSchemes: ["armari"],
