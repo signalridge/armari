@@ -138,6 +138,8 @@ export class GraphMapController {
   private ariaLabel = "";
   /** A fresh scene is waiting for the first real viewport size before it can be fitted. */
   private fitPending = true;
+  /** True after the user manually pans or zooms; resize auto-refits until then. */
+  private userAdjustedView = false;
 
   /** Registers the view's callbacks; safe to call on every render. */
   setCallbacks(cb: MapCallbacks): void {
@@ -311,12 +313,14 @@ export class GraphMapController {
   }
 
   zoomBy(factor: number): void {
+    this.userAdjustedView = true;
     this.view = zoomAbout(this.view, factor, this.width / 2, this.height / 2);
     this.invalidate();
   }
 
   fit(): void {
     if (!this.scene) return;
+    this.userAdjustedView = false;
     this.view = fitView(this.scene, this.width, this.height, this.insets());
     this.invalidate();
   }
@@ -358,6 +362,7 @@ export class GraphMapController {
         this.keyboardId = null;
         this.hideTip();
         this.activeSet = null;
+        this.userAdjustedView = false;
         this.fitPending = true;
       } else {
         if (this.hoverId && !this.scene.byId.has(this.hoverId)) this.hoverId = null;
@@ -478,6 +483,7 @@ export class GraphMapController {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     if (this.props?.mode === "timeline") this.relayoutForAspect();
+    if (!this.userAdjustedView && this.scene) this.fitPending = true;
     this.fitIfReady();
     this.invalidate();
   }
@@ -581,6 +587,7 @@ export class GraphMapController {
     if (this.pinchStart && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
       const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      this.userAdjustedView = true;
       this.view = zoomAbout(this.pinchStart.view, dist / this.pinchStart.dist, this.pinchStart.cx, this.pinchStart.cy);
       this.invalidate();
       return;
@@ -593,6 +600,7 @@ export class GraphMapController {
         this.hideTip();
       }
       if (this.moved) {
+        this.userAdjustedView = true;
         this.view = { ...this.view, x: this.dragStart.vx + dx, y: this.dragStart.vy + dy };
         this.canvas!.classList.add("is-panning");
         this.invalidate();
@@ -645,6 +653,7 @@ export class GraphMapController {
     const p = this.local(e);
     const unit = e.deltaMode === 1 ? 16 : 1;
     const speed = e.ctrlKey ? 0.01 : 0.0018;
+    this.userAdjustedView = true;
     this.view = zoomAbout(this.view, Math.exp(-e.deltaY * unit * speed), p.x, p.y);
     this.hideTip();
     this.invalidate();

@@ -90,6 +90,7 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
           label: m.graphFocusSeedBtn(),
           iconName: "git-fork",
           variant: "ghost",
+          priority: 6,
           onSelect: () => void loadGraph(node.paperId!),
         },
         {
@@ -97,6 +98,8 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
           label: m.discoverViewInLibrary(),
           iconName: "book-open",
           variant: "secondary",
+          pinned: true,
+          iconOnlyWhenCompact: false,
           onSelect: () => {
             selectPaper(node.paperId!);
             navigate({ name: "library" });
@@ -110,6 +113,8 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
             label: m.discoverAddToLibrary(),
             iconName: "plus",
             variant: "secondary",
+            pinned: true,
+            iconOnlyWhenCompact: false,
             disabled: st.addingNodeIds.includes(node.id),
             onSelect: () => void addGraphNodeToLibrary(node),
           },

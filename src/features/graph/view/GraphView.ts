@@ -113,14 +113,25 @@ export function renderGraphView(): TemplateResult {
       </header>
 
       <div class="graph-subbar">
-        ${select({
-          size: "sm",
-          className: "graph-seed-select",
-          ariaLabel: m.graphSeedSelectAria(),
-          value: st.seedPaperId ?? "",
-          options: seedOptions,
-          onChange: (val) => void loadGraph(val || null),
-        })}
+        <div class="ws-inline-nowrap">
+          ${select({
+            size: "sm",
+            className: "graph-seed-select",
+            ariaLabel: m.graphSeedSelectAria(),
+            value: st.seedPaperId ?? "",
+            options: seedOptions,
+            onChange: (val) => void loadGraph(val || null),
+          })}
+          ${st.seedPaperId
+            ? iconButton({
+                iconName: "x",
+                size: "sm",
+                ariaLabel: m.graphClearSeedBtn(),
+                title: m.graphClearSeedBtn(),
+                onClick: () => void loadGraph(null),
+              })
+            : nothing}
+        </div>
 
         ${segmentedControl<GraphDirection>({
           ariaLabel: m.graphDirectionLabel(),
@@ -146,36 +157,25 @@ export function renderGraphView(): TemplateResult {
           onChange: (d) => setGraphOptions({ depth: Number(d) as 1 | 2 | 3 }),
         })}
 
-        ${st.seedPaperId
-          ? button({
-              label: m.graphClearSeedBtn(),
-              size: "xs",
-              variant: "ghost",
-              iconName: "x",
-              onClick: () => void loadGraph(null),
-            })
-          : nothing}
+        <div class="graph-subbar-toggles">
+          <div class="ws-inline-nowrap" data-testid="graph-include-external">
+            ${toggle({
+              checked: st.includeExternal,
+              ariaLabel: m.graphIncludeExternal(),
+              onToggle: (includeExternal) => setGraphOptions({ includeExternal }),
+            })}
+            <span class="ws-label">${m.graphIncludeExternal()}</span>
+          </div>
 
-        <div class="ws-inline-nowrap" data-testid="graph-include-external">
-          ${toggle({
-            checked: st.includeExternal,
-            ariaLabel: m.graphIncludeExternal(),
-            onToggle: (includeExternal) => setGraphOptions({ includeExternal }),
-          })}
-          <span class="ws-label">${m.graphIncludeExternal()}</span>
+          <div class="ws-inline-nowrap" data-testid="graph-include-unmatched">
+            ${toggle({
+              checked: st.includeUnmatchedRefs,
+              ariaLabel: m.graphIncludeUnmatched(),
+              onToggle: (includeUnmatchedRefs) => setGraphOptions({ includeUnmatchedRefs }),
+            })}
+            <span class="ws-label">${m.graphIncludeUnmatched()}</span>
+          </div>
         </div>
-
-        <div class="ws-inline-nowrap" data-testid="graph-include-unmatched">
-          ${toggle({
-            checked: st.includeUnmatchedRefs,
-            ariaLabel: m.graphIncludeUnmatched(),
-            onToggle: (includeUnmatchedRefs) => setGraphOptions({ includeUnmatchedRefs }),
-          })}
-          <span class="ws-label">${m.graphIncludeUnmatched()}</span>
-        </div>
-
-        <span class="grow"></span>
-
       </div>
 
       ${st.unavailable || st.error

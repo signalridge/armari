@@ -36,8 +36,8 @@ export interface GraphState {
   includeUnmatchedRefs: boolean;
   viewMode: GraphViewMode;
   inspectorTab: GraphInspectorTab;
-  /** Whether the paper list panel beside the map/timeline is open. */
-  sideListOpen: boolean;
+  /** Whether the paper list panel beside the map/timeline is open (null follows viewport width). */
+  sideListOpen: boolean | null;
   /** Legend disclosure: explicit user choice (persisted), or null to follow the viewport size. */
   legendOpen: boolean | null;
   seedNodeIds: string[];
@@ -107,7 +107,7 @@ export const graphStore = createStore<GraphState>({
   includeUnmatchedRefs: false,
   viewMode: "map",
   inspectorTab: "neighbors",
-  sideListOpen: true,
+  sideListOpen: null,
   legendOpen: readLegendPreference(),
   seedNodeIds: [],
   nodes: [],
@@ -173,7 +173,7 @@ export function resetGraphForSwitch(): void {
     includeUnmatchedRefs: false,
     viewMode: "map",
     inspectorTab: "neighbors",
-    sideListOpen: true,
+    sideListOpen: null,
     legendOpen: prevLegendOpen,
     seedNodeIds: [],
     nodes: [],

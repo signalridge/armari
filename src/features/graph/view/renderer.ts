@@ -92,7 +92,7 @@ export function screenToWorld(
 }
 
 /** Largest zoom applied when fitting (a lone node must not fill the whole canvas). */
-export const MAX_FIT_ZOOM = 2.4;
+export const MAX_FIT_ZOOM = 1.85;
 
 /** Screen px of the stage taken by overlays (legend, controls) that the fitted graph must avoid. */
 export interface Insets {
@@ -359,6 +359,22 @@ function drawNode(ctx: Ctx2D, p: DrawParams, n: SceneNode): void {
   const alpha = onPath ? 1 : nodeAlpha(p, n.id);
   ctx.globalAlpha = alpha;
 
+  const isSelected = p.selectedId === n.id;
+  const isHover = p.hoverId === n.id || p.keyboardId === n.id;
+
+  // Draw selection halo behind the node disc so its fill color stays crisp and pure.
+  if (isSelected) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = theme.accentSoft;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(sx, sy, r + 3.5, 0, Math.PI * 2);
+    ctx.lineWidth = n.isSeed ? 2.4 : 2;
+    ctx.strokeStyle = theme.accent;
+    ctx.stroke();
+  }
+
   ctx.beginPath();
   ctx.arc(sx, sy, r, 0, Math.PI * 2);
   if (n.node.inLibrary) {
@@ -387,8 +403,6 @@ function drawNode(ctx: Ctx2D, p: DrawParams, n: SceneNode): void {
     ctx.stroke();
   }
 
-  const isSelected = p.selectedId === n.id;
-  const isHover = p.hoverId === n.id || p.keyboardId === n.id;
   // At most two rings: the seed ring is folded into the selection halo, and hover only rings
   // a node that is not already selected.
   if (n.isSeed && !isSelected) {
@@ -405,23 +419,7 @@ function drawNode(ctx: Ctx2D, p: DrawParams, n: SceneNode): void {
     ctx.strokeStyle = theme.warn;
     ctx.stroke();
   }
-  if (isSelected) {
-    ctx.beginPath();
-    ctx.arc(sx, sy, r + 4, 0, Math.PI * 2);
-    ctx.fillStyle = theme.accentSoft;
-    ctx.fill();
-    ctx.lineWidth = n.isSeed ? 3 : 2.5;
-    ctx.strokeStyle = theme.accent;
-    ctx.stroke();
-    if (n.isSeed) {
-      // Seed marker inside the halo (a thin ink ring just outside the node).
-      ctx.beginPath();
-      ctx.arc(sx, sy, r + 1.5, 0, Math.PI * 2);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = theme.ink;
-      ctx.stroke();
-    }
-  } else if (isHover) {
+  if (!isSelected && isHover) {
     ctx.beginPath();
     ctx.arc(sx, sy, r + (n.isSeed ? 7.5 : 4), 0, Math.PI * 2);
     ctx.lineWidth = 1.5;

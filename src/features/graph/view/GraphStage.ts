@@ -23,8 +23,10 @@ import { yearScale } from "./scales";
 import { timelineAxisEmpty } from "./scene";
 import { openGraphExpandPanel as expandFrom } from "../state/graph";
 
-/** Minimum app viewport width (px) at which the paper list sits beside the canvas. */
+/** Minimum app viewport width (px) at which the paper list can sit beside the canvas. */
 export const SIDE_LIST_MIN_VIEWPORT = 900;
+/** Viewport width (px) at which the paper list opens automatically without squeezing the canvas. */
+export const SIDE_LIST_AUTO_OPEN_VIEWPORT = 1520;
 
 let lastScrolledSelection: string | null = null;
 
@@ -58,12 +60,15 @@ export function renderGraphStage(): TemplateResult {
   const app = appStore.get();
   const { m, locale } = useMessages();
   const mode = st.viewMode === "timeline" ? "timeline" : "map";
-  const listOpen = st.sideListOpen && app.viewportWidth >= SIDE_LIST_MIN_VIEWPORT;
+  const listOpen =
+    (st.sideListOpen ?? app.viewportWidth >= SIDE_LIST_AUTO_OPEN_VIEWPORT) &&
+    app.viewportWidth >= SIDE_LIST_MIN_VIEWPORT;
 
   const years = st.nodes.map((n) => n.year).filter((y): y is number => typeof y === "number");
   const ys = yearScale(years);
   const { minYear, maxYear } = ys;
-  const legendOpen = st.legendOpen ?? app.viewportWidth >= 1100;
+  const legendOpen =
+    st.legendOpen ?? (!listOpen && st.edges.length > 0 && app.viewportWidth >= 1200);
 
   graphMap.setAriaLabel(m.graphCanvasAria());
   graphMap.setCallbacks({
@@ -113,35 +118,37 @@ export function renderGraphStage(): TemplateResult {
     <div class="graph-canvas-stage" role="region" aria-label=${m.graphTitle()}>
       <div class="graph-map" ${ref(mapRef)}></div>
       ${listOpen ? nothing : renderGraphPaperList({ mirrorOnly: true })}
-      <div class="graph-controls" role="group" aria-label=${m.graphViewModeAria()}>
-        ${app.viewportWidth >= SIDE_LIST_MIN_VIEWPORT
-          ? iconButton({
-              iconName: "panel-left",
-              size: "sm",
-              ariaLabel: m.graphToggleList(),
-              title: m.graphToggleList(),
-              active: st.sideListOpen,
-              ariaExpanded: st.sideListOpen,
-              onClick: () => setGraphSideListOpen(!st.sideListOpen),
-            })
-          : nothing}
-        ${iconButton({ iconName: "minus", size: "sm", ariaLabel: m.graphZoomOut(), title: m.graphZoomOut(), onClick: () => graphMap.zoomBy(0.8) })}
-        ${iconButton({ iconName: "plus", size: "sm", ariaLabel: m.graphZoomIn(), title: m.graphZoomIn(), onClick: () => graphMap.zoomBy(1.25) })}
-        ${iconButton({ iconName: "maximize-2", size: "sm", ariaLabel: m.graphFitView(), title: m.graphFitView(), onClick: () => graphMap.fit() })}
+      <div class="graph-bottom-bar">
+        <div class="graph-controls" role="group" aria-label=${m.graphViewModeAria()}>
+          ${app.viewportWidth >= SIDE_LIST_MIN_VIEWPORT
+            ? iconButton({
+                iconName: "panel-left",
+                size: "sm",
+                ariaLabel: m.graphToggleList(),
+                title: m.graphToggleList(),
+                active: listOpen,
+                ariaExpanded: listOpen,
+                onClick: () => setGraphSideListOpen(!listOpen),
+              })
+            : nothing}
+          ${iconButton({ iconName: "minus", size: "sm", ariaLabel: m.graphZoomOut(), title: m.graphZoomOut(), onClick: () => graphMap.zoomBy(0.8) })}
+          ${iconButton({ iconName: "plus", size: "sm", ariaLabel: m.graphZoomIn(), title: m.graphZoomIn(), onClick: () => graphMap.zoomBy(1.25) })}
+          ${iconButton({ iconName: "maximize-2", size: "sm", ariaLabel: m.graphFitView(), title: m.graphFitView(), onClick: () => graphMap.fit() })}
+        </div>
+        ${renderGraphLegend({
+          mode,
+          minYear,
+          maxYear,
+          clampedBelow: ys.clampedBelow,
+          open: legendOpen,
+          onToggle: setGraphLegendOpen,
+        })}
       </div>
       ${mode === "timeline" && !timelineAxisEmpty(graphMap.getScene() ?? { nodes: [] })
         ? html`<p class="graph-axis-label" aria-hidden="true">
             ${graphMap.getScene()?.yMetric === "degree" ? m.graphTimelineYAxisDegree() : m.graphTimelineYAxis()}
           </p>`
         : nothing}
-      ${renderGraphLegend({
-        mode,
-        minYear,
-        maxYear,
-        clampedBelow: ys.clampedBelow,
-        open: legendOpen,
-        onToggle: setGraphLegendOpen,
-      })}
       ${st.edges.length === 0
         ? html`<div class="graph-isolated-hint">
             <p class="graph-isolated-text">${m.graphNoCachedEdgesHint()}</p>
