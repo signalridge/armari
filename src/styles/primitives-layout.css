@@ -861,6 +861,11 @@
     color: var(--ink-primary);
   }
 
+  .ui-popover-panel[data-align="start"] {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
   .ui-popover-panel[popover] {
     margin: 0;
     inset: auto;

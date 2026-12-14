@@ -435,15 +435,17 @@ export function handleMenuKeyDown(e: KeyboardEvent, menu: HTMLElement): boolean 
 class TopLayerPopoverDirective extends AsyncDirective {
   private el: HTMLElement | null = null;
   private onCloseRef: (() => void) | null = null;
+  private align: "start" | "end" = "end";
   private cleanup: (() => void) | null = null;
 
-  render(_cfg: { onClose: () => void }): typeof nothing {
+  render(_cfg: { onClose: () => void; align?: "start" | "end" }): typeof nothing {
     return nothing;
   }
 
-  override update(part: ElementPart, [cfg]: [{ onClose: () => void }]): typeof nothing {
+  override update(part: ElementPart, [cfg]: [{ onClose: () => void; align?: "start" | "end" }]): typeof nothing {
     if (part.type !== PartType.ELEMENT) return nothing;
     this.onCloseRef = cfg.onClose;
+    this.align = cfg.align ?? "end";
     const el = part.element as HTMLElement;
     if (this.el !== el) {
       this.teardown();
@@ -470,7 +472,14 @@ class TopLayerPopoverDirective extends AsyncDirective {
     const isRtl =
       typeof getComputedStyle === "function" &&
       getComputedStyle(document.documentElement).direction === "rtl";
-    let left = isRtl ? anchorRect.left : anchorRect.right - menuW;
+    const alignStart = this.align === "start";
+    let left = alignStart
+      ? isRtl
+        ? anchorRect.right - menuW
+        : anchorRect.left
+      : isRtl
+        ? anchorRect.left
+        : anchorRect.right - menuW;
     left = Math.max(margin, Math.min(left, vw - menuW - margin));
     let top = anchorRect.bottom + gap;
     if (menuH > 0 && top + menuH > vh - margin && anchorRect.top - gap - menuH >= margin) {
@@ -610,18 +619,21 @@ export function popoverPanel(params: {
   open: boolean;
   ariaLabel: string;
   onClose: () => void;
+  align?: "start" | "end";
   className?: string;
   panelId?: string;
   content: TemplateResult;
 }): TemplateResult | typeof nothing {
   if (!params.open) return nothing;
+  const align = params.align ?? "end";
   return html`<div
     class="ui-popover-panel ${params.className ?? ""}"
     id=${params.panelId ?? nothing}
+    data-align=${align}
     role="dialog"
     popover="manual"
     aria-label=${params.ariaLabel}
-    ${topLayerPopover({ onClose: params.onClose })}
+    ${topLayerPopover({ onClose: params.onClose, align })}
     @keydown=${(e: KeyboardEvent) => {
       if (isImeComposing(e)) return;
       if (e.key === "Escape") {

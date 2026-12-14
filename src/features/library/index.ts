@@ -21,6 +21,7 @@ export {
   requestDeleteTagConfirm,
 } from "./view/LibraryOrgDialogs";
 export {
+  renderLibraryTopbar,
   renderLibraryView,
 } from "./view/LibraryView";
 export {

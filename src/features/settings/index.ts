@@ -31,5 +31,6 @@ export {
   resetSyncSectionDrafts,
 } from "./view/SettingsSyncSection";
 export {
+  renderSettingsTopbar,
   renderSettingsView,
 } from "./view/SettingsView";

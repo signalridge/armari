@@ -514,7 +514,7 @@
       // 0e. Cross-pane header alignment (P04)
       if (!hasModal) {
         const topHeaders = [];
-        for (const hSel of [".rail-top", ".topbar", ".insp-bar", ".breadcrumb-bar"]) {
+        for (const hSel of [".workspace-frame .subbar", ".workspace-frame .insp-bar", ".workspace-frame .topbar", ".set-stage .breadcrumb-bar"]) {
           for (const hEl of document.querySelectorAll(hSel)) {
             const hm = visibleMeta.get(hEl);
             if (!hm || hm.rect.top > 120) continue;
@@ -545,7 +545,7 @@
             const cr = visibleMeta.get(cb).rect;
             const nearTop = cr.top <= dm.rect.top + 64 && cr.top >= dm.rect.top - 2;
             const insideRight = cr.right <= dm.rect.right + 1 && cr.left >= dm.rect.left - 1;
-            const explicitHeader = cb.closest(".insp-bar, .modal-head, .dialog-head, .ui-dialog-header, .ui-drawer-header, .pal-top, .pal-head, .export-modal-head, .rail-top, header");
+            const explicitHeader = cb.closest(".win-titlebar, .insp-bar, .modal-head, .dialog-head, .ui-dialog-header, .ui-drawer-header, .pal-top, .pal-head, .export-modal-head, .rail-top, header");
             return nearTop && insideRight && (Boolean(explicitHeader) || cr.top <= dm.rect.top + 48);
           });
           if (!inHeader) {
@@ -582,7 +582,7 @@
         const isCompletelyClipped = clipped.width <= 0.5 || clipped.height <= 0.5;
         const scrollContainer = isScrollContainer(st);
         const isEllipsis = st.textOverflow === "ellipsis" && (st.overflowX === "hidden" || st.overflowX === "clip");
-        const isToolbar = el.matches("header, [role='toolbar'], .topbar, .subbar, .insp-bar, .reader-toolbar, .reader-tabstrip, .breadcrumb-bar, .statusbar, .ui-toolbar");
+        const isToolbar = el.matches("header, [role='toolbar'], .win-titlebar, .topbar, .subbar, .insp-bar, .reader-toolbar, .reader-tabstrip, .breadcrumb-bar, .statusbar, .ui-toolbar");
 
         // 1. Toolbar & tablist horizontal scrollbar / overflow + edge padding (P16 / R2 / N2 / components.md §3.14)
         if (el.getAttribute("role") === "tablist" && !isCompletelyClipped) {

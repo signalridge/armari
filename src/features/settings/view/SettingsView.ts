@@ -25,6 +25,47 @@ import { renderPrivacySection } from "./SettingsPrivacySection";
 import { renderMcpSection } from "./SettingsMcpSection";
 import { renderSecretsSection } from "./SettingsSecretsSection";
 
+function buildSettingsNavDefs(
+  m: ReturnType<typeof useMessages>["m"],
+  remoteSync: boolean,
+): Array<{
+  section: SettingsSection;
+  label: string;
+  iconName: Parameters<typeof icon>[0];
+  bucket: "app" | "lib" | "sec";
+}> {
+  return [
+    { section: "general", label: m.settingsNavGeneral(), iconName: "sliders-horizontal", bucket: "app" },
+    { section: "language", label: m.settingsNavLanguageShortcuts(), iconName: "globe", bucket: "app" },
+    { section: "privacy", label: m.settingsNavPrivacy(), iconName: "shield", bucket: "lib" },
+    { section: "parsers", label: m.settingsNavParsers(), iconName: "cpu", bucket: "lib" },
+    { section: "storage", label: m.settingsNavStorage(), iconName: "database", bucket: "lib" },
+    ...(remoteSync
+      ? [{ section: "sync" as const, label: m.settingsNavSync(), iconName: "cloud" as const, bucket: "lib" as const }]
+      : []),
+    { section: "mcp", label: m.settingsNavMcp(), iconName: "terminal", bucket: "sec" },
+    { section: "remote", label: m.settingsNavRemote(), iconName: "link", bucket: "sec" },
+    { section: "secrets", label: m.settingsNavSecrets(), iconName: "key", bucket: "sec" },
+  ];
+}
+
+/** Unified titlebar breadcrumb for the Settings workspace. */
+export function renderSettingsTopbar(
+  route: Extract<AppRoute, { name: "settings" }>,
+): TemplateResult {
+  const app = appStore.get();
+  const { m } = useMessages();
+  const navDefs = buildSettingsNavDefs(m, Boolean(app.capabilities.remoteSync));
+  const activeItem = navDefs.find((i) => i.section === route.section) ?? navDefs[0]!;
+  return html`<header class="topbar settings-topbar">
+    <nav class="breadcrumb-trail" aria-label=${m.settingsNavAria()}>
+      <span class="breadcrumb-root">${m.navSettings()}</span>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <strong class="settings-section-crumb" aria-current="page">${activeItem.label}</strong>
+    </nav>
+  </header>`;
+}
+
 export function renderSettingsView(
   route: Extract<AppRoute, { name: "settings" }>,
   actions: ActionDef[],
@@ -37,26 +78,7 @@ export function renderSettingsView(
   const libLabel = currentLibraryName(m);
   const libHeadingFull = `${m.settingsLibraryGroup()} · ${libLabel}`;
 
-  const navDefs: Array<{
-    section: SettingsSection;
-    label: string;
-    iconName: Parameters<typeof icon>[0];
-    bucket: "app" | "lib" | "sec";
-  }> = [
-    { section: "general", label: m.settingsNavGeneral(), iconName: "sliders-horizontal", bucket: "app" },
-    { section: "language", label: m.settingsNavLanguageShortcuts(), iconName: "globe", bucket: "app" },
-    { section: "privacy", label: m.settingsNavPrivacy(), iconName: "shield", bucket: "lib" },
-    { section: "parsers", label: m.settingsNavParsers(), iconName: "cpu", bucket: "lib" },
-    { section: "storage", label: m.settingsNavStorage(), iconName: "database", bucket: "lib" },
-    ...(app.capabilities.remoteSync
-      ? [{ section: "sync" as const, label: m.settingsNavSync(), iconName: "cloud" as const, bucket: "lib" as const }]
-      : []),
-    { section: "mcp", label: m.settingsNavMcp(), iconName: "terminal", bucket: "sec" },
-    { section: "remote", label: m.settingsNavRemote(), iconName: "link", bucket: "sec" },
-    { section: "secrets", label: m.settingsNavSecrets(), iconName: "key", bucket: "sec" },
-  ];
-
-  const activeItem = navDefs.find((i) => i.section === route.section) ?? navDefs[0]!;
+  const navDefs = buildSettingsNavDefs(m, Boolean(app.capabilities.remoteSync));
   const onSelectSection = (sec: SettingsSection) => {
     if (narrow) closeMobileSidebar();
     navigate({ name: "settings", section: sec });
@@ -132,14 +154,6 @@ export function renderSettingsView(
         </aside>`}
 
     <main class="set-stage">
-      <header class="breadcrumb-bar">
-        <nav class="breadcrumb-trail" aria-label=${m.settingsNavAria()}>
-          <span class="breadcrumb-root">${m.navSettings()}</span>
-          <span class="breadcrumb-sep" aria-hidden="true">/</span>
-          <strong class="settings-section-crumb" aria-current="page">${activeItem.label}</strong>
-        </nav>
-      </header>
-
       ${st.unavailable || st.error
         ? html`<div class="daemon-strip">
             ${icon("server-off", 14)}

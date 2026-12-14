@@ -10,13 +10,14 @@ import { subscriptionsStore } from "../features/subscriptions/state/subscription
 import { setActiveCatalogLocale } from "../i18n/localeState";
 import { renderCommandPalette, resetCmdkState } from "./CommandPalette";
 import { renderDetailPane } from "../features/library/view/DetailPane";
+import { graphStatusSummary } from "../features/graph/view/GraphTopbar";
 import { renderGraphView } from "../features/graph/view/GraphView";
 import { truncateVisualUnits } from "../features/graph/view/text";
 import { renderJobsView } from "../features/jobs/view/JobsView";
 import { renderLibraryView } from "../features/library/view/LibraryView";
 import { closeMergeDialog, getMergeDialogState, openMergeDialog, renderMergeDialog, resetMergeDialogState } from "../features/library/view/MergeDialog";
 import { renderSettingsView } from "../features/settings/view/SettingsView";
-import { renderSubscriptionsView } from "../features/subscriptions/view/SubscriptionsView";
+import { renderSubscriptionsTopbar, renderSubscriptionsView } from "../features/subscriptions/view/SubscriptionsView";
 import { settingsStore } from "../features/settings/state/settings";
 import { renderAnnotationList } from "../features/reader/view/AnnotationList";
 import { annotationsStore } from "../features/reader/view/annotationsState";
@@ -99,7 +100,7 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
       refreshing: false,
     }));
 
-    const htmlStr = renderTemplateToText(renderSubscriptionsView(() => {}));
+    const htmlStr = renderTemplateToText(renderSubscriptionsTopbar(() => {}));
     const headerHtml = htmlStr.split("</header>")[0] ?? "";
     // Both 'Nur ungelesene' and 'Alle aktualisieren' are disabled, while 'Neues Abonnement' stays enabled.
     const buttons = headerHtml.split("<button").slice(1);
@@ -548,9 +549,10 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
       edges: [],
     }));
 
+    const statusSummary = graphStatusSummary();
+    expect(statusSummary).toContain("1 node · 0 edges");
+    expect(statusSummary).not.toContain("1 nodes");
     const gHtml = renderTemplateToText(renderGraphView());
-    expect(gHtml).toContain("1 node · 0 edges");
-    expect(gHtml).not.toContain("1 nodes");
     expect(gHtml).not.toContain("..");
     expect(gHtml).not.toContain("·…");
     expect(truncateVisualUnits("he2016cv · Internatio… · In library", 26)).toBe("he2016cv · Internatio…");

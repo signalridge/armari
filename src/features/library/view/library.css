@@ -22,10 +22,7 @@
   gap: var(--space-2);
   padding-block: var(--space-0);
   padding-inline: var(--space-4);
-  border-bottom: 1px solid var(--line-subtle);
-  background: var(--bg-stage);
   overflow: hidden;
-  -webkit-app-region: no-drag;
 }
 
 .topbar button,
@@ -120,13 +117,15 @@
 }
 
 .subbar {
-  min-height: calc(var(--control-md) + var(--space-1));
+  height: var(--pane-bar-h);
+  min-height: var(--pane-bar-h);
   flex: none;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-4);
+  padding-block: var(--space-0);
+  padding-inline: var(--space-4);
   border-bottom: 1px solid var(--line-subtle);
   font-size: var(--text-xs);
   color: var(--ink-muted);

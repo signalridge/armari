@@ -16,6 +16,7 @@ import {
 } from "../features/graph/state/graph";
 import { libraryStore } from "../features/library/state";
 import { settingsStore } from "../features/settings/state/settings";
+import { renderGraphTopbar } from "../features/graph/view/GraphTopbar";
 import { renderGraphView } from "../features/graph/view/GraphView";
 import { renderSettingsView } from "../features/settings/view/SettingsView";
 import { installComponentHooks, renderTemplateToString } from "./components.testkit";
@@ -371,7 +372,7 @@ describe("graph expand with a private seed", () => {
         items: [{ id: "priv-1", title: "Secret", private: true } as never],
       }));
       graphStore.update((s) => ({ ...s, seedPaperId: "priv-1" }));
-      const toolbar = renderTemplateToString(renderGraphView());
+      const toolbar = renderTemplateToString(renderGraphTopbar());
       expect(toolbar).toMatch(/Expand Online/);
       expect(toolbar).toContain("This paper is private");
 

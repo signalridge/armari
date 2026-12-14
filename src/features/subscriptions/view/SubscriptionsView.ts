@@ -51,6 +51,65 @@ let editSubInterval = "1440";
 let editSubSources: string[] = [];
 let confirmDeleteSubId: string | null = null;
 
+function toggleSubscriptionsCreateForm(onRefresh: () => void): void {
+  const disc = discoverStore.get();
+  const subSources = subscribableSources(disc.sources);
+  showCreateForm = !showCreateForm;
+  if (showCreateForm && subSources.length === 0) {
+    void loadDiscoverSources();
+  }
+  onRefresh();
+}
+
+/** Unified titlebar toolbar for the Subscriptions workspace. */
+export function renderSubscriptionsTopbar(onRefresh: () => void): TemplateResult {
+  const st = subscriptionsStore.get();
+  const { m } = useMessages();
+  const activeSub = st.selectedId
+    ? st.subscriptions.find((s) => s.id === st.selectedId) ?? null
+    : null;
+  const hasUnreadInView = activeSub ? activeSub.unreadCount > 0 : st.unreadTotal > 0;
+  const hasSubscriptions = st.subscriptions.length > 0;
+
+  return html`<header class="topbar">
+    <div class="crumb"><span>${m.subscriptionsTitle()}</span></div>
+    <span class="grow"></span>
+    ${button({
+      label: m.subscriptionsUnreadOnly(),
+      size: "sm",
+      variant: st.unreadOnly ? "primary" : "secondary",
+      selected: st.unreadOnly,
+      iconName: "bookmark",
+      disabled: !hasSubscriptions && !st.unreadOnly,
+      onClick: () => setSubscriptionsUnreadOnly(!st.unreadOnly),
+    })}
+    ${hasUnreadInView
+      ? button({
+          label: m.subscriptionsMarkAllRead(),
+          size: "sm",
+          variant: "secondary",
+          iconName: "check",
+          onClick: () => void markAllFeedRead(),
+        })
+      : nothing}
+    ${button({
+      label: m.subscriptionsRefreshBtn(),
+      size: "sm",
+      variant: "secondary",
+      iconName: "refresh-cw",
+      disabled: st.refreshing || !hasSubscriptions,
+      onClick: () => void refreshSubscriptions(),
+    })}
+    ${button({
+      label: m.subscriptionsAddBtn(),
+      size: "sm",
+      variant: "primary",
+      iconName: "plus",
+      onClick: () => toggleSubscriptionsCreateForm(onRefresh),
+    })}
+  </header>`;
+}
+
 export function renderSubscriptionsView(onRefresh: () => void): TemplateResult {
   const st = subscriptionsStore.get();
   const disc = discoverStore.get();
@@ -62,55 +121,11 @@ export function renderSubscriptionsView(onRefresh: () => void): TemplateResult {
   const activeSub = st.selectedId
     ? st.subscriptions.find((s) => s.id === st.selectedId) ?? null
     : null;
-  const hasUnreadInView = activeSub ? activeSub.unreadCount > 0 : st.unreadTotal > 0;
   const hasSubscriptions = st.subscriptions.length > 0;
 
-  const toggleCreateForm = (): void => {
-    showCreateForm = !showCreateForm;
-    if (showCreateForm && subSources.length === 0) {
-      void loadDiscoverSources();
-    }
-    onRefresh();
-  };
+  const toggleCreateForm = (): void => toggleSubscriptionsCreateForm(onRefresh);
 
   return html`<main class="main-col">
-    <header class="topbar">
-      <div class="crumb"><span>${m.subscriptionsTitle()}</span></div>
-      <span class="grow"></span>
-      ${button({
-        label: m.subscriptionsUnreadOnly(),
-        size: "sm",
-        variant: st.unreadOnly ? "primary" : "secondary",
-        selected: st.unreadOnly,
-        iconName: "bookmark",
-        disabled: !hasSubscriptions && !st.unreadOnly,
-        onClick: () => setSubscriptionsUnreadOnly(!st.unreadOnly),
-      })}
-      ${hasUnreadInView
-        ? button({
-            label: m.subscriptionsMarkAllRead(),
-            size: "sm",
-            variant: "secondary",
-            iconName: "check",
-            onClick: () => void markAllFeedRead(),
-          })
-        : nothing}
-      ${button({
-        label: m.subscriptionsRefreshBtn(),
-        size: "sm",
-        variant: "secondary",
-        iconName: "refresh-cw",
-        disabled: st.refreshing || !hasSubscriptions,
-        onClick: () => void refreshSubscriptions(),
-      })}
-      ${button({
-        label: m.subscriptionsAddBtn(),
-        size: "sm",
-        variant: "primary",
-        iconName: "plus",
-        onClick: toggleCreateForm,
-      })}
-    </header>
 
     ${showCreateForm
       ? html`<div class="ws-bar">

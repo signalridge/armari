@@ -28,7 +28,7 @@ func searchViewSpecs(closeOverlays string) []ViewSpec {
 					}, 300);
 				}, 80);
 			})()`, closeOverlays),
-			CleanupJS: `(() => { const c = document.querySelector('.topbar-search .ui-icon-btn'); if (c) c.click(); })()`,
+			CleanupJS: `(() => { const c = document.querySelector('.rail-search .ui-icon-btn, .win-titlebar-search-compact .ui-icon-btn'); if (c) c.click(); })()`,
 		},
 		{
 			// Search results through the palette's commit path (Shift+Enter), as a user would run it.
@@ -52,7 +52,7 @@ func searchViewSpecs(closeOverlays string) []ViewSpec {
 					}, 300);
 				}, 80);
 			})()`, closeOverlays),
-			CleanupJS: `(() => { const c = document.querySelector('.topbar-search .ui-icon-btn'); if (c) c.click(); })()`,
+			CleanupJS: `(() => { const c = document.querySelector('.rail-search .ui-icon-btn, .win-titlebar-search-compact .ui-icon-btn'); if (c) c.click(); })()`,
 		},
 		{
 			// Search results through the palette's commit path (Shift+Enter), as a user would run it.
@@ -76,7 +76,7 @@ func searchViewSpecs(closeOverlays string) []ViewSpec {
 					}, 300);
 				}, 80);
 			})()`, closeOverlays),
-			CleanupJS: `(() => { const c = document.querySelector('.topbar-search .ui-icon-btn'); if (c) c.click(); })()`,
+			CleanupJS: `(() => { const c = document.querySelector('.rail-search .ui-icon-btn, .win-titlebar-search-compact .ui-icon-btn'); if (c) c.click(); })()`,
 		},
 		{
 			// Search results through the palette's commit path (Shift+Enter), as a user would run it.
@@ -100,7 +100,7 @@ func searchViewSpecs(closeOverlays string) []ViewSpec {
 					}, 300);
 				}, 80);
 			})()`, closeOverlays),
-			CleanupJS: `(() => { const c = document.querySelector('.topbar-search .ui-icon-btn'); if (c) c.click(); })()`,
+			CleanupJS: `(() => { const c = document.querySelector('.rail-search .ui-icon-btn, .win-titlebar-search-compact .ui-icon-btn'); if (c) c.click(); })()`,
 		},
 		{
 			// A built-in bucket with no papers explains itself (MCP Added is empty in the fixture library).

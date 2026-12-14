@@ -20,7 +20,7 @@ import { sanitizePaperText } from "../../../ui/sanitizer";
 import { card } from "../../../ui/section";
 import { select } from "../../../ui/select";
 import { tabs } from "../../../ui/tabs";
-import { toolbar, type ToolbarActionItem } from "../../../ui/toolbar";
+import type { ToolbarActionItem } from "../../../ui/toolbar";
 import { formatCreatorName } from "../../../ui/creators";
 import { formatNumber } from "../../../ui/format";
 import { formatCitationIntentLabel, formatGraphDirectionLabel, useMessages } from "../../../i18n/i18n";
@@ -148,7 +148,48 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
                     ${m.graphDegreeInGraph(formatNumber(counts!.graph.citedBy, locale), formatNumber(counts!.graph.cites, locale))}
                   </span>`
                 : nothing}
+              ${!compact && (node.citationKey || node.doi)
+                ? html`<span
+                    class="mono muted ui-truncate ui-truncate-1 graph-insp-key"
+                    title=${nodeIdLabel}
+                    data-allow-hash="true"
+                  >${nodeIdLabel}</span>`
+                : nothing}
             </div>
+            ${!compact && headerActions.length > 0
+              ? html`<div class="graph-insp-actions">
+                  ${node.paperId
+                    ? html`
+                        ${button({
+                          label: m.discoverViewInLibrary(),
+                          iconName: "book-open",
+                          size: "xs",
+                          variant: "secondary",
+                          onClick: () => {
+                            selectPaper(node.paperId!);
+                            navigate({ name: "library" });
+                          },
+                        })}
+                        ${button({
+                          label: m.graphFocusSeedBtn(),
+                          iconName: "git-fork",
+                          size: "xs",
+                          variant: "ghost",
+                          onClick: () => void loadGraph(node.paperId!),
+                        })}
+                      `
+                    : !node.inLibrary && node.title
+                      ? button({
+                          label: m.discoverAddToLibrary(),
+                          iconName: "plus",
+                          size: "xs",
+                          variant: "secondary",
+                          disabled: st.addingNodeIds.includes(node.id),
+                          onClick: () => void addGraphNodeToLibrary(node),
+                        })
+                      : nothing}
+                </div>`
+              : nothing}
           </div>
         `
       : nothing}
@@ -388,18 +429,6 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
   }
 
   return html`<aside class="inspector" aria-label=${m.graphInspectorAria()}>
-    ${toolbar({
-      ariaLabel: m.graphInspectorAria(),
-      overflowLabel: m.toolbarMoreActions(),
-      bordered: true,
-      className: "insp-bar",
-      leading: html`<span
-        class="${node?.citationKey || node?.doi ? "mono" : ""} muted ui-truncate ui-truncate-1 insp-citekey"
-        title=${nodeIdLabel}
-        data-allow-hash="true"
-      >${nodeIdLabel}</span>`,
-      items: headerActions,
-    })}
     ${inspectorInner}
   </aside>`;
 }

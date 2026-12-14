@@ -53,8 +53,8 @@
 
 .insp-bar.ui-toolbar,
 .insp-bar.insp-bar-empty {
-  height: var(--topbar-h);
-  min-height: var(--topbar-h);
+  height: var(--pane-bar-h);
+  min-height: var(--pane-bar-h);
   padding-block: var(--space-0);
   padding-inline: var(--space-3);
   gap: var(--space-2);

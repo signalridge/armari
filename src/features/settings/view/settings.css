@@ -61,18 +61,8 @@
   margin-inline-start: var(--space-2);
 }
 
-.breadcrumb-bar {
-  height: var(--topbar-h);
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-block: var(--space-0);
+.win-titlebar > .topbar.settings-topbar {
   padding-inline: var(--page-padding-x);
-  border-bottom: 1px solid var(--line-subtle);
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
-  -webkit-app-region: no-drag;
 }
 
 .breadcrumb-trail {

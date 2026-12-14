@@ -151,6 +151,7 @@
     --venue-badge-max-w: 180px;
     --titlebar-h: 40px;
     --topbar-h: 44px;
+    --pane-bar-h: 40px;
     --statusbar-h: 28px;
     /* NOTE: Never define --mygo-titlebar-* on :root — MyGo injects them on startup (R1/R4). */
     --titlebar-safe-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));

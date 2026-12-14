@@ -3,6 +3,7 @@ import {
   appStore,
   dismissToast,
   holdToast,
+  isCompactDetailViewport,
   isNarrowSidebarViewport,
   loadAppInfo,
   navigate,
@@ -10,41 +11,43 @@ import {
   toggleSidebar,
 } from "./app";
 import { libraryStore, setSearchQuery } from "../features/library/state";
-import { ACTION_TABLE_BY_ID } from "../api/actions.gen";
 import type { AppRoute } from "./router";
-import { badge, keycap } from "../ui/badge";
+import { formatPaletteShortcut } from "./paletteShortcut";
+import { badge } from "../ui/badge";
 import { button, iconButton, toastHost } from "../ui/controls";
 import { dialog } from "../ui/dialog";
 import { icon } from "../ui/icons";
-import { formatShortcut, parseAccelerator, type ActionDef } from "../ui/keyboard";
+import type { ActionDef } from "../ui/keyboard";
 import { useMessages } from "../i18n/i18n";
 import {
   renderNoticesDialog,
+  renderSettingsTopbar,
   renderSettingsView,
 } from "../features/settings";
 import { renderCommandPalette } from "./CommandPalette";
 import {
   renderDetailPane,
   renderLibraryOrgDialog,
+  renderLibraryTopbar,
   renderLibraryView,
   renderMergeDialog,
 } from "../features/library";
-import { renderDiscoverView } from "../features/discover";
+import { renderDiscoverTopbar, renderDiscoverView } from "../features/discover";
 import {
   renderExportDialog,
   renderQuickPasteModal,
   renderQuickPasteStandalone,
 } from "../features/cite";
-import { renderGraphView } from "../features/graph";
+import { graphStatusSummary, renderGraphTopbar, renderGraphView } from "../features/graph";
 import {
   renderImportDialog,
   renderMetadataCandidatesDialog,
 } from "../features/import";
-import { renderJobsView } from "../features/jobs";
+import { renderJobsTopbar, renderJobsView } from "../features/jobs";
 import { renderReaderMountView } from "../features/reader";
 import { renderSidebar } from "./Sidebar";
 import { renderStatusBar } from "./StatusBar";
-import { renderSubscriptionsView } from "../features/subscriptions";
+import { renderSubscriptionsTopbar, renderSubscriptionsView } from "../features/subscriptions";
 
 let devGalleryRenderer: ((onRefresh: () => void) => TemplateResult) | null = null;
 let devGalleryLoading = false;
@@ -101,6 +104,7 @@ function isLibraryEmptyState(): boolean {
 export function renderWindowTitlebar(
   route: AppRoute,
   actions: ActionDef[],
+  topbar: TemplateResult | typeof nothing = nothing,
 ): TemplateResult {
   const app = appStore.get();
   const lib = libraryStore.get();
@@ -108,16 +112,29 @@ export function renderWindowTitlebar(
   const isWeb = app.headless || !app.canExposePaths;
   const isSettings = route.name === "settings";
   const narrow = isNarrowSidebarViewport(app.viewportWidth);
+  const compact = isCompactDetailViewport(app.viewportWidth);
+  const railHidden = narrow || app.sidebarCollapsed;
   const sidebarHidden = narrow ? !app.mobileSidebarOpen : app.sidebarCollapsed;
-  const paletteAction = actions.find((a) => a.id === "palette.toggle");
-  const paletteSpec =
-    paletteAction !== undefined
-      ? paletteAction.shortcut
-      : parseAccelerator(ACTION_TABLE_BY_ID["palette.toggle"]?.defaultShortcut ?? "", app.platform) ?? undefined;
-  const paletteShortcutText = paletteSpec ? formatShortcut(paletteSpec, app.platform) : "";
+  const railDocked = !isSettings && !railHidden;
+  const settingsNavDocked = isSettings && !narrow;
+  const inspectorDocked =
+    !compact &&
+    (route.name === "graph" || (route.name === "library" && !isLibraryEmptyState()));
+  const paletteShortcutText = formatPaletteShortcut(actions, app.platform);
   const hasQuery = route.name === "library" && lib.query.trim().length > 0;
+  const compactSearchTitle = hasQuery
+    ? lib.query
+    : paletteShortcutText
+      ? `${m.cmdTriggerPlaceholder()} (${paletteShortcutText})`
+      : m.cmdTriggerPlaceholder();
 
-  return html`<div class="win-titlebar" role="banner">
+  return html`<div
+    class="win-titlebar"
+    role="banner"
+    data-rail-docked=${railDocked ? "true" : "false"}
+    data-settings-nav=${settingsNavDocked ? "true" : "false"}
+    data-inspector-docked=${inspectorDocked ? "true" : "false"}
+  >
     <div class="win-titlebar-start">
       ${isSettings
         ? html`
@@ -138,41 +155,40 @@ export function renderWindowTitlebar(
               onClick: () => navigate({ name: "library" }),
             })}
           `
-        : iconButton({
-            iconName: "panel-left",
-            size: "sm",
-            ariaLabel: sidebarHidden ? m.navExpandRail() : m.navCollapseRail(),
-            title: sidebarHidden ? m.navExpandRail() : m.navCollapseRail(),
-            onClick: () => toggleSidebar(),
-          })}
+        : html`
+            ${iconButton({
+              iconName: "panel-left",
+              size: "sm",
+              ariaLabel: sidebarHidden ? m.navExpandRail() : m.navCollapseRail(),
+              title: sidebarHidden ? m.navExpandRail() : m.navCollapseRail(),
+              onClick: () => toggleSidebar(),
+            })}
+            ${railHidden
+              ? html`<div class="win-titlebar-search-compact">
+                  <button
+                    type="button"
+                    class="cmd-trigger is-compact ${hasQuery ? "has-query" : ""}"
+                    aria-label=${m.toolbarSearchAria()}
+                    title=${compactSearchTitle}
+                    @click=${() => openCmdk()}
+                  >
+                    ${icon("search", 14)}
+                  </button>
+                  ${hasQuery
+                    ? iconButton({
+                        iconName: "x",
+                        ariaLabel: m.toolbarClearSearch(),
+                        size: "sm",
+                        onClick: () => setSearchQuery(""),
+                      })
+                    : nothing}
+                </div>`
+              : nothing}
+          `}
       ${isWeb ? badge({ label: m.headlessWebBadge(), tone: "accent" }) : nothing}
     </div>
 
-    <div class="win-titlebar-center">
-      ${isSettings
-        ? html`<span class="win-titlebar-title">${m.navSettings()}</span>`
-        : html`<div class="win-titlebar-search ${hasQuery ? "is-query" : ""}">
-            <button
-              type="button"
-              class="cmd-trigger ${hasQuery ? "has-query" : ""}"
-              aria-label=${m.toolbarSearchAria()}
-              title=${hasQuery ? lib.query : m.cmdTriggerPlaceholder()}
-              @click=${() => openCmdk()}
-            >
-              ${icon("search", 14)}
-              <span class="q-text">${hasQuery ? lib.query : m.topbarSearchPlaceholder()}</span>
-              ${!hasQuery && paletteShortcutText ? keycap({ keys: paletteShortcutText }) : nothing}
-            </button>
-            ${hasQuery
-              ? iconButton({
-                  iconName: "x",
-                  ariaLabel: m.toolbarClearSearch(),
-                  size: "sm",
-                  onClick: () => setSearchQuery(""),
-                })
-              : nothing}
-          </div>`}
-    </div>
+    ${topbar}
 
     <div class="win-titlebar-end" aria-hidden="true"></div>
   </div>`;
@@ -211,24 +227,31 @@ export function renderShell(
   const railHidden = narrow || app.sidebarCollapsed;
   const wsClass = `workspace ${railHidden ? "is-rail-hidden" : ""}`;
 
+  let topbar: TemplateResult | typeof nothing = nothing;
   let body: TemplateResult;
   if (route.name === "settings") {
+    topbar = renderSettingsTopbar(route);
     body = renderSettingsView(route, actions, onRefresh);
   } else if (route.name === "reader") {
     body = html`<div class="workspace is-reader">${renderReaderMountView(route)}</div>`;
   } else if (route.name === "jobs") {
-    body = html`<div class=${wsClass}>${renderSidebar(route)}<div class="workspace-frame">${renderJobsView()}</div></div>`;
+    topbar = renderJobsTopbar();
+    body = html`<div class=${wsClass}>${renderSidebar(route, actions)}<div class="workspace-frame">${renderJobsView()}</div></div>`;
   } else if (route.name === "subscriptions") {
-    body = html`<div class=${wsClass}>${renderSidebar(route)}<div class="workspace-frame">${renderSubscriptionsView(onRefresh)}</div></div>`;
+    topbar = renderSubscriptionsTopbar(onRefresh);
+    body = html`<div class=${wsClass}>${renderSidebar(route, actions)}<div class="workspace-frame">${renderSubscriptionsView(onRefresh)}</div></div>`;
   } else if (route.name === "graph") {
-    body = html`<div class=${wsClass}>${renderSidebar(route)}<div class="workspace-frame">${renderGraphView()}</div></div>`;
+    topbar = renderGraphTopbar();
+    body = html`<div class=${wsClass}>${renderSidebar(route, actions)}<div class="workspace-frame">${renderGraphView()}</div></div>`;
   } else if (route.name === "discover") {
-    body = html`<div class=${wsClass}>${renderSidebar(route)}<div class="workspace-frame">${renderDiscoverView()}</div></div>`;
+    topbar = renderDiscoverTopbar();
+    body = html`<div class=${wsClass}>${renderSidebar(route, actions)}<div class="workspace-frame">${renderDiscoverView()}</div></div>`;
   } else {
     const paletteAction = actions.find((a) => a.id === "palette.toggle");
     const hideInspectorForEmpty = isLibraryEmptyState();
+    topbar = renderLibraryTopbar();
     body = html`<div class=${wsClass}>
-      ${renderSidebar(route)}
+      ${renderSidebar(route, actions)}
       <div class="workspace-frame">
         ${renderLibraryView(onRefresh, paletteAction)}
         ${hideInspectorForEmpty ? nothing : renderDetailPane()}
@@ -237,10 +260,12 @@ export function renderShell(
   }
 
   return html`<div class="shell ${route.name === "reader" ? "is-reader" : ""}">
-    ${route.name === "reader" ? nothing : renderWindowTitlebar(route, actions)}
+    ${route.name === "reader" ? nothing : renderWindowTitlebar(route, actions, topbar)}
     ${app.blockingError?.code === "daemonUnavailable" ? renderBlockingOverlay() : nothing}
     ${body}
-    ${route.name === "reader" ? nothing : renderStatusBar(route)}
+    ${route.name === "reader"
+      ? nothing
+      : renderStatusBar(route, route.name === "graph" ? graphStatusSummary() : undefined)}
     ${app.blockingError?.code === "schemaMismatch" ? renderBlockingOverlay() : nothing}
     ${renderCommandPalette(actions, onRefresh)}
     ${renderQuickPasteModal()}

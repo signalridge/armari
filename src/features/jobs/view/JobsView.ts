@@ -95,6 +95,60 @@ function resolveSkippedSettingsSection(error: string | undefined): "parsers" | "
   return null;
 }
 
+/** Unified titlebar toolbar for the Jobs workspace. */
+export function renderJobsTopbar(): TemplateResult {
+  const st = jobsStore.get();
+  const { m } = useMessages();
+  const rowActionsEnabled = st.libraryScope === currentLibraryScope();
+
+  return html`<header class="topbar">
+    ${button({
+      label: m.viewBackToLibrary(),
+      size: "sm",
+      variant: "ghost",
+      iconName: "arrow-left",
+      onClick: () => navigate({ name: "library" }),
+    })}
+    <div class="crumb"><span>${m.navJobs()}</span></div>
+    <span class="grow"></span>
+    ${st.stats.paused
+      ? button({
+          label: m.jobsResumeAll(),
+          size: "sm",
+          variant: "primary",
+          iconName: "play",
+          disabled: !rowActionsEnabled,
+          onClick: () => void resumeAllJobs(),
+        })
+      : button({
+          label: m.jobsPauseAll(),
+          size: "sm",
+          variant: "secondary",
+          iconName: "pause",
+          disabled: !rowActionsEnabled,
+          onClick: () => void pauseAllJobs(),
+        })}
+    ${st.stats.failed > 0
+      ? button({
+          label: m.jobsRetryFailed(st.stats.failed),
+          size: "sm",
+          variant: "secondary",
+          iconName: "rotate-ccw",
+          disabled: !rowActionsEnabled,
+          onClick: () => void retryAllFailedJobs(),
+        })
+      : nothing}
+    ${button({
+      label: m.settingsRebuildIndex(),
+      size: "sm",
+      variant: "secondary",
+      iconName: "refresh-cw",
+      disabled: !rowActionsEnabled,
+      onClick: () => void rebuildIndex(false),
+    })}
+  </header>`;
+}
+
 export function renderJobsView(): TemplateResult {
   const st = jobsStore.get();
   const lib = libraryStore.get();
@@ -167,53 +221,6 @@ export function renderJobsView(): TemplateResult {
   }
 
   return html`<main class="main-col">
-    <header class="topbar">
-      ${button({
-        label: m.viewBackToLibrary(),
-        size: "sm",
-        variant: "ghost",
-        iconName: "arrow-left",
-        onClick: () => navigate({ name: "library" }),
-      })}
-      <div class="crumb"><span>${m.navJobs()}</span></div>
-      <span class="grow"></span>
-      ${st.stats.paused
-        ? button({
-            label: m.jobsResumeAll(),
-            size: "sm",
-            variant: "primary",
-            iconName: "play",
-            disabled: !rowActionsEnabled,
-            onClick: () => void resumeAllJobs(),
-          })
-        : button({
-            label: m.jobsPauseAll(),
-            size: "sm",
-            variant: "secondary",
-            iconName: "pause",
-            disabled: !rowActionsEnabled,
-            onClick: () => void pauseAllJobs(),
-          })}
-      ${st.stats.failed > 0
-        ? button({
-            label: m.jobsRetryFailed(st.stats.failed),
-            size: "sm",
-            variant: "secondary",
-            iconName: "rotate-ccw",
-            disabled: !rowActionsEnabled,
-            onClick: () => void retryAllFailedJobs(),
-          })
-        : nothing}
-      ${button({
-        label: m.settingsRebuildIndex(),
-        size: "sm",
-        variant: "secondary",
-        iconName: "refresh-cw",
-        disabled: !rowActionsEnabled,
-        onClick: () => void rebuildIndex(false),
-      })}
-    </header>
-
     <div class="ws-bar">
       <div class="ws-inline" role="group" aria-label=${m.navJobs()}>
         ${filters.map((f) =>

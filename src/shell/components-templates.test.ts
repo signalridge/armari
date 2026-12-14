@@ -563,7 +563,7 @@ describe("lit-html view templates", () => {
     expect(quickPasteStore.get().feedback).not.toContain("he2016deep");
   });
 
-  test("Shell titlebar search badge follows palette.toggle binding from ActionRegistry", () => {
+  test("Sidebar search badge follows palette.toggle binding from ActionRegistry", () => {
     libraryStore.update((s) => ({ ...s, query: "" }));
     const reg = createActionRegistry();
     for (const entry of ACTION_TABLE) {
@@ -576,21 +576,28 @@ describe("lit-html view templates", () => {
         run: () => {},
       });
     }
-    appStore.update((s) => ({ ...s, platform: "mac" }));
+    appStore.update((s) => ({ ...s, platform: "mac", sidebarCollapsed: false, viewportWidth: 1280 }));
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "Alt+Space" }, "mac");
-    const customHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
+    const customHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
     expect(customHtml).toContain("⌥Space</kbd>");
     expect(customHtml).not.toContain("⌘K</kbd>");
 
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "" }, "mac");
-    const unboundHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
+    const unboundHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
     expect(unboundHtml).not.toContain("⌘K</kbd>");
     expect(unboundHtml).not.toContain("⌥Space</kbd>");
 
     appStore.update((s) => ({ ...s, platform: "win" }));
     reg.applyKeymap(ACTION_TABLE, {}, "win");
-    const winHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
+    const winHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
     expect(winHtml).toContain("Ctrl+K</kbd>");
+
+    // When the rail is collapsed, the titlebar exposes a compact cmd-trigger with the shortcut in its title.
+    appStore.update((s) => ({ ...s, sidebarCollapsed: true }));
+    const collapsedTitlebarHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
+    expect(collapsedTitlebarHtml).toContain("cmd-trigger is-compact");
+    expect(collapsedTitlebarHtml).toContain("Ctrl+K");
+    appStore.update((s) => ({ ...s, sidebarCollapsed: false }));
   });
 
   test("Settings shortcuts view shows action table and keymap conflicts", () => {

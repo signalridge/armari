@@ -29,7 +29,7 @@ import {
   requestDeleteNoteConfirm,
   requestSoftDeletePapersConfirm,
 } from "../features/library/view/LibraryOrgDialogs";
-import { renderLibraryView } from "../features/library/view/LibraryView";
+import { renderLibraryTopbar, renderLibraryView } from "../features/library/view/LibraryView";
 import { openLibraryWorkspace, renderSidebar } from "./Sidebar";
 import { installComponentHooks, renderTemplateToString } from "./components.testkit";
 
@@ -92,13 +92,13 @@ describe("Library UI CRUD, nested trees, batch actions, and metadata editor", ()
       ],
       expandedCollectionIds: ["c-root"],
     }));
-    const header = renderTemplateToString(renderLibraryView(() => {}));
+    const header = renderTemplateToString(renderLibraryTopbar());
     expect(header).toContain("4 papers incl. subfolders");
     const sidebar = renderTemplateToString(renderSidebar({ name: "library" }));
     expect(sidebar).toContain("2 papers directly in this folder");
 
     libraryStore.update((s) => ({ ...s, selection: { kind: "collection", collectionId: "c-child" }, total: 2 }));
-    expect(renderTemplateToString(renderLibraryView(() => {}))).not.toContain("incl. subfolders");
+    expect(renderTemplateToString(renderLibraryTopbar())).not.toContain("incl. subfolders");
   });
 
   test("LibraryView renders batch bar in normal & Trash views, search multi-select checkboxes, Save as Filter, and hides Passage toggle in Trash", () => {

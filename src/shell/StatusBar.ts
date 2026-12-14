@@ -14,7 +14,10 @@ import { canSwitchLibraries, currentLibraryName } from "./libraries";
 import { renderLibrarySwitcher } from "./LibrarySwitcher";
 import { resolveEffectiveSourceUrl } from "../features/settings";
 
-export function renderStatusBar(activeRoute: AppRoute = router.current()): TemplateResult {
+export function renderStatusBar(
+  activeRoute: AppRoute = router.current(),
+  routeCountSummary?: string,
+): TemplateResult {
   const app = appStore.get();
   const lib = libraryStore.get();
   const jobs = jobsStore.get();
@@ -159,12 +162,17 @@ export function renderStatusBar(activeRoute: AppRoute = router.current()): Templ
 
     <span class="grow"></span>
 
-    ${lib.allTotal !== null
+    ${routeCountSummary
       ? html`
-          <span class="tnum st-hide-md">${m.toolbarResultCount(lib.allTotal)}</span>
-          <span class="st-sep st-hide-md"></span>
+          <span class="tnum">${routeCountSummary}</span>
+          <span class="st-sep"></span>
         `
-      : nothing}
+      : lib.allTotal !== null
+        ? html`
+            <span class="tnum st-hide-md">${m.toolbarResultCount(lib.allTotal)}</span>
+            <span class="st-sep st-hide-md"></span>
+          `
+        : nothing}
 
     ${privacySummary
       ? html`<button

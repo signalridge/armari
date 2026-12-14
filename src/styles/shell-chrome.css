@@ -15,72 +15,137 @@ html[data-vibrancy="true"][data-platform="win"] .shell:not(.is-reader) {
   background: color-mix(in srgb, var(--bg-chrome) 88%, transparent);
 }
 
-/* ── Unified Cross-Platform Window Title Bar (Claude Code Desktop parity) ── */
+/* ── Unified Cross-Platform Window Title Bar (single-header architecture) ── */
 .win-titlebar {
   height: var(--shell-header-h);
   min-height: var(--shell-header-h);
   flex: none;
-  display: grid;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-block: var(--space-0);
-  padding-inline: var(--space-3);
+  padding: var(--space-0);
   user-select: none;
   -webkit-app-region: drag;
 }
 
 .win-titlebar button,
 .win-titlebar input,
+.win-titlebar a,
 .win-titlebar .ui-badge,
-.win-titlebar .cmd-trigger {
+.win-titlebar .ui-seg,
+.win-titlebar .cmd-trigger,
+.win-titlebar .popover-anchor,
+.win-titlebar .ui-popover-panel,
+.win-titlebar .ui-menu,
+.win-titlebar .disc-topbar-search {
   -webkit-app-region: no-drag;
 }
 
 .win-titlebar-start {
+  flex: none;
+  height: 100%;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   min-width: 0;
-  padding-inline-start: var(--mygo-titlebar-inset-left, 0px);
+  padding-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
+  padding-inline-end: var(--space-2);
+}
+
+.win-titlebar[data-rail-docked="true"] > .win-titlebar-start {
+  width: var(--rail-w);
+}
+
+.win-titlebar[data-settings-nav="true"] > .win-titlebar-start {
+  width: var(--set-nav-w);
 }
 
 html[data-host="desktop"][data-platform="mac"] .win-titlebar-start {
-  padding-inline-start: var(--mygo-titlebar-inset-left, 78px);
+  padding-inline-start: calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3));
 }
 
-.win-titlebar-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.win-titlebar > .topbar {
+  flex: 1 1 0;
   min-width: 0;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+  border-bottom: 0;
+  padding-inline: var(--space-4);
+  -webkit-app-region: drag;
+}
+
+.win-titlebar .ui-seg {
+  background: color-mix(in srgb, var(--bg-subtle) 85%, transparent);
+  border-color: var(--line-subtle);
+}
+
+.win-titlebar .ui-seg-item.is-active {
+  border-color: var(--line-strong);
+}
+
+html[data-appearance="dark"] .win-titlebar .ui-seg {
+  background: color-mix(in srgb, var(--bg-stage) 55%, transparent);
+  border-color: transparent;
+}
+
+html[data-appearance="dark"] .win-titlebar .ui-seg-item.is-active {
+  background: var(--bg-elevated);
+  border-color: var(--line-subtle);
 }
 
 .win-titlebar-end {
-  min-width: 0;
-  padding-inline-end: var(--mygo-titlebar-inset-right, 0px);
+  flex: none;
+  height: 100%;
+  width: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-2));
 }
 
-html[data-host="desktop"][data-platform="win"] .win-titlebar-end {
-  padding-inline-end: var(--mygo-titlebar-inset-right, 138px);
+html[data-host="desktop"][data-platform="win"] .win-titlebar:not([data-inspector-docked="true"]) > .win-titlebar-end {
+  width: calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-2));
 }
 
-.win-titlebar-title {
-  font-size: var(--text-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--ink-primary);
-  white-space: nowrap;
+html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspector-docked="true"]) > .win-titlebar-end {
+  width: calc(var(--mygo-titlebar-inset-right, 120px) + var(--space-2));
 }
 
-.win-titlebar-search {
+.win-titlebar[data-inspector-docked="true"] > .win-titlebar-end {
+  width: calc(var(--inspector-w) + var(--space-2));
+}
+
+.win-titlebar-search-compact {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  width: min(calc(var(--space-10) * 10), 42vw);
-  min-width: calc(var(--space-10) * 4);
 }
 
-.win-titlebar-search .cmd-trigger {
+.win-titlebar-search-compact .cmd-trigger.is-compact {
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: var(--space-0);
+  justify-content: center;
+  background: transparent;
+  border-color: transparent;
+}
+
+.win-titlebar-search-compact .cmd-trigger.is-compact:hover {
+  background: var(--bg-hover);
+  border-color: transparent;
+}
+
+.win-titlebar-search-compact .cmd-trigger.is-compact.has-query {
+  background: var(--bg-stage);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rail-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-2);
+}
+
+.rail-search .cmd-trigger {
   flex: 1 1 auto;
   min-width: 0;
   height: var(--control-sm);
@@ -89,9 +154,14 @@ html[data-host="desktop"][data-platform="win"] .win-titlebar-end {
   border-radius: var(--radius-md);
 }
 
-.win-titlebar-search .cmd-trigger:hover {
+.rail-search .cmd-trigger:hover {
   background: var(--bg-stage);
   border-color: var(--line-strong);
+}
+
+.rail-search .cmd-trigger.has-query {
+  background: var(--bg-stage);
+  border-color: var(--accent);
 }
 
 /* ── Inset Rounded Workspace Stage Frame (sits inside warm chrome outer shell) ── */
@@ -149,7 +219,7 @@ html[data-host="desktop"][data-platform="win"] .win-titlebar-end {
 }
 
 .rail-primary-wrap {
-  padding: var(--space-1) var(--space-2) var(--space-0);
+  padding: var(--space-0) var(--space-2) var(--space-0);
   flex: none;
 }
 

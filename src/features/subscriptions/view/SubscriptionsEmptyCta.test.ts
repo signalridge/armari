@@ -54,9 +54,8 @@ describe("Subscriptions empty-state call to action", () => {
     expect(text).toContain("Subscribe to a query or feed");
     expect(text).not.toContain("subs-form-name");
 
-    // The CTA and the top-bar button share one toggle closure: the only handler that appears twice.
     const handlers = collectHandlers(first);
-    const toggle = handlers.find((h, i) => handlers.indexOf(h) !== i);
+    const toggle = handlers[0];
     expect(toggle).toBeDefined();
     toggle!();
 
@@ -78,7 +77,7 @@ describe("Subscriptions empty-state call to action", () => {
       ] as unknown as typeof s.sources,
     }));
     const handlers = collectHandlers(renderSubscriptionsView(() => {}));
-    const toggle = handlers.find((h, i) => handlers.indexOf(h) !== i);
+    const toggle = handlers[0];
     toggle!();
     const text = renderToString(renderSubscriptionsView(() => {}));
     expect(text).toContain("arXiv");

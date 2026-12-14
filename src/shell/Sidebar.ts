@@ -4,14 +4,17 @@ import {
   closeMobileSidebar,
   isNarrowSidebarViewport,
   navigate,
+  openCmdk,
 } from "./app";
 import type { AppRoute } from "./router";
+import { formatPaletteShortcut } from "./paletteShortcut";
 import {
   compareCollections,
   compareSmartFilters,
   flattenVisibleTree,
   libraryStore,
   resolveTagColor,
+  setSearchQuery,
   setSelection,
   toggleCollectionExpanded,
   toggleSmartFilterExpanded,
@@ -19,10 +22,11 @@ import {
   type SidebarSelection,
 } from "../features/library/state";
 import { subscriptionsStore } from "../features/subscriptions/state";
-import { countBadge } from "../ui/badge";
+import { countBadge, keycap } from "../ui/badge";
 import { iconButton, menuPopover, type MenuItem } from "../ui/controls";
 import { drawer } from "../ui/drawer";
 import { icon, type IconName } from "../ui/icons";
+import type { ActionDef } from "../ui/keyboard";
 import { navItem, navList } from "../ui/list";
 import { useMessages } from "../i18n/i18n";
 import {
@@ -86,7 +90,10 @@ export function openLibraryWorkspace(activeRoute: AppRoute): void {
   setSelection({ kind: "bucket", bucket: "all" });
 }
 
-export function renderSidebar(activeRoute: AppRoute): TemplateResult | typeof nothing {
+export function renderSidebar(
+  activeRoute: AppRoute,
+  actions: ActionDef[] = [],
+): TemplateResult | typeof nothing {
   ensureMenuDismissListeners();
   const app = appStore.get();
   const narrow = isNarrowSidebarViewport(app.viewportWidth);
@@ -179,7 +186,31 @@ export function renderSidebar(activeRoute: AppRoute): TemplateResult | typeof no
     if (narrow) closeMobileSidebar();
   };
 
+  const hasQuery = activeRoute.name === "library" && lib.query.trim().length > 0;
+  const paletteShortcutText = formatPaletteShortcut(actions, app.platform);
+
   const primaryNav = html`<div class="rail-primary-wrap">
+    <div class="rail-search ${hasQuery ? "is-query" : ""}">
+      <button
+        type="button"
+        class="cmd-trigger ${hasQuery ? "has-query" : ""}"
+        aria-label=${m.toolbarSearchAria()}
+        title=${hasQuery ? lib.query : m.cmdTriggerPlaceholder()}
+        @click=${() => openCmdk()}
+      >
+        ${icon("search", 14)}
+        <span class="q-text">${hasQuery ? lib.query : m.topbarSearchPlaceholder()}</span>
+        ${!hasQuery && paletteShortcutText ? keycap({ keys: paletteShortcutText }) : nothing}
+      </button>
+      ${hasQuery
+        ? iconButton({
+            iconName: "x",
+            ariaLabel: m.toolbarClearSearch(),
+            size: "sm",
+            onClick: () => setSearchQuery(""),
+          })
+        : nothing}
+    </div>
     ${navList({
       ariaLabel: m.workspaceLibrary(),
       variant: "primary",

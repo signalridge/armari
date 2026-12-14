@@ -42,7 +42,7 @@ import {
   resetMergeDialogState,
   swapMergePapers,
 } from "../features/library/view/MergeDialog";
-import { renderSubscriptionsView } from "../features/subscriptions/view/SubscriptionsView";
+import { renderSubscriptionsTopbar, renderSubscriptionsView } from "../features/subscriptions/view/SubscriptionsView";
 import { installComponentHooks, renderTemplateToString } from "./components.testkit";
 
 installComponentHooks();
@@ -664,8 +664,9 @@ describe("lit-html view templates", () => {
       ),
     ).toBe(true);
 
+    const subsTopbarHtml = renderTemplateToString(renderSubscriptionsTopbar(() => {}));
+    expect(subsTopbarHtml).toContain("Mark all read");
     const allEntriesHtml = renderTemplateToString(renderSubscriptionsView(() => {}));
-    expect(allEntriesHtml).toContain("Mark all read");
     expect(allEntriesHtml).toContain("https://arxiv.org");
     expect(allEntriesHtml).toContain('tabindex="0"');
     expect(allEntriesHtml).toContain("aria-expanded=false");

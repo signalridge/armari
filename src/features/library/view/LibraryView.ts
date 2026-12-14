@@ -65,6 +65,103 @@ function folderHasSubfolders(lib: ReturnType<typeof libraryStore.get>): boolean 
   return getDescendantIds(lib.collections, lib.selection.collectionId).size > 1;
 }
 
+/** Unified titlebar toolbar for the Library workspace. */
+export function renderLibraryTopbar(): TemplateResult {
+  const app = appStore.get();
+  const lib = libraryStore.get();
+  const { m } = useMessages();
+  const hasQuery = lib.query.trim().length > 0;
+  const showDetailToggle = isCompactDetailViewport(app.viewportWidth) && Boolean(lib.selectedPaperId);
+  const activeCount = hasQuery ? lib.searchTotal : lib.total ?? lib.items.length;
+  const isZeroLibrary =
+    !hasQuery &&
+    !lib.loading &&
+    lib.items.length === 0 &&
+    (lib.allTotal === 0 || lib.allTotal === null) &&
+    lib.selection.kind === "bucket" &&
+    lib.selection.bucket === "all";
+  const inTrash = lib.selection.kind === "bucket" && lib.selection.bucket === "trash";
+  const crumbText = breadcrumbLabel();
+
+  return html`<header class="topbar">
+    <div class="crumb">
+      <span class="crumb-title" title=${crumbText}>${crumbText}</span>
+      ${activeCount > 0 && !hasQuery /* the subbar already carries the search count */
+        ? html`<span class="sub-count">${folderHasSubfolders(lib)
+              ? m.toolbarResultCountSubfolders(activeCount)
+              : m.toolbarResultCount(activeCount)}</span>`
+        : nothing}
+    </div>
+
+    <span class="grow"></span>
+
+    ${hasQuery
+      ? inTrash
+        ? nothing
+        : segmentedControl({
+            ariaLabel: m.toolbarGroupAria(),
+            size: "sm",
+            value: lib.searchGrouping,
+            options: [
+              { value: "paper", label: m.toolbarByPaper() },
+              { value: "passage", label: m.toolbarByPassage() },
+            ],
+            onChange: (next) => setSearchGrouping(next),
+          })
+      : segmentedControl({
+          ariaLabel: m.toolbarViewAria(),
+          size: "sm",
+          value: lib.viewMode,
+          options: [
+            { value: "list", label: "", iconName: "list", ariaLabel: m.listViewComfortable() },
+            { value: "table", label: "", iconName: "table", ariaLabel: m.listViewCompactTable() },
+          ],
+          onChange: (next) => setViewMode(next),
+        })}
+
+    ${button({
+      label: m.toolbarExport(),
+      variant: "secondary",
+      size: "sm",
+      iconName: "download",
+      disabled: isZeroLibrary,
+      dataAction: "open-export",
+      // While searching, the topbar is crowded: below 1400px the label hides and the tooltip carries it.
+      className: hasQuery ? "tb-export-compact" : undefined,
+      title: hasQuery ? m.toolbarExport() : undefined,
+      ariaLabel: hasQuery ? m.toolbarExport() : undefined,
+      onClick: () =>
+        openExportDialog({
+          tab: "bibliography",
+          scopeKind:
+            lib.selectedPaperIds.length > 0
+              ? "selected"
+              : lib.selection.kind === "bucket" && lib.selection.bucket === "all" && !hasQuery
+                ? "all"
+                : "currentView",
+        }),
+    })}
+
+    ${button({
+      label: m.toolbarImport(),
+      variant: "primary",
+      size: "sm",
+      iconName: "plus",
+      onClick: () => openImportDialog(),
+    })}
+
+    ${showDetailToggle
+      ? iconButton({
+          iconName: "file-text",
+          ariaLabel: m.detailAria(),
+          active: app.detailDrawerOpen,
+          dataAction: "toggle-inspector",
+          onClick: () => openDetailDrawer(),
+        })
+      : nothing}
+  </header>`;
+}
+
 export function renderLibraryView(onRefresh?: () => void, paletteAction?: ActionDef): TemplateResult {
   scheduleScrollContainerSync(onRefresh);
   const app = appStore.get();
@@ -80,9 +177,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
   const hasQuery = lib.query.trim().length > 0;
   const searchNotice = hasQuery ? formatSearchWarnings(lib.searchWarnings, m) : undefined;
   const isWeb = app.headless || !app.canExposePaths;
-  const showDetailToggle = isCompactDetailViewport(app.viewportWidth) && Boolean(lib.selectedPaperId);
 
-  const activeCount = hasQuery ? lib.searchTotal : lib.total ?? lib.items.length;
   const isZeroLibrary =
     !hasQuery &&
     !lib.loading &&
@@ -107,86 +202,8 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
   const smartFilterInfo = activeFilterId
     ? resolveSmartFilterInheritedInfo(lib.smartFilters, activeFilterId)
     : null;
-  const crumbText = breadcrumbLabel();
 
   return html`<main class="main-col">
-    <header class="topbar">
-      <div class="crumb">
-        <span class="crumb-title" title=${crumbText}>${crumbText}</span>
-        ${activeCount > 0 && !hasQuery /* the subbar already carries the search count */
-          ? html`<span class="sub-count">${folderHasSubfolders(lib)
-                ? m.toolbarResultCountSubfolders(activeCount)
-                : m.toolbarResultCount(activeCount)}</span>`
-          : nothing}
-      </div>
-
-      <span class="grow"></span>
-
-      ${hasQuery
-        ? inTrash
-          ? nothing
-          : segmentedControl({
-              ariaLabel: m.toolbarGroupAria(),
-              size: "sm",
-              value: lib.searchGrouping,
-              options: [
-                { value: "paper", label: m.toolbarByPaper() },
-                { value: "passage", label: m.toolbarByPassage() },
-              ],
-              onChange: (next) => setSearchGrouping(next),
-            })
-        : segmentedControl({
-            ariaLabel: m.toolbarViewAria(),
-            size: "sm",
-            value: lib.viewMode,
-            options: [
-              { value: "list", label: "", iconName: "list", ariaLabel: m.listViewComfortable() },
-              { value: "table", label: "", iconName: "table", ariaLabel: m.listViewCompactTable() },
-            ],
-            onChange: (next) => setViewMode(next),
-          })}
-
-      ${button({
-        label: m.toolbarExport(),
-        variant: "secondary",
-        size: "sm",
-        iconName: "download",
-        disabled: isZeroLibrary,
-        dataAction: "open-export",
-        // While searching, the topbar is crowded: below 1400px the label hides and the tooltip carries it.
-        className: hasQuery ? "tb-export-compact" : undefined,
-        title: hasQuery ? m.toolbarExport() : undefined,
-        ariaLabel: hasQuery ? m.toolbarExport() : undefined,
-        onClick: () =>
-          openExportDialog({
-            tab: "bibliography",
-            scopeKind:
-              lib.selectedPaperIds.length > 0
-                ? "selected"
-                : lib.selection.kind === "bucket" && lib.selection.bucket === "all" && !hasQuery
-                  ? "all"
-                  : "currentView",
-          }),
-      })}
-
-      ${button({
-        label: m.toolbarImport(),
-        variant: "primary",
-        size: "sm",
-        iconName: "plus",
-        onClick: () => openImportDialog(),
-      })}
-
-      ${showDetailToggle
-        ? iconButton({
-            iconName: "file-text",
-            ariaLabel: m.detailAria(),
-            active: app.detailDrawerOpen,
-            dataAction: "toggle-inspector",
-            onClick: () => openDetailDrawer(),
-          })
-        : nothing}
-    </header>
 
     ${isZeroLibrary
       ? nothing

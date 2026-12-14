@@ -6,7 +6,6 @@ import {
   graphStore,
   loadGraph,
   openGraphExpandPanel,
-  setGraphFiltersOpen,
   setGraphLegendOpen,
   setGraphOptions,
   setGraphSideListOpen,
@@ -18,7 +17,7 @@ import { activateGraphNode } from "./actions";
 import { graphMap } from "./controller";
 import { renderGraphLegend } from "./GraphLegend";
 import { renderGraphPaperList } from "./GraphPaperList";
-import { displayTitle, nodeLabel } from "./text";
+import { displayTitle } from "./text";
 import { openGraphPaper, renderGraphTooltip } from "./GraphTooltip";
 import { yearScale } from "./scales";
 import { timelineAxisEmpty } from "./scene";
@@ -112,17 +111,6 @@ export function renderGraphStage(): TemplateResult {
   });
   scrollSelectionIntoView(st.selectedNodeId);
 
-  const seedNode = st.seedPaperId
-    ? st.nodes.find((n) => n.paperId === st.seedPaperId) ?? null
-    : null;
-  const seedShort = seedNode ? nodeLabel(seedNode) : st.seedPaperId ? m.graphSeedUnknownOption() : "";
-  const filterMeta: string[] = [];
-  if (st.direction === "outgoing") filterMeta.push(m.graphDirOutgoing());
-  else if (st.direction === "incoming") filterMeta.push(m.graphDirIncoming());
-  if (st.depth > 1) filterMeta.push(`${st.depth}`);
-  if (st.includeUnmatchedRefs) filterMeta.push(m.graphIncludeUnmatched());
-  const showContextPill = Boolean(st.seedPaperId || filterMeta.length > 0);
-
   return html`<div class="graph-stage">
     ${listOpen
       ? html`<aside class="graph-side" aria-label=${m.graphToggleList()}>${renderGraphPaperList()}</aside>`
@@ -130,55 +118,28 @@ export function renderGraphStage(): TemplateResult {
     <div class="graph-canvas-stage" role="region" aria-label=${m.graphTitle()}>
       <div class="graph-map" ${ref(mapRef)}></div>
       ${listOpen ? nothing : renderGraphPaperList({ mirrorOnly: true })}
-      ${showContextPill || st.edges.length === 0
+      ${st.edges.length === 0
         ? html`<div class="graph-top-stack">
-            ${showContextPill
-              ? html`<div class="graph-context-pill">
-                  <button
-                    type="button"
-                    class="graph-context-btn"
-                    title=${seedNode ? displayTitle(seedNode).raw : m.graphFiltersBtn()}
-                    @click=${() => setGraphFiltersOpen(true)}
-                  >
-                    ${st.seedPaperId ? html`<span class="graph-context-dot" aria-hidden="true"></span>` : nothing}
-                    <span class="graph-context-text">${seedShort || m.graphAllLocalOption()}</span>
-                    ${filterMeta.length > 0
-                      ? html`<span class="graph-context-meta">${filterMeta.join(" · ")}</span>`
-                      : nothing}
-                  </button>
-                  ${st.seedPaperId
-                    ? iconButton({
-                        iconName: "x",
-                        size: "xs",
-                        ariaLabel: m.graphClearSeedBtn(),
-                        title: m.graphClearSeedBtn(),
-                        onClick: () => void loadGraph(null),
-                      })
-                    : nothing}
-                </div>`
-              : nothing}
-            ${st.edges.length === 0
-              ? html`<div class="graph-isolated-hint">
-                  <p class="graph-isolated-text">${m.graphNoCachedEdgesHint()}</p>
-                  <div class="ws-inline">
-                    ${!st.includeUnmatchedRefs
-                      ? button({
-                          label: m.graphIncludeUnmatched(),
-                          size: "sm",
-                          variant: "secondary",
-                          onClick: () => setGraphOptions({ includeUnmatchedRefs: true }),
-                        })
-                      : nothing}
-                    ${button({
-                      label: m.graphExpandTitle(),
+            <div class="graph-isolated-hint">
+              <p class="graph-isolated-text">${m.graphNoCachedEdgesHint()}</p>
+              <div class="ws-inline">
+                ${!st.includeUnmatchedRefs
+                  ? button({
+                      label: m.graphIncludeUnmatched(),
                       size: "sm",
                       variant: "secondary",
-                      iconName: "sparkles",
-                      onClick: () => void openGraphExpandPanel(),
-                    })}
-                  </div>
-                </div>`
-              : nothing}
+                      onClick: () => setGraphOptions({ includeUnmatchedRefs: true }),
+                    })
+                  : nothing}
+                ${button({
+                  label: m.graphExpandTitle(),
+                  size: "sm",
+                  variant: "secondary",
+                  iconName: "sparkles",
+                  onClick: () => void openGraphExpandPanel(),
+                })}
+              </div>
+            </div>
           </div>`
         : nothing}
       <div class="graph-bottom-bar">

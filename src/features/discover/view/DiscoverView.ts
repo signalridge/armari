@@ -25,6 +25,58 @@ import { formatDiscoverStatusLabel, formatProviderDisplayName, useMessages } fro
 import { formatVenueBadge } from "../../../ui/venue";
 import { renderAlphaXivAccount } from "./AlphaXivAccount";
 
+/** Unified titlebar toolbar for the Discover workspace. */
+export function renderDiscoverTopbar(): TemplateResult {
+  const st = discoverStore.get();
+  const { m } = useMessages();
+  const hasSelectedSources = st.selectedSources.length > 0;
+  const canSearch = Boolean((st.keywords.trim() || st.author.trim()) && hasSelectedSources);
+
+  return html`<header class="topbar">
+    <div class="crumb"><span>${m.discoverTitle()}</span></div>
+    <div class="disc-topbar-search">
+      ${textInput({
+        size: "sm",
+        value: st.keywords,
+        placeholder: m.discoverPlaceholder(),
+        ariaLabel: m.discoverTitle(),
+        onInput: (val) => setDiscoverInput(val),
+        onKeyDown: (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void searchDiscover(true);
+          }
+        },
+      })}
+    </div>
+    ${st.loading
+      ? button({
+          label: m.discoverStopBtn(),
+          size: "sm",
+          variant: "secondary",
+          iconName: "x",
+          onClick: () => cancelDiscoverSearch(),
+        })
+      : button({
+          label: m.discoverSearchBtn(),
+          size: "sm",
+          variant: "primary",
+          iconName: "search",
+          disabled: !canSearch,
+          onClick: () => void searchDiscover(true),
+        })}
+    ${canSearch
+      ? button({
+          label: m.discoverSaveAsSub(),
+          size: "sm",
+          variant: "secondary",
+          iconName: "rss",
+          onClick: () => void saveDiscoverQueryAsSubscription(),
+        })
+      : nothing}
+  </header>`;
+}
+
 export function renderDiscoverView(): TemplateResult {
   const st = discoverStore.get();
   settingsStore.get();
@@ -49,50 +101,6 @@ export function renderDiscoverView(): TemplateResult {
   const pendingOriginEntries = selectedOriginEntries.filter((x) => !x.approval);
 
   return html`<main class="main-col">
-    <header class="topbar">
-      <div class="crumb"><span>${m.discoverTitle()}</span></div>
-      <div class="disc-topbar-search">
-        ${textInput({
-          size: "sm",
-          value: st.keywords,
-          placeholder: m.discoverPlaceholder(),
-          ariaLabel: m.discoverTitle(),
-          onInput: (val) => setDiscoverInput(val),
-          onKeyDown: (e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void searchDiscover(true);
-            }
-          },
-        })}
-      </div>
-      ${st.loading
-        ? button({
-            label: m.discoverStopBtn(),
-            size: "sm",
-            variant: "secondary",
-            iconName: "x",
-            onClick: () => cancelDiscoverSearch(),
-          })
-        : button({
-            label: m.discoverSearchBtn(),
-            size: "sm",
-            variant: "primary",
-            iconName: "search",
-            disabled: !canSearch,
-            onClick: () => void searchDiscover(true),
-          })}
-      ${canSearch
-        ? button({
-            label: m.discoverSaveAsSub(),
-            size: "sm",
-            variant: "secondary",
-            iconName: "rss",
-            onClick: () => void saveDiscoverQueryAsSubscription(),
-          })
-        : nothing}
-    </header>
-
     <div class="ws-bar">
       <div class="ws-inline">
         <div class="disc-author-slot">
