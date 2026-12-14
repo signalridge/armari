@@ -102,14 +102,15 @@
   }
 
   .graph-expand-compact.ui-icon-btn {
-    background: var(--accent);
-    color: var(--accent-fg);
-    border-color: var(--accent);
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    border-color: transparent;
+    box-shadow: var(--btn-primary-shadow);
   }
 
   .graph-expand-compact.ui-icon-btn:hover:not(:disabled) {
-    background: var(--accent-hover);
-    color: var(--accent-fg);
+    background: var(--btn-primary-hover);
+    color: var(--btn-primary-fg);
   }
 
   .graph-insp-actions {

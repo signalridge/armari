@@ -181,6 +181,8 @@
     /* ── Dividers, Control Borders (>= 3:1 WCAG 1.4.11) & Focus Border ── */
     --line-subtle: #EAE8E3;
     --line-strong: #D6D3CB;
+    --line-btn: #CFCBC2;
+    --line-btn-hover: #AEA99E;
     --line-control: #85807A;
     --line-control-hover: #5B5851;
     --line-focus: #6E1F36;
@@ -203,6 +205,11 @@
     --accent-active: #451020;
     --accent-soft: rgba(110, 31, 54, 0.1);
     --accent-fg: #FAF7F8;
+    --btn-primary-bg: var(--accent);
+    --btn-primary-hover: var(--accent-hover);
+    --btn-primary-active: var(--accent-active);
+    --btn-primary-fg: var(--accent-fg);
+    --btn-primary-shadow: 0 1px 2px rgba(69, 16, 32, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     --selected-bar: var(--accent);
 
     /* ── Focus Ring (:focus-visible only, brand accent — never browser blue) ── */
@@ -268,6 +275,7 @@
     --tag-4: #246644; --tag-5: #5F3B84; --tag-6: #7A5B44;
 
     /* ── Elevation Shadows ── */
+    --shadow-btn: 0 1px 1.5px rgba(25, 24, 21, 0.05);
     --shadow-sm: 0 1px 2px rgba(25, 24, 21, 0.06), 0 0 0 1px rgba(25, 24, 21, 0.06);
     --shadow-pop: 0 10px 28px rgba(25, 24, 21, 0.12), 0 2px 6px rgba(25, 24, 21, 0.05), 0 0 0 1px rgba(25, 24, 21, 0.08);
     --shadow-modal: 0 20px 50px rgba(25, 24, 21, 0.18), 0 4px 12px rgba(25, 24, 21, 0.06), 0 0 0 1px rgba(25, 24, 21, 0.09);
@@ -292,9 +300,11 @@
 
     --line-subtle: #302E2A;
     --line-strong: #44413B;
+    --line-btn: #3F3C36;
+    --line-btn-hover: #5C584F;
     --line-control: #837D72;
     --line-control-hover: #ACA699;
-    --line-focus: #F2B4C4;
+    --line-focus: #E6A8B8;
 
     --ink-primary: #ECE8E0;
     --ink-secondary: #BEB8AC;
@@ -306,13 +316,18 @@
     --fg-disabled: #958F84;
     --border-disabled: #33312C;
 
-    --accent: #F2B4C4;
-    --accent-hover: #F8C6D3;
-    --accent-active: #DF9CAE;
-    --accent-soft: rgba(242, 180, 196, 0.16);
+    --accent: #E6A8B8;
+    --accent-hover: #F0BDCB;
+    --accent-active: #D491A4;
+    --accent-soft: rgba(230, 168, 184, 0.15);
     --accent-fg: #211015;
-    --focus-ring: #F2B4C4;
-    --focus-halo: rgba(242, 180, 196, 0.25);
+    --btn-primary-bg: #963250;
+    --btn-primary-hover: #AA3C5D;
+    --btn-primary-active: #812943;
+    --btn-primary-fg: #FAF7F8;
+    --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --focus-ring: #E6A8B8;
+    --focus-halo: rgba(230, 168, 184, 0.24);
     --selected-bar: var(--accent);
 
     /* Off border #837D72 vs #201F1C = 4.04:1; off knob #EDE9E0 vs #383630 = 9.48:1 */
@@ -356,9 +371,10 @@
     --graph-year-1: #16BBBC; --graph-year-2: #43B6E3; --graph-year-3: #81AEFA;
     --graph-year-4: #B3A7FB; --graph-year-5: #DDA1EA; --graph-year-6: #FBA0CC;
 
-    --tag-1: #F2B4C4; --tag-2: #F2DC74; --tag-3: #84C6CC;
+    --tag-1: #E6A8B8; --tag-2: #F2DC74; --tag-3: #84C6CC;
     --tag-4: #78C79B; --tag-5: #C8A6EA; --tag-6: #C8A68A;
 
+    --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.26);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
     --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.09);
     --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.11);
@@ -384,9 +400,11 @@
 
       --line-subtle: #302E2A;
       --line-strong: #44413B;
+      --line-btn: #3F3C36;
+      --line-btn-hover: #5C584F;
       --line-control: #837D72;
       --line-control-hover: #ACA699;
-      --line-focus: #F2B4C4;
+      --line-focus: #E6A8B8;
 
       --ink-primary: #ECE8E0;
       --ink-secondary: #BEB8AC;
@@ -397,13 +415,18 @@
       --fg-disabled: #958F84;
       --border-disabled: #33312C;
 
-      --accent: #F2B4C4;
-      --accent-hover: #F8C6D3;
-      --accent-active: #DF9CAE;
-      --accent-soft: rgba(242, 180, 196, 0.16);
+      --accent: #E6A8B8;
+      --accent-hover: #F0BDCB;
+      --accent-active: #D491A4;
+      --accent-soft: rgba(230, 168, 184, 0.15);
       --accent-fg: #211015;
-      --focus-ring: #F2B4C4;
-      --focus-halo: rgba(242, 180, 196, 0.25);
+      --btn-primary-bg: #963250;
+      --btn-primary-hover: #AA3C5D;
+      --btn-primary-active: #812943;
+      --btn-primary-fg: #FAF7F8;
+      --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --focus-ring: #E6A8B8;
+      --focus-halo: rgba(230, 168, 184, 0.24);
       --selected-bar: var(--accent);
 
       --switch-off-bg: #383630;
@@ -445,9 +468,10 @@
       --graph-year-1: #16BBBC; --graph-year-2: #43B6E3; --graph-year-3: #81AEFA;
       --graph-year-4: #B3A7FB; --graph-year-5: #DDA1EA; --graph-year-6: #FBA0CC;
 
-      --tag-1: #F2B4C4; --tag-2: #F2DC74; --tag-3: #84C6CC;
+      --tag-1: #E6A8B8; --tag-2: #F2DC74; --tag-3: #84C6CC;
       --tag-4: #78C79B; --tag-5: #C8A6EA; --tag-6: #C8A68A;
 
+      --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.26);
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
       --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.09);
       --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.11);

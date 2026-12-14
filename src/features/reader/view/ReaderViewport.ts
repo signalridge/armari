@@ -28,6 +28,7 @@ import {
   reportActionError,
   reportRenderError,
   setCurrentVisiblePage,
+  setScale,
 } from "./readerState";
 
 interface SelectionDraft {
@@ -37,6 +38,18 @@ interface SelectionDraft {
   anchorX: number;
   anchorY: number;
 }
+
+/** Safari / WKWebView native trackpad pinch gesture event. */
+interface SafariGestureEvent extends UIEvent {
+  scale: number;
+  clientX?: number;
+  clientY?: number;
+}
+
+const PINCH_ZOOM_MIN = 0.4;
+const PINCH_ZOOM_MAX = 4.0;
+const PINCH_WHEEL_SENSITIVITY = 0.01;
+const PINCH_SETTLE_MS = 110;
 
 interface ViewportController {
   rootEl: HTMLElement;
@@ -56,6 +69,15 @@ interface ViewportController {
   resizeObserver: ResizeObserver | null;
   docKey: string;
   observedDocKey: string;
+  /** True while a trackpad pinch gesture is actively changing scale; defers heavy WASM bitmap re-renders until settle. */
+  deferBitmapRender: boolean;
+  zoomSettleTimer: ReturnType<typeof setTimeout> | null;
+  pendingZoomScroll: { scrollLeft: number; scrollTop: number } | null;
+  gestureActive: boolean;
+  gestureStartScale: number;
+  gestureAnchorX: number;
+  gestureAnchorY: number;
+  cleanupListeners: () => void;
 }
 
 const controllers = new WeakMap<HTMLElement, ViewportController>();
@@ -240,6 +262,7 @@ function renderSinglePage(
 }
 
 function syncVisibleWindow(ctrl: ViewportController): void {
+  if (ctrl.deferBitmapRender) return;
   const state = readerStore.get();
   const viewer = state.viewer;
   const tab = getActiveTab();
@@ -289,9 +312,70 @@ function scrollLocatorIntoView(ctrl: ViewportController): void {
   }
 }
 
+function flushInteractiveZoomRender(ctrl: ViewportController): void {
+  if (ctrl.zoomSettleTimer !== null) {
+    clearTimeout(ctrl.zoomSettleTimer);
+    ctrl.zoomSettleTimer = null;
+  }
+  if (!ctrl.deferBitmapRender) return;
+  ctrl.deferBitmapRender = false;
+  syncVisibleWindow(ctrl);
+}
+
+/**
+ * Applies a trackpad pinch / Ctrl+wheel zoom factor anchored to the pointer
+ * coordinates so the text under the user's fingers stays pinned, deferring
+ * high-DPI PDFium re-rasterization until the pinch settles.
+ */
+function applyInteractiveZoom(
+  ctrl: ViewportController,
+  rawNextScale: number,
+  clientX?: number,
+  clientY?: number,
+): void {
+  const state = readerStore.get();
+  if (!state.viewer || state.numPages <= 0) return;
+
+  const prevScale = state.scale;
+  const clamped = Math.max(PINCH_ZOOM_MIN, Math.min(PINCH_ZOOM_MAX, rawNextScale));
+  const nextScale = Math.round(clamped * 100) / 100;
+  if (Math.abs(nextScale - prevScale) < 0.005) return;
+
+  const el = ctrl.rootEl;
+  const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
+  const anchorX =
+    typeof clientX === "number" && Number.isFinite(clientX) && rect && rect.width > 0
+      ? Math.max(0, Math.min(el.clientWidth || rect.width, clientX - rect.left))
+      : (el.clientWidth || 0) / 2;
+  const anchorY =
+    typeof clientY === "number" && Number.isFinite(clientY) && rect && rect.height > 0
+      ? Math.max(0, Math.min(el.clientHeight || rect.height, clientY - rect.top))
+      : (el.clientHeight || 0) / 2;
+  const contentX = el.scrollLeft + anchorX;
+  const contentY = el.scrollTop + anchorY;
+  const ratio = nextScale / prevScale;
+
+  releasePendingTarget(ctrl);
+  ctrl.deferBitmapRender = true;
+  if (ctrl.zoomSettleTimer !== null) {
+    clearTimeout(ctrl.zoomSettleTimer);
+  }
+  ctrl.zoomSettleTimer = setTimeout(() => {
+    flushInteractiveZoomRender(ctrl);
+  }, PINCH_SETTLE_MS);
+
+  ctrl.pendingZoomScroll = {
+    scrollLeft: Math.max(0, contentX * ratio - anchorX),
+    scrollTop: Math.max(0, contentY * ratio - anchorY),
+  };
+
+  setScale(nextScale, "custom");
+}
+
 function disposeViewportController(el: HTMLElement): void {
   const ctrl = controllers.get(el);
   if (!ctrl) return;
+  ctrl.cleanupListeners();
   ctrl.observer?.disconnect();
   ctrl.observer = null;
   ctrl.resizeObserver?.disconnect();
@@ -301,6 +385,14 @@ function disposeViewportController(el: HTMLElement): void {
     clearTimeout(timer);
   }
   ctrl.textTimers.clear();
+  if (ctrl.zoomSettleTimer !== null) {
+    clearTimeout(ctrl.zoomSettleTimer);
+    ctrl.zoomSettleTimer = null;
+  }
+  if (ctrl.pendingTargetTimer !== null) {
+    clearTimeout(ctrl.pendingTargetTimer);
+    ctrl.pendingTargetTimer = null;
+  }
   if (ctrl.rafScroll !== null && typeof cancelAnimationFrame === "function") {
     cancelAnimationFrame(ctrl.rafScroll);
     ctrl.rafScroll = null;
@@ -365,6 +457,14 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       resizeObserver: null,
       docKey: renderKey,
       observedDocKey: "",
+      deferBitmapRender: false,
+      zoomSettleTimer: null,
+      pendingZoomScroll: null,
+      gestureActive: false,
+      gestureStartScale: state.scale,
+      gestureAnchorX: 0,
+      gestureAnchorY: 0,
+      cleanupListeners: () => {},
     };
 
     if (typeof IntersectionObserver !== "undefined") {
@@ -391,6 +491,71 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       el.addEventListener(type, releaseProgrammaticTarget, { passive: true });
     }
     el.addEventListener("scrollend", releaseProgrammaticTarget, { passive: true });
+
+    // Trackpad pinch-to-zoom & Ctrl+wheel zoom (macOS WKWebView, Windows WebView2, Linux WebKitGTK).
+    const onWheelZoom = (ev: WheelEvent) => {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      // When Safari/WKWebView is simultaneously firing native gesturechange events,
+      // prevent default browser zoom here without double-applying the scale delta.
+      if (ctrl!.gestureActive) return;
+      const dy =
+        ev.deltaMode === 1
+          ? ev.deltaY * 16
+          : ev.deltaMode === 2
+            ? ev.deltaY * 400
+            : ev.deltaY;
+      if (!Number.isFinite(dy) || dy === 0) return;
+      const clampedDy = Math.max(-80, Math.min(80, dy));
+      const factor = Math.exp(-clampedDy * PINCH_WHEEL_SENSITIVITY);
+      applyInteractiveZoom(ctrl!, readerStore.get().scale * factor, ev.clientX, ev.clientY);
+    };
+
+    const onGestureStart = (rawEv: Event) => {
+      const ev = rawEv as SafariGestureEvent;
+      ev.preventDefault();
+      ctrl!.gestureStartScale = readerStore.get().scale;
+      ctrl!.gestureAnchorX = typeof ev.clientX === "number" ? ev.clientX : NaN;
+      ctrl!.gestureAnchorY = typeof ev.clientY === "number" ? ev.clientY : NaN;
+    };
+
+    const onGestureChange = (rawEv: Event) => {
+      const ev = rawEv as SafariGestureEvent;
+      ev.preventDefault();
+      if (!Number.isFinite(ev.scale) || ev.scale <= 0) return;
+      if (!ctrl!.gestureActive) {
+        ctrl!.gestureActive = true;
+        if (!Number.isFinite(ctrl!.gestureStartScale) || ctrl!.gestureStartScale <= 0) {
+          ctrl!.gestureStartScale = readerStore.get().scale;
+        }
+      }
+      const cx = typeof ev.clientX === "number" ? ev.clientX : ctrl!.gestureAnchorX;
+      const cy = typeof ev.clientY === "number" ? ev.clientY : ctrl!.gestureAnchorY;
+      applyInteractiveZoom(ctrl!, ctrl!.gestureStartScale * ev.scale, cx, cy);
+    };
+
+    const onGestureEnd = (rawEv: Event) => {
+      rawEv.preventDefault();
+      ctrl!.gestureActive = false;
+      ctrl!.gestureStartScale = 0;
+      flushInteractiveZoomRender(ctrl!);
+    };
+
+    el.addEventListener("wheel", onWheelZoom, { passive: false });
+    el.addEventListener("gesturestart", onGestureStart, { passive: false });
+    el.addEventListener("gesturechange", onGestureChange, { passive: false });
+    el.addEventListener("gestureend", onGestureEnd, { passive: false });
+
+    ctrl.cleanupListeners = () => {
+      for (const type of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+        el.removeEventListener(type, releaseProgrammaticTarget);
+      }
+      el.removeEventListener("scrollend", releaseProgrammaticTarget);
+      el.removeEventListener("wheel", onWheelZoom);
+      el.removeEventListener("gesturestart", onGestureStart);
+      el.removeEventListener("gesturechange", onGestureChange);
+      el.removeEventListener("gestureend", onGestureEnd);
+    };
 
     if (typeof ResizeObserver !== "undefined") {
       ctrl.resizeObserver = new ResizeObserver(() => refitIfViewportChanged(el));
@@ -439,6 +604,13 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     ctrl.inFlightBitmapKey.clear();
     ctrl.renderedTextKey.clear();
     selectionDraft = null;
+  }
+
+  if (ctrl.pendingZoomScroll) {
+    const targetScroll = ctrl.pendingZoomScroll;
+    ctrl.pendingZoomScroll = null;
+    el.scrollLeft = targetScroll.scrollLeft;
+    el.scrollTop = targetScroll.scrollTop;
   }
 
   if (ctrl.observer && ctrl.observedDocKey !== observerDocKey) {

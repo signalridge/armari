@@ -251,7 +251,7 @@ export function renderGraphTopbar(): TemplateResult {
       value: st.viewMode,
       options: [
         ["map", m.graphMapMode(), "git-fork"],
-        ["timeline", m.graphTimelineMode(), "sliders-horizontal"],
+        ["timeline", m.graphTimelineMode(), "clock"],
         ["list", m.graphListMode(), "list"],
       ].map(([value, text, iconName]) => ({
         value: value as GraphViewMode,

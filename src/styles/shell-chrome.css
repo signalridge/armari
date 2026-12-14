@@ -240,6 +240,19 @@ html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspect
   min-width: 0;
 }
 
+/* Subtle semantic tint for library triage buckets so Unread / Needs Review / Agent scan at a glance. */
+.rail .ui-nav-item[data-nav-id="bucket-unread"]:not(.is-active) .ui-nav-ic {
+  color: var(--unread);
+}
+
+.rail .ui-nav-item[data-nav-id="bucket-needs_review"]:not(.is-active) .ui-nav-ic {
+  color: var(--warn);
+}
+
+.rail .ui-nav-item[data-nav-id="bucket-mcp_added"]:not(.is-active) .ui-nav-ic {
+  color: var(--agent);
+}
+
 .rail-tree-node {
   position: relative;
   display: flex;

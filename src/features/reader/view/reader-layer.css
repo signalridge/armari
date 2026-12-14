@@ -80,7 +80,8 @@ html[data-host="desktop"][data-platform="win"] .reader-tabstrip {
 .reader-tab.active {
   background: var(--bg-stage);
   color: var(--ink-primary);
-  border-color: var(--line-subtle);
+  border-color: var(--line-btn);
+  box-shadow: var(--shadow-btn);
   font-weight: var(--fw-medium);
 }
 
@@ -169,11 +170,17 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
   flex-shrink: 0;
   height: var(--control-sm);
   padding-inline: var(--space-0-5);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-btn);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
+  box-shadow: var(--shadow-btn);
+  transition: border-color var(--dur-fast) var(--ease);
   /* The sidebar toggle belongs to the view controls, not to the stepper beside it. */
   margin-inline-start: var(--space-1);
+}
+
+.reader-page-nav:hover {
+  border-color: var(--line-btn-hover);
 }
 
 .reader-page-nav .reader-page-nav-btn.ui-icon-btn {
@@ -224,6 +231,12 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
   width: auto;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+  border-color: var(--line-btn);
+  box-shadow: var(--shadow-btn);
+}
+
+.reader-zoom-select-wrap.ui-select-wrap:hover:not(.is-disabled) {
+  border-color: var(--line-btn-hover);
 }
 
 .reader-zoom-select-wrap .ui-select {
@@ -237,6 +250,7 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
   gap: var(--space-1);
   padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-pill);
+  border: 1px solid var(--line-subtle);
   background: var(--bg-subtle);
   flex-shrink: 0;
 }
@@ -271,8 +285,9 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
 
 .reader-semantic-swatch.is-active,
 .reader-swatch.active {
-  border-color: var(--ink-primary);
+  border-color: var(--line-btn-hover);
   background: var(--bg-stage);
+  box-shadow: var(--shadow-sm);
 }
 
 .reader-semantic-dot {

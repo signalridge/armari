@@ -86,6 +86,7 @@
   font-size: var(--text-lg);
   font-weight: var(--fw-semibold);
   line-height: var(--leading-snug);
+  letter-spacing: -0.015em;
   color: var(--ink-primary);
   overflow-wrap: break-word;
   hyphens: none;

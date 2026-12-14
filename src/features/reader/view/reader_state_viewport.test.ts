@@ -24,6 +24,7 @@ import { setActiveCatalogLocale } from "../../../i18n/localeState";
 import type { PDFViewer } from "../engine/embedpdf";
 import {
   FakeElement,
+  FakeEvent,
   FakeKeyboardEvent,
   flattenTemplate,
   flushMicrotasks,
@@ -401,5 +402,124 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       await retryActiveDocument();
       expect(opens).toBe(0);
     });
+  });
+
+  test("ReaderViewport supports trackpad pinch-to-zoom via Ctrl+wheel and Safari/WKWebView gesture events without double-scaling", async () => {
+    const renderedScales: number[] = [];
+    const mockViewer = createMockViewer();
+    mockViewer.renderPageInto = async (pageNum, canvas, _textLayer, scale) => {
+      renderedScales.push(scale);
+      canvas.width = Math.round(612 * scale);
+      canvas.height = Math.round(792 * scale);
+      return { page: pageNum, widthPoints: 612, heightPoints: 792, durationMs: 1 };
+    };
+    setOpenPDFForTests(async () => mockViewer);
+    await openDocument({
+      paperId: "p-pinch",
+      attachmentId: "att-pinch",
+      title: "Pinch Paper",
+      url: "https://mock/att-pinch",
+    });
+    setScale(1.0, "custom");
+
+    const localDom = installFakeDom();
+    const { fakeViewport } = createNavHarness(localDom.document, []);
+    Object.assign(fakeViewport, {
+      clientWidth: 800,
+      clientHeight: 600,
+      scrollLeft: 100,
+      scrollTop: 200,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 }),
+    });
+    for (const frame of fakeViewport.querySelectorAll(".reader-page-frame[data-page]")) {
+      Object.assign(frame, {
+        getBoundingClientRect: () => ({ left: 100, top: 0, width: 612, height: 792, right: 712, bottom: 792 }),
+      });
+    }
+
+    let refFn: ((el?: Element) => void) | null = null;
+    try {
+      const tpl = renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+      const flat = flattenTemplate(tpl);
+      const refDir = flat.values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      expect(refDir).toBeDefined();
+      refFn = refDir!.values[0]!;
+
+      refFn(fakeViewport as unknown as Element);
+      await flushMicrotasks(4);
+      const initialRenders = renderedScales.length;
+      expect(initialRenders).toBeGreaterThan(0);
+
+      // 1. Plain wheel without ctrlKey must NOT zoom or preventDefault.
+      const plainWheel = Object.assign(new FakeEvent("wheel"), {
+        ctrlKey: false,
+        deltaY: -40,
+        deltaMode: 0,
+        clientX: 400,
+        clientY: 300,
+      });
+      fakeViewport.dispatchEvent(plainWheel);
+      expect(plainWheel.defaultPrevented).toBe(false);
+      expect(readerStore.get().scale).toBe(1.0);
+
+      // 2. Trackpad pinch (wheel + ctrlKey) zooms in, prevents default, anchors scroll after re-render, and defers WASM bitmap render.
+      const pinchIn = Object.assign(new FakeEvent("wheel"), {
+        ctrlKey: true,
+        deltaY: -30,
+        deltaMode: 0,
+        clientX: 400,
+        clientY: 300,
+      });
+      fakeViewport.dispatchEvent(pinchIn);
+      expect(pinchIn.defaultPrevented).toBe(true);
+      const zoomedInScale = readerStore.get().scale;
+      expect(zoomedInScale).toBeGreaterThan(1.2);
+      expect(readerStore.get().zoomPreset).toBe("custom");
+      // Bitmap re-render is deferred during active pinch; lit-html re-render commits anchored scroll.
+      renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+      await flushMicrotasks(4);
+      expect(renderedScales.length).toBe(initialRenders);
+      expect((fakeViewport as unknown as { scrollTop: number }).scrollTop).toBeGreaterThan(200);
+
+      // After settle timeout (~110ms), high-DPI bitmap re-render flushes at the new scale.
+      await new Promise((r) => setTimeout(r, 150));
+      expect(renderedScales.at(-1)).toBe(zoomedInScale);
+
+      // 3. Safari / WKWebView native gesture events scale proportionally and suppress duplicate ctrl+wheel events.
+      const rendersBeforeGesture = renderedScales.length;
+      const gStart = Object.assign(new FakeEvent("gesturestart"), { scale: 1, clientX: 400, clientY: 300 });
+      const gChange = Object.assign(new FakeEvent("gesturechange"), { scale: 1.25, clientX: 400, clientY: 300 });
+      fakeViewport.dispatchEvent(gStart);
+      fakeViewport.dispatchEvent(gChange);
+      expect(gStart.defaultPrevented).toBe(true);
+      expect(gChange.defaultPrevented).toBe(true);
+      const gestureScale = readerStore.get().scale;
+      expect(gestureScale).toBeCloseTo(zoomedInScale * 1.25, 1);
+
+      // Simultaneous ctrl+wheel while gestureActive is suppressed (still prevented, no double zoom).
+      const dupWheel = Object.assign(new FakeEvent("wheel"), {
+        ctrlKey: true,
+        deltaY: -30,
+        deltaMode: 0,
+        clientX: 400,
+        clientY: 300,
+      });
+      fakeViewport.dispatchEvent(dupWheel);
+      expect(dupWheel.defaultPrevented).toBe(true);
+      expect(readerStore.get().scale).toBe(gestureScale);
+
+      // gestureend flushes bitmap render immediately without waiting for debounce timer.
+      const gEnd = Object.assign(new FakeEvent("gestureend"), { scale: 1.25 });
+      fakeViewport.dispatchEvent(gEnd);
+      expect(gEnd.defaultPrevented).toBe(true);
+      await flushMicrotasks(4);
+      expect(renderedScales.length).toBeGreaterThan(rendersBeforeGesture);
+      expect(renderedScales.at(-1)).toBe(gestureScale);
+    } finally {
+      refFn?.(undefined);
+      localDom.cleanup();
+    }
   });
 });

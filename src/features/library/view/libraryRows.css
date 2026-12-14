@@ -65,6 +65,7 @@
 .c-title {
   font-size: 13.5px;
   font-weight: var(--fw-medium);
+  letter-spacing: -0.008em;
   color: var(--ink-primary);
   line-height: 1.38;
 }
