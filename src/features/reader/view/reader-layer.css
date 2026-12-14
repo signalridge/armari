@@ -47,6 +47,10 @@ html[data-host="desktop"][data-platform="mac"] .reader-tabstrip {
   padding-left: calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3));
 }
 
+html[data-host="desktop"][data-platform="win"] .reader-tabstrip {
+  padding-right: calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3));
+}
+
 .reader-tab {
   display: inline-flex;
   align-items: center;
@@ -126,6 +130,10 @@ html[data-host="desktop"][data-platform="mac"] .reader-tabstrip {
 
 html[data-host="desktop"][data-platform="mac"] .reader-root > .reader-toolbar:first-child {
   padding-left: calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3));
+}
+
+html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:first-child {
+  padding-right: calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3));
 }
 
 .reader-root > .reader-toolbar:first-child button,

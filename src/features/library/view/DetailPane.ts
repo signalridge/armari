@@ -92,7 +92,10 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
         content: emptyInner,
       });
     }
-    return html`<aside class="inspector" aria-label=${m.detailAria()}>${emptyInner}</aside>`;
+    return html`<aside class="inspector" aria-label=${m.detailAria()}>
+      <div class="insp-bar insp-bar-empty" aria-hidden="true"></div>
+      ${emptyInner}
+    </aside>`;
   }
 
   syncSideTabsCache(paper);

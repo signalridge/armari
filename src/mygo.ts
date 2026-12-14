@@ -258,6 +258,12 @@ export const Host = {
   /** RevealAttachment reveals the attachment file in the OS file manager. */
   revealAttachment: bind<[string], void>("Host.RevealAttachment", (attachmentID: string) => [attachmentID]),
   /**
+   * SetAppearance synchronizes the native MyGo window appearance (macOS
+   * NSAppearance, Windows 11 Mica and caption glyphs, and Linux GTK4 window
+   * controls) with the user's selected theme ("system", "light", or "dark").
+   */
+  setAppearance: bind<[string], void>("Host.SetAppearance", (mode: string) => [mode]),
+  /**
    * SetDockBadge shows count on the application's Dock icon (macOS); zero or less
    * clears it. It is a no-op where the platform has no Dock badge.
    */

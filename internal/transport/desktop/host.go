@@ -143,6 +143,7 @@ var (
 	shellShowInDirFn = func(path string) { mygo.Shell.ShowItemInFolder(path) }
 	shellOpenPathFn  = func(path string) error { return mygo.Shell.OpenPath(path) }
 	shellPreviewFn   = func(path string) error { return mygo.Shell.PreviewItem(path) }
+	setThemeSourceFn = func(s mygo.ThemeSource) { mygo.Theme.SetSource(s) }
 	clipboardReadFn  = func(formats ...transfer.Format) (transfer.Data, error) {
 		if !mygo.App.IsReady() {
 			return transfer.Data{}, errs.New(errs.CodeUnsupported, "desktop clipboard is not ready")
@@ -440,6 +441,20 @@ func (Host) PickSavePDFPath(ctx context.Context, defaultFilename string) (string
 			},
 		},
 	})
+}
+
+// SetAppearance synchronizes the native MyGo window appearance (macOS
+// NSAppearance, Windows 11 Mica and caption glyphs, and Linux GTK4 window
+// controls) with the user's selected theme ("system", "light", or "dark").
+func (Host) SetAppearance(mode string) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "dark":
+		setThemeSourceFn(mygo.ThemeDark)
+	case "light":
+		setThemeSourceFn(mygo.ThemeLight)
+	default:
+		setThemeSourceFn(mygo.ThemeSystem)
+	}
 }
 
 // RevealAttachment reveals the attachment file in the OS file manager.

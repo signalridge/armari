@@ -36,8 +36,17 @@ html[data-host="desktop"][data-platform="mac"] .topbar.is-rail-collapsed {
   padding-inline-start: max(var(--space-4), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
 }
 
-html[data-platform="win"] .topbar {
-  padding-inline-end: max(var(--space-4), calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
+/* Reserve top-right window control room on .topbar only when .main-col reaches the window's right edge
+   (single-pane workspaces, compact viewports, or empty library). When the docked right inspector is open,
+   .insp-bar owns the top-right inset instead so .topbar has no dead-zone gap in the middle of the window. */
+.workspace:not(:has(> aside.inspector)) > .main-col > .topbar,
+.graph-body:not(:has(> aside.inspector)) > .main-col > .topbar {
+  padding-inline-end: max(var(--space-4), var(--titlebar-safe-inline-end));
+}
+
+html[data-host="desktop"][data-platform="win"] .workspace:not(:has(> aside.inspector)) > .main-col > .topbar,
+html[data-host="desktop"][data-platform="win"] .graph-body:not(:has(> aside.inspector)) > .main-col > .topbar {
+  padding-inline-end: max(var(--space-4), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
 }
 
 .topbar button,
@@ -59,7 +68,7 @@ html[data-platform="win"] .topbar {
   /* Shrinks (title ellipsis) before the search trigger loses its placeholder. */
   flex: 0 1 auto;
   min-width: calc(var(--space-10) * 3);
-  max-width: calc(var(--space-10) * 6);
+  max-width: calc(var(--space-10) * 8);
   overflow: hidden;
 }
 

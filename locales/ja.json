@@ -503,7 +503,7 @@
   "localPath": "ローカルパス",
   "emptyLibraryTitle": "まだ論文が登録されていません",
   "emptyLibraryDesc": "PDF ファイルやフォルダをウィンドウにドラッグするか、BibTeX / RIS からインポートしてください。新規ライブラリは既定でオフラインで動作し、必要に応じて MCP 経由で外部 Agent に読み取りを許可できます。",
-  "emptyLibraryShortcuts": "⌘I インポート · ⌘K コマンドパレット",
+  "emptyLibraryShortcuts": "{importKey} インポート · {paletteKey} コマンドパレット",
   "importBibtexDoiBtn": "BibTeX / DOI を追加",
   "emptySearchTitle": "「{query}」に一致する論文・段落はありません",
   "emptySearchDesc": "より広いキーワードを試すか、フィルタを解除してライブラリ全体を検索してください。",

@@ -79,20 +79,21 @@ func currentMainWindow() *mygo.Window {
 	return mainWin
 }
 
-// openMainWindow opens the library window (spec.md §12.1, §12.4) and installs
-// the main-frame navigation restriction required by §7.1.
-func openMainWindow() {
+// mainWindowOptions returns the platform-tuned MyGo window options for the
+// main library window so macOS, Windows, and Linux share one unified 44-46px
+// frameless header geometry without double title bars or misaligned controls.
+func mainWindowOptions(goos string) mygo.WindowOptions {
 	opts := mygo.WindowOptions{
 		Title:           locales.AppTitle(),
 		Width:           1280,
 		Height:          800,
 		MinWidth:        960,
 		MinHeight:       600,
-		BackgroundColor: "light-dark(#f4f4f6, #1a1a1e)",
+		BackgroundColor: "light-dark(#f7f6f2, #181715)",
 		StateKey:        "main",
 		URL:             mainWindowURL(),
 	}
-	switch runtime.GOOS {
+	switch goos {
 	case "darwin":
 		opts.TitleBarStyle = mygo.TitleBarHidden
 		opts.TrafficLightPosition = &mygo.Point{X: 16, Y: 16}
@@ -100,10 +101,24 @@ func openMainWindow() {
 		opts.Vibrancy = mygo.VibrancySidebar
 	case "windows":
 		opts.TitleBarStyle = mygo.TitleBarHidden
+		// Match --topbar-h (44px) so Windows 11 caption buttons fill the full header
+		// height from top edge to bottom divider with centered glyphs.
+		opts.TitleBarHeight = 44
 		opts.Transparent = true
 		opts.Vibrancy = mygo.VibrancySidebar
+	case "linux":
+		opts.TitleBarStyle = mygo.TitleBarHidden
+		// Match --topbar-h (44px) for GTK headerbar window controls. Keep
+		// Transparent=false on Linux so MyGo keeps GTK CSD shadows and resize edges.
+		opts.TitleBarHeight = 44
 	}
-	page := openMainWindowPage(opts)
+	return opts
+}
+
+// openMainWindow opens the library window (spec.md §12.1, §12.4) and installs
+// the main-frame navigation restriction required by §7.1.
+func openMainWindow() {
+	page := openMainWindowPage(mainWindowOptions(runtime.GOOS))
 	installMainWindowNavigationPolicy(page)
 }
 

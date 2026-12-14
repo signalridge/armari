@@ -153,6 +153,7 @@
     --statusbar-h: 28px;
     /* NOTE: Never define --mygo-titlebar-* on :root — MyGo injects them on startup (R1/R4). */
     --titlebar-safe-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
+    --titlebar-safe-inline-end: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3));
     --shell-header-h: max(var(--topbar-h), var(--mygo-titlebar-height, 0px));
   }
 
@@ -473,21 +474,23 @@
   html[data-platform="win"] {
     --font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
     --font-mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
-    --radius-xs: 2px;
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 10px;
-  }
-
-  html[data-platform="linux"] {
-    --font-sans: "Inter", "Cantarell", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    /* Aligned with Windows 11 Fluent 2 radii so controls feel crisp without looking boxy. */
     --radius-xs: 3px;
     --radius-sm: 5px;
     --radius-md: 7px;
     --radius-lg: 9px;
     --radius-xl: 11px;
+  }
+
+  html[data-platform="linux"] {
+    --font-sans: "Inter", "Adwaita Sans", "Noto Sans", "Ubuntu", "Cantarell", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Adwaita Mono", "DejaVu Sans Mono", monospace;
+    /* Harmonized with GNOME Libadwaita & macOS warmth. */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
   }
 
   /* ── CJK Regional Font Stacks, Line-Height & German Hyphenation (P46, P47, P48) ── */
@@ -509,12 +512,12 @@
 
   html:lang(zh-Hant),
   :lang(zh-Hant) {
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter", "Adwaita Sans", "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", system-ui, sans-serif;
   }
 
   html:lang(ja),
   :lang(ja) {
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter", "Adwaita Sans", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", system-ui, sans-serif;
     word-break: normal;
     overflow-wrap: anywhere;
   }

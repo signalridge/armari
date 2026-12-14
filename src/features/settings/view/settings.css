@@ -60,11 +60,17 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-0) var(--page-padding-x);
+  padding-block: var(--space-0);
+  padding-inline-start: var(--page-padding-x);
+  padding-inline-end: max(var(--page-padding-x), var(--titlebar-safe-inline-end));
   border-bottom: 1px solid var(--line-subtle);
   font-size: var(--text-sm);
   color: var(--ink-muted);
   -webkit-app-region: drag;
+}
+
+html[data-host="desktop"][data-platform="win"] .breadcrumb-bar {
+  padding-inline-end: max(var(--page-padding-x), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
 }
 
 .breadcrumb-bar button {
@@ -77,6 +83,12 @@
 
 html[data-host="desktop"][data-platform="mac"] .breadcrumb-bar.is-narrow-crumb {
   padding-inline-start: max(var(--page-padding-x), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
+}
+
+/* On Windows and Linux, align the Settings back button naturally at start (respecting --mygo-titlebar-inset-left). */
+html[data-host="desktop"][data-platform="win"] .set-nav .rail-top > span:empty,
+html[data-host="desktop"][data-platform="linux"] .set-nav .rail-top > span:empty {
+  display: none;
 }
 
 .breadcrumb-trail {

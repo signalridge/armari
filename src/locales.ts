@@ -3024,9 +3024,9 @@ export interface Messages {
   /**
    * UI copy for emptyLibraryShortcuts.
    *
-   * `⌘I to import · ⌘K command palette`
+   * `{importKey} to import · {paletteKey} command palette`
    */
-  emptyLibraryShortcuts(): string;
+  emptyLibraryShortcuts(importKey: string, paletteKey: string): string;
   /**
    * UI copy for importBibtexDoiBtn.
    *
@@ -11367,7 +11367,7 @@ const catalog = createCatalog<Messages>({
     "localPath": [],
     "emptyLibraryTitle": [],
     "emptyLibraryDesc": [],
-    "emptyLibraryShortcuts": [],
+    "emptyLibraryShortcuts": ["importKey", "paletteKey"],
     "importBibtexDoiBtn": [],
     "emptySearchTitle": ["query"],
     "emptySearchDesc": [],
@@ -13201,7 +13201,7 @@ const catalog = createCatalog<Messages>({
       "localPath": "Local Path",
       "emptyLibraryTitle": "This library has no papers yet",
       "emptyLibraryDesc": "Drag PDF files or folders into the window, or import BibTeX / RIS. New libraries stay offline by default, and external agents can read them via MCP.",
-      "emptyLibraryShortcuts": "⌘I to import · ⌘K command palette",
+      "emptyLibraryShortcuts": "{importKey} to import · {paletteKey} command palette",
       "importBibtexDoiBtn": "Import BibTeX / DOI",
       "emptySearchTitle": "No papers or passages matched \"{query}\"",
       "emptySearchDesc": "Try a broader keyword or clear active filters to search your entire library.",
@@ -15034,7 +15034,7 @@ const catalog = createCatalog<Messages>({
       "localPath": "Lokaler Pfad",
       "emptyLibraryTitle": "Diese Bibliothek enthält noch keine Paper",
       "emptyLibraryDesc": "PDF-Dateien oder Ordner ins Fenster ziehen oder BibTeX / RIS importieren. Neue Bibliotheken bleiben standardmäßig offline; externe Agents können über MCP lesen.",
-      "emptyLibraryShortcuts": "⌘I Importieren · ⌘K Befehlspalette",
+      "emptyLibraryShortcuts": "{importKey} Importieren · {paletteKey} Befehlspalette",
       "importBibtexDoiBtn": "BibTeX / DOI importieren",
       "emptySearchTitle": "Keine Paper oder Textstellen passend zu „{query}“",
       "emptySearchDesc": "Versuchen Sie ein allgemeineres Stichwort oder setzen Sie aktive Filter zurück, um die gesamte Bibliothek zu durchsuchen.",
@@ -16867,7 +16867,7 @@ const catalog = createCatalog<Messages>({
       "localPath": "ローカルパス",
       "emptyLibraryTitle": "まだ論文が登録されていません",
       "emptyLibraryDesc": "PDF ファイルやフォルダをウィンドウにドラッグするか、BibTeX / RIS からインポートしてください。新規ライブラリは既定でオフラインで動作し、必要に応じて MCP 経由で外部 Agent に読み取りを許可できます。",
-      "emptyLibraryShortcuts": "⌘I インポート · ⌘K コマンドパレット",
+      "emptyLibraryShortcuts": "{importKey} インポート · {paletteKey} コマンドパレット",
       "importBibtexDoiBtn": "BibTeX / DOI を追加",
       "emptySearchTitle": "「{query}」に一致する論文・段落はありません",
       "emptySearchDesc": "より広いキーワードを試すか、フィルタを解除してライブラリ全体を検索してください。",
@@ -18700,7 +18700,7 @@ const catalog = createCatalog<Messages>({
       "localPath": "本机路径",
       "emptyLibraryTitle": "这个文献库还没有论文",
       "emptyLibraryDesc": "将 PDF 文件或文件夹拖入窗口，或从 BibTeX / RIS 导入。新文献库默认离线，正文与笔记仅存本机，可随时按需授权外部 Agent 通过 MCP 读取。",
-      "emptyLibraryShortcuts": "快捷键 ⌘I 导入 · ⌘K 命令面板",
+      "emptyLibraryShortcuts": "快捷键 {importKey} 导入 · {paletteKey} 命令面板",
       "importBibtexDoiBtn": "导入 BibTeX / DOI",
       "emptySearchTitle": "未找到匹配“{query}”的文献或段落",
       "emptySearchDesc": "可尝试更宽泛的关键词，或清除筛选条件以检索整个文献库。",
@@ -20533,7 +20533,7 @@ const catalog = createCatalog<Messages>({
       "localPath": "本機路徑",
       "emptyLibraryTitle": "此文獻庫尚無論文",
       "emptyLibraryDesc": "將 PDF 檔案或資料夾拖入視窗，或匯入 BibTeX / RIS。新文獻庫預設離線，外部 Agent 可透過 MCP 讀取。",
-      "emptyLibraryShortcuts": "⌘I 匯入 · ⌘K 命令面板",
+      "emptyLibraryShortcuts": "{importKey} 匯入 · {paletteKey} 命令面板",
       "importBibtexDoiBtn": "匯入 BibTeX / DOI",
       "emptySearchTitle": "找不到符合「{query}」的論文或段落",
       "emptySearchDesc": "請嘗試更寬泛的關鍵字，或清除篩選條件以搜尋整個文獻庫。",

@@ -782,6 +782,10 @@
     min-width: 0;
   }
 
+  .ui-toolbar-actions {
+    flex: none;
+  }
+
   .ui-toolbar-leading {
     flex: 0 1 auto;
     overflow: hidden;
@@ -975,6 +979,16 @@
 
   html[data-host="desktop"][data-platform="mac"] .ui-drawer-side-start .ui-drawer-header {
     padding-inline-start: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-left, 78px) + var(--space-3)));
+  }
+
+  .ui-drawer-side-end .ui-drawer-header {
+    min-height: var(--shell-header-h);
+    align-items: center;
+    padding-inline-end: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
+  }
+
+  html[data-host="desktop"][data-platform="win"] .ui-drawer-side-end .ui-drawer-header {
+    padding-inline-end: max(var(--drawer-padding), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
   }
 
   .ui-drawer-heading {

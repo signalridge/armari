@@ -9,7 +9,7 @@ import {
   type AppearanceMode,
   type UIPlatform,
 } from "../api/platform";
-import { AppInfo } from "../mygo";
+import { AppInfo, Host } from "../mygo";
 import { formatBytesLocale } from "./format";
 
 export {
@@ -93,6 +93,9 @@ export function applyAppearanceAttribute(mode: AppearanceMode): void {
     delete root.dataset.appearance;
   } else {
     root.dataset.appearance = mode;
+  }
+  if (isMyGo() && typeof Host?.setAppearance === "function") {
+    void Host.setAppearance(mode).catch(() => {});
   }
 }
 

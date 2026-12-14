@@ -643,3 +643,36 @@ func TestNewBackupDirAvoidsExistingNames(t *testing.T) {
 		t.Fatalf("second = %q, first = %q", second, first)
 	}
 }
+
+func TestHostSetAppearance(t *testing.T) {
+	orig := setThemeSourceFn
+	t.Cleanup(func() { setThemeSourceFn = orig })
+
+	var got []mygo.ThemeSource
+	setThemeSourceFn = func(s mygo.ThemeSource) {
+		got = append(got, s)
+	}
+
+	var h Host
+	h.SetAppearance("dark")
+	h.SetAppearance("light")
+	h.SetAppearance("system")
+	h.SetAppearance("  DARK ")
+	h.SetAppearance("unknown")
+
+	want := []mygo.ThemeSource{
+		mygo.ThemeDark,
+		mygo.ThemeLight,
+		mygo.ThemeSystem,
+		mygo.ThemeDark,
+		mygo.ThemeSystem,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("call %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}

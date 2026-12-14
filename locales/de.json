@@ -503,7 +503,7 @@
   "localPath": "Lokaler Pfad",
   "emptyLibraryTitle": "Diese Bibliothek enthält noch keine Paper",
   "emptyLibraryDesc": "PDF-Dateien oder Ordner ins Fenster ziehen oder BibTeX / RIS importieren. Neue Bibliotheken bleiben standardmäßig offline; externe Agents können über MCP lesen.",
-  "emptyLibraryShortcuts": "⌘I Importieren · ⌘K Befehlspalette",
+  "emptyLibraryShortcuts": "{importKey} Importieren · {paletteKey} Befehlspalette",
   "importBibtexDoiBtn": "BibTeX / DOI importieren",
   "emptySearchTitle": "Keine Paper oder Textstellen passend zu „{query}“",
   "emptySearchDesc": "Versuchen Sie ein allgemeineres Stichwort oder setzen Sie aktive Filter zurück, um die gesamte Bibliothek zu durchsuchen.",

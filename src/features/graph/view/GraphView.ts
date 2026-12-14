@@ -74,7 +74,7 @@ export function renderGraphView(): TemplateResult {
             })
           : nothing}
         <div class="crumb">
-          <span>${m.graphTitle()}</span>
+          <span class="crumb-title" title=${m.graphTitle()}>${m.graphTitle()}</span>
           ${st.nodes.length > 0
             ? html`<span class="sub-count">${m.graphStatsSummary(st.nodes.length, st.edges.length)}</span>`
             : nothing}

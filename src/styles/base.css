@@ -5,6 +5,45 @@
   *::before,
   *::after {
     box-sizing: border-box;
+    /* scrollbar-width is not inherited in CSS; apply globally so Windows WebView2 and Linux WebKitGTK inner panes stay sleek. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--line-strong) 75%, transparent) transparent;
+  }
+
+  /* Sleek, macOS-like thin scrollbars on Windows WebView2 and Linux WebKitGTK (no thick gray bars or stepper arrows). */
+  html[data-platform="win"] *::-webkit-scrollbar,
+  html[data-platform="linux"] *::-webkit-scrollbar {
+    width: var(--space-2);
+    height: var(--space-2);
+  }
+
+  html[data-platform="win"] *::-webkit-scrollbar-track,
+  html[data-platform="linux"] *::-webkit-scrollbar-track,
+  html[data-platform="win"] *::-webkit-scrollbar-corner,
+  html[data-platform="linux"] *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html[data-platform="win"] *::-webkit-scrollbar-thumb,
+  html[data-platform="linux"] *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--line-strong) 75%, transparent);
+    border-radius: var(--radius-pill);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html[data-platform="win"] *::-webkit-scrollbar-thumb:hover,
+  html[data-platform="linux"] *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--ink-muted) 65%, transparent);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html[data-platform="win"] *::-webkit-scrollbar-button,
+  html[data-platform="linux"] *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   html,

@@ -11,7 +11,7 @@
 }
 
 .insp-bar {
-  height: var(--topbar-h);
+  height: var(--shell-header-h);
   flex: none;
   display: flex;
   align-items: center;

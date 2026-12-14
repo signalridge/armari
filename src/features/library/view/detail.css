@@ -19,7 +19,14 @@
 
 .inspector.is-drawer .ui-drawer-header {
   min-height: var(--shell-header-h);
-  padding: var(--space-2) var(--space-3);
+  align-items: center;
+  padding-block: var(--space-2);
+  padding-inline-start: var(--space-3);
+  padding-inline-end: max(var(--space-3), var(--titlebar-safe-inline-end));
+}
+
+html[data-host="desktop"][data-platform="win"] .inspector.is-drawer .ui-drawer-header {
+  padding-inline-end: max(var(--space-3), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
 }
 
 .inspector.is-drawer .ui-drawer-title {
@@ -50,17 +57,33 @@
   z-index: var(--z-sticky);
 }
 
-.insp-bar.ui-toolbar {
+.insp-bar.ui-toolbar,
+.insp-bar.insp-bar-empty {
   height: var(--shell-header-h);
   min-height: var(--shell-header-h);
   padding-block: var(--space-0);
-  padding-inline: var(--space-3);
+  padding-inline-start: var(--space-3);
+  padding-inline-end: max(var(--space-3), var(--titlebar-safe-inline-end));
   gap: var(--space-2);
   background: var(--bg-inspector);
+  border-bottom: 1px solid var(--line-subtle);
+  -webkit-app-region: drag;
+}
+
+html[data-host="desktop"][data-platform="win"] .insp-bar.ui-toolbar,
+html[data-host="desktop"][data-platform="win"] .insp-bar.insp-bar-empty {
+  padding-inline-end: max(var(--space-3), calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-3)));
+}
+
+.insp-bar.ui-toolbar .ui-toolbar-leading {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .insp-citekey {
-  max-width: calc(var(--space-10) * 3 + var(--space-5));
+  max-width: 100%;
+  min-width: 0;
   font-size: var(--text-xs);
 }
 

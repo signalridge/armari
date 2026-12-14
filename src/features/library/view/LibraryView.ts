@@ -78,6 +78,8 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
       ? paletteAction.shortcut
       : parseAccelerator(ACTION_TABLE_BY_ID["palette.toggle"]?.defaultShortcut ?? "", app.platform) ?? undefined;
   const paletteShortcutText = paletteSpec ? formatShortcut(paletteSpec, app.platform) : "";
+  const importSpec = parseAccelerator(ACTION_TABLE_BY_ID["import.open"]?.defaultShortcut ?? "Mod+I", app.platform);
+  const importShortcutText = importSpec ? formatShortcut(importSpec, app.platform) : "";
   const hasQuery = lib.query.trim().length > 0;
   const searchNotice = hasQuery ? formatSearchWarnings(lib.searchWarnings, m) : undefined;
   const isWeb = app.headless || !app.canExposePaths;
@@ -440,7 +442,10 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                 iconName: "library",
                 title: m.emptyLibraryTitle(),
                 description: m.emptyLibraryDesc(),
-                hint: m.emptyLibraryShortcuts(),
+                hint: m.emptyLibraryShortcuts(
+                  importShortcutText || formatShortcut({ mod: true, key: "i" }, app.platform),
+                  paletteShortcutText || formatShortcut({ mod: true, key: "k" }, app.platform),
+                ),
                 actions: html`
                   ${isWeb
                     ? button({

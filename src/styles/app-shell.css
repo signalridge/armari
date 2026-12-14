@@ -31,7 +31,8 @@
   user-select: none;
 }
 
-html[data-vibrancy="true"][data-platform="mac"] .rail {
+html[data-vibrancy="true"][data-platform="mac"] .rail,
+html[data-vibrancy="true"][data-platform="win"] .rail {
   background: color-mix(in srgb, var(--bg-chrome) 86%, transparent);
 }
 
@@ -207,10 +208,7 @@ html[data-vibrancy="true"][data-platform="mac"] .rail {
   -webkit-app-region: no-drag;
 }
 
-/* Native Windows caption controls sit at top-right. */
-html[data-platform="win"] .topbar {
-  padding-right: max(16px, calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-3)));
-}
+/* Top-right window control insets are managed contextually in library.css (only when .topbar reaches the window's right edge). */
 
 .crumb {
   display: inline-flex;

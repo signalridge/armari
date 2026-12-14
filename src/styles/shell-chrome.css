@@ -20,7 +20,8 @@
   min-height: 0;
 }
 
-html[data-vibrancy="true"][data-platform="mac"] .rail:not(.is-drawer) {
+html[data-vibrancy="true"][data-platform="mac"] .rail:not(.is-drawer),
+html[data-vibrancy="true"][data-platform="win"] .rail:not(.is-drawer) {
   background: color-mix(in srgb, var(--bg-chrome) 86%, transparent);
 }
 

@@ -2324,9 +2324,17 @@
   "@emptyLibraryDesc": {
     "description": "UI copy for emptyLibraryDesc."
   },
-  "emptyLibraryShortcuts": "⌘I to import · ⌘K command palette",
+  "emptyLibraryShortcuts": "{importKey} to import · {paletteKey} command palette",
   "@emptyLibraryShortcuts": {
-    "description": "UI copy for emptyLibraryShortcuts."
+    "description": "UI copy for emptyLibraryShortcuts.",
+    "placeholders": {
+      "importKey": {
+        "type": "String"
+      },
+      "paletteKey": {
+        "type": "String"
+      }
+    }
   },
   "importBibtexDoiBtn": "Import BibTeX / DOI",
   "@importBibtexDoiBtn": {

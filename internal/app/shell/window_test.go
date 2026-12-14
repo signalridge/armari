@@ -151,3 +151,32 @@ func TestMainWindowNavigationPolicy(t *testing.T) {
 		t.Errorf("WindowOpenHandler openedExternal = %v, want [https://arxiv.org/abs/2401.12345]", openedExternal)
 	}
 }
+
+func TestMainWindowOptionsByPlatform(t *testing.T) {
+	mac := mainWindowOptions("darwin")
+	if mac.TitleBarStyle != mygo.TitleBarHidden {
+		t.Errorf("darwin TitleBarStyle = %q, want %q", mac.TitleBarStyle, mygo.TitleBarHidden)
+	}
+	if mac.TrafficLightPosition == nil || mac.TrafficLightPosition.X != 16 || mac.TrafficLightPosition.Y != 16 {
+		t.Errorf("darwin TrafficLightPosition = %+v, want {16 16}", mac.TrafficLightPosition)
+	}
+	if !mac.Transparent || mac.Vibrancy != mygo.VibrancySidebar {
+		t.Errorf("darwin vibrancy = (%v, %q), want (true, %q)", mac.Transparent, mac.Vibrancy, mygo.VibrancySidebar)
+	}
+
+	win := mainWindowOptions("windows")
+	if win.TitleBarStyle != mygo.TitleBarHidden || win.TitleBarHeight != 44 {
+		t.Errorf("windows titlebar = (%q, %d), want (%q, 44)", win.TitleBarStyle, win.TitleBarHeight, mygo.TitleBarHidden)
+	}
+	if !win.Transparent || win.Vibrancy != mygo.VibrancySidebar {
+		t.Errorf("windows vibrancy = (%v, %q), want (true, %q)", win.Transparent, win.Vibrancy, mygo.VibrancySidebar)
+	}
+
+	lin := mainWindowOptions("linux")
+	if lin.TitleBarStyle != mygo.TitleBarHidden || lin.TitleBarHeight != 44 {
+		t.Errorf("linux titlebar = (%q, %d), want (%q, 44)", lin.TitleBarStyle, lin.TitleBarHeight, mygo.TitleBarHidden)
+	}
+	if lin.Transparent {
+		t.Errorf("linux Transparent = true, want false so GTK CSD shadows remain enabled")
+	}
+}

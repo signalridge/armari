@@ -8127,20 +8127,20 @@ func (msgs Messages) EmptyLibraryDesc() string {
 	return Catalog.Format(msgs.locale, "emptyLibraryDesc", nil)
 }
 
-// EmptyLibraryShortcuts says "⌘I to import · ⌘K command palette"
+// EmptyLibraryShortcuts says "{importKey} to import · {paletteKey} command palette"
 // in the language the app shows.
 //
 // UI copy for emptyLibraryShortcuts.
-func EmptyLibraryShortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyLibraryShortcuts() })
+func EmptyLibraryShortcuts(importKey string, paletteKey string) string {
+	return i18n.Say(func(l string) string { return In(l).EmptyLibraryShortcuts(importKey, paletteKey) })
 }
 
-// EmptyLibraryShortcuts says "⌘I to import · ⌘K command palette"
+// EmptyLibraryShortcuts says "{importKey} to import · {paletteKey} command palette"
 // in the language of msgs.
 //
 // UI copy for emptyLibraryShortcuts.
-func (msgs Messages) EmptyLibraryShortcuts() string {
-	return Catalog.Format(msgs.locale, "emptyLibraryShortcuts", nil)
+func (msgs Messages) EmptyLibraryShortcuts(importKey string, paletteKey string) string {
+	return Catalog.Format(msgs.locale, "emptyLibraryShortcuts", map[string]any{"importKey": importKey, "paletteKey": paletteKey})
 }
 
 // ImportBibtexDoiBtn says "Import BibTeX / DOI"

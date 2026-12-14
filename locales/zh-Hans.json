@@ -503,7 +503,7 @@
   "localPath": "本机路径",
   "emptyLibraryTitle": "这个文献库还没有论文",
   "emptyLibraryDesc": "将 PDF 文件或文件夹拖入窗口，或从 BibTeX / RIS 导入。新文献库默认离线，正文与笔记仅存本机，可随时按需授权外部 Agent 通过 MCP 读取。",
-  "emptyLibraryShortcuts": "快捷键 ⌘I 导入 · ⌘K 命令面板",
+  "emptyLibraryShortcuts": "快捷键 {importKey} 导入 · {paletteKey} 命令面板",
   "importBibtexDoiBtn": "导入 BibTeX / DOI",
   "emptySearchTitle": "未找到匹配“{query}”的文献或段落",
   "emptySearchDesc": "可尝试更宽泛的关键词，或清除筛选条件以检索整个文献库。",

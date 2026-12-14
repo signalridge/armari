@@ -503,7 +503,7 @@
   "localPath": "本機路徑",
   "emptyLibraryTitle": "此文獻庫尚無論文",
   "emptyLibraryDesc": "將 PDF 檔案或資料夾拖入視窗，或匯入 BibTeX / RIS。新文獻庫預設離線，外部 Agent 可透過 MCP 讀取。",
-  "emptyLibraryShortcuts": "⌘I 匯入 · ⌘K 命令面板",
+  "emptyLibraryShortcuts": "{importKey} 匯入 · {paletteKey} 命令面板",
   "importBibtexDoiBtn": "匯入 BibTeX / DOI",
   "emptySearchTitle": "找不到符合「{query}」的論文或段落",
   "emptySearchDesc": "請嘗試更寬泛的關鍵字，或清除篩選條件以搜尋整個文獻庫。",
