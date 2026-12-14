@@ -13421,6 +13421,22 @@ func (msgs Messages) GraphViewModeAria() string {
 	return Catalog.Format(msgs.locale, "graphViewModeAria", nil)
 }
 
+// GraphFiltersBtn says "Filters"
+// in the language the app shows.
+//
+// Button that opens the citation graph scope and display filter popover.
+func GraphFiltersBtn() string {
+	return i18n.Say(func(l string) string { return In(l).GraphFiltersBtn() })
+}
+
+// GraphFiltersBtn says "Filters"
+// in the language of msgs.
+//
+// Button that opens the citation graph scope and display filter popover.
+func (msgs Messages) GraphFiltersBtn() string {
+	return Catalog.Format(msgs.locale, "graphFiltersBtn", nil)
+}
+
 // GraphListMode says "Node list"
 // in the language the app shows.
 //

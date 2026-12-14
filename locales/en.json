@@ -3869,6 +3869,10 @@
   "@graphViewModeAria": {
     "description": "Accessible label for graph canvas/list mode switch."
   },
+  "graphFiltersBtn": "Filters",
+  "@graphFiltersBtn": {
+    "description": "Button that opens the citation graph scope and display filter popover."
+  },
   "graphListMode": "Node list",
   "@graphListMode": {
     "description": "Accessible label for accessible node list mode."

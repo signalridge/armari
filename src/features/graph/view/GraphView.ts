@@ -12,13 +12,14 @@ import {
   graphStore,
   loadGraph,
   openGraphExpandPanel,
+  setGraphFiltersOpen,
   setGraphOptions,
   setGraphViewMode,
   type GraphDirection,
   type GraphViewMode,
 } from "../state/graph";
 import { libraryStore } from "../../library/state";
-import { button, emptyState, iconButton, segmentedControl, toggle } from "../../../ui/controls";
+import { button, emptyState, iconButton, popoverPanel, segmentedControl, toggle } from "../../../ui/controls";
 import { icon, type IconName } from "../../../ui/icons";
 import { sanitizePaperText } from "../../../ui/sanitizer";
 import { select } from "../../../ui/select";
@@ -58,6 +59,12 @@ export function renderGraphView(): TemplateResult {
     })),
   ];
 
+  const hasCustomFilters =
+    st.direction !== "both" ||
+    st.depth !== 1 ||
+    !st.includeExternal ||
+    st.includeUnmatchedRefs;
+
   return html`<div class="graph-body">
     <main class="main-col">
       <header class="topbar">
@@ -67,6 +74,8 @@ export function renderGraphView(): TemplateResult {
             ? html`<span class="sub-count">${m.graphStatsSummary(st.nodes.length, st.edges.length)}</span>`
             : nothing}
         </div>
+
+        <span class="grow"></span>
 
         ${segmentedControl<GraphViewMode>({
           ariaLabel: m.graphViewModeAria(),
@@ -87,7 +96,101 @@ export function renderGraphView(): TemplateResult {
           onChange: (mode) => setGraphViewMode(mode),
         })}
 
-        <span class="grow"></span>
+        <div class="popover-anchor">
+          ${iconButton({
+            iconName: "filter",
+            size: "sm",
+            ariaLabel: m.graphFiltersBtn(),
+            title: m.graphFiltersBtn(),
+            dataAction: "graph-filters",
+            active: st.filtersOpen || hasCustomFilters,
+            ariaExpanded: st.filtersOpen,
+            onClick: () => setGraphFiltersOpen(!st.filtersOpen),
+          })}
+          ${popoverPanel({
+            open: st.filtersOpen,
+            panelId: "graph-filters-popover",
+            ariaLabel: m.graphFiltersBtn(),
+            className: "graph-filter-popover",
+            onClose: () => setGraphFiltersOpen(false),
+            content: html`
+              <div class="graph-filter-section">
+                <div class="ws-inline-nowrap">
+                  <span class="ws-label grow">${m.graphSeedSelectAria()}</span>
+                  ${st.seedPaperId
+                    ? button({
+                        label: m.graphClearSeedBtn(),
+                        size: "xs",
+                        variant: "ghost",
+                        iconName: "x",
+                        onClick: () => void loadGraph(null),
+                      })
+                    : nothing}
+                </div>
+                ${select({
+                  size: "sm",
+                  className: "graph-seed-select",
+                  ariaLabel: m.graphSeedSelectAria(),
+                  value: st.seedPaperId ?? "",
+                  options: seedOptions,
+                  onChange: (val) => void loadGraph(val || null),
+                })}
+              </div>
+
+              <div class="graph-filter-section">
+                <span class="ws-label">${m.graphDirectionLabel()}</span>
+                ${segmentedControl<GraphDirection>({
+                  ariaLabel: m.graphDirectionLabel(),
+                  size: "sm",
+                  value: st.direction,
+                  options: [
+                    { value: "both", label: m.graphDirBoth() },
+                    { value: "outgoing", label: m.graphDirOutgoing() },
+                    { value: "incoming", label: m.graphDirIncoming() },
+                  ],
+                  onChange: (direction) => setGraphOptions({ direction }),
+                })}
+              </div>
+
+              <div class="graph-filter-section">
+                <span class="ws-label">${m.graphDepthLabel()}</span>
+                ${segmentedControl<"1" | "2" | "3">({
+                  ariaLabel: m.graphDepthLabel(),
+                  size: "sm",
+                  value: String(st.depth) as "1" | "2" | "3",
+                  options: [
+                    { value: "1", label: "1" },
+                    { value: "2", label: "2" },
+                    { value: "3", label: "3" },
+                  ],
+                  onChange: (d) => setGraphOptions({ depth: Number(d) as 1 | 2 | 3 }),
+                })}
+              </div>
+
+              <div class="graph-filter-rule" role="separator"></div>
+
+              <div class="ws-stack">
+                <div class="graph-filter-toggle" data-testid="graph-include-external">
+                  <span class="ws-label">${m.graphIncludeExternal()}</span>
+                  ${toggle({
+                    checked: st.includeExternal,
+                    ariaLabel: m.graphIncludeExternal(),
+                    onToggle: (includeExternal) => setGraphOptions({ includeExternal }),
+                  })}
+                </div>
+
+                <div class="graph-filter-toggle" data-testid="graph-include-unmatched">
+                  <span class="ws-label">${m.graphIncludeUnmatched()}</span>
+                  ${toggle({
+                    checked: st.includeUnmatchedRefs,
+                    ariaLabel: m.graphIncludeUnmatched(),
+                    onToggle: (includeUnmatchedRefs) => setGraphOptions({ includeUnmatchedRefs }),
+                  })}
+                </div>
+              </div>
+            `,
+          })}
+        </div>
 
         ${button({
           label: m.graphExpandBtn(),
@@ -111,72 +214,6 @@ export function renderGraphView(): TemplateResult {
             })
           : nothing}
       </header>
-
-      <div class="graph-subbar">
-        <div class="ws-inline-nowrap">
-          ${select({
-            size: "sm",
-            className: "graph-seed-select",
-            ariaLabel: m.graphSeedSelectAria(),
-            value: st.seedPaperId ?? "",
-            options: seedOptions,
-            onChange: (val) => void loadGraph(val || null),
-          })}
-          ${st.seedPaperId
-            ? iconButton({
-                iconName: "x",
-                size: "sm",
-                ariaLabel: m.graphClearSeedBtn(),
-                title: m.graphClearSeedBtn(),
-                onClick: () => void loadGraph(null),
-              })
-            : nothing}
-        </div>
-
-        ${segmentedControl<GraphDirection>({
-          ariaLabel: m.graphDirectionLabel(),
-          size: "sm",
-          value: st.direction,
-          options: [
-            { value: "both", label: m.graphDirBoth() },
-            { value: "outgoing", label: m.graphDirOutgoing() },
-            { value: "incoming", label: m.graphDirIncoming() },
-          ],
-          onChange: (direction) => setGraphOptions({ direction }),
-        })}
-
-        ${segmentedControl<"1" | "2" | "3">({
-          ariaLabel: m.graphDepthLabel(),
-          size: "sm",
-          value: String(st.depth) as "1" | "2" | "3",
-          options: [
-            { value: "1", label: "1" },
-            { value: "2", label: "2" },
-            { value: "3", label: "3" },
-          ],
-          onChange: (d) => setGraphOptions({ depth: Number(d) as 1 | 2 | 3 }),
-        })}
-
-        <div class="graph-subbar-toggles">
-          <div class="ws-inline-nowrap" data-testid="graph-include-external">
-            ${toggle({
-              checked: st.includeExternal,
-              ariaLabel: m.graphIncludeExternal(),
-              onToggle: (includeExternal) => setGraphOptions({ includeExternal }),
-            })}
-            <span class="ws-label">${m.graphIncludeExternal()}</span>
-          </div>
-
-          <div class="ws-inline-nowrap" data-testid="graph-include-unmatched">
-            ${toggle({
-              checked: st.includeUnmatchedRefs,
-              ariaLabel: m.graphIncludeUnmatched(),
-              onToggle: (includeUnmatchedRefs) => setGraphOptions({ includeUnmatchedRefs }),
-            })}
-            <span class="ws-label">${m.graphIncludeUnmatched()}</span>
-          </div>
-        </div>
-      </div>
 
       ${st.unavailable || st.error
         ? html`<div class="warn-box ws-banner">

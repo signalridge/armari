@@ -418,13 +418,13 @@ export class GraphMapController {
     });
   }
 
-  /** Canvas-relative rectangles of the legend and zoom controls, which labels must not cover. */
+  /** Canvas-relative rectangles of the legend, controls, and top pill, which labels must not cover. */
   private obstacles(): LabelRect[] {
     const stage = this.host?.parentElement;
     if (!stage || !this.host) return [];
     const host = this.host.getBoundingClientRect();
     const out: LabelRect[] = [];
-    for (const sel of [".graph-legend", ".graph-controls"]) {
+    for (const sel of [".graph-legend", ".graph-controls", ".graph-context-pill"]) {
       const r = stage.querySelector(sel)?.getBoundingClientRect();
       if (r && r.width > 0 && r.height > 0) {
         out.push({ x0: r.left - host.left - 4, y0: r.top - host.top - 4, x1: r.right - host.left + 4, y1: r.bottom - host.top + 4 });
@@ -433,7 +433,7 @@ export class GraphMapController {
     return out;
   }
 
-  /** Overlay bands (legend, zoom controls at the bottom; the no-edges card at the top) the fitted graph must stay clear of. */
+  /** Overlay bands (legend, zoom controls at the bottom; top pill / no-edges card at the top) the fitted graph must stay clear of. */
   private insets(): Partial<Insets> {
     const stage = this.host?.parentElement;
     if (!stage || !this.host) return {};
@@ -445,8 +445,12 @@ export class GraphMapController {
       if (r && r.width > 0 && r.height > 0) top = Math.min(top, r.top);
     }
     const out: Partial<Insets> = Number.isFinite(top) ? { bottom: Math.max(0, Math.round(hostRect.bottom - top + 6)) } : {};
-    const hint = stage.querySelector(".graph-isolated-hint")?.getBoundingClientRect();
-    if (hint && hint.width > 0 && hint.height > 0) out.top = Math.max(0, Math.round(hint.bottom - hostRect.top + 6));
+    let topBottom = 0;
+    for (const sel of [".graph-isolated-hint", ".graph-context-pill"]) {
+      const r = stage.querySelector(sel)?.getBoundingClientRect();
+      if (r && r.width > 0 && r.height > 0) topBottom = Math.max(topBottom, r.bottom - hostRect.top + 6);
+    }
+    if (topBottom > 0) out.top = Math.round(topBottom);
     return out;
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { setOpClientForTests } from "../api/client";
 import type { OpClient } from "../api/ops.gen";
-import { graphStore, loadGraph } from "../features/graph/state/graph";
+import { graphStore, loadGraph, setGraphFiltersOpen } from "../features/graph/state/graph";
 import { renderGraphView } from "../features/graph/view/GraphView";
 import { setActiveCatalogLocale } from "../i18n/localeState";
 import { installComponentHooks, renderTemplateToString } from "./components.testkit";
@@ -74,7 +74,9 @@ describe("graph load failure", () => {
     expect(st.edges).toEqual([]);
     expect(st.selectedNodeId).toBeNull();
 
+    setGraphFiltersOpen(true);
     const html = renderTemplateToString(renderGraphView());
+    setGraphFiltersOpen(false);
     // The option value keeps the id; only its visible label matters.
     expect(html).not.toContain(`>${UNKNOWN_SEED}<`);
     expect(html).toContain(">Unknown paper</option>");

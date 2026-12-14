@@ -832,6 +832,7 @@
   "graphDirIncoming": "施引文献",
   "graphDepthLabel": "跳数深度",
   "graphViewModeAria": "图谱显示模式",
+  "graphFiltersBtn": "筛选",
   "graphListMode": "节点列表",
   "graphMapMode": "图谱",
   "graphTimelineMode": "时间线",

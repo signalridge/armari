@@ -832,6 +832,7 @@
   "graphDirIncoming": "被引用",
   "graphDepthLabel": "ホップ数",
   "graphViewModeAria": "グラフ表示モード",
+  "graphFiltersBtn": "フィルタ",
   "graphListMode": "ノード一覧",
   "graphMapMode": "マップ",
   "graphTimelineMode": "タイムライン",

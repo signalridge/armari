@@ -832,6 +832,7 @@
   "graphDirIncoming": "Zitationen",
   "graphDepthLabel": "Hop-Tiefe",
   "graphViewModeAria": "Graph-Ansichtsmodus",
+  "graphFiltersBtn": "Filter",
   "graphListMode": "Knotenliste",
   "graphMapMode": "Karte",
   "graphTimelineMode": "Zeitleiste",

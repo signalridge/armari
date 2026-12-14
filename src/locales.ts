@@ -4996,6 +4996,12 @@ export interface Messages {
    */
   graphViewModeAria(): string;
   /**
+   * Button that opens the citation graph scope and display filter popover.
+   *
+   * `Filters`
+   */
+  graphFiltersBtn(): string;
+  /**
    * Accessible label for accessible node list mode.
    *
    * `Node list`
@@ -11696,6 +11702,7 @@ const catalog = createCatalog<Messages>({
     "graphDirIncoming": [],
     "graphDepthLabel": [],
     "graphViewModeAria": [],
+    "graphFiltersBtn": [],
     "graphListMode": [],
     "graphMapMode": [],
     "graphTimelineMode": [],
@@ -13530,6 +13537,7 @@ const catalog = createCatalog<Messages>({
       "graphDirIncoming": "Citations",
       "graphDepthLabel": "Hop depth",
       "graphViewModeAria": "Graph display mode",
+      "graphFiltersBtn": "Filters",
       "graphListMode": "Node list",
       "graphMapMode": "Map",
       "graphTimelineMode": "Timeline",
@@ -15363,6 +15371,7 @@ const catalog = createCatalog<Messages>({
       "graphDirIncoming": "Zitationen",
       "graphDepthLabel": "Hop-Tiefe",
       "graphViewModeAria": "Graph-Ansichtsmodus",
+      "graphFiltersBtn": "Filter",
       "graphListMode": "Knotenliste",
       "graphMapMode": "Karte",
       "graphTimelineMode": "Zeitleiste",
@@ -17196,6 +17205,7 @@ const catalog = createCatalog<Messages>({
       "graphDirIncoming": "被引用",
       "graphDepthLabel": "ホップ数",
       "graphViewModeAria": "グラフ表示モード",
+      "graphFiltersBtn": "フィルタ",
       "graphListMode": "ノード一覧",
       "graphMapMode": "マップ",
       "graphTimelineMode": "タイムライン",
@@ -19029,6 +19039,7 @@ const catalog = createCatalog<Messages>({
       "graphDirIncoming": "施引文献",
       "graphDepthLabel": "跳数深度",
       "graphViewModeAria": "图谱显示模式",
+      "graphFiltersBtn": "筛选",
       "graphListMode": "节点列表",
       "graphMapMode": "图谱",
       "graphTimelineMode": "时间线",
@@ -20862,6 +20873,7 @@ const catalog = createCatalog<Messages>({
       "graphDirIncoming": "施引文獻",
       "graphDepthLabel": "跳數深度",
       "graphViewModeAria": "圖譜顯示模式",
+      "graphFiltersBtn": "篩選",
       "graphListMode": "節點列表",
       "graphMapMode": "圖譜",
       "graphTimelineMode": "時間軸",

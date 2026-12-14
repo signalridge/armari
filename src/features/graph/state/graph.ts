@@ -38,6 +38,8 @@ export interface GraphState {
   inspectorTab: GraphInspectorTab;
   /** Whether the paper list panel beside the map/timeline is open (null follows viewport width). */
   sideListOpen: boolean | null;
+  /** Whether the topbar filter/display popover is open. */
+  filtersOpen: boolean;
   /** Legend disclosure: explicit user choice (persisted), or null to follow the viewport size. */
   legendOpen: boolean | null;
   seedNodeIds: string[];
@@ -108,6 +110,7 @@ export const graphStore = createStore<GraphState>({
   viewMode: "map",
   inspectorTab: "neighbors",
   sideListOpen: null,
+  filtersOpen: false,
   legendOpen: readLegendPreference(),
   seedNodeIds: [],
   nodes: [],
@@ -174,6 +177,7 @@ export function resetGraphForSwitch(): void {
     viewMode: "map",
     inspectorTab: "neighbors",
     sideListOpen: null,
+    filtersOpen: false,
     legendOpen: prevLegendOpen,
     seedNodeIds: [],
     nodes: [],
@@ -510,6 +514,10 @@ export function setGraphLegendOpen(legendOpen: boolean): void {
 
 export function setGraphSideListOpen(sideListOpen: boolean): void {
   graphStore.update((s) => ({ ...s, sideListOpen }));
+}
+
+export function setGraphFiltersOpen(filtersOpen: boolean): void {
+  graphStore.update((s) => ({ ...s, filtersOpen }));
 }
 
 /** Clears the selected node (Escape on the canvas); the inspector falls back to its empty state. */

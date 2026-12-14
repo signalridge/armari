@@ -845,6 +845,28 @@
     position: fixed;
   }
 
+  .ui-popover-panel {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    inset-inline-end: 0;
+    padding: var(--space-3-5);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+    z-index: var(--z-dropdown);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    color: var(--ink-primary);
+  }
+
+  .ui-popover-panel[popover] {
+    margin: 0;
+    inset: auto;
+    position: fixed;
+  }
+
   .ui-menu-item {
     display: flex;
     align-items: center;

@@ -606,6 +606,35 @@ export function menuPopover(params: {
   </div>`;
 }
 
+export function popoverPanel(params: {
+  open: boolean;
+  ariaLabel: string;
+  onClose: () => void;
+  className?: string;
+  panelId?: string;
+  content: TemplateResult;
+}): TemplateResult | typeof nothing {
+  if (!params.open) return nothing;
+  return html`<div
+    class="ui-popover-panel ${params.className ?? ""}"
+    id=${params.panelId ?? nothing}
+    role="dialog"
+    popover="manual"
+    aria-label=${params.ariaLabel}
+    ${topLayerPopover({ onClose: params.onClose })}
+    @keydown=${(e: KeyboardEvent) => {
+      if (isImeComposing(e)) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        params.onClose();
+      }
+    }}
+  >
+    ${params.content}
+  </div>`;
+}
+
 export function focusOpenDialog(): void {
   focusOverlayPanel(".dialog-panel, .ui-dialog-panel");
 }

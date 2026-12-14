@@ -373,20 +373,29 @@ func DefaultViewSpecs(paperID, annotatedPaperID string) []ViewSpec {
 				window.location.hash = '#/graph';
 				let tries = 0;
 				const timer = setInterval(() => {
+					const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
 					const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
 					const seg = document.querySelector('header.topbar [data-seg-value="map"]');
-					if (sw && seg) {
+					if (filterBtn && !sw) {
+						filterBtn.click();
+					} else if (sw && seg) {
 						clearInterval(timer);
 						if (sw.getAttribute('aria-checked') !== 'true') sw.click();
 						seg.click();
+						if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
 					} else if (++tries > 40) clearInterval(timer);
 				}, 50);
 			})()`, closeOverlays),
 			CleanupJS: `(() => {
-				const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
-				if (sw && sw.getAttribute('aria-checked') === 'true') sw.click();
-				const seg = document.querySelector('header.topbar [data-seg-value="map"]');
-				if (seg) seg.click();
+				const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
+				if (filterBtn && !document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]')) filterBtn.click();
+				setTimeout(() => {
+					const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
+					if (sw && sw.getAttribute('aria-checked') === 'true') sw.click();
+					const seg = document.querySelector('header.topbar [data-seg-value="map"]');
+					if (seg) seg.click();
+					if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
+				}, 60);
 			})()`,
 		},
 		{
@@ -397,20 +406,29 @@ func DefaultViewSpecs(paperID, annotatedPaperID string) []ViewSpec {
 				window.location.hash = '#/graph';
 				let tries = 0;
 				const timer = setInterval(() => {
+					const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
 					const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
 					const seg = document.querySelector('header.topbar [data-seg-value="timeline"]');
-					if (sw && seg) {
+					if (filterBtn && !sw) {
+						filterBtn.click();
+					} else if (sw && seg) {
 						clearInterval(timer);
 						if (sw.getAttribute('aria-checked') !== 'true') sw.click();
 						seg.click();
+						if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
 					} else if (++tries > 40) clearInterval(timer);
 				}, 50);
 			})()`, closeOverlays),
 			CleanupJS: `(() => {
-				const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
-				if (sw && sw.getAttribute('aria-checked') === 'true') sw.click();
-				const seg = document.querySelector('header.topbar [data-seg-value="map"]');
-				if (seg) seg.click();
+				const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
+				if (filterBtn && !document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]')) filterBtn.click();
+				setTimeout(() => {
+					const sw = document.querySelector('[data-testid="graph-include-unmatched"] [role="switch"]');
+					if (sw && sw.getAttribute('aria-checked') === 'true') sw.click();
+					const seg = document.querySelector('header.topbar [data-seg-value="map"]');
+					if (seg) seg.click();
+					if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
+				}, 60);
 			})()`,
 		},
 		{
@@ -424,14 +442,18 @@ func DefaultViewSpecs(paperID, annotatedPaperID string) []ViewSpec {
 				window.location.hash = '#/graph';
 				let tries = 0;
 				const timer = setInterval(() => {
+					const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
 					const sel = document.querySelector('.graph-seed-select select');
-					if (sel && sel.options.length > 1) {
+					if (filterBtn && !sel) {
+						filterBtn.click();
+					} else if (sel && sel.options.length > 1) {
 						clearInterval(timer);
 						const opts = Array.from(sel.options).filter((o) => o.value);
 						const pick = opts.find((o) => /look once|1506\.02640/i.test(o.text)) || opts[opts.length - 1];
 						if (pick) {
 							sel.value = pick.value;
 							sel.dispatchEvent(new Event('change', { bubbles: true }));
+							if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
 							// Press Fit once the lone seed is laid out: the fitted seed sits mid-canvas.
 							setTimeout(() => {
 								const fit = document.querySelector('.graph-controls button[aria-label][title]:last-of-type');
@@ -451,9 +473,12 @@ func DefaultViewSpecs(paperID, annotatedPaperID string) []ViewSpec {
 				window.location.hash = '#/graph';
 				let tries = 0;
 				const timer = setInterval(() => {
+					const filterBtn = document.querySelector('header.topbar [data-action="graph-filters"]');
 					const sel = document.querySelector('.graph-seed-select select');
 					const seg = document.querySelector('header.topbar [data-seg-value="timeline"]');
-					if (sel && seg && sel.options.length > 1) {
+					if (filterBtn && !sel) {
+						filterBtn.click();
+					} else if (sel && seg && sel.options.length > 1) {
 						clearInterval(timer);
 						const opts = Array.from(sel.options).filter((o) => o.value);
 						const pick = opts.find((o) => /look once|1506\.02640/i.test(o.text)) || opts[opts.length - 1];
@@ -462,6 +487,7 @@ func DefaultViewSpecs(paperID, annotatedPaperID string) []ViewSpec {
 							sel.dispatchEvent(new Event('change', { bubbles: true }));
 						}
 						seg.click();
+						if (filterBtn && filterBtn.getAttribute('aria-expanded') === 'true') filterBtn.click();
 					} else if (++tries > 40) clearInterval(timer);
 				}, 50);
 			})()`, closeOverlays),
