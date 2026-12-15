@@ -771,14 +771,45 @@ export function prevPage(): void {
   }
 }
 
-export function setScale(nextScale: number, preset: ZoomPreset = "custom"): void {
-  const clamped = Math.max(0.4, Math.min(4.0, Math.round(nextScale * 100) / 100));
-  readerStore.update((s) => ({
-    ...s,
-    scale: clamped,
-    zoomPreset: preset,
-  }));
+export function persistReadingPosition(): void {
   saveReadingPosition();
+}
+
+export function setScale(
+  nextScale: number,
+  preset: ZoomPreset = "custom",
+  options?: { deferPersist?: boolean },
+): void {
+  const clamped = Math.max(0.4, Math.min(4.0, Math.round(nextScale * 100) / 100));
+  const tab = getActiveTab();
+  let persistedMap: Record<string, ReadingPosition> | null = null;
+  readerStore.update((s) => {
+    if (s.scale === clamped && s.zoomPreset === preset) {
+      return s;
+    }
+    if (!tab || s.numPages <= 0) {
+      return { ...s, scale: clamped, zoomPreset: preset };
+    }
+    const nextMap = {
+      ...s.positionsByAttachment,
+      [tab.attachmentId]: {
+        page: s.currentPage,
+        scale: clamped,
+        zoomPreset: preset,
+        updatedAt: Date.now(),
+      },
+    };
+    persistedMap = nextMap;
+    return {
+      ...s,
+      scale: clamped,
+      zoomPreset: preset,
+      positionsByAttachment: nextMap,
+    };
+  });
+  if (persistedMap && !options?.deferPersist) {
+    persistPositions(persistedMap);
+  }
 }
 
 export function zoomIn(): void {

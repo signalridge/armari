@@ -532,6 +532,8 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
 
 .reader-page-canvas {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
 [data-paper="dim"] .reader-page-canvas {

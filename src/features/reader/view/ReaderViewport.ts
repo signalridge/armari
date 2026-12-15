@@ -23,6 +23,7 @@ import {
   autoFitViewportIfNeeded,
   getActiveTab,
   getPageLabel,
+  persistReadingPosition,
   readerStore,
   recordPageDimensions,
   reportActionError,
@@ -49,7 +50,13 @@ interface SafariGestureEvent extends UIEvent {
 const PINCH_ZOOM_MIN = 0.4;
 const PINCH_ZOOM_MAX = 4.0;
 const PINCH_WHEEL_SENSITIVITY = 0.01;
-const PINCH_SETTLE_MS = 110;
+const PINCH_SETTLE_MS = 90;
+
+interface ActivePageRender {
+  pageNumber: number;
+  renderKey: string;
+  token: number;
+}
 
 interface ViewportController {
   rootEl: HTMLElement;
@@ -60,6 +67,10 @@ interface ViewportController {
   renderedTextKey: Map<number, string>;
   textTimers: Map<number, ReturnType<typeof setTimeout>>;
   renderTokens: Map<number, number>;
+  /** Prioritized page numbers waiting for the single-slot PDFium render pump (visible pages first, then neighbors). */
+  renderQueue: number[];
+  /** Currently executing PDFium render IPC (at most one in flight so stale zooms never pile up in the worker). */
+  activeRender: ActivePageRender | null;
   lastScrollSeq: number;
   lastPulseKey: number;
   rafScroll: number | null;
@@ -68,10 +79,14 @@ interface ViewportController {
   pendingTargetTimer: ReturnType<typeof setTimeout> | null;
   resizeObserver: ResizeObserver | null;
   docKey: string;
+  lastAttachmentId: string;
   observedDocKey: string;
-  /** True while a trackpad pinch gesture is actively changing scale; defers heavy WASM bitmap re-renders until settle. */
+  /** True while zoom is actively changing; defers heavy WASM bitmap re-renders while CSS stretches the existing canvas at 60fps. */
   deferBitmapRender: boolean;
   zoomSettleTimer: ReturnType<typeof setTimeout> | null;
+  zoomNeedsPersist: boolean;
+  rafZoom: number | null;
+  pendingInteractiveZoom: { scale: number; clientX?: number; clientY?: number } | null;
   pendingZoomScroll: { scrollLeft: number; scrollTop: number } | null;
   gestureActive: boolean;
   gestureStartScale: number;
@@ -205,60 +220,90 @@ function scheduleTextLayer(
   }
 }
 
-function renderSinglePage(
-  ctrl: ViewportController,
-  viewer: PDFViewer,
-  pageNumber: number,
-  scale: number,
-  renderKey: string,
-): void {
-  const frame = ctrl.rootEl.querySelector<HTMLElement>(
-    `.reader-page-frame[data-page="${pageNumber}"]`,
-  );
-  const canvas = frame?.querySelector<HTMLCanvasElement>("canvas.reader-page-canvas");
-  if (!frame || !canvas) return;
+function scheduleZoomSettle(ctrl: ViewportController, delayMs = PINCH_SETTLE_MS): void {
+  ctrl.deferBitmapRender = true;
+  if (ctrl.zoomSettleTimer !== null) {
+    clearTimeout(ctrl.zoomSettleTimer);
+  }
+  ctrl.zoomSettleTimer = setTimeout(() => {
+    flushInteractiveZoomRender(ctrl);
+  }, delayMs);
+}
 
-  if (ctrl.renderedBitmapKey.get(pageNumber) === renderKey && canvas.width > 0) {
-    if (ctrl.renderedTextKey.get(pageNumber) !== renderKey) {
-      const token = ctrl.renderTokens.get(pageNumber) ?? 0;
-      scheduleTextLayer(ctrl, viewer, pageNumber, scale, renderKey, token);
+function pumpRenderQueue(ctrl: ViewportController): void {
+  if (ctrl.deferBitmapRender) return;
+  if (ctrl.activeRender !== null) return;
+
+  const state = readerStore.get();
+  const viewer = state.viewer;
+  const tab = getActiveTab();
+  if (!viewer || !tab || state.numPages <= 0) {
+    ctrl.renderQueue = [];
+    return;
+  }
+
+  const renderKey = makeRenderKey(tab.attachmentId, state.scale, state.numPages);
+
+  while (ctrl.renderQueue.length > 0) {
+    const pageNumber = ctrl.renderQueue.shift()!;
+    const frame = ctrl.rootEl.querySelector<HTMLElement>(
+      `.reader-page-frame[data-page="${pageNumber}"]`,
+    );
+    const canvas = frame?.querySelector<HTMLCanvasElement>("canvas.reader-page-canvas");
+    if (!frame || !canvas) continue;
+
+    if (ctrl.renderedBitmapKey.get(pageNumber) === renderKey && canvas.width > 0) {
+      if (ctrl.renderedTextKey.get(pageNumber) !== renderKey) {
+        const token = ctrl.renderTokens.get(pageNumber) ?? 0;
+        scheduleTextLayer(ctrl, viewer, pageNumber, state.scale, renderKey, token);
+      }
+      continue;
     }
+    if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+      continue;
+    }
+
+    const token = (ctrl.renderTokens.get(pageNumber) ?? 0) + 1;
+    ctrl.renderTokens.set(pageNumber, token);
+    ctrl.inFlightBitmapKey.set(pageNumber, renderKey);
+    ctrl.activeRender = { pageNumber, renderKey, token };
+    const existingTimer = ctrl.textTimers.get(pageNumber);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      ctrl.textTimers.delete(pageNumber);
+    }
+
+    void viewer
+      .renderPageInto(pageNumber, canvas, null, state.scale, { fillContainer: true })
+      .then((res) => {
+        if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+          ctrl.inFlightBitmapKey.delete(pageNumber);
+        }
+        if (ctrl.renderTokens.get(pageNumber) !== token) return;
+        ctrl.renderedBitmapKey.set(pageNumber, renderKey);
+        recordPageDimensions(pageNumber, res.widthPoints, res.heightPoints);
+        if (ctrl.visiblePages.has(pageNumber) || ctrl.observer === null) {
+          scheduleTextLayer(ctrl, viewer, pageNumber, state.scale, renderKey, token);
+        }
+      })
+      .catch((err) => {
+        if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
+          ctrl.inFlightBitmapKey.delete(pageNumber);
+        }
+        if (ctrl.renderTokens.get(pageNumber) === token && readerStore.get().viewer === viewer) {
+          reportRenderError(err);
+        }
+      })
+      .finally(() => {
+        if (ctrl.activeRender?.token === token && ctrl.activeRender.pageNumber === pageNumber) {
+          ctrl.activeRender = null;
+        }
+        if (controllers.get(ctrl.rootEl) === ctrl) {
+          pumpRenderQueue(ctrl);
+        }
+      });
     return;
   }
-  if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
-    return;
-  }
-
-  const token = (ctrl.renderTokens.get(pageNumber) ?? 0) + 1;
-  ctrl.renderTokens.set(pageNumber, token);
-  ctrl.inFlightBitmapKey.set(pageNumber, renderKey);
-  const existingTimer = ctrl.textTimers.get(pageNumber);
-  if (existingTimer) {
-    clearTimeout(existingTimer);
-    ctrl.textTimers.delete(pageNumber);
-  }
-
-  void viewer
-    .renderPageInto(pageNumber, canvas, null, scale)
-    .then((res) => {
-      if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
-        ctrl.inFlightBitmapKey.delete(pageNumber);
-      }
-      if (ctrl.renderTokens.get(pageNumber) !== token) return;
-      ctrl.renderedBitmapKey.set(pageNumber, renderKey);
-      recordPageDimensions(pageNumber, res.widthPoints, res.heightPoints);
-      if (ctrl.visiblePages.has(pageNumber) || ctrl.observer === null) {
-        scheduleTextLayer(ctrl, viewer, pageNumber, scale, renderKey, token);
-      }
-    })
-    .catch((err) => {
-      if (ctrl.inFlightBitmapKey.get(pageNumber) === renderKey) {
-        ctrl.inFlightBitmapKey.delete(pageNumber);
-      }
-      if (ctrl.renderTokens.get(pageNumber) === token && readerStore.get().viewer === viewer) {
-        reportRenderError(err);
-      }
-    });
 }
 
 function syncVisibleWindow(ctrl: ViewportController): void {
@@ -268,7 +313,6 @@ function syncVisibleWindow(ctrl: ViewportController): void {
   const tab = getActiveTab();
   if (!viewer || !tab || state.numPages <= 0) return;
 
-  const renderKey = makeRenderKey(tab.attachmentId, state.scale, state.numPages);
   const numPages = state.numPages;
 
   let minVis = state.currentPage;
@@ -289,9 +333,21 @@ function syncVisibleWindow(ctrl: ViewportController): void {
     }
   }
 
+  // Prioritize currently visible pages (closest to currentPage first), then off-screen prefetch neighbors.
+  const visibleList: number[] = [];
+  const prefetchList: number[] = [];
   for (let p = renderMin; p <= renderMax; p += 1) {
-    renderSinglePage(ctrl, viewer, p, state.scale, renderKey);
+    const isVisible = ctrl.visiblePages.size > 0 ? ctrl.visiblePages.has(p) : p === state.currentPage;
+    if (isVisible) visibleList.push(p);
+    else prefetchList.push(p);
   }
+  const byDistance = (a: number, b: number) =>
+    Math.abs(a - state.currentPage) - Math.abs(b - state.currentPage) || a - b;
+  visibleList.sort(byDistance);
+  prefetchList.sort(byDistance);
+
+  ctrl.renderQueue = [...visibleList, ...prefetchList];
+  pumpRenderQueue(ctrl);
 }
 
 /** Re-aligns the jump target to the viewport top when layout shifted it. */
@@ -312,22 +368,7 @@ function scrollLocatorIntoView(ctrl: ViewportController): void {
   }
 }
 
-function flushInteractiveZoomRender(ctrl: ViewportController): void {
-  if (ctrl.zoomSettleTimer !== null) {
-    clearTimeout(ctrl.zoomSettleTimer);
-    ctrl.zoomSettleTimer = null;
-  }
-  if (!ctrl.deferBitmapRender) return;
-  ctrl.deferBitmapRender = false;
-  syncVisibleWindow(ctrl);
-}
-
-/**
- * Applies a trackpad pinch / Ctrl+wheel zoom factor anchored to the pointer
- * coordinates so the text under the user's fingers stays pinned, deferring
- * high-DPI PDFium re-rasterization until the pinch settles.
- */
-function applyInteractiveZoom(
+function commitInteractiveZoom(
   ctrl: ViewportController,
   rawNextScale: number,
   clientX?: number,
@@ -356,20 +397,82 @@ function applyInteractiveZoom(
   const ratio = nextScale / prevScale;
 
   releasePendingTarget(ctrl);
-  ctrl.deferBitmapRender = true;
-  if (ctrl.zoomSettleTimer !== null) {
-    clearTimeout(ctrl.zoomSettleTimer);
-  }
-  ctrl.zoomSettleTimer = setTimeout(() => {
-    flushInteractiveZoomRender(ctrl);
-  }, PINCH_SETTLE_MS);
+  scheduleZoomSettle(ctrl, PINCH_SETTLE_MS);
+  ctrl.zoomNeedsPersist = true;
 
   ctrl.pendingZoomScroll = {
     scrollLeft: Math.max(0, contentX * ratio - anchorX),
     scrollTop: Math.max(0, contentY * ratio - anchorY),
   };
 
-  setScale(nextScale, "custom");
+  setScale(nextScale, "custom", { deferPersist: true });
+}
+
+function flushInteractiveZoomRender(ctrl: ViewportController): void {
+  if (ctrl.rafZoom !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(ctrl.rafZoom);
+    ctrl.rafZoom = null;
+  }
+  if (ctrl.pendingInteractiveZoom) {
+    const pending = ctrl.pendingInteractiveZoom;
+    ctrl.pendingInteractiveZoom = null;
+    commitInteractiveZoom(ctrl, pending.scale, pending.clientX, pending.clientY);
+  }
+  if (ctrl.zoomSettleTimer !== null) {
+    clearTimeout(ctrl.zoomSettleTimer);
+    ctrl.zoomSettleTimer = null;
+  }
+  if (ctrl.zoomNeedsPersist) {
+    ctrl.zoomNeedsPersist = false;
+    persistReadingPosition();
+  }
+  if (!ctrl.deferBitmapRender) return;
+  ctrl.deferBitmapRender = false;
+  const state = readerStore.get();
+  const tab = getActiveTab();
+  if (tab) {
+    const nextKey = makeRenderKey(tab.attachmentId, state.scale, state.numPages);
+    if (ctrl.docKey !== nextKey) {
+      ctrl.docKey = nextKey;
+      ctrl.lastAttachmentId = tab.attachmentId;
+      ctrl.renderedBitmapKey.clear();
+      ctrl.inFlightBitmapKey.clear();
+      ctrl.renderedTextKey.clear();
+      ctrl.renderQueue = [];
+    }
+  }
+  syncVisibleWindow(ctrl);
+}
+
+/**
+ * Applies a trackpad pinch / Ctrl+wheel zoom factor anchored to the pointer
+ * coordinates so the text under the user's fingers stays pinned, coalescing
+ * rapid same-frame events to display refresh rate and deferring high-DPI
+ * PDFium re-rasterization until the pinch settles.
+ */
+function applyInteractiveZoom(
+  ctrl: ViewportController,
+  rawNextScale: number,
+  clientX?: number,
+  clientY?: number,
+): void {
+  if (ctrl.rafZoom === null) {
+    commitInteractiveZoom(ctrl, rawNextScale, clientX, clientY);
+    if (typeof requestAnimationFrame === "function") {
+      ctrl.rafZoom = requestAnimationFrame(() => {
+        ctrl.rafZoom = null;
+        if (controllers.get(ctrl.rootEl) !== ctrl) return;
+        const pending = ctrl.pendingInteractiveZoom;
+        ctrl.pendingInteractiveZoom = null;
+        if (pending) {
+          commitInteractiveZoom(ctrl, pending.scale, pending.clientX, pending.clientY);
+        }
+      });
+    }
+    return;
+  }
+  ctrl.pendingInteractiveZoom = { scale: rawNextScale, clientX, clientY };
+  scheduleZoomSettle(ctrl, PINCH_SETTLE_MS);
 }
 
 function disposeViewportController(el: HTMLElement): void {
@@ -381,6 +484,8 @@ function disposeViewportController(el: HTMLElement): void {
   ctrl.resizeObserver?.disconnect();
   ctrl.resizeObserver = null;
   fittedViewportKeys.delete(el);
+  ctrl.renderQueue = [];
+  ctrl.activeRender = null;
   for (const timer of ctrl.textTimers.values()) {
     clearTimeout(timer);
   }
@@ -389,6 +494,11 @@ function disposeViewportController(el: HTMLElement): void {
     clearTimeout(ctrl.zoomSettleTimer);
     ctrl.zoomSettleTimer = null;
   }
+  if (ctrl.rafZoom !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(ctrl.rafZoom);
+    ctrl.rafZoom = null;
+  }
+  ctrl.pendingInteractiveZoom = null;
   if (ctrl.pendingTargetTimer !== null) {
     clearTimeout(ctrl.pendingTargetTimer);
     ctrl.pendingTargetTimer = null;
@@ -449,6 +559,8 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       renderedTextKey: new Map(),
       textTimers: new Map(),
       renderTokens: new Map(),
+      renderQueue: [],
+      activeRender: null,
       lastScrollSeq: -1,
       lastPulseKey: -1,
       rafScroll: null,
@@ -456,9 +568,13 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       pendingTargetTimer: null,
       resizeObserver: null,
       docKey: renderKey,
+      lastAttachmentId: tab?.attachmentId ?? "",
       observedDocKey: "",
       deferBitmapRender: false,
       zoomSettleTimer: null,
+      zoomNeedsPersist: false,
+      rafZoom: null,
+      pendingInteractiveZoom: null,
       pendingZoomScroll: null,
       gestureActive: false,
       gestureStartScale: state.scale,
@@ -508,7 +624,8 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       if (!Number.isFinite(dy) || dy === 0) return;
       const clampedDy = Math.max(-80, Math.min(80, dy));
       const factor = Math.exp(-clampedDy * PINCH_WHEEL_SENSITIVITY);
-      applyInteractiveZoom(ctrl!, readerStore.get().scale * factor, ev.clientX, ev.clientY);
+      const baseScale = ctrl!.pendingInteractiveZoom?.scale ?? readerStore.get().scale;
+      applyInteractiveZoom(ctrl!, baseScale * factor, ev.clientX, ev.clientY);
     };
 
     const onGestureStart = (rawEv: Event) => {
@@ -594,8 +711,23 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     controllers.set(el, ctrl);
   }
 
+  const currentAttachmentId = tab?.attachmentId ?? "";
   if (ctrl.docKey !== renderKey) {
+    const isSameDocScaleChange =
+      currentAttachmentId !== "" && ctrl.lastAttachmentId === currentAttachmentId;
     ctrl.docKey = renderKey;
+    ctrl.lastAttachmentId = currentAttachmentId;
+    ctrl.renderQueue = [];
+    if (ctrl.activeRender && ctrl.activeRender.renderKey !== renderKey) {
+      const stalePage = ctrl.activeRender.pageNumber;
+      ctrl.renderTokens.set(stalePage, (ctrl.renderTokens.get(stalePage) ?? 0) + 1);
+      const staleCanvas = el.querySelector<HTMLCanvasElement>(
+        `.reader-page-frame[data-page="${stalePage}"] canvas.reader-page-canvas`,
+      );
+      if (staleCanvas) {
+        state.viewer?.cancelPageRender?.(staleCanvas);
+      }
+    }
     for (const timer of ctrl.textTimers.values()) {
       clearTimeout(timer);
     }
@@ -604,6 +736,11 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     ctrl.inFlightBitmapKey.clear();
     ctrl.renderedTextKey.clear();
     selectionDraft = null;
+    if (isSameDocScaleChange) {
+      scheduleZoomSettle(ctrl, PINCH_SETTLE_MS);
+    }
+  } else {
+    ctrl.lastAttachmentId = currentAttachmentId;
   }
 
   if (ctrl.pendingZoomScroll) {

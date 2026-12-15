@@ -93,6 +93,8 @@ export interface PageRenderOptions {
   skipTextLayer?: boolean;
   /** Bypass the page bitmap LRU cache (used for 150px thumbnails so page caches stay warm). */
   bypassBitmapCache?: boolean;
+  /** Let CSS `width: 100%; height: 100%` size the canvas to its frame instead of stamping fixed inline pixel dimensions. */
+  fillContainer?: boolean;
 }
 
 export interface PageRenderResult {
@@ -774,8 +776,15 @@ class EmbedPDFViewer implements PDFViewer {
         if (ctx) {
           canvas.width = cached.canvas.width;
           canvas.height = cached.canvas.height;
-          canvas.style.width = `${cached.cssWidth}px`;
-          canvas.style.height = `${cached.cssHeight}px`;
+          if (options?.fillContainer) {
+            if (canvas.style) {
+              canvas.style.width = "";
+              canvas.style.height = "";
+            }
+          } else if (canvas.style) {
+            canvas.style.width = `${cached.cssWidth}px`;
+            canvas.style.height = `${cached.cssHeight}px`;
+          }
           ctx.drawImage(cached.canvas, 0, 0);
           recordCacheEvent(true);
           if (textLayerContainer && !options?.skipTextLayer) {
@@ -823,8 +832,15 @@ class EmbedPDFViewer implements PDFViewer {
 
     canvas.width = pxW;
     canvas.height = pxH;
-    canvas.style.width = `${cssW}px`;
-    canvas.style.height = `${cssH}px`;
+    if (options?.fillContainer) {
+      if (canvas.style) {
+        canvas.style.width = "";
+        canvas.style.height = "";
+      }
+    } else if (canvas.style) {
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+    }
     const ctx = canvas.getContext("2d");
     const buf = rendered.buffer as ArrayBuffer | undefined;
     if (ctx && buf) {

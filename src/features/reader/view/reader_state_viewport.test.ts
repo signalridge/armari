@@ -522,4 +522,86 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       localDom.cleanup();
     }
   });
+
+  test("ReaderViewport prioritizes visible page over off-screen neighbors, passes fillContainer, and coalesces rapid continuous zoom", async () => {
+    const renderLog: Array<{ page: number; scale: number; fillContainer?: boolean }> = [];
+    let maxConcurrent = 0;
+    let inFlight = 0;
+    const mockViewer = Object.assign(createMockViewer(), { numPages: 5 });
+    mockViewer.renderPageInto = async (pageNum, canvas, _textLayer, scale, options) => {
+      inFlight += 1;
+      maxConcurrent = Math.max(maxConcurrent, inFlight);
+      renderLog.push({ page: pageNum, scale, fillContainer: options?.fillContainer });
+      await new Promise((r) => setTimeout(r, 8));
+      canvas.width = Math.round(612 * scale);
+      canvas.height = Math.round(792 * scale);
+      inFlight -= 1;
+      return { page: pageNum, widthPoints: 612, heightPoints: 792, durationMs: 8 };
+    };
+    setOpenPDFForTests(async () => mockViewer);
+    await openDocument({
+      paperId: "p-prio",
+      attachmentId: "att-prio",
+      title: "Priority Test",
+      url: "https://mock/att-prio",
+    });
+    goToPage(3, false);
+    setScale(1.0, "custom");
+
+    const localDom = installFakeDom();
+    const { fakeViewport } = createNavHarness(localDom.document, [], 5);
+    Object.assign(fakeViewport, {
+      clientWidth: 800,
+      clientHeight: 600,
+      scrollLeft: 0,
+      scrollTop: 0,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 }),
+    });
+    for (const frame of fakeViewport.querySelectorAll(".reader-page-frame[data-page]")) {
+      const p = Number(frame.getAttribute("data-page"));
+      // Only page 3 is inside the viewport rect [0..600]; pages 2 & 4 are off-screen neighbors.
+      const top = p === 3 ? 40 : p < 3 ? -2000 : 2000;
+      Object.assign(frame, {
+        getBoundingClientRect: () => ({ left: 100, top, width: 612, height: 792, right: 712, bottom: top + 792 }),
+      });
+    }
+
+    let refFn: ((el?: Element) => void) | null = null;
+    try {
+      const tpl = renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+      const flat = flattenTemplate(tpl);
+      const refDir = flat.values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      expect(refDir).toBeDefined();
+      refFn = refDir!.values[0]!;
+
+      // Initial mount renders immediately with visible page 3 FIRST, before off-screen pages 2 and 4.
+      refFn(fakeViewport as unknown as Element);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(renderLog.length).toBeGreaterThanOrEqual(1);
+      expect(renderLog[0]).toEqual({ page: 3, scale: 1.0, fillContainer: true });
+      expect(maxConcurrent).toBe(1);
+
+      // Continuous rapid zoom steps (e.g. clicking + repeatedly or pinching continuously)
+      // must coalesce and NEVER send intermediate scales (1.3, 1.6, 1.9) to PDFium.
+      renderLog.length = 0;
+      for (const s of [1.3, 1.6, 1.9, 2.2]) {
+        setScale(s, "custom");
+        renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+        await flushMicrotasks(2);
+      }
+      expect(renderLog.length).toBe(0);
+
+      // After settle (~90ms), only the final 2.2 scale renders, starting with visible page 3 FIRST.
+      await new Promise((r) => setTimeout(r, 150));
+      expect(renderLog.length).toBeGreaterThanOrEqual(1);
+      expect(renderLog[0]).toEqual({ page: 3, scale: 2.2, fillContainer: true });
+      expect(renderLog.every((entry) => entry.scale === 2.2)).toBe(true);
+      expect(maxConcurrent).toBe(1);
+    } finally {
+      refFn?.(undefined);
+      localDom.cleanup();
+    }
+  });
 });
