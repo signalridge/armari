@@ -6,6 +6,7 @@ import {
   cancelModelDownload,
   downloadModel,
   reindexEmbeddings,
+  setLibrarySemanticEnabled,
   settingsStore,
   validateModel,
   type PendingDownloadAction,
@@ -364,6 +365,20 @@ export function renderEmbeddingSection(
     actions: renderModelControls(m, RERANKER_MODEL_ID, rerankInfo, onRefresh),
   });
 
+  const librarySemanticRow = fieldRow({
+    label: m.settingsLibrarySemanticTitle(),
+    interactive: true,
+    value: html`<div class="set-ai-inline">
+      ${toggle({
+        checked: st.librarySemanticEnabled,
+        disabled: st.saving || st.unavailable,
+        ariaLabel: m.settingsLibrarySemanticTitle(),
+        onToggle: (next) => void setLibrarySemanticEnabled(next),
+      })}
+    </div>`,
+    description: m.settingsLibrarySemanticDesc(),
+  });
+
   return section({
     title: m.settingsEmbedProfilesTitle(),
     subtitle: m.settingsEmbedProfilesSub(),
@@ -384,12 +399,12 @@ export function renderEmbeddingSection(
             </div>`,
           })
         : nothing}
-      ${renderReindexBanner(m, st.embeddingIndex)}
+      ${st.librarySemanticEnabled ? renderReindexBanner(m, st.embeddingIndex) : nothing}
       ${card({
         padding: "md",
         children: propertyList({
           divided: true,
-          rows: [...profileRows, rerankRow],
+          rows: [librarySemanticRow, ...profileRows, rerankRow],
         }),
       })}
     </div>`,

@@ -228,9 +228,7 @@ describe("CSL formatted citations & BibLaTeX/RIS/CSL-JSON export state", () => {
     libraryStore.update((s) => ({
       ...s,
       query: "nonexistent-needle",
-      searchGrouping: "paper",
       searchHits: [],
-      passageHits: [],
       selection: { kind: "bucket", bucket: "all" },
     }));
     const zeroRes = resolveExportScope("currentView", null);

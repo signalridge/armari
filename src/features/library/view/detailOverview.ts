@@ -112,9 +112,6 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
   const needsReviewReason =
     typeof paper.extra?.needs_review_reason === "string" ? paper.extra.needs_review_reason : "";
   const noteSources = getAttachmentNoteSourceMap(paper);
-  const matchedPassage = lib.query.trim()
-    ? lib.passageHits.find((h) => h.paperId === paper.id)
-    : undefined;
   const matchedPaperHit = lib.query.trim()
     ? lib.searchHits.find((h) => h.paperId === paper.id)
     : undefined;
@@ -154,7 +151,7 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
   const suggestedTags = lib.tags.filter((t) => !assignedTagNames.has(t.name));
   const agentLabel = paper.private
     ? m.privateAgentBlocked()
-    : matchedPassage
+    : firstSnippet
       ? m.agentBoxHitLabel()
       : m.agentBoxLibraryLabel();
 
@@ -190,31 +187,20 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
     ${retractionBanner(paper.retraction, m)}
     ${needsOcrNotice(paper)}
 
-    ${matchedPassage
+    ${firstSnippet
       ? html`<div class="hit-box">
           <div class="insp-inline">
             <span class="s-where">
-              ${matchedPassage.section || m.passageLabel()} · ${m.listPageLabel(String(matchedPassage.locator?.page ?? 1))}
+              ${firstSnippet.section || firstSnippet.locator?.pageLabel || m.matchedHitLabel()} · ${m.listPageLabel(String(firstSnippet.locator?.page ?? 1))}
             </span>
-            <span class="grow"></span>
-            <span class="mono muted">${m.matchScoreLabel(matchedPassage.score.toFixed(2))}</span>
           </div>
-          <div>${sanitizePaperText(matchedPassage.text)}</div>
+          <div>
+            ${buildHighlightSlices(firstSnippet.text, firstSnippet.highlights).map((sl) =>
+              sl.mark ? html`<mark class="hit">${sl.text}</mark>` : html`${sl.text}`,
+            )}
+          </div>
         </div>`
-      : firstSnippet
-        ? html`<div class="hit-box">
-            <div class="insp-inline">
-              <span class="s-where">
-                ${firstSnippet.locator?.pageLabel || m.matchedHitLabel()} · ${m.listPageLabel(String(firstSnippet.locator?.page ?? 1))}
-              </span>
-            </div>
-            <div>
-              ${buildHighlightSlices(firstSnippet.text, firstSnippet.highlights).map((sl) =>
-                sl.mark ? html`<mark class="hit">${sl.text}</mark>` : html`${sl.text}`,
-              )}
-            </div>
-          </div>`
-        : nothing}
+      : nothing}
 
     ${mainAtt && mainAtt.state === "missing"
       ? html`<div class="warn-box">
@@ -693,11 +679,11 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
             paper,
             extraction: lib.detailExtraction,
             canExposePaths: app.canExposePaths,
-            passageSnippet: matchedPassage
+            passageSnippet: firstSnippet
               ? {
-                  section: matchedPassage.section,
-                  page: matchedPassage.locator?.page,
-                  text: matchedPassage.text,
+                  section: firstSnippet.section,
+                  page: firstSnippet.locator?.page,
+                  text: firstSnippet.text,
                 }
               : null,
           });

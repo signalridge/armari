@@ -100,14 +100,11 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
 
   syncSideTabsCache(paper);
   const mainAtt = paper.attachments?.find((a) => a.role === "main");
-  const matchedPassage = lib.query.trim()
-    ? lib.passageHits.find((h) => h.paperId === paper.id)
+  const matchedPaperHit = lib.query.trim()
+    ? lib.searchHits.find((h) => h.paperId === paper.id)
     : undefined;
-  const matchedPaperHit =
-    !matchedPassage && lib.query.trim()
-      ? lib.searchHits.find((h) => h.paperId === paper.id)
-      : undefined;
-  const matchedLocator = matchedPassage?.locator ?? matchedPaperHit?.snippets?.[0]?.locator ?? null;
+  const matchedSnippet = matchedPaperHit?.snippets?.[0];
+  const matchedLocator = matchedSnippet?.locator ?? null;
   const jumpAttId = matchedLocator?.attachmentId || mainAtt?.id;
   const jumpPage = matchedLocator?.page;
 
@@ -147,11 +144,11 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
           paper,
           extraction: lib.detailExtraction,
           canExposePaths: app.canExposePaths,
-          passageSnippet: matchedPassage
+          passageSnippet: matchedSnippet
             ? {
-                section: matchedPassage.section,
-                page: matchedPassage.locator?.page,
-                text: matchedPassage.text,
+                section: matchedSnippet.section,
+                page: matchedSnippet.locator?.page,
+                text: matchedSnippet.text,
               }
             : null,
         });

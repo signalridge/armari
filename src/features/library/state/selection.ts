@@ -1,7 +1,7 @@
 import { shouldLoadMore } from "../../../ui/virtualList";
 import { loadLibrary, loadPaperDetail, runSearch, scrollRowIntoView } from "./loading";
 import { libraryStore, maybeLoadVisibleCardSummaries, persistSort, persistViewMode, type LibraryState } from "./store";
-import type { CompactColumnDef, CompactColumnKey, DetailTab, LibrarySortKey, LibraryViewMode, SearchGrouping, SidebarSelection } from "./types";
+import type { CompactColumnDef, CompactColumnKey, DetailTab, LibrarySortKey, LibraryViewMode, SidebarSelection } from "./types";
 
 export function selectPaper(paperId: string): void {
   const cur = libraryStore.get();
@@ -153,9 +153,6 @@ export function moveSelection(delta: number): void {
 
 export function getVisiblePaperIds(s: LibraryState): string[] {
   if (s.query.trim()) {
-    if (s.searchGrouping === "passage") {
-      return s.passageHits.map((h) => h.paperId);
-    }
     return s.searchHits.map((h) => h.paperId);
   }
   return s.items.map((p) => p.id);
@@ -208,18 +205,6 @@ export function setViewMode(viewMode: LibraryViewMode): void {
     scrollResetToken: s.scrollResetToken + 1,
   }));
   maybeLoadVisibleCardSummaries();
-}
-
-export function setSearchGrouping(searchGrouping: SearchGrouping): void {
-  libraryStore.update((s) => ({
-    ...s,
-    searchGrouping,
-    searchNextCursor: undefined,
-    scrollResetToken: s.scrollResetToken + 1,
-  }));
-  if (libraryStore.get().query.trim()) {
-    void runSearch(true);
-  }
 }
 
 export function setDetailTab(detailTab: DetailTab): void {

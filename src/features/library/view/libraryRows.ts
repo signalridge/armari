@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit-html";
-import type { PaperSearchHitView, PaperSummaryView, PassageHitView } from "../../../api/ops.gen";
+import type { PaperSearchHitView, PaperSummaryView } from "../../../api/ops.gen";
 import { appStore, openDetailDrawer, openReader, showToast } from "../../../shell/app";
 import { downloadRemoteAttachment, syncStore } from "../../settings/state";
 import {
@@ -260,65 +260,14 @@ function resolveChunkDisplayKind(
   kind: string | undefined,
   locator: { attachmentId?: string } | null | undefined,
   section?: string,
-): "note" | "abstract" | "body" {
+): "note" | "annotation" | "abstract" | "body" {
   const k = (kind ?? "").trim().toLowerCase();
   if (k === "note") return "note";
+  if (k === "annotation") return "annotation";
   if (k === "abstract") return "abstract";
   if (locator?.attachmentId) return "body";
   if ((section ?? "").trim().toLowerCase() === "notes") return "note";
   return "abstract";
-}
-
-function computeFallbackQueryHighlights(rawText: string, rawQuery: string): number[][] {
-  if (!rawText || !rawQuery.trim()) return [];
-  const terms = rawQuery
-    .trim()
-    .split(/\s+/)
-    .filter((tok) => {
-      if (!tok || tok.startsWith("-")) return false;
-      if (/^(?:AND|OR|NOT)$/i.test(tok)) return false;
-      if (/^[a-z_][a-z0-9_-]*:/i.test(tok)) return false;
-      return true;
-    })
-    .map((tok) => tok.replace(/^["'(]+|["'),.;:!?]+$/g, "").toLowerCase())
-    .filter((tok) => tok.length > 0);
-  if (terms.length === 0) return [];
-
-  const runes = Array.from(rawText);
-  const lowerRunes = runes.map((r) => r.toLowerCase());
-  const rawIntervals: Array<[number, number]> = [];
-  for (const term of terms) {
-    const tRunes = Array.from(term);
-    const n = tRunes.length;
-    if (n === 0 || n > lowerRunes.length) continue;
-    for (let i = 0; i <= lowerRunes.length - n; i++) {
-      let ok = true;
-      for (let j = 0; j < n; j++) {
-        if (lowerRunes[i + j] !== tRunes[j]) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) {
-        rawIntervals.push([i, i + n]);
-      }
-    }
-  }
-  if (rawIntervals.length === 0) return [];
-  rawIntervals.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const merged: number[][] = [];
-  let cur: [number, number] = [...rawIntervals[0]!];
-  for (let i = 1; i < rawIntervals.length; i++) {
-    const next = rawIntervals[i]!;
-    if (next[0] <= cur[1]) {
-      if (next[1] > cur[1]) cur[1] = next[1];
-    } else {
-      merged.push(cur);
-      cur = [...next];
-    }
-  }
-  merged.push(cur);
-  return merged;
 }
 
 /** Names the query words a result matched after a match-any search. */
@@ -380,11 +329,13 @@ export function renderPaperHitRow(
       ? html`<div class="s-snippet">
           ${chunkKind === "note"
             ? badge({ label: m.detailTabNotes() })
-            : chunkKind === "abstract"
-              ? badge({ label: m.abstractHeading() })
-              : html`<span class="s-where">
-                  ${snippet.section || snippet.locator?.pageLabel || m.matchedHitLabel()} · ${m.listPageLabel(String(snippet.locator?.page ?? 1))}
-                </span>`}
+            : chunkKind === "annotation"
+              ? badge({ label: `${m.detailTabAnnotations()} · ${m.listPageLabel(String(snippet.locator?.page ?? 1))}` })
+              : chunkKind === "abstract"
+                ? badge({ label: m.abstractHeading() })
+                : html`<span class="s-where">
+                    ${snippet.section || snippet.locator?.pageLabel || m.matchedHitLabel()} · ${m.listPageLabel(String(snippet.locator?.page ?? 1))}
+                  </span>`}
           <span
             class="ui-truncate ui-truncate-1"
             data-paper-content
@@ -417,85 +368,6 @@ export function renderPaperHitRow(
               showToast(m.filerefCopied());
             },
           })}
-        </div>`
-      : nothing}
-  </article>`;
-}
-
-export function renderPassageHitRow(
-  hit: PassageHitView,
-  hitKey: string,
-  selected: boolean,
-  checked: boolean,
-): TemplateResult {
-  const app = appStore.get();
-  const lib = libraryStore.get();
-  const { m } = useMessages();
-  const isWeb = app.headless || !app.canExposePaths;
-  const cleanTitle = sanitizePaperText(hit.title);
-  const chunkKind = resolveChunkDisplayKind(hit.kind, hit.locator, hit.section);
-  const isNoteHit = chunkKind === "note";
-  const highlights = hit.highlights ?? computeFallbackQueryHighlights(hit.text, lib.query);
-  const cleanSnippet = isNoteHit ? stripMarkdownSyntax(hit.text) : sanitizePaperText(hit.text);
-  // One line only: start the visible text shortly before the first match so it is not clipped.
-  const windowed = windowSnippetAroundHit(hit.text, highlights);
-  const venueLabel =
-    hit.citationKey ||
-    (isNoteHit
-      ? m.detailTabNotes()
-      : chunkKind === "abstract"
-        ? m.abstractHeading()
-        : m.listPageLabel(String(hit.locator?.page ?? 1)));
-  const fileLabel = hit.file
-    ? isWeb
-      ? m.controlledAttachment()
-      : formatPlatformPath(hit.file.path || hit.file.attachmentId, app.platform, true)
-    : "";
-
-  return html`<article
-    class="ui-list-item is-interactive s-row ${selected ? "is-selected" : ""} ${checked ? "is-checked" : ""}"
-    role="option"
-    aria-selected=${selected ? "true" : "false"}
-    tabindex=${selected ? "0" : "-1"}
-    data-paper-id=${hit.paperId}
-    @click=${(e: MouseEvent) => handleRowSelectClick(e, hit.paperId, hitKey)}
-    @dblclick=${() =>
-      openReader(
-        hit.paperId,
-        hit.locator?.attachmentId || hit.file?.attachmentId,
-        hit.locator?.page,
-        hit.locator ?? null,
-      )}
-  >
-    <div class="c-head">
-      ${renderRowCheckButton(hit.paperId, cleanTitle, checked)}
-      <span class="c-title ui-truncate ui-truncate-1" title=${cleanTitle}>${cleanTitle}</span>
-      <span class="c-venue" title=${venueLabel}>${venueLabel}</span>
-      ${renderMatchedTerms(hit.matchedTerms)}
-    </div>
-    <div class="s-snippet">
-      ${isNoteHit
-        ? badge({ label: m.detailTabNotes() })
-        : chunkKind === "abstract"
-          ? badge({ label: m.abstractHeading() })
-          : html`<span class="s-where">
-              ${hit.section || m.passageLabel()}
-            </span>`}
-      <span class="ui-truncate ui-truncate-1" data-paper-content title=${cleanSnippet}>
-        ${highlights.length > 0 && (!isNoteHit || Boolean(hit.highlights?.length))
-          ? buildHighlightSlices(windowed.text, windowed.highlights).map((sl) =>
-              sl.mark ? html`<mark class="hit">${sl.text}</mark>` : html`${sl.text}`,
-            )
-          : cleanSnippet}
-      </span>
-    </div>
-    ${!isNoteHit && hit.file
-      ? html`<div class="s-file">
-          ${icon("file-text", 12)}
-          <span class="mono ui-truncate ui-truncate-1" title=${fileLabel} data-allow-hash="true">${fileLabel}</span>
-          ${hit.file.sha256
-            ? html`<span class="s-hash" title=${hit.file.sha256} data-allow-hash="true">sha256 ${shortHash(hit.file.sha256, 8)}</span>`
-            : nothing}
         </div>`
       : nothing}
   </article>`;

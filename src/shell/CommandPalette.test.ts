@@ -40,12 +40,31 @@ describe("palette match any word", () => {
   test("an empty plain search offers it; choosing it reruns with matchAny and names the matched words", async () => {
     const calls: Array<boolean | undefined> = [];
     setOpClientForTests({
-      passage: { search: async () => ({ data: [] }) },
       paper: {
         search: async (req: { matchAny?: boolean }) => {
           calls.push(req.matchAny);
           return req.matchAny
-            ? { data: [{ paperId: "p1", title: "BERT", authors: [], score: 1, matchedTerms: ["BERT"] }] }
+            ? {
+                data: [
+                  {
+                    paperId: "p1",
+                    title: "BERT",
+                    authors: [],
+                    score: 1,
+                    matchedTerms: ["BERT"],
+                    snippets: [
+                      {
+                        hitId: "s1",
+                        kind: "body",
+                        section: "Method",
+                        text: "BERT pretraining uses masked tokens.",
+                        highlights: [[0, 4]],
+                        locator: { attachmentId: "att-1", page: 3 },
+                      },
+                    ],
+                  },
+                ],
+              }
             : { data: [], matchAnyTerms: ["BERT", "photosynthesis"] };
         },
       },
@@ -68,6 +87,7 @@ describe("palette match any word", () => {
     expect(calls).toEqual([undefined, true]);
     text = renderTemplateToString(renderCommandPalette([], refresh));
     expect(text).toContain("Matched: BERT");
+    expect(text).toContain("Method · p. 3");
     expect(text).not.toContain("Match any word");
   });
 
@@ -75,7 +95,6 @@ describe("palette match any word", () => {
     let searchCalls = 0;
     let releaseInFlight!: () => void;
     setOpClientForTests({
-      passage: { search: async () => ({ data: [] }) },
       paper: {
         search: async () => {
           searchCalls += 1;

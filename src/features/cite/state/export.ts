@@ -104,10 +104,7 @@ export function resolveExportScope(
   if (scopeKind === "currentView") {
     const lib = libraryStore.get();
     if (lib.query.trim()) {
-      const ids =
-        lib.searchGrouping === "passage"
-          ? Array.from(new Set(lib.passageHits.map((h) => h.paperId)))
-          : lib.searchHits.map((h) => h.paperId);
+      const ids = lib.searchHits.map((h) => h.paperId);
       if (ids.length === 0) {
         return { scope: { ids: [] }, empty: true };
       }

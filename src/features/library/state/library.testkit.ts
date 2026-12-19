@@ -44,7 +44,6 @@ export function makeFakeOpClient(overrides: Partial<{
   paperPurge: OpClient["paper"]["purge"];
   paperRefresh: OpClient["paper"]["refresh"];
   noteFromAttachment: OpClient["note"]["fromAttachment"];
-  passageSearch: OpClient["passage"]["search"];
   collectionList: OpClient["collection"]["list"];
   collectionCreate: OpClient["collection"]["create"];
   collectionUpdate: OpClient["collection"]["update"];
@@ -147,9 +146,6 @@ export function makeFakeOpClient(overrides: Partial<{
         restore: overrides.paperRestore ?? (async () => ({ restored: [], dryRun: false })),
         purge: overrides.paperPurge ?? (async () => ({ purgedPaperIds: [], attachmentPaths: [], dryRun: false })),
         refresh: overrides.paperRefresh ?? (async () => ({ queuedCount: 0, jobs: [] })),
-      },
-      passage: {
-        search: overrides.passageSearch ?? (async () => ({ data: [], totalCandidates: 0, totalTokens: 0 })),
       },
       smartFilter: {
         list: overrides.smartFilterList ?? (async () => ({ items: [] })),

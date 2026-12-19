@@ -35,22 +35,22 @@ func TestDeriveLangOffsets(t *testing.T) {
 			exclude[id] = true
 		}
 	}
-	rows, err := db.Query(`SELECT c.paper_id, p.title, c.section_path, c.text, e.vec FROM chunks c JOIN papers p ON p.id=c.paper_id JOIN embeddings e ON e.chunk_id=c.id`)
+	rows, err := db.Query(`SELECT p.id, p.title, COALESCE(p.abstract, ''), e.vec FROM paper_embeddings e JOIN papers p ON p.id=e.paper_id`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sums := map[string][]float64{}
 	counts := map[string]int{}
 	for rows.Next() {
-		var pid, title, sp, text string
+		var pid, title, abstract string
 		var blob []byte
-		if err := rows.Scan(&pid, &title, &sp, &text, &blob); err != nil {
+		if err := rows.Scan(&pid, &title, &abstract, &blob); err != nil {
 			t.Fatal(err)
 		}
 		if exclude[pid] {
 			continue
 		}
-		cl := embed.LangClass(embed.FormatChunkInput(title, sp, text), false)
+		cl := embed.LangClass(embed.FormatChunkInput(title, "", abstract), false)
 		if cl == "" {
 			cl = "latin"
 		}

@@ -560,6 +560,7 @@ func (s *Searcher) buildPageSnippetsForPaper(
 	mainAttID string,
 	l2 *l2Result,
 	terms []HighlightTerm,
+	semanticFallback bool,
 ) ([]Snippet, []SnippetDetail, error) {
 	var cands []snippetCandidate
 	orderSeq := 0
@@ -709,6 +710,70 @@ func (s *Searcher) buildPageSnippetsForPaper(
 				File:         suppFile,
 			},
 		})
+	}
+
+	if len(cands) == 0 && semanticFallback && len(docs) > 0 {
+		// Pure semantic hit with no lexical overlap in body/notes/annotations:
+		// surface the lead non-heading body block with its locator so callers
+		// still receive a grounded passage preview.
+		for _, doc := range docs {
+			if len(doc.text) == 0 {
+				continue
+			}
+			layout := layoutsBySeq[doc.seq]
+			lines := strings.Split(doc.text, "\n")
+			off := 0
+			for idx, line := range lines {
+				trimmed := strings.TrimSpace(line)
+				lineOff := off
+				off += len(line) + 1
+				if trimmed == "" {
+					continue
+				}
+				var lb *docjson.LayoutBlock
+				if idx < len(layout) {
+					lb = &layout[idx]
+					if lb.Type == docjson.BlockHeading || lb.Type == docjson.BlockReference {
+						continue
+					}
+				}
+				blk := scoredBlock{
+					lineIdx: idx,
+					byteOff: lineOff,
+					byteLen: len(line),
+				}
+				snip := s.buildBlockSnippet(doc, blk, layout, terms)
+				kind := "text"
+				if lb != nil && lb.Type != "" {
+					kind = lb.Type
+				}
+				secID, secTitle := "", ""
+				if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
+					secID = nd.ID
+					secTitle = nd.Title
+				}
+				suppFile, err := resolveSuppFile(doc.attachmentID)
+				if err != nil {
+					return nil, nil, err
+				}
+				cands = append(cands, snippetCandidate{
+					score: 1,
+					order: 1,
+					snip:  snip,
+					detail: SnippetDetail{
+						AttachmentID: doc.attachmentID,
+						SectionID:    secID,
+						Kind:         kind,
+						Section:      secTitle,
+						File:         suppFile,
+					},
+				})
+				break
+			}
+			if len(cands) > 0 {
+				break
+			}
+		}
 	}
 
 	if len(cands) == 0 {

@@ -118,38 +118,34 @@ func TestIssue2RestoreWithFutureSchedulerStateRebuildsImmediately(t *testing.T) 
 		t.Fatalf("expected rebuild_index job enqueued synchronously at Start, got jobs=%+v err=%v", rebuildJobs, err)
 	}
 
-	// Wait for the enqueued rebuild_index job to index the abstract chunk and hit FTS
+	// Wait for the enqueued rebuild_index job to rebuild paper_fts and make abstract searchable
 	// (generous headroom for CPU load; still far below the 5m next_due_ms).
 	immediateDeadline := time.Now().Add(15 * time.Second)
 	immediateOK := false
 	for time.Now().Before(immediateDeadline) {
-		var chunks int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks`).Scan(&chunks)
-		if chunks > 0 {
-			absHits, aErr := c.SearcherInstance().SearchPassages(ctx, search.PassageSearchRequest{
-				Query: "Issue2RestoreAbstractNeedle",
-				Limit: 10,
-			})
-			if aErr == nil && len(absHits.Hits) > 0 {
-				immediateOK = true
-				break
-			}
+		absHits, aErr := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{
+			Query: "Issue2RestoreAbstractNeedle",
+			Limit: 10,
+		})
+		if aErr == nil && len(absHits.Hits) > 0 {
+			immediateOK = true
+			break
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
 	if !immediateOK {
-		var chunks int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks`).Scan(&chunks)
+		var docs int
+		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docs)
 		needs, _ := c.DB.NeedsRebuild(ctx)
 		jobs, _ := c.Sched.ListJobs(ctx, sched.ListFilter{Limit: 20})
-		t.Fatalf("restored container did not run immediate rebuild within 15s: chunks=%d needs_rebuild=%v jobs=%+v", chunks, needs, jobs)
+		t.Fatalf("restored container did not run immediate rebuild within 15s: paper_docs=%d needs_rebuild=%v jobs=%+v", docs, needs, jobs)
 	}
 
-	// 2. Derived PDF parse + chunk pipeline completes and makes body text searchable
+	// 2. Derived PDF parse pipeline completes and makes body text searchable
 	// (generous headroom for PDFium WASM compilation under -race).
 	pdfDeadline := time.Now().Add(45 * time.Second)
 	for time.Now().Before(pdfDeadline) {
-		bodyHits, bErr := c.SearcherInstance().SearchPassages(ctx, search.PassageSearchRequest{
+		bodyHits, bErr := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{
 			Query: "Page two body text",
 			Limit: 10,
 		})
@@ -159,11 +155,11 @@ func TestIssue2RestoreWithFutureSchedulerStateRebuildsImmediately(t *testing.T) 
 		time.Sleep(40 * time.Millisecond)
 	}
 
-	var chunks int
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks`).Scan(&chunks)
+	var docs int
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docs)
 	needs, _ := c.DB.NeedsRebuild(ctx)
 	jobs, _ := c.Sched.ListJobs(ctx, sched.ListFilter{Limit: 20})
-	t.Fatalf("restored container did not rebuild promptly: chunks=%d needs_rebuild=%v jobs=%+v", chunks, needs, jobs)
+	t.Fatalf("restored container did not rebuild promptly: paper_docs=%d needs_rebuild=%v jobs=%+v", docs, needs, jobs)
 }
 
 type blockingKeychainClient struct {

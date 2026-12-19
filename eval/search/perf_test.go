@@ -11,6 +11,7 @@ import (
 	"github.com/signalridge/armari/internal/app/eval/searcheval"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/library"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/domain/vindex"
 	"github.com/signalridge/armari/internal/platform/store"
@@ -132,25 +133,28 @@ func BenchmarkCorpus(b *testing.B) {
 			check(b, lib.RebuildPaperFTS(b.Context()))
 		}
 	})
-	b.Run("RebuildChunks", func(b *testing.B) {
-		// There is no application-level full chunk rebuild entry point yet.
+	b.Run("RebuildPaperBodies", func(b *testing.B) {
 		for b.Loop() {
 			check(b, db.WithTx(b.Context(), func(tx *sql.Tx) error {
-				if err := ftsindex.ClearChunks(b.Context(), tx); err != nil {
+				if err := ftsindex.ClearPaperBodies(b.Context(), tx); err != nil {
 					return err
 				}
-				rows, err := tx.Query("SELECT id,text FROM chunks ORDER BY id")
+				rows, err := tx.Query("SELECT seq, text_z FROM paper_docs WHERE status='ok' ORDER BY seq")
 				if err != nil {
 					return err
 				}
 				defer rows.Close()
 				for rows.Next() {
-					var id int64
-					var text string
-					if err := rows.Scan(&id, &text); err != nil {
+					var seq int64
+					var textZ []byte
+					if err := rows.Scan(&seq, &textZ); err != nil {
 						return err
 					}
-					if err := ftsindex.InsertChunk(b.Context(), tx, id, text); err != nil {
+					body, err := paperdoc.DecompressText(textZ)
+					if err != nil {
+						return err
+					}
+					if err := ftsindex.InsertPaperBody(b.Context(), tx, seq, ftsindex.PaperBodyDoc{Body: body}); err != nil {
 						return err
 					}
 				}

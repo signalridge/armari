@@ -490,7 +490,7 @@ func (s *Searcher) finalizePaperSearch(
 		pagePaperIDs[i] = item.paperID
 		if !req.SkipContent && l2 != nil {
 			for _, d := range l2.docsByPaper[item.paperID] {
-				if len(d.blocks) > 0 {
+				if len(d.blocks) > 0 || (semAvail && len(d.text) > 0) {
 					pageDocSeqs = append(pageDocSeqs, d.seq)
 				}
 			}
@@ -560,6 +560,7 @@ func (s *Searcher) finalizePaperSearch(
 				mainAttID,
 				l2,
 				highlightTerms,
+				semAvail,
 			)
 			if err != nil {
 				return nil, err

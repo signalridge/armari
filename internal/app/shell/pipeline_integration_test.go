@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +17,6 @@ import (
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/resident"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/scrape"
 	"github.com/signalridge/armari/internal/domain/search"
@@ -166,19 +164,14 @@ func TestFixPipeline_I6_DesktopAPISearchUsesHybridSemantic(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Neural Retrieval", CitationKey: "n2026api"}
-	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
+	p := model.Paper{
+		Status:      model.StatusOK,
+		Type:        "article",
+		Title:       "Neural Retrieval",
+		Abstract:    "neural architecture discussion",
+		CitationKey: "n2026api",
 	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (5001, ?, 'text', '1 Intro', 1, 'neural architecture discussion', 4)
-		`, p.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 5001, "neural architecture discussion")
-	}); err != nil {
+	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
 

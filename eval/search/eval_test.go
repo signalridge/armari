@@ -114,7 +114,7 @@ func TestEvalQualityAndPerfSmallCorpus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunPerfBench: %v", err)
 	}
-	if prep.Papers != 60 || prep.FulltextPapers != 36 || prep.Chunks != 36*8 {
+	if prep.Papers != 60 || prep.FulltextPapers != 36 || prep.Chunks != 36 {
 		t.Fatalf("unexpected counts in PerfReport: %+v", prep)
 	}
 }
@@ -166,7 +166,7 @@ func TestSeedExternalDataset(t *testing.T) {
 	}
 	defer db.Close()
 
-	searcher, err := search.New(db, search.Options{Embedder: emb})
+	searcher, err := search.New(db, search.Options{Embedder: emb, LibraryDir: tmp})
 	if err != nil {
 		t.Fatal(err)
 	}

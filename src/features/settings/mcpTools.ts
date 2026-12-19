@@ -47,8 +47,6 @@ export function formatMcpToolLabel(toolName: string, m: Messages): string {
       return m.mcpTool_get_comparison();
     case "get_extraction":
       return m.mcpTool_get_extraction();
-    case "get_fulltext":
-      return m.mcpTool_get_fulltext();
     case "get_graph":
       return m.mcpTool_get_graph();
     case "get_graph_context":
@@ -57,6 +55,8 @@ export function formatMcpToolLabel(toolName: string, m: Messages): string {
       return m.mcpTool_get_job();
     case "get_paper":
       return m.mcpTool_get_paper();
+    case "get_paper_outline":
+      return m.mcpTool_get_paper_outline();
     case "get_privacy":
       return m.mcpTool_get_privacy();
     case "get_subscription":
@@ -101,6 +101,8 @@ export function formatMcpToolLabel(toolName: string, m: Messages): string {
       return m.mcpTool_list_tags();
     case "probe_services":
       return m.mcpTool_probe_services();
+    case "read_paper":
+      return m.mcpTool_read_paper();
     case "rebuild_index":
       return m.mcpTool_rebuild_index();
     case "refresh_subscription":
@@ -109,6 +111,8 @@ export function formatMcpToolLabel(toolName: string, m: Messages): string {
       return m.mcpTool_regenerate_citation_key();
     case "remove_from_collection":
       return m.mcpTool_remove_from_collection();
+    case "render_paper_page":
+      return m.mcpTool_render_paper_page();
     case "retry_job":
       return m.mcpTool_retry_job();
     case "run_scrape":
@@ -117,10 +121,10 @@ export function formatMcpToolLabel(toolName: string, m: Messages): string {
       return m.mcpTool_scrape_site();
     case "search_discover":
       return m.mcpTool_search_discover();
+    case "search_in_paper":
+      return m.mcpTool_search_in_paper();
     case "search_papers":
       return m.mcpTool_search_papers();
-    case "search_passages":
-      return m.mcpTool_search_passages();
     case "search_scrape_metadata":
       return m.mcpTool_search_scrape_metadata();
     case "update_feed":

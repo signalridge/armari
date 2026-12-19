@@ -251,7 +251,7 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
       linkMode: "managed",
     };
 
-    // 1. Abstract hit in By Paper mode (attachment_id = NULL -> locator undefined):
+    // 1. Abstract hit (attachment_id = NULL -> locator undefined):
     // must render Abstract badge (not Notes), preserve <mark class="hit"> + *sqrt(d_k)*, and show PDF .s-file!
     libraryStore.update((s) => ({
       ...s,
@@ -259,7 +259,6 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
       selection: { kind: "bucket", bucket: "all" },
       query: "dot-product",
       searchWarnings: [{ code: "semanticUnavailable", details: { reason: "语义检索已禁用" } }],
-      searchGrouping: "paper",
       searchTotal: 1,
       searchHits: [
         {
@@ -273,8 +272,8 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
           file: mainPdf,
           snippets: [
             {
-              hitId: "chunk:1",
-              chunkId: 1,
+              hitId: "abs:1",
+              kind: "abstract",
               text: "Scaled dot-product attention divides by *sqrt(d_k)*.",
               highlights: [[7, 18]],
             },
@@ -291,62 +290,34 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
     // Clamped degraded-search badge in .subbar must carry .ui-badge-truncate / .ui-truncate
     expect(paperAbsHtml).toContain("ui-badge ui-badge-warn ui-badge-truncate");
 
-    // 2. Abstract hit in By Passage mode: renders Abstract badge, <mark> highlight, and fallback main PDF .s-file
+    // 2. Explicit Note snippet (kind = 'note'): renders Notes badge without fake 'p. 1'
     libraryStore.update((s) => ({
       ...s,
-      searchGrouping: "passage",
-      searchTotal: 200,
-      passageHits: [
+      searchHits: [
         {
-          hitId: "chunk:1",
-          chunkId: 1,
-          paperId: "p1",
-          citationKey: "vaswani2017attention",
-          title: "Attention Is All You Need",
-          section: "",
-          text: "Scaled dot-product attention divides by *sqrt(d_k)*.",
-          score: 0.95,
-          file: mainPdf,
-          locator: undefined,
-        },
-      ],
-    }));
-    const passageAbsHtml = renderTemplateToText(renderLibraryView());
-    expect(passageAbsHtml).toContain("200 passages");
-    expect(passageAbsHtml).toContain(">Abstract<");
-    expect(passageAbsHtml).not.toContain(">Notes<");
-    expect(passageAbsHtml).toContain('<mark class="hit">dot-product</mark>');
-    expect(passageAbsHtml).toContain("1706.03762.pdf");
-
-    // 3. Explicit Note hit (kind = 'note') in By Passage mode: renders Notes badge without fake 'p. 1'
-    libraryStore.update((s) => ({
-      ...s,
-      passageHits: [
-        {
-          hitId: "chunk:2",
-          chunkId: 2,
           paperId: "p1",
           title: "Attention Is All You Need",
-          text: "## Transformer Architecture Notes\n- Scaled dot-product attention",
+          authors: ["Ashish Vaswani"],
           score: 0.9,
-          file: mainPdf,
-          locator: undefined,
-          ...({ kind: "note" } as Record<string, unknown>),
+          snippets: [
+            {
+              hitId: "note:2",
+              kind: "note",
+              text: "## Transformer Architecture Notes\n- Scaled dot-product attention",
+            },
+          ],
         },
       ],
     }));
-    const passageNoteHtml = renderTemplateToText(renderLibraryView());
-    expect(passageNoteHtml).toContain(">Notes<");
-    expect(passageNoteHtml).not.toContain("Passage · p. 1");
-    expect(passageNoteHtml).not.toContain("/tmp/lib/1706.03762.pdf");
+    const paperNoteHtml = renderTemplateToText(renderLibraryView());
+    expect(paperNoteHtml).toContain(">Notes<");
+    expect(paperNoteHtml).not.toContain("Passage · p. 1");
 
-    // 4. Empty search in All Papers vs scoped bucket: scoped reset dispatches paper.search ONCE
+    // 3. Empty search in All Papers vs scoped bucket: scoped reset dispatches paper.search ONCE
     libraryStore.update((s) => ({
       ...s,
       query: "nonexistent-term",
-      searchGrouping: "paper",
       searchTotal: 0,
-      passageHits: [],
       searchHits: [],
     }));
     const emptyAllHtml = renderTemplateToText(renderLibraryView());
@@ -631,7 +602,6 @@ describe("GraphView, SubscriptionsView, and JobsView templates", () => {
       // CommandPalette paper group subtitle deduplicates venue year
       const prevCmdkClient = getOpClient();
       setOpClientForTests({
-        passage: { search: async () => ({ data: [], totalCandidates: 0, totalTokens: 0 }) },
         paper: {
           search: async () => ({
             data: [

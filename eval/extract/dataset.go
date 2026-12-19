@@ -11,7 +11,10 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/extract"
+	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
@@ -154,8 +157,8 @@ func DefaultDatasetPath() string {
 	return filepath.Join("eval", "extract", "testdata", "papers.json")
 }
 
-// SeedPaperIntoStore inserts paper, its synthetic main PDF attachment, parsed_doc,
-// and chunks into db, returning the generated paper UUID.
+// SeedPaperIntoStore inserts paper, its synthetic main PDF attachment, and
+// paper_docs record into db, returning the generated paper UUID.
 func SeedPaperIntoStore(ctx context.Context, db *store.DB, seq int64, p AnnotatedPaper) (string, error) {
 	paperUUID, err := uuid.NewV7()
 	if err != nil {
@@ -165,14 +168,9 @@ func SeedPaperIntoStore(ctx context.Context, db *store.DB, seq int64, p Annotate
 	if err != nil {
 		return "", fmt.Errorf("new attachment uuid: %w", err)
 	}
-	docUUID, err := uuid.NewV7()
-	if err != nil {
-		return "", fmt.Errorf("new doc uuid: %w", err)
-	}
 
 	paperID := paperUUID.String()
 	attID := attUUID.String()
-	docID := docUUID.String()
 	sum := sha256.Sum256([]byte(p.ID + ":" + p.Title))
 	sha := hex.EncodeToString(sum[:])
 	now := int64(1700000000000) + seq*1000
@@ -201,22 +199,45 @@ func SeedPaperIntoStore(ctx context.Context, db *store.DB, seq int64, p Annotate
 		return "", fmt.Errorf("insert attachment %s: %w", p.ID, err)
 	}
 
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES (?, ?, ?, 'builtin', '1', 'eval-cfg', 'ok', 1, ?, ?)
-	`, docID, attID, sha, fmt.Sprintf("derived/%s", p.ID), now); err != nil {
-		return "", fmt.Errorf("insert parsed_doc %s: %w", p.ID, err)
+	doc := &docjson.Document{
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		AttachmentSHA256: sha,
+		Pages:            make([]docjson.Page, 0, 10),
 	}
-
+	maxPage := 0
+	var curSection string
 	for ord, ch := range p.Chunks {
-		rectsJSON := fmt.Sprintf(`[{"page":%d,"rect":[72.0,120.0,540.0,320.0]}]`, ch.PageStart)
-		tokens := max(1, len(strings.Fields(ch.Text))*4/3)
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, rects, token_count)
-			VALUES (?, ?, ?, 'text', ?, ?, ?, ?, ?, ?, ?)
-		`, paperID, attID, docID, ch.SectionPath, ord, ch.Text, ch.PageStart, ch.PageEnd, rectsJSON, tokens); err != nil {
-			return "", fmt.Errorf("insert chunk %d for %s: %w", ord, p.ID, err)
+		if ch.PageEnd > maxPage {
+			maxPage = ch.PageEnd
 		}
+		sec := strings.TrimSpace(ch.SectionPath)
+		if sec != "" && sec != curSection {
+			curSection = sec
+			doc.Blocks = append(doc.Blocks, docjson.Block{
+				ID:    fmt.Sprintf("h-%d", ord),
+				Type:  docjson.BlockHeading,
+				Level: 1,
+				Text:  sec,
+				Spans: []docjson.Span{docjson.RectSpan(ch.PageStart, model.Rect{72.0, 90.0, 540.0, 110.0})},
+			})
+		}
+		doc.Blocks = append(doc.Blocks, docjson.Block{
+			ID:    fmt.Sprintf("b-%d", ord),
+			Type:  docjson.BlockParagraph,
+			Text:  ch.Text,
+			Spans: []docjson.Span{docjson.RectSpan(ch.PageStart, model.Rect{72.0, 120.0, 540.0, 320.0})},
+		})
+	}
+	for i := 0; i <= maxPage; i++ {
+		doc.Pages = append(doc.Pages, docjson.Page{Index: i, Width: 612, Height: 792})
+	}
+	prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha, doc, now)
+	if err != nil {
+		return "", fmt.Errorf("prepare paper doc %s: %w", p.ID, err)
+	}
+	if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
+		return "", fmt.Errorf("upsert paper doc %s: %w", p.ID, err)
 	}
 
 	if err := tx.Commit(); err != nil {

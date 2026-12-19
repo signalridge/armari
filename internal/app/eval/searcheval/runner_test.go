@@ -286,12 +286,12 @@ func TestReuseDBRejectsModelMismatchAndEmptyVectorIndex(t *testing.T) {
 		t.Fatalf("expected ReuseDB with mismatched model/dim to return error, got nil")
 	}
 
-	// 2. Delete all stored embeddings while keeping chunks; ReuseDB perf must fail loudly when idx.Len() == 0.
+	// 2. Delete all stored paper embeddings while keeping papers; ReuseDB perf must fail loudly when idx.Len() == 0.
 	rawDB, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := rawDB.ExecContext(ctx, `DELETE FROM embeddings`); err != nil {
+	if _, err := rawDB.ExecContext(ctx, `DELETE FROM paper_embeddings`); err != nil {
 		_ = rawDB.Close()
 		t.Fatal(err)
 	}

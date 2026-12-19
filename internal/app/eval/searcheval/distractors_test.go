@@ -65,8 +65,8 @@ func TestSeedWithDistractorsAddsUnlabeledPapersAndSkipsMissingChunks(t *testing.
 	if err := db.QueryRow(`SELECT count(*) FROM papers WHERE id = 'arxiv-2301.00001' AND title = 'Distractor one' AND year = 2023`).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("distractor paper row: n=%d err=%v", n, err)
 	}
-	if err := db.QueryRow(`SELECT count(*) FROM chunks`).Scan(&n); err != nil || n != 2 {
-		t.Fatalf("chunks: n=%d err=%v", n, err)
+	if err := db.QueryRow(`SELECT count(*) FROM paper_docs WHERE status = 'ok'`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("paper_docs: n=%d err=%v", n, err)
 	}
 }
 

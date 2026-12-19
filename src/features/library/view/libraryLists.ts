@@ -23,7 +23,7 @@ import {
   requestSoftDeletePapersConfirm,
 } from "./LibraryOrgDialogs";
 import { handleQuickLookKeydown } from "../state/quickLook";
-import { SEARCH_ROW_HEIGHT, activeSearchHitKey, renderComfortableRow, renderPaperHitRow, renderPassageHitRow } from "./libraryRows";
+import { SEARCH_ROW_HEIGHT, renderComfortableRow, renderPaperHitRow } from "./libraryRows";
 
 export function renderComfortableVirtualList(onRefresh?: () => void): TemplateResult {
   const lib = libraryStore.get();
@@ -74,7 +74,7 @@ export function renderComfortableVirtualList(onRefresh?: () => void): TemplateRe
 export function renderSearchResultsList(onRefresh?: () => void): TemplateResult {
   const lib = libraryStore.get();
   const { m } = useMessages();
-  const rows = lib.searchGrouping === "passage" ? lib.passageHits : lib.searchHits;
+  const rows = lib.searchHits;
   const viewportH = typeof window !== "undefined" ? Math.max(400, window.innerHeight - 160) : 640;
   const win = computeVirtualWindow({
     totalCount: rows.length,
@@ -106,25 +106,13 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
   >
     <div class="vlist-spacer" style="height:${win.totalHeight}px">
       <div class="vlist-window" style="transform:translateY(${win.offsetTop}px)">
-        ${lib.searchGrouping === "passage"
-          ? lib.passageHits
-              .slice(win.startIndex, win.endIndex)
-              .map((h, i) => {
-                const absIdx = win.startIndex + i;
-                const hitKey = `passage:${absIdx}:${h.paperId}:${h.locator?.page ?? 0}`;
-                const checked = lib.selectedPaperIds.includes(h.paperId);
-                const selected = activeSearchHitKey
-                  ? activeSearchHitKey === hitKey || checked
-                  : (lib.selectedPaperId === h.paperId && absIdx === 0) || checked;
-                return renderPassageHitRow(h, hitKey, selected, checked);
-              })
-          : lib.searchHits
-              .slice(win.startIndex, win.endIndex)
-              .map((h, i) => {
-                const hitKey = `paper:${win.startIndex + i}:${h.paperId}`;
-                const checked = lib.selectedPaperIds.includes(h.paperId);
-                return renderPaperHitRow(h, hitKey, lib.selectedPaperId === h.paperId || checked, checked);
-              })}
+        ${lib.searchHits
+          .slice(win.startIndex, win.endIndex)
+          .map((h, i) => {
+            const hitKey = `paper:${win.startIndex + i}:${h.paperId}`;
+            const checked = lib.selectedPaperIds.includes(h.paperId);
+            return renderPaperHitRow(h, hitKey, lib.selectedPaperId === h.paperId || checked, checked);
+          })}
       </div>
     </div>
   </div>`;

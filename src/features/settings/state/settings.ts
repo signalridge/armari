@@ -91,6 +91,7 @@ export async function loadSettings(): Promise<void> {
     colRes,
     bibRes,
     skillRes,
+    libSettingRes,
   ] = await Promise.allSettled([
     client.setting.get({}),
     client.privacy.get({}),
@@ -108,6 +109,9 @@ export async function loadSettings(): Promise<void> {
     canExposePaths
       ? Promise.resolve().then(() => client.skill.list(skillQuery))
       : Promise.resolve({ targetDir: "", items: [] }),
+    client.librarySetting?.get
+      ? client.librarySetting.get({})
+      : Promise.resolve({ items: {} as Record<string, unknown> }),
   ]);
 
   let unavailable = false;
@@ -197,6 +201,11 @@ export async function loadSettings(): Promise<void> {
   if (skillRes.status === "fulfilled") {
     next.skillsTargetDir = skillRes.value?.targetDir ?? "";
     next.skills = skillRes.value?.items ?? [];
+  }
+
+  if (libSettingRes.status === "fulfilled") {
+    const semRaw = libSettingRes.value?.items?.["indexing.semantic_enabled"];
+    next.librarySemanticEnabled = typeof semRaw === "boolean" ? semRaw : true;
   }
 
   next.unavailable = unavailable;
@@ -525,6 +534,24 @@ export async function reindexEmbeddings(): Promise<boolean> {
     }
     return res.enqueued;
   } catch (err) {
+    showOpError(err, "danger");
+    return false;
+  }
+}
+
+export async function setLibrarySemanticEnabled(enabled: boolean): Promise<boolean> {
+  const m = getActiveMessages();
+  settingsStore.update((s) => ({ ...s, saving: true, error: null }));
+  try {
+    await getOpClient().librarySetting.set({
+      key: "indexing.semantic_enabled",
+      value: enabled,
+    });
+    settingsStore.update((s) => ({ ...s, saving: false, librarySemanticEnabled: enabled }));
+    showToast(m.settingsSaved(), "ok");
+    return true;
+  } catch (err) {
+    settingsStore.update((s) => ({ ...s, saving: false, error: formatOpError(err) }));
     showOpError(err, "danger");
     return false;
   }

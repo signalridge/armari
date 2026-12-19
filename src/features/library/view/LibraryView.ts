@@ -23,7 +23,6 @@ import {
   loadLibrary,
   matchAnySearch,
   resolveSmartFilterInheritedInfo,
-  setSearchGrouping,
   setSearchQuery,
   setSelection,
   setSort,
@@ -96,18 +95,7 @@ export function renderLibraryTopbar(): TemplateResult {
     <span class="grow"></span>
 
     ${hasQuery
-      ? inTrash
-        ? nothing
-        : segmentedControl({
-            ariaLabel: m.toolbarGroupAria(),
-            size: "sm",
-            value: lib.searchGrouping,
-            options: [
-              { value: "paper", label: m.toolbarByPaper() },
-              { value: "passage", label: m.toolbarByPassage() },
-            ],
-            onChange: (next) => setSearchGrouping(next),
-          })
+      ? nothing
       : segmentedControl({
           ariaLabel: m.toolbarViewAria(),
           size: "sm",
@@ -187,9 +175,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
     lib.selection.bucket === "all";
 
   const isEmpty = hasQuery
-    ? lib.searchGrouping === "passage"
-      ? lib.passageHits.length === 0
-      : lib.searchHits.length === 0
+    ? lib.searchHits.length === 0
     : lib.items.length === 0;
 
   const inTrash = lib.selection.kind === "bucket" && lib.selection.bucket === "trash";
@@ -210,9 +196,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
       : html`<div class="subbar">
           ${hasQuery
             ? html`
-                <strong class="sec-ink">${lib.searchGrouping === "passage"
-                  ? m.toolbarPassageCount(lib.searchTotal)
-                  : m.toolbarResultCount(lib.searchTotal)}</strong>
+                <strong class="sec-ink">${m.toolbarResultCount(lib.searchTotal)}</strong>
                 <span>·</span>
                 <span>${m.toolbarHybridSearch(lib.searchLatencyMs)}</span>
                 ${searchNotice

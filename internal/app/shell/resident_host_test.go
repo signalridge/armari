@@ -45,7 +45,7 @@ func TestDesktopRuntimeRunsOnSharedHostForEveryBoundLibrary(t *testing.T) {
 	t.Setenv("ARMARI_LIBRARY_DIR", t.TempDir())
 	t.Setenv("ARMARI_SECRET_STORE", "memory")
 
-	wantTasks := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "trash_purge"}
+	wantTasks := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "reconcile_paper_docs", "trash_purge"}
 
 	rt := startDesktopRuntimeForTest(t, dataDir)
 	if rt.Host() == nil {

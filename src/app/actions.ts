@@ -191,14 +191,10 @@ export function createActionHandlers(scheduleRender: () => void): Record<string,
         const mainAtt =
           lib.detailPaper?.attachments?.find((a) => a.role === "main")?.id ??
           lib.detailPaper?.attachments?.[0]?.id;
-        const matchedPassage = lib.query.trim()
-          ? lib.passageHits.find((h) => h.paperId === lib.selectedPaperId)
+        const matchedPaperHit = lib.query.trim()
+          ? lib.searchHits.find((h) => h.paperId === lib.selectedPaperId)
           : undefined;
-        const matchedPaperHit =
-          !matchedPassage && lib.query.trim()
-            ? lib.searchHits.find((h) => h.paperId === lib.selectedPaperId)
-            : undefined;
-        const matchedLocator = matchedPassage?.locator ?? matchedPaperHit?.snippets?.[0]?.locator ?? null;
+        const matchedLocator = matchedPaperHit?.snippets?.[0]?.locator ?? null;
         const jumpAttId = matchedLocator?.attachmentId || mainAtt;
         openReader(lib.selectedPaperId, jumpAttId, matchedLocator?.page, matchedLocator);
       },

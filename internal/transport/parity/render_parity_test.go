@@ -18,7 +18,6 @@ import (
 	"github.com/signalridge/armari/internal/app/daemon"
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
-	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/transport/cli"
 	mcpserver "github.com/signalridge/armari/internal/transport/mcp"
@@ -260,7 +259,7 @@ func TestPaperRender_MCPHTTPCLIBinaryParityAndSecurity(t *testing.T) {
 		Paper:        op.Selector{ID: renderPaper.ID},
 		AttachmentID: linkedPDF.ID,
 		Page:         1,
-		MaxEdge:      pdftext.DefaultRenderMaxEdge,
+		MaxEdge:      1568,
 	})
 	httpLinked := h.invokeHTTP(ctx, "paper.render", string(linkedInput))
 	if httpLinked.ok || httpLinked.httpCode != http.StatusConflict || httpLinked.errCode != errs.CodeConflict {

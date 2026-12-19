@@ -4,13 +4,12 @@ import type {
   PaperGetOut,
   PaperSearchHitView,
   PaperSummaryView,
-  PassageHitView,
   RelatedPaperView,
   Warning,
 } from "../../../api/ops.gen";
 import { ensureCardSummariesForPapers } from "../../card/state";
 import { createStore } from "../../../ui/store";
-import type { CompactColumnDef, DetailTab, LibrarySortKey, LibraryViewMode, SearchGrouping, SidebarCollectionSummary, SidebarSelection, SidebarTagSummary, SmartFilterDef } from "./types";
+import type { CompactColumnDef, DetailTab, LibrarySortKey, LibraryViewMode, SidebarCollectionSummary, SidebarSelection, SidebarTagSummary, SmartFilterDef } from "./types";
 
 const DEFAULT_COLUMNS: CompactColumnDef[] = [
   { key: "status", visible: true, sortable: false },
@@ -74,7 +73,6 @@ export function resolveTagColor(raw: string | undefined, idx: number): string {
 export interface LibraryState {
   selection: SidebarSelection;
   viewMode: LibraryViewMode;
-  searchGrouping: SearchGrouping;
   query: string;
   sort: LibrarySortKey;
   columns: CompactColumnDef[];
@@ -100,7 +98,6 @@ export interface LibraryState {
   error: string | null;
 
   searchHits: PaperSearchHitView[];
-  passageHits: PassageHitView[];
   searchNextCursor?: string;
   searchHasMore: boolean;
   searchTotal: number;
@@ -186,7 +183,6 @@ export function persistSort(sort: LibrarySortKey): void {
 export const libraryStore = createStore<LibraryState>({
   selection: { kind: "bucket", bucket: "all" },
   viewMode: loadStoredViewMode(),
-  searchGrouping: "paper",
   query: "",
   sort: loadStoredSort(),
   columns: DEFAULT_COLUMNS.map((c) => ({ ...c })),
@@ -212,7 +208,6 @@ export const libraryStore = createStore<LibraryState>({
   error: null,
 
   searchHits: [],
-  passageHits: [],
   searchNextCursor: undefined,
   searchHasMore: false,
   searchTotal: 0,

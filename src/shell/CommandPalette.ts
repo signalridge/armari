@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import { getOpClient } from "../api/client";
-import type { PaperSearchHitView, PassageHitView } from "../api/ops.gen";
+import type { FileRefView, LocatorView, PaperSearchHitView } from "../api/ops.gen";
 import { appStore, closeCmdk, navigate, openReader } from "./app";
 import { selectPaper, setSearchQuery } from "../features/library/state";
 import { badge, keycap } from "../ui/badge";
@@ -52,10 +52,22 @@ export interface CmdkItem {
   run: () => void;
 }
 
+interface CmdkSnippetHit {
+  hitId: string;
+  paperId: string;
+  title: string;
+  kind?: string;
+  section?: string;
+  text: string;
+  highlights?: number[][];
+  file?: FileRefView | null;
+  locator?: LocatorView | null;
+}
+
 interface CmdkLocalState {
   query: string;
   activeIndex: number;
-  passages: PassageHitView[];
+  passages: CmdkSnippetHit[];
   papers: PaperSearchHitView[];
   latencyMs: number;
   searching: boolean;
@@ -124,18 +136,34 @@ function scheduleSearch(query: string, onRefresh: () => void): void {
     searchTimer = null;
     const start = performance.now();
     const client = getOpClient();
-    const [passRes, paperRes] = await Promise.allSettled([
-      client.passage.search({ query: trimmed, matchAny: state.matchAny || undefined, page: { limit: 3 } }),
-      client.paper.search({ query: trimmed, matchAny: state.matchAny || undefined, page: { limit: 4 } }),
+    const [paperRes] = await Promise.allSettled([
+      client.paper.search({ query: trimmed, matchAny: state.matchAny || undefined, page: { limit: 5 } }),
     ]);
     if (seq !== searchSeq) return;
     state.latencyMs = Math.max(1, Math.round(performance.now() - start));
-    state.passages = passRes.status === "fulfilled" ? passRes.value.data ?? [] : [];
-    state.papers = paperRes.status === "fulfilled" ? paperRes.value.data ?? [] : [];
+    const allPapers = paperRes.status === "fulfilled" ? paperRes.value.data ?? [] : [];
+    const flatSnippets: CmdkSnippetHit[] = [];
+    for (const paper of allPapers) {
+      for (const sn of paper.snippets ?? []) {
+        if (flatSnippets.length >= 3) break;
+        flatSnippets.push({
+          hitId: sn.hitId || `${paper.paperId}:${sn.sectionId || flatSnippets.length}`,
+          paperId: paper.paperId,
+          title: paper.title,
+          kind: sn.kind,
+          section: sn.section,
+          text: sn.text,
+          highlights: sn.highlights,
+          file: sn.file ?? paper.file,
+          locator: sn.locator,
+        });
+      }
+      if (flatSnippets.length >= 3) break;
+    }
+    state.passages = flatSnippets;
+    state.papers = allPapers.slice(0, 4);
     state.matchAnyTerms =
-      (paperRes.status === "fulfilled" ? paperRes.value.matchAnyTerms : undefined) ??
-      (passRes.status === "fulfilled" ? passRes.value.matchAnyTerms : undefined) ??
-      [];
+      (paperRes.status === "fulfilled" ? paperRes.value.matchAnyTerms : undefined) ?? [];
     state.searching = false;
     state.activeIndex = 0;
     onRefresh();
