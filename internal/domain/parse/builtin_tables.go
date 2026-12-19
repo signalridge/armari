@@ -16,15 +16,16 @@ type tableCell struct {
 }
 
 type detectedTable struct {
-	PageIdx    int
-	RegionID   int
-	StartLine  int // Inclusive index into page's visualLines.
-	EndLine    int // Exclusive index into page's visualLines.
-	Header     []string
-	Rows       [][]string
-	Caption    string
-	Rect       model.Rect
-	HasCaption bool
+	PageIdx     int
+	RegionID    int
+	StartLine   int   // Inclusive index into page's visualLines (first matched row).
+	EndLine     int   // Exclusive index into page's visualLines (last matched row + 1).
+	LineIndices []int // Exact sorted line indices consumed by this table.
+	Header      []string
+	Rows        [][]string
+	Caption     string
+	Rect        model.Rect
+	HasCaption  bool
 }
 
 type lineTableKind int
@@ -88,38 +89,49 @@ func detectPageTables(lines []visualLine, horizRules []model.Rect, bodyFS float6
 		if b.botY-b.topY < bodyFS*1.5 {
 			continue
 		}
-		start, end := -1, -1
+		// Group lines matching the rule band by RegionID so a rule touching an
+		// adjacent column never swallows prose/headings from another region or
+		// intervening non-matching lines.
+		byRegion := make(map[int][]int)
+		var regionOrder []int
 		for i, ln := range lines {
+			if used[i] || ln.IsRef || captionStartRe.MatchString(ln.Text) {
+				continue
+			}
 			cy := (ln.Rect[1] + ln.Rect[3]) * 0.5
 			if cy >= b.topY-4 && cy <= b.botY+4 && ln.Rect[2] >= b.x1-10 && ln.Rect[0] <= b.x2+10 {
-				if start < 0 {
-					start = i
+				if _, seen := byRegion[ln.RegionID]; !seen {
+					regionOrder = append(regionOrder, ln.RegionID)
 				}
-				end = i + 1
+				byRegion[ln.RegionID] = append(byRegion[ln.RegionID], i)
 			}
-		}
-		if start < 0 || end-start < 2 {
-			continue
-		}
-		// Require at least 2 multi-cell rows inside the rule band so decorative
-		// horizontal rules under titles/abstracts aren't mistaken for tables.
-		multiCellRows := 0
-		for i := start; i < end; i++ {
-			if len(splitLineCells(lines[i], bodyFS)) >= 2 {
-				multiCellRows++
-			}
-		}
-		if multiCellRows < 2 {
-			continue
 		}
 		midY := 0.0
 		if len(b.midYs) > 1 {
 			midY = b.midYs[1] // first rule after topRule is midrule
 		}
-		if tbl, ok := buildTableFromLines(lines, start, end, midY, bodyFS); ok {
-			tables = append(tables, tbl)
-			for i := start; i < end; i++ {
-				used[i] = true
+		for _, rid := range regionOrder {
+			indices := byRegion[rid]
+			if len(indices) < 2 {
+				continue
+			}
+			// Require at least 2 multi-cell rows inside the rule band for this
+			// region so decorative horizontal rules under titles/abstracts or
+			// slight overlap with an adjacent prose column aren't mistaken for tables.
+			multiCellRows := 0
+			for _, idx := range indices {
+				if len(splitLineCells(lines[idx], bodyFS)) >= 2 {
+					multiCellRows++
+				}
+			}
+			if multiCellRows < 2 {
+				continue
+			}
+			if tbl, ok := buildTableFromIndices(lines, indices, midY, bodyFS); ok {
+				tables = append(tables, tbl)
+				for _, idx := range indices {
+					used[idx] = true
+				}
 			}
 		}
 	}
@@ -171,9 +183,13 @@ func detectPageTables(lines []visualLine, horizRules []model.Rect, bodyFS float6
 			end--
 		}
 		if tCount >= 2 && end-start >= 2 {
-			if tbl, ok := buildTableFromLines(lines, start, end, 0, bodyFS); ok {
+			indices := make([]int, 0, end-start)
+			for k := start; k < end; k++ {
+				indices = append(indices, k)
+			}
+			if tbl, ok := buildTableFromIndices(lines, indices, 0, bodyFS); ok {
 				tables = append(tables, tbl)
-				for k := start; k < end; k++ {
+				for _, k := range indices {
 					used[k] = true
 				}
 			}
@@ -267,12 +283,17 @@ func cellLooksNumeric(s string) bool {
 	return num > 0 && num*2 >= len(parts)
 }
 
-func buildTableFromLines(lines []visualLine, start, end int, midRuleY, bodyFS float64) (detectedTable, bool) {
-	rowCells := make([][]tableCell, 0, end-start)
+func buildTableFromIndices(lines []visualLine, indices []int, midRuleY, bodyFS float64) (detectedTable, bool) {
+	if len(indices) < 2 {
+		return detectedTable{}, false
+	}
+	start := indices[0]
+	end := indices[len(indices)-1] + 1
+	rowCells := make([][]tableCell, 0, len(indices))
 	rect := lines[start].Rect
-	for i := start; i < end; i++ {
-		rect = unionModelRect(rect, lines[i].Rect)
-		rowCells = append(rowCells, splitLineCells(lines[i], bodyFS))
+	for _, idx := range indices {
+		rect = unionModelRect(rect, lines[idx].Rect)
+		rowCells = append(rowCells, splitLineCells(lines[idx], bodyFS))
 	}
 
 	// Cluster cell X-intervals into columns.
@@ -339,8 +360,8 @@ func buildTableFromLines(lines []visualLine, start, end int, midRuleY, bodyFS fl
 	// treat first row as header if it is bold or non-numeric while row 1 is numeric.
 	headerRows := 0
 	if midRuleY > 0 {
-		for i := start; i < end; i++ {
-			if (lines[i].Rect[1]+lines[i].Rect[3])*0.5 < midRuleY {
+		for _, idx := range indices {
+			if (lines[idx].Rect[1]+lines[idx].Rect[3])*0.5 < midRuleY {
 				headerRows++
 			}
 		}
@@ -395,15 +416,16 @@ func buildTableFromLines(lines []visualLine, start, end int, midRuleY, bodyFS fl
 	}
 
 	return detectedTable{
-		PageIdx:    lines[start].PageIdx,
-		RegionID:   lines[start].RegionID,
-		StartLine:  start,
-		EndLine:    end,
-		Header:     header,
-		Rows:       body,
-		Caption:    caption,
-		Rect:       rect,
-		HasCaption: hasCap,
+		PageIdx:     lines[start].PageIdx,
+		RegionID:    lines[start].RegionID,
+		StartLine:   start,
+		EndLine:     end,
+		LineIndices: append([]int(nil), indices...),
+		Header:      header,
+		Rows:        body,
+		Caption:     caption,
+		Rect:        rect,
+		HasCaption:  hasCap,
 	}, true
 }
 

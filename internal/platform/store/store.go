@@ -57,6 +57,11 @@ type Options struct {
 	// LockFileName overrides the process lock file name inside dataDir
 	// (defaults to "armari.lock"). Must be a plain filename without path separators.
 	LockFileName string
+
+	// Exclusive acquires an exclusive process lock on armari.lock for the full
+	// lifetime of the opened DB instead of a shared lock. Intended for offline
+	// maintenance commands that must refuse concurrent daemon/desktop access.
+	Exclusive bool
 }
 
 // DB manages the SQLite read pool, single-writer connection, and process lock.
@@ -115,12 +120,23 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	dbPath := filepath.Join(absDataDir, dbName)
 	lock := newProcessLockNamed(absDataDir, lockName)
 
-	ok, err := lock.tryShared()
-	if err != nil {
-		return nil, fmt.Errorf("acquire shared lock: %w", err)
-	}
-	if !ok {
-		return nil, fmt.Errorf("acquire shared lock on %s: %w", absDataDir, ErrLockBusy)
+	var ok bool
+	if opts.Exclusive {
+		ok, err = lock.tryExclusive()
+		if err != nil {
+			return nil, fmt.Errorf("acquire exclusive lock: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("acquire exclusive lock on %s: %w", absDataDir, ErrLockBusy)
+		}
+	} else {
+		ok, err = lock.tryShared()
+		if err != nil {
+			return nil, fmt.Errorf("acquire shared lock: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("acquire shared lock on %s: %w", absDataDir, ErrLockBusy)
+		}
 	}
 
 	unlockOnErr := true
@@ -140,27 +156,29 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	}
 
 	if action == migrationActionInit || action == migrationActionMigrate {
-		// Upgrade shared lock to exclusive lock for initial schema creation or
-		// automatic forward migration.
-		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release shared lock before schema update: %w", err)
-		}
-		ok, err := lock.tryExclusive()
-		if err != nil {
-			return nil, fmt.Errorf("acquire exclusive lock for schema update: %w", err)
-		}
-		if !ok {
-			return nil, fmt.Errorf("cannot update schema while another process holds the lock: %w", ErrLockBusy)
-		}
+		if !opts.Exclusive {
+			// Upgrade shared lock to exclusive lock for initial schema creation or
+			// automatic forward migration.
+			if err := lock.unlock(); err != nil {
+				return nil, fmt.Errorf("release shared lock before schema update: %w", err)
+			}
+			ok, err = lock.tryExclusive()
+			if err != nil {
+				return nil, fmt.Errorf("acquire exclusive lock for schema update: %w", err)
+			}
+			if !ok {
+				return nil, fmt.Errorf("cannot update schema while another process holds the lock: %w", ErrLockBusy)
+			}
 
-		// Re-inspect under exclusive lock in case another process initialized or migrated first.
-		state, err = inspectSchema(ctx, dbPath)
-		if err != nil {
-			return nil, err
-		}
-		action, err = plan.classify(absDataDir, state)
-		if err != nil {
-			return nil, err
+			// Re-inspect under exclusive lock in case another process initialized or migrated first.
+			state, err = inspectSchema(ctx, dbPath)
+			if err != nil {
+				return nil, err
+			}
+			action, err = plan.classify(absDataDir, state)
+			if err != nil {
+				return nil, err
+			}
 		}
 		switch action {
 		case migrationActionInit:
@@ -173,16 +191,18 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 			}
 		}
 
-		// Downgrade back to shared lock for normal operation.
-		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release exclusive lock after schema update: %w", err)
-		}
-		ok, err = lock.tryShared()
-		if err != nil {
-			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", err)
-		}
-		if !ok {
-			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", ErrLockBusy)
+		if !opts.Exclusive {
+			// Downgrade back to shared lock for normal operation.
+			if err := lock.unlock(); err != nil {
+				return nil, fmt.Errorf("release exclusive lock after schema update: %w", err)
+			}
+			ok, err = lock.tryShared()
+			if err != nil {
+				return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", err)
+			}
+			if !ok {
+				return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", ErrLockBusy)
+			}
 		}
 
 		// Re-check once more in case another process touched the database in the window.

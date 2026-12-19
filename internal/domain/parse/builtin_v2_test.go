@@ -384,6 +384,88 @@ func TestBuiltinV2_StructTreePriorityAndNumericTableNoSplitGuard(t *testing.T) {
 	}
 }
 
+func TestBuiltinV2_BooktabsRuleBandDoesNotSwallowOtherColumnOrInterveningLines(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "booktabs_twocol.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Construct a two-column page (612x792, bottom-up PDF coordinates) where a
+	// booktabs table sits in column 0 (x=[60..280], top-down y=[105..195]) with
+	// horizontal rules reaching x=315 (within the +10pt tolerance of column 1's
+	// x=320), while column 1 has a heading and prose at the same Y range.
+	// Column 1's heading and prose MUST NOT be swallowed or skipped!
+	var words []pdftext.Word
+	// Column 0 (x=72..275)
+	words = append(words, mkLineWords("1 Introduction", 72, 720, 12, true)...)
+	words = append(words, mkLineWords("Model", 72, 677, 9, true)...)
+	words = append(words, mkLineWords("Acc", 190, 677, 9, true)...)
+	words = append(words, mkLineWords("Base", 72, 647, 9, false)...)
+	words = append(words, mkLineWords("81.2", 190, 647, 9, false)...)
+	words = append(words, mkLineWords("Ours", 72, 617, 9, false)...)
+	words = append(words, mkLineWords("93.4", 190, 617, 9, false)...)
+	words = append(words, mkLineWords("Left column conclusion below table.", 72, 530, 10, false)...)
+	words = append(words, mkLineWords("More left column prose continues.", 72, 510, 10, false)...)
+	words = append(words, mkLineWords("Even more left column text here.", 72, 490, 10, false)...)
+	// Column 1 (x=330..535) at the EXACT same Y range
+	words = append(words, mkLineWords("2 Related Work", 330, 677, 12, true)...)
+	words = append(words, mkLineWords("Right column prose stays intact.", 330, 647, 10, false)...)
+	words = append(words, mkLineWords("Second right column sentence here.", 330, 617, 10, false)...)
+	words = append(words, mkLineWords("Third right column sentence below.", 330, 530, 10, false)...)
+	words = append(words, mkLineWords("Fourth right column sentence here.", 330, 510, 10, false)...)
+
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 1,
+		Pages: []pdftext.Page{{
+			Number: 1,
+			Label:  "1",
+			Width:  612,
+			Height: 792,
+			Words:  words,
+			// Booktabs rules spanning x=[72..325] (note x2=325 is within 10pt of column 1 x1=330).
+			Rules: []pdftext.Rule{
+				{Rect: pdftext.Rect{Left: 72, Bottom: 690, Right: 325, Top: 691}, Horizontal: true},
+				{Rect: pdftext.Rect{Left: 72, Bottom: 662, Right: 325, Top: 663}, Horizontal: true},
+				{Rect: pdftext.Rect{Left: 72, Bottom: 602, Right: 325, Top: 603}, Horizontal: true},
+			},
+		}},
+	}}
+
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse booktabs_twocol: %v", err)
+	}
+	var sawTable, sawCol1Heading, sawCol1Prose, sawCol0Below bool
+	for _, b := range res.Doc.Blocks {
+		if b.Type == docjson.BlockTable {
+			sawTable = true
+			if strings.Contains(b.Markdown, "Related Work") || strings.Contains(b.Markdown, "Right column") {
+				t.Errorf("table swallowed column 1 content:\n%s", b.Markdown)
+			}
+		}
+		if b.Type == docjson.BlockHeading && strings.Contains(b.Text, "2 Related Work") {
+			sawCol1Heading = true
+		}
+		if b.Type == docjson.BlockParagraph && strings.Contains(b.Text, "Right column prose stays intact") {
+			sawCol1Prose = true
+		}
+		if b.Type == docjson.BlockParagraph && strings.Contains(b.Text, "Left column conclusion") {
+			sawCol0Below = true
+		}
+	}
+	if !sawTable {
+		t.Errorf("expected left-column booktabs table, blocks=%+v", res.Doc.Blocks)
+	}
+	if !sawCol1Heading {
+		t.Errorf("column 1 heading '2 Related Work' was swallowed/dropped; blocks=%+v", res.Doc.Blocks)
+	}
+	if !sawCol1Prose {
+		t.Errorf("column 1 prose was swallowed/dropped; blocks=%+v", res.Doc.Blocks)
+	}
+	if !sawCol0Below {
+		t.Errorf("column 0 prose below table was dropped; blocks=%+v", res.Doc.Blocks)
+	}
+}
+
 func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 	dir := os.Getenv("ARMARI_GOLDEN_EVAL_DIR")
 	if dir == "" {

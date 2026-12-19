@@ -1,8 +1,11 @@
 package pdftext
 
 import (
+	"bufio"
 	"context"
+	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -258,5 +261,33 @@ func TestWasmStructure_GarbledUnicodeMapDetection(t *testing.T) {
 	}
 	if len(res.Pages) != 1 || !res.Pages[0].Garbled {
 		t.Fatalf("expected Garbled=true for unmapped glyph page, got pages=%+v", res.Pages)
+	}
+}
+
+func TestWasmStructure_CharCountCapAndBoundedWorkerResponse(t *testing.T) {
+	if got := clampPageCharCount(-5); got != 0 {
+		t.Fatalf("clampPageCharCount(-5) = %d, want 0", got)
+	}
+	if got := clampPageCharCount(0); got != 0 {
+		t.Fatalf("clampPageCharCount(0) = %d, want 0", got)
+	}
+	if got := clampPageCharCount(1234); got != 1234 {
+		t.Fatalf("clampPageCharCount(1234) = %d, want 1234", got)
+	}
+	if got := clampPageCharCount(math.MaxInt32); got != maxExtractPageChars {
+		t.Fatalf("clampPageCharCount(MaxInt32) = %d, want %d", got, maxExtractPageChars)
+	}
+
+	// Normal line within bound succeeds (including multi-buffer lines).
+	payload := strings.Repeat("a", 5000) + "\n"
+	line, err := readLineBounded(bufio.NewReaderSize(strings.NewReader(payload), 128), 6000)
+	if err != nil || len(line) != len(payload) {
+		t.Fatalf("readLineBounded within limit: len=%d err=%v", len(line), err)
+	}
+
+	// Oversized line fails immediately with errWorkerResponseTooLarge without reading the rest.
+	huge := strings.Repeat("x", 10000) + "\n"
+	if _, err := readLineBounded(bufio.NewReaderSize(strings.NewReader(huge), 128), 512); !errors.Is(err, errWorkerResponseTooLarge) {
+		t.Fatalf("readLineBounded overrun err = %v, want errWorkerResponseTooLarge", err)
 	}
 }

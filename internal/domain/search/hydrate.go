@@ -714,28 +714,42 @@ func (s *Searcher) buildPageSnippetsForPaper(
 
 	if len(cands) == 0 && semanticFallback && len(docs) > 0 {
 		// Pure semantic hit with no lexical overlap in body/notes/annotations:
-		// surface the lead non-heading body block with its locator so callers
-		// still receive a grounded passage preview.
+		// surface up to maxPaperSnippets grounded non-heading body blocks
+		// respecting per-page-cap=1 and reference-span exclusion.
+		type fallbackPageKey struct {
+			attID string
+			page  int
+		}
+		seenFallbackPages := make(map[fallbackPageKey]bool, maxPaperSnippets)
 		for _, doc := range docs {
 			if len(doc.text) == 0 {
 				continue
 			}
 			layout := layoutsBySeq[doc.seq]
+			refSpans := collectRefByteSpans(doc.outline.Nodes)
 			lines := strings.Split(doc.text, "\n")
 			off := 0
 			for idx, line := range lines {
 				trimmed := strings.TrimSpace(line)
 				lineOff := off
 				off += len(line) + 1
-				if trimmed == "" {
+				if trimmed == "" || byteOffsetInSpans(lineOff, refSpans) {
 					continue
 				}
 				var lb *docjson.LayoutBlock
+				pageIdx := 0
 				if idx < len(layout) {
 					lb = &layout[idx]
+					pageIdx = lb.Page
 					if lb.Type == docjson.BlockHeading || lb.Type == docjson.BlockReference {
 						continue
 					}
+				} else if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
+					pageIdx = nd.Pages[0]
+				}
+				pk := fallbackPageKey{attID: doc.attachmentID, page: pageIdx}
+				if seenFallbackPages[pk] {
+					continue
 				}
 				blk := scoredBlock{
 					lineIdx: idx,
@@ -756,6 +770,7 @@ func (s *Searcher) buildPageSnippetsForPaper(
 				if err != nil {
 					return nil, nil, err
 				}
+				seenFallbackPages[pk] = true
 				cands = append(cands, snippetCandidate{
 					score: 1.0 / float64(len(cands)+1),
 					order: len(cands) + 1,

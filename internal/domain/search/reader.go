@@ -193,6 +193,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 	}
 
 	var (
+		fullText  string
 		rawText   string
 		firstPage int
 		lastPage  int
@@ -228,7 +229,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		if err != nil {
 			return nil, fmt.Errorf("search: decompress text_z seq=%d: %w", seq, err)
 		}
-		fullText := string(dec)
+		fullText = string(dec)
 		off := clampInt(target.Off, 0, len(fullText))
 		end := clampInt(target.Off+target.Len, off, len(fullText))
 		rawText = fullText[off:end]
@@ -247,13 +248,17 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		if target == nil {
 			return nil, fmt.Errorf("%w: %s", ErrTableNotFound, tableID)
 		}
+		tableHash := target.Hash
+		if format == "csv" {
+			tableHash = shortContentHash8("csv:" + target.Hash)
+		}
 		res.TableID = target.ID
 		res.Title = target.Caption
-		res.Hash = target.Hash
+		res.Hash = tableHash
 		res.Pages = [2]int{target.Page, target.Page}
 		lbl := pageLabelFor(outline.Pages, target.Page)
 		res.PageLabels = [2]string{lbl, lbl}
-		if knownSet[strings.ToLower(target.Hash)] {
+		if knownSet[strings.ToLower(tableHash)] {
 			res.Unchanged = true
 			return res, nil
 		}
@@ -261,7 +266,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		if err != nil {
 			return nil, fmt.Errorf("search: decompress text_z seq=%d: %w", seq, err)
 		}
-		fullText := string(dec)
+		fullText = string(dec)
 		off := clampInt(target.Off, 0, len(fullText))
 		end := clampInt(target.Off+target.Len, off, len(fullText))
 		rawText = fullText[off:end]
@@ -380,15 +385,14 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		pageLabelFor(outline.Pages, lastPage),
 	}
 
-	// Resolve first line rect from layout_z if available.
+	// Resolve first line rect from layout_z if available, reusing fullText
+	// already decompressed above.
 	var rects []model.Rect
 	if len(layoutZ) > 0 {
 		if layout, err := paperdoc.DecodeLayout(layoutZ); err == nil {
 			lineNum := 0
-			if startOff > 0 {
-				if dec, derr := paperdoc.Decompress(textZ); derr == nil && startOff <= len(dec) {
-					lineNum = bytes.Count(dec[:startOff], []byte{'\n'})
-				}
+			if startOff > 0 && startOff <= len(fullText) {
+				lineNum = strings.Count(fullText[:startOff], "\n")
 			}
 			lineNum += cursor
 			if lineNum >= 0 && lineNum < len(layout) && layout[lineNum].Rect != nil {

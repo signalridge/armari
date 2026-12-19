@@ -224,7 +224,19 @@ func shouldReplace(existing, incoming Record) bool {
 	if strings.EqualFold(existing.Parser, incoming.Parser) {
 		return true
 	}
-	// Different parsers for the same content: require incoming to win SelectBest.
+	// Different parsers for the same content: enforce parser priority first
+	// across known ranked parsers (mineru > paddleocr > docling > grobid > builtin)
+	// so builtin 2.0 never overwrites a higher-priority external/cloud parse
+	// (Spec §3.2/§5.1), and never let an unranked custom parser downgrade a cloud
+	// parser. Unranked custom/test parsers vs builtin fall through to capabilities.
+	inPri, exPri := ParserPriority(incoming.Parser), ParserPriority(existing.Parser)
+	if inPri > 0 && exPri > 0 && inPri != exPri {
+		return inPri > exPri
+	}
+	if inPri == 0 && exPri >= 2 {
+		return false
+	}
+	// Tie-break on structural capabilities and coverage.
 	if incoming.HasCoords != existing.HasCoords {
 		return incoming.HasCoords
 	}
@@ -233,10 +245,6 @@ func shouldReplace(existing, incoming Record) bool {
 	}
 	if incoming.HasTables != existing.HasTables {
 		return incoming.HasTables
-	}
-	inPri, exPri := ParserPriority(incoming.Parser), ParserPriority(existing.Parser)
-	if inPri != exPri {
-		return inPri > exPri
 	}
 	return incoming.TextChars >= existing.TextChars
 }

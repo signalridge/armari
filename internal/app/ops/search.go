@@ -439,13 +439,17 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	baseWarnings := deps.semanticWarnings(ctx, res.SemanticAvailable, res.DegradedReason)
 
 	if mode == search.SearchModeForest {
-		return packForestSearchOut(res, baseWarnings, caller, fp, offset, limit, in.Budget.MaxBytes)
+		return packForestSearchOut(ctx, deps.DB, res, baseWarnings, caller, fp, offset, limit, in.Budget.MaxBytes)
 	}
 
 	filtered := res.Hits
+	detailsSlice := res.SnippetDetails
 	hasMore := len(filtered) > limit
 	if hasMore {
 		filtered = filtered[:limit]
+		if len(detailsSlice) > limit {
+			detailsSlice = detailsSlice[:limit]
+		}
 	}
 	if !caller.CanSeePrivate() && deps.DB != nil && deps.DB.Reader() != nil && len(filtered) > 0 {
 		ids := make([]string, len(filtered))
@@ -453,13 +457,20 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 			ids[i] = h.PaperID
 		}
 		if visible, ok := loadVisiblePaperIDs(ctx, deps.DB, ids, true); ok {
-			kept := filtered[:0]
-			for _, h := range filtered {
+			kept := make([]search.PaperHit, 0, len(filtered))
+			keptDetails := make([][]search.SnippetDetail, 0, len(filtered))
+			for i, h := range filtered {
 				if visible[h.PaperID] {
 					kept = append(kept, h)
+					if i < len(detailsSlice) {
+						keptDetails = append(keptDetails, detailsSlice[i])
+					} else {
+						keptDetails = append(keptDetails, nil)
+					}
 				}
 			}
 			filtered = kept
+			detailsSlice = keptDetails
 		}
 	}
 
@@ -485,8 +496,8 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		}
 		if caller.CanSeeContent() && len(h.Snippets) > 0 {
 			var hitDetails []search.SnippetDetail
-			if hitIdx < len(res.SnippetDetails) {
-				hitDetails = res.SnippetDetails[hitIdx]
+			if hitIdx < len(detailsSlice) {
+				hitDetails = detailsSlice[hitIdx]
 			}
 			snippets := make([]SearchSnippetView, 0, len(h.Snippets))
 			for snIdx, sn := range h.Snippets {
@@ -587,6 +598,8 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 }
 
 func packForestSearchOut(
+	ctx context.Context,
+	db *store.DB,
 	res *search.PaperSearchResult,
 	baseWarnings []errs.Warning,
 	caller op.Caller,
@@ -597,6 +610,21 @@ func packForestSearchOut(
 	hasMore := len(forestRaw) > limit
 	if hasMore {
 		forestRaw = forestRaw[:limit]
+	}
+	if !caller.CanSeePrivate() && db != nil && db.Reader() != nil && len(forestRaw) > 0 {
+		ids := make([]string, len(forestRaw))
+		for i, fpItem := range forestRaw {
+			ids[i] = fpItem.PaperID
+		}
+		if visible, ok := loadVisiblePaperIDs(ctx, db, ids, true); ok {
+			kept := make([]search.ForestPaper, 0, len(forestRaw))
+			for _, fpItem := range forestRaw {
+				if visible[fpItem.PaperID] {
+					kept = append(kept, fpItem)
+				}
+			}
+			forestRaw = kept
+		}
 	}
 
 	views := make([]ForestPaperView, 0, len(forestRaw))

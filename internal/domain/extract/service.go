@@ -694,17 +694,49 @@ func (s *Service) loadPaperInputs(ctx context.Context, paperID string) ([]ChunkI
 }
 
 func loadPaperInputsQuery(ctx context.Context, q paperdoc.Queryer, paperID string) ([]ChunkInput, []docBodyHashEntry, string, error) {
-	var abstract string
+	var title, abstract string
 	if err := q.QueryRowContext(ctx, `
-		SELECT COALESCE(abstract, '') FROM papers WHERE id = ? AND deleted_at IS NULL
-	`, paperID).Scan(&abstract); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, nil, "", fmt.Errorf("extract: query paper abstract: %w", err)
+		SELECT COALESCE(title, ''), COALESCE(abstract, '') FROM papers WHERE id = ? AND deleted_at IS NULL
+	`, paperID).Scan(&title, &abstract); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, "", fmt.Errorf("extract: query paper title/abstract: %w", err)
 	}
+	title = strings.TrimSpace(title)
 	abstract = strings.TrimSpace(abstract)
+
+	recs, err := paperdoc.ListByPaper(ctx, q, paperID)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("extract: list paper_docs: %w", err)
+	}
+
+	hasOKDoc := false
+	for _, rec := range recs {
+		if rec.Status == paperdoc.StatusOK && len(rec.TextZ) > 0 {
+			hasOKDoc = true
+			break
+		}
+	}
 
 	var chunks []ChunkInput
 	var nextID int64 = 1
 	ordinal := 0
+
+	// Per Spec §5.5: when a paper has no parsed paper_docs body but has an
+	// abstract, fall back to title + abstract so unparsed papers retain full
+	// title context. Papers with neither paper_docs nor abstract stay empty
+	// (ErrNoFulltext / SkippedNoChunks).
+	if !hasOKDoc && abstract != "" && title != "" {
+		chunks = append(chunks, ChunkInput{
+			ID:          nextID,
+			PaperID:     paperID,
+			Kind:        "title",
+			SectionPath: "Title",
+			Ordinal:     ordinal,
+			Text:        title,
+			TokenCount:  docjson.EstimateTokens(title),
+		})
+		nextID++
+		ordinal++
+	}
 
 	if abstract != "" {
 		chunks = append(chunks, ChunkInput{
@@ -718,11 +750,6 @@ func loadPaperInputsQuery(ctx context.Context, q paperdoc.Queryer, paperID strin
 		})
 		nextID++
 		ordinal++
-	}
-
-	recs, err := paperdoc.ListByPaper(ctx, q, paperID)
-	if err != nil {
-		return nil, nil, "", fmt.Errorf("extract: list paper_docs: %w", err)
 	}
 
 	var hashes []docBodyHashEntry

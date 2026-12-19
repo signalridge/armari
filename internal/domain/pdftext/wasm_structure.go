@@ -698,6 +698,21 @@ func (d *inProcessDocument) extractLayoutPages(ctx context.Context, maxPages int
 	return bookmarks, pages, nil
 }
 
+const (
+	maxExtractPageChars = 500_000
+	maxExtractPageWords = 100_000
+)
+
+func clampPageCharCount(raw int32) int {
+	if raw <= 0 {
+		return 0
+	}
+	if int(raw) > maxExtractPageChars {
+		return maxExtractPageChars
+	}
+	return int(raw)
+}
+
 func (d *inProcessDocument) extractPageWordsLocked(
 	ctx context.Context,
 	pagePtr uint32,
@@ -725,12 +740,13 @@ func (d *inProcessDocument) extractPageWordsLocked(
 	if err != nil {
 		return "", nil, false, err
 	}
-	charCount := int(int32(cntRes[0]))
+	charCount := clampPageCharCount(int32(cntRes[0]))
 	if charCount <= 0 {
 		return "", nil, false, nil
 	}
 
 	mem := d.eng.mod.Memory()
+	// Safe from uint32 wrap because charCount <= maxExtractPageChars (500,000).
 	textByteLen := uint32((charCount + 1) * 2)
 	textBufPtr, err := d.eng.alloc(ctx, textByteLen)
 	if err != nil {
@@ -823,6 +839,9 @@ func (d *inProcessDocument) extractPageWordsLocked(
 	garbledChars := 0
 
 	for i := 0; i < charCount; i++ {
+		if len(words) >= maxExtractPageWords {
+			break
+		}
 		stack[0] = uint64(tpPtr)
 		stack[1] = uint64(i)
 		if err := d.eng.fnTextGetUnicode.CallWithStack(ctx, stack[:2]); err != nil {

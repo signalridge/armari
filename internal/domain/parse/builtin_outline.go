@@ -619,10 +619,21 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 			return id
 		}
 
-		// Index table start line -> table.
+		// Index table start line -> table and exact consumed line indices so
+		// non-table lines falling between table rows are never skipped.
 		tableAtStart := make(map[int]detectedTable, len(pageTables[p]))
+		tableConsumed := make(map[int]bool)
 		for _, tbl := range pageTables[p] {
 			tableAtStart[tbl.StartLine] = tbl
+			if len(tbl.LineIndices) > 0 {
+				for _, idx := range tbl.LineIndices {
+					tableConsumed[idx] = true
+				}
+			} else {
+				for idx := tbl.StartLine; idx < tbl.EndLine; idx++ {
+					tableConsumed[idx] = true
+				}
+			}
 		}
 
 		var paraLines []visualLine
@@ -673,7 +684,11 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 						Spans:       []docjson.Span{docjson.RectSpan(pageIdx, tbl.Rect)},
 					})
 				}
-				i = tbl.EndLine
+				i++
+				continue
+			}
+			if tableConsumed[i] {
+				i++
 				continue
 			}
 

@@ -227,7 +227,8 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,
 		pq.HighlightTerms, pq.SemanticText, pq.HasNegation, pq.FTSExpr,
-		lists, addedAtByPaper, l2, semAvail, degraded,
+		lists, addedAtByPaper, l2, paperIDSet(l1.vecHits),
+		semAvail, degraded,
 	)
 }
 
@@ -238,7 +239,17 @@ func (s *Searcher) searchPapersMulti(
 	limit, offset int,
 	semanticEnabled bool,
 ) (*PaperSearchResult, error) {
-	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
+	hasVecLeg := false
+	for _, leg := range req.Searches {
+		if strings.EqualFold(strings.TrimSpace(leg.Type), SubQueryVec) {
+			hasVecLeg = true
+			break
+		}
+	}
+	semAvail, degraded := false, ""
+	if hasVecLeg {
+		semAvail, degraded = s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
+	}
 	candidates, err := loadCandidates(ctx, s.db, query.Filter{}, req.PaperIDs, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
@@ -254,6 +265,8 @@ func (s *Searcher) searchPapersMulti(
 		addedAtByPaper = make(map[string]int64)
 		poolSeen       = make(map[string]struct{})
 		candidateIDs   []string
+		vecHitSet      = make(map[string]bool)
+		negExpr        ftsindex.Expr
 	)
 	addPool := func(hits []paperRankHit) {
 		for _, h := range hits {
@@ -283,11 +296,42 @@ func (s *Searcher) searchPapersMulti(
 			if pq.SemanticText != "" {
 				semanticParts = append(semanticParts, pq.SemanticText)
 			}
+			if pq.HasNegation && pq.FTSExpr != nil {
+				if legNeg := extractNegatedFTSExpr(pq.FTSExpr); legNeg != nil {
+					if negExpr == nil {
+						negExpr = legNeg
+					} else {
+						negExpr = ftsindex.AndExpr{Left: negExpr, Right: legNeg}
+					}
+				}
+			}
 			if req.DisableKeyword {
 				continue
 			}
+			legCands := candidates
+			if !pq.Filter.Empty() {
+				legCands, err = loadCandidates(ctx, s.db, pq.Filter, req.PaperIDs, req.ExcludePrivate)
+				if err != nil {
+					return nil, err
+				}
+				if !legCands.AllPapers && len(legCands.Papers) == 0 {
+					continue
+				}
+			}
+			if pq.Text.Empty() {
+				if !pq.Filter.Empty() {
+					n := min(len(legCands.Papers), topKPerPath)
+					filterHits := make([]paperRankHit, 0, n)
+					for _, pc := range legCands.Papers[:n] {
+						filterHits = append(filterHits, paperRankHit{paperID: pc.ID, addedAt: pc.AddedAt})
+					}
+					addPool(filterHits)
+					lists = append(lists, weightedPaperList{weight: rrfWeightMeta, ids: hitPaperIDs(filterHits)})
+				}
+				continue
+			}
 			l1, err := s.runL1Parallel(
-				ctx, pq, candidates, req.ExcludePrivate,
+				ctx, pq, legCands, req.ExcludePrivate,
 				false, true, false, req.AllowOrFallback, limit,
 			)
 			if err != nil {
@@ -313,6 +357,9 @@ func (s *Searcher) searchPapersMulti(
 			if legDegraded != "" && degraded == "" {
 				degraded = legDegraded
 			}
+			for _, h := range vecHits {
+				vecHitSet[h.paperID] = true
+			}
 			addPool(vecHits)
 			lists = append(lists, weightedPaperList{weight: rrfWeightVec, ids: hitPaperIDs(vecHits)})
 		default:
@@ -334,9 +381,49 @@ func (s *Searcher) searchPapersMulti(
 
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,
-		allTerms, strings.Join(semanticParts, " "), false, nil,
-		lists, addedAtByPaper, l2, semAvail, degraded,
+		allTerms, strings.Join(semanticParts, " "), negExpr != nil, negExpr,
+		lists, addedAtByPaper, l2, vecHitSet, semAvail, degraded,
 	)
+}
+
+func paperIDSet(hits []paperRankHit) map[string]bool {
+	if len(hits) == 0 {
+		return nil
+	}
+	out := make(map[string]bool, len(hits))
+	for _, h := range hits {
+		out[h.paperID] = true
+	}
+	return out
+}
+
+// extractNegatedFTSExpr extracts only conjunctive negation predicates (e.g.
+// -vision or NOT (...)) from a lex leg's FTS AST so cross-leg negation can be
+// enforced on vec legs without rejecting vec hits that omit positive lex terms.
+func extractNegatedFTSExpr(expr ftsindex.Expr) ftsindex.Expr {
+	switch e := expr.(type) {
+	case nil:
+		return nil
+	case ftsindex.NotExpr:
+		return e
+	case ftsindex.TermExpr:
+		if e.Term.Negated {
+			return e
+		}
+		return nil
+	case ftsindex.AndExpr:
+		l := extractNegatedFTSExpr(e.Left)
+		r := extractNegatedFTSExpr(e.Right)
+		if l == nil {
+			return r
+		}
+		if r == nil {
+			return l
+		}
+		return ftsindex.AndExpr{Left: l, Right: r}
+	default:
+		return nil
+	}
 }
 
 func (s *Searcher) finalizePaperSearch(
@@ -351,6 +438,7 @@ func (s *Searcher) finalizePaperSearch(
 	lists []weightedPaperList,
 	addedAtByPaper map[string]int64,
 	l2 *l2Result,
+	vecHitSet map[string]bool,
 	semAvail bool,
 	degraded string,
 ) (*PaperSearchResult, error) {
@@ -490,13 +578,18 @@ func (s *Searcher) finalizePaperSearch(
 	end := min(offset+limit, total)
 	page := ranked[offset:end]
 
+	allowSemanticFallback := func(paperID string) bool {
+		return req.DisableKeyword || vecHitSet[paperID]
+	}
+
 	pagePaperIDs := make([]string, len(page))
 	pageDocSeqs := make([]int64, 0, len(page))
 	for i, item := range page {
 		pagePaperIDs[i] = item.paperID
 		if !req.SkipContent && l2 != nil {
+			allowFB := allowSemanticFallback(item.paperID)
 			for _, d := range l2.docsByPaper[item.paperID] {
-				if len(d.blocks) > 0 || (semAvail && len(d.text) > 0) {
+				if len(d.blocks) > 0 || (allowFB && len(d.text) > 0) {
 					pageDocSeqs = append(pageDocSeqs, d.seq)
 				}
 			}
@@ -566,7 +659,7 @@ func (s *Searcher) finalizePaperSearch(
 				mainAttID,
 				l2,
 				highlightTerms,
-				semAvail,
+				allowSemanticFallback(item.paperID),
 			)
 			if err != nil {
 				return nil, err

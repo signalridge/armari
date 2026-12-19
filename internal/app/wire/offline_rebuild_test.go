@@ -14,6 +14,7 @@ import (
 	"github.com/signalridge/armari/internal/app/wire"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/search"
+	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
@@ -365,5 +366,146 @@ func TestOrganizedCSVSync_IdempotentAndSHA256Upgrade(t *testing.T) {
 	}
 	if gotSHA != wantUpgradedSHA {
 		t.Fatalf("sha after disk upgrade = %q, want %q", gotSHA, wantUpgradedSHA)
+	}
+}
+
+func TestOfflineCommandsRefuseWhenStoreLockHeld(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := filepath.Join(dbDir, "files")
+	orgRoot := t.TempDir()
+
+	// Hold a shared lock on armari.lock simulating a running daemon/desktop instance
+	// (even with a completely different runtime-dir).
+	liveDB, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatalf("store.Open live: %v", err)
+	}
+	defer liveDB.Close()
+
+	if _, err := wire.RunOfflineRebuild(ctx, wire.OfflineRebuildOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		Workers:    1,
+	}); err == nil {
+		t.Fatalf("RunOfflineRebuild with live shared lock unexpectedly succeeded")
+	} else if ae, ok := errs.As(err); !ok || ae.Code != errs.CodeConflict {
+		t.Fatalf("RunOfflineRebuild with live shared lock: err=%v, want CodeConflict", err)
+	}
+
+	csvPath := filepath.Join(orgRoot, "empty.csv")
+	if err := os.WriteFile(csvPath, []byte("doi,title,relative_path\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		CSVPath:    csvPath,
+		RootDir:    orgRoot,
+	}); err == nil {
+		t.Fatalf("RunOrganizedCSVSync with live shared lock unexpectedly succeeded")
+	} else if ae, ok := errs.As(err); !ok || ae.Code != errs.CodeConflict {
+		t.Fatalf("RunOrganizedCSVSync with live shared lock: err=%v, want CodeConflict", err)
+	}
+}
+
+func TestOrganizedCSVSync_BatchDedupNullMetadataAndPathConfinement(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := filepath.Join(dbDir, "files")
+	orgRoot := t.TempDir()
+	outsideDir := t.TempDir()
+
+	pdfA := filepath.Join(orgRoot, "dup_a.pdf")
+	pdfB := filepath.Join(orgRoot, "dup_b.pdf")
+	outsidePDF := filepath.Join(outsideDir, "escape.pdf")
+	copyOfflineSamplePDF(t, pdfA)
+	copyOfflineSamplePDF(t, pdfB)
+	copyOfflineSamplePDF(t, outsidePDF)
+
+	// Seed an initial DB with a traversal managed attachment and an absolute managed attachment.
+	db, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1700000000000)
+	relEscape, err := filepath.Rel(libDir, outsidePDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, year, added_at, updated_at)
+			VALUES ('p-trav', 1, 'ok', 'conference', 'Traversal Test', 2025, ?, ?),
+			       ('p-abs',  2, 'ok', 'conference', 'Absolute Managed Test', 2025, ?, ?)
+		`, now, now, now, now); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+			VALUES ('att-trav', 'p-trav', 'main', 'managed', ?, 'application/pdf', 'sha-t', 10, ?, 'ok', ?),
+			       ('att-abs',  'p-abs',  'main', 'managed', ?, 'application/pdf', 'sha-a', 10, ?, 'ok', ?)
+		`, filepath.ToSlash(relEscape), now, now, outsidePDF, now, now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	// 1. Offline rebuild MUST reject managed paths with '..' escape or absolute paths (skipping them as missing).
+	rebRep, err := wire.RunOfflineRebuild(ctx, wire.OfflineRebuildOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		Workers:    1,
+	})
+	if err != nil {
+		t.Fatalf("RunOfflineRebuild traversal check: %v", err)
+	}
+	if rebRep.SkippedMissing != 2 || rebRep.ParsedOK != 0 {
+		t.Fatalf("expected both escaping managed paths skipped as missing, got %+v", rebRep)
+	}
+
+	// 2. CSV with duplicate rows for the same new paper (same citation_key + role=main)
+	// AND a second distinct paper colliding on the same linked PDF path MUST NOT abort the batch.
+	csvPath := filepath.Join(orgRoot, "dups.csv")
+	csvContent := strings.Join([]string{
+		"citation_key,title,year,relative_path",
+		"smith2026a,Duplicate Batch Paper,2026,dup_a.pdf",
+		"smith2026a,Duplicate Batch Paper,2026,dup_b.pdf",
+		"jones2026b,Path Collision Paper,2026,dup_b.pdf",
+	}, "\n") + "\n"
+	if err := os.WriteFile(csvPath, []byte(csvContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:         dbDir,
+		LibraryDir:    libDir,
+		CSVPath:       csvPath,
+		RootDir:       orgRoot,
+		LinkMode:      "linked",
+		CreateMissing: true,
+	})
+	if err != nil {
+		t.Fatalf("RunOrganizedCSVSync with duplicates/collisions failed: %v (rep=%+v)", err, rep)
+	}
+
+	// 3. Newly inserted unparsed attachment MUST have NULL page_count and NULL has_text_layer (not 0/0).
+	dbCheck, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbCheck.Close()
+	var pc, htl sql.NullInt64
+	if err := dbCheck.Reader().QueryRowContext(ctx, `
+		SELECT a.page_count, a.has_text_layer
+		FROM attachments a
+		JOIN papers p ON p.id = a.paper_id
+		WHERE p.citation_key = 'smith2026a'
+	`).Scan(&pc, &htl); err != nil {
+		t.Fatalf("query inserted attachment metadata: %v", err)
+	}
+	if pc.Valid || htl.Valid {
+		t.Fatalf("unparsed attachment must have NULL page_count and has_text_layer, got page_count=%+v has_text_layer=%+v", pc, htl)
 	}
 }

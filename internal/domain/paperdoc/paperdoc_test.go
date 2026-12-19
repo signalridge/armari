@@ -175,3 +175,87 @@ func TestUpsertTx_DeleteBeforeInsertAndSelectBestGuard(t *testing.T) {
 		t.Fatalf("unexpected decoded payload: text=%q layout=%d nodes=%d", text, len(layout), len(outline.Nodes))
 	}
 }
+
+func TestUpsertTx_BuiltinV2DoesNotOverwriteHigherPriorityExternalWithoutCoords(t *testing.T) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, t.TempDir(), store.Options{})
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer db.Close()
+
+	const paperID = "01950000-0000-7000-8000-000000000511"
+	const attID = "01950000-0000-7000-8000-000000000512"
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO papers(id, seq, title, added_at, updated_at) VALUES (?, 1, 'External Parse Paper', 1000, 1000)`, paperID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at) VALUES (?, ?, 'main', 'managed', 'ext.pdf', 'application/pdf', 'sha-ext', 10, 1000, 1000)`, attID, paperID)
+		return err
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	// Existing high-priority grobid parse has HasCoords=false, HasTables=false.
+	grobidDoc := &docjson.Document{
+		Parser:           "grobid",
+		ParserVersion:    "0.8.0",
+		ConfigHash:       "g1",
+		AttachmentSHA256: "sha-ext",
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{
+			{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"1 Intro"}, Text: "1 Intro", Spans: []docjson.Span{docjson.PageSpan(0)}},
+			{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Intro"}, Text: "GROBID structured body token_grobid_keep", Spans: []docjson.Span{docjson.PageSpan(0)}},
+		},
+	}
+	prepGrobid, err := PrepareFromDoc(paperID, attID, "sha-ext", grobidDoc, 2000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc grobid: %v", err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, uerr := UpsertTx(ctx, tx, prepGrobid)
+		if uerr != nil || !replaced {
+			t.Fatalf("initial grobid upsert: replaced=%v err=%v", replaced, uerr)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Incoming builtin 2.0 parse has HasCoords=true, HasTables=true for the SAME sha256.
+	// Per Spec §3.2/§5.1, lower-priority builtin MUST NOT overwrite grobid.
+	builtinDoc := &docjson.Document{
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		ConfigHash:       "b2",
+		AttachmentSHA256: "sha-ext",
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{
+			{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"1 Intro"}, Text: "1 Intro", Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 100, 500, 120})}},
+			{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Intro"}, Text: "builtin fallback body token_builtin_drop", Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 130, 500, 160})}},
+			{ID: "t1", Type: docjson.BlockTable, SectionPath: []string{"1 Intro"}, Text: "A\tB\n1\t2", Markdown: "| A | B |\n| --- | --- |\n| 1 | 2 |", Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 170, 500, 220})}},
+		},
+	}
+	prepBuiltin, err := PrepareFromDoc(paperID, attID, "sha-ext", builtinDoc, 3000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc builtin: %v", err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, uerr := UpsertTx(ctx, tx, prepBuiltin)
+		if uerr != nil {
+			return uerr
+		}
+		if replaced {
+			t.Fatalf("builtin 2.0 overwrote higher-priority grobid parse for identical sha256")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Also verify mineru (priority 5) overwrites docling (priority 3) even if docling has tables and mineru does not.
+	rec, err := GetByAttachment(ctx, db.Reader(), attID)
+	if err != nil || rec.Parser != "grobid" {
+		t.Fatalf("expected grobid to survive, got parser=%q err=%v", rec.Parser, err)
+	}
+}

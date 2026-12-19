@@ -528,3 +528,197 @@ func TestSearchV2_CJKNearAndOrFallback(t *testing.T) {
 		t.Fatalf("relaxed CJK hits = %+v, want [cn-near, cn-partial]", rRelaxed.Hits)
 	}
 }
+
+func TestSearchV2_MultiQueryInlineFilterAndCrossLegNegation(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/multi-neg#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	insertPaper(t, db, seedPaper{id: "p-2024-ok", seq: 1, title: "Transformer Speech 2024", year: intPtr(2024), addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-2024-ok", "att-1", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Transformer acoustic architecture for speech synthesis.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaper(t, db, seedPaper{id: "p-2020-old", seq: 2, title: "Transformer Speech 2020", year: intPtr(2020), addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-2020-old", "att-2", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Transformer acoustic model from an older year.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaper(t, db, seedPaper{id: "p-vec-excluded", seq: 3, title: "Semantic Hit With Vision", year: intPtr(2024), addedAt: 3000})
+	insertPaperDocBlocks(t, db, "p-vec-excluded", "att-3", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Neural attention applied to computer vision benchmarks.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-vec-excluded", modelID, unitVec(4, map[int]float32{0: 1.0}))
+
+	insertPaper(t, db, seedPaper{id: "p-vec-kept", seq: 4, title: "Semantic Hit Clean", year: intPtr(2024), addedAt: 4000})
+	insertPaperDocBlocks(t, db, "p-vec-kept", "att-4", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Neural attention applied to speech audio synthesis.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-vec-kept", modelID, unitVec(4, map[int]float32{0: 0.99, 1: 0.1}))
+
+	emb := &fakeEmbedder{
+		modelID: modelID,
+		dim:     4,
+		vectors: map[string][]float32{"neural attention": {1, 0, 0, 0}},
+	}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{
+			{Type: search.SubQueryLex, Query: "year:2024 transformer -vision"},
+			{Type: search.SubQueryVec, Query: "neural attention"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers multi: %v", err)
+	}
+	gotIDs := make(map[string]bool, len(res.Hits))
+	for _, h := range res.Hits {
+		gotIDs[h.PaperID] = true
+	}
+	if gotIDs["p-2020-old"] {
+		t.Fatalf("inline filter year:2024 ignored in searches[] lex leg: got %+v", gotIDs)
+	}
+	if gotIDs["p-vec-excluded"] {
+		t.Fatalf("negation -vision ignored on vec leg in searches[]: got %+v", gotIDs)
+	}
+	if !gotIDs["p-2024-ok"] || !gotIDs["p-vec-kept"] {
+		t.Fatalf("expected p-2024-ok and p-vec-kept, got %+v", gotIDs)
+	}
+}
+
+func TestSearchV2_SemanticFallbackGatedToVecHitsAndPerPageCap(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/fallback#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	// Paper A: pure title/meta lexical match (no body term overlap, NOT in vector index).
+	insertPaper(t, db, seedPaper{id: "p-meta-only", seq: 1, title: "Xylophone Acoustic Study", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-meta-only", "att-meta", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Unrelated front matter paragraph on page zero.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Second unrelated paragraph on page zero.", Spans: []docjson.Span{{Page: 0}}},
+	})
+
+	// Paper B: pure semantic hit with 2 paragraphs on page 0, 1 paragraph on page 1, and a References section.
+	insertPaper(t, db, seedPaper{id: "p-vec-only", seq: 2, title: "Unrelated Title", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-vec-only", "att-vec", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Lead body paragraph on page zero.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Second body paragraph also on page zero.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Body paragraph on page one.", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockReference, Text: "[1] Reference entry that must never appear in fallback.", Spans: []docjson.Span{{Page: 2}}},
+	})
+	insertPaperEmbedding(t, db, "p-vec-only", modelID, unitVec(4, map[int]float32{0: 1.0}))
+
+	emb := &fakeEmbedder{
+		modelID: modelID,
+		dim:     4,
+		vectors: map[string][]float32{"xylophone": {1, 0, 0, 0}},
+	}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "xylophone",
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers: %v", err)
+	}
+	byID := make(map[string]search.PaperHit, len(res.Hits))
+	for _, h := range res.Hits {
+		byID[h.PaperID] = h
+	}
+	metaHit, ok := byID["p-meta-only"]
+	if !ok {
+		t.Fatalf("expected p-meta-only in hits, got %+v", res.Hits)
+	}
+	if len(metaHit.Snippets) != 0 {
+		t.Fatalf("pure meta lexical hit must NOT receive semanticFallback front-matter snippets, got %+v", metaHit.Snippets)
+	}
+
+	vecHit, ok := byID["p-vec-only"]
+	if !ok {
+		t.Fatalf("expected p-vec-only in hits, got %+v", res.Hits)
+	}
+	if len(vecHit.Snippets) != 2 {
+		t.Fatalf("expected 2 fallback snippets (per-page-cap=1 across page 0 & page 1, excluding refs), got %d: %+v", len(vecHit.Snippets), vecHit.Snippets)
+	}
+	seenPages := map[int]bool{}
+	for _, sn := range vecHit.Snippets {
+		if strings.Contains(sn.Text, "Reference entry") {
+			t.Fatalf("fallback leaked reference line: %+v", sn)
+		}
+		if sn.Locator != nil {
+			if seenPages[sn.Locator.PageIndex] {
+				t.Fatalf("fallback violated per-page-cap=1 on page %d: %+v", sn.Locator.PageIndex, vecHit.Snippets)
+			}
+			seenPages[sn.Locator.PageIndex] = true
+		}
+	}
+}
+
+func TestReaderV2_TableFormatDistinctHash(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	insertPaper(t, db, seedPaper{id: "p-tbl", seq: 1, title: "Table Hash Paper", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-tbl", "att-tbl", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Results", Spans: []docjson.Span{{Page: 0}}},
+		{
+			Type:     docjson.BlockTable,
+			Text:     "Model\tScore\nOurs\t95.1",
+			Markdown: "| Model | Score |\n| --- | --- |\n| Ours | 95.1 |",
+			Spans:    []docjson.Span{{Page: 0, Rect: &model.Rect{72, 200, 500, 260}}},
+		},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mdRes, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID: "p-tbl",
+		TableID: "t01",
+		Format:  "markdown",
+	})
+	if err != nil || mdRes.Hash == "" || !strings.Contains(mdRes.Text, "| Ours | 95.1 |") {
+		t.Fatalf("markdown table read: res=%+v err=%v", mdRes, err)
+	}
+
+	// Requesting CSV with markdown's hash in Known MUST NOT return Unchanged=true!
+	csvRes, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID: "p-tbl",
+		TableID: "t01",
+		Format:  "csv",
+		Known:   []string{mdRes.Hash},
+	})
+	if err != nil {
+		t.Fatalf("csv table read with markdown hash: %v", err)
+	}
+	if csvRes.Unchanged || !strings.Contains(csvRes.Text, "Ours,95.1") {
+		t.Fatalf("expected CSV text with Unchanged=false when passing markdown hash, got %+v", csvRes)
+	}
+	if csvRes.Hash == "" || csvRes.Hash == mdRes.Hash {
+		t.Fatalf("expected distinct CSV hash, got csvHash=%q mdHash=%q", csvRes.Hash, mdRes.Hash)
+	}
+
+	// Passing CSV hash back to CSV request MUST return Unchanged=true.
+	csvCached, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID: "p-tbl",
+		TableID: "t01",
+		Format:  "csv",
+		Known:   []string{csvRes.Hash},
+	})
+	if err != nil {
+		t.Fatalf("csv cached read: %v", err)
+	}
+	if !csvCached.Unchanged || csvCached.Text != "" {
+		t.Fatalf("expected Unchanged=true with empty text for matching CSV hash, got %+v", csvCached)
+	}
+}

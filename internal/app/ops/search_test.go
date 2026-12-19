@@ -682,3 +682,115 @@ func TestSearchOpsEnforcesVisibilityOnBackendTOCTOU(t *testing.T) {
 		t.Fatalf("paper.search leaked private/transitioned papers: %+v", srOut.Data)
 	}
 }
+
+type snippetAlignmentBackend struct {
+	staleSearchBackend
+	privAttID string
+	pubAttID  string
+}
+
+func (b *snippetAlignmentBackend) SearchPapers(_ context.Context, req search.PaperSearchRequest) (*search.PaperSearchResult, error) {
+	if req.Mode == search.SearchModeForest {
+		return &search.PaperSearchResult{
+			Forest: []search.ForestPaper{
+				{PaperID: b.priv.ID, Title: b.priv.Title, AttachmentID: b.privAttID, Score: 0.9},
+				{PaperID: b.pub.ID, Title: b.pub.Title, AttachmentID: b.pubAttID, Score: 0.8},
+			},
+			Total: 2,
+		}, nil
+	}
+	return &search.PaperSearchResult{
+		Hits: []search.PaperHit{
+			{
+				PaperID: b.priv.ID,
+				Title:   b.priv.Title,
+				Score:   0.9,
+				Snippets: []search.Snippet{
+					{Text: "PRIVATE SECRET BODY", Locator: &model.Locator{AttachmentID: b.privAttID, PageIndex: 0}},
+				},
+			},
+			{
+				PaperID: b.pub.ID,
+				Title:   b.pub.Title,
+				Score:   0.8,
+				Snippets: []search.Snippet{
+					{Text: "PUBLIC BODY TEXT", Locator: &model.Locator{AttachmentID: b.pubAttID, PageIndex: 1}},
+				},
+			},
+		},
+		SnippetDetails: [][]search.SnippetDetail{
+			{
+				{AttachmentID: b.privAttID, SectionID: "s-priv", Section: "Secret Private Section", Kind: "text"},
+			},
+			{
+				{AttachmentID: b.pubAttID, SectionID: "s-pub", Section: "Public Methods Section", Kind: "text"},
+			},
+		},
+		Total: 2,
+	}, nil
+}
+
+func TestSearchOpsPrivacyRecheckPreservesSnippetDetailAlignment(t *testing.T) {
+	seeded := testkit.VisibilityFixture(t)
+	ctx := t.Context()
+	pub := seeded.Papers[0].Paper
+	priv := seeded.Papers[1].Paper
+	pubAttID := seeded.Papers[0].Attachments[0].ID
+	privAttID := seeded.Papers[1].Attachments[0].ID
+
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{
+		Searcher: &snippetAlignmentBackend{
+			staleSearchBackend: staleSearchBackend{pub: pub, priv: priv},
+			privAttID:          privAttID,
+			pubAttID:           pubAttID,
+		},
+		DB:         seeded.DB,
+		LibraryDir: seeded.LibraryDir,
+	}); err != nil {
+		t.Fatalf("RegisterSearch: %v", err)
+	}
+
+	remoteWithContent := remoteReadCaller()
+	remoteWithContent.Scopes = op.NewScopes(op.ScopeRead, op.ScopeContent)
+
+	// 1. mode=papers: hit 0 (private) is dropped by post-search re-check;
+	// hit 1 (public) MUST keep its own SnippetDetail, NEVER hit 0's private section/attachment.
+	res, err := reg.Invoke(ctx, remoteWithContent, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "Transformer",
+	}))
+	if err != nil {
+		t.Fatalf("paper.search papers: %v", err)
+	}
+	var out ops.PaperSearchOut
+	if err := json.Unmarshal(res.JSON, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Data) != 1 || out.Data[0].PaperID != pub.ID {
+		t.Fatalf("expected only public paper %s, got %+v", pub.ID, out.Data)
+	}
+	if len(out.Data[0].Snippets) != 1 {
+		t.Fatalf("expected 1 snippet, got %+v", out.Data[0].Snippets)
+	}
+	sn := out.Data[0].Snippets[0]
+	if sn.AttachmentID != pubAttID || sn.SectionID != "s-pub" || sn.Section != "Public Methods Section" {
+		t.Fatalf("snippet detail misaligned/leaked private metadata: got att=%q secID=%q sec=%q, want att=%q secID=%q sec=%q",
+			sn.AttachmentID, sn.SectionID, sn.Section, pubAttID, "s-pub", "Public Methods Section")
+	}
+
+	// 2. mode=forest: private paper must also be dropped by post-search visibility re-check.
+	fRes, err := reg.Invoke(ctx, remoteWithContent, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "Transformer",
+		Mode:  search.SearchModeForest,
+	}))
+	if err != nil {
+		t.Fatalf("paper.search forest: %v", err)
+	}
+	var fOut ops.PaperSearchOut
+	if err := json.Unmarshal(fRes.JSON, &fOut); err != nil {
+		t.Fatal(err)
+	}
+	if len(fOut.Forest) != 1 || fOut.Forest[0].PaperID != pub.ID {
+		t.Fatalf("forest mode leaked private paper: %+v", fOut.Forest)
+	}
+}

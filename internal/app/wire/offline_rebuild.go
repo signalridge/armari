@@ -149,8 +149,11 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 		batchSize = defaultOfflineBatchSize
 	}
 
-	db, err := store.Open(ctx, dbDir, store.Options{})
+	db, err := store.Open(ctx, dbDir, store.Options{Exclusive: true})
 	if err != nil {
+		if errors.Is(err, store.ErrLockBusy) {
+			return OfflineRebuildReport{}, errs.Wrap(errs.CodeConflict, "library database is locked by another running Armari process", err)
+		}
 		return OfflineRebuildReport{}, errs.Wrap(errs.CodeUnavailable, "open library database", err)
 	}
 	defer func() { _ = db.Close() }()
@@ -410,13 +413,29 @@ func resolveOfflineAttachmentPath(linkMode, relOrAbs, libraryDir string) (string
 		}
 		return "", false
 	}
-	if filepath.IsAbs(p) {
-		return filepath.Clean(p), true
-	}
-	if strings.TrimSpace(libraryDir) == "" {
+	// Managed attachments MUST be relative paths confined inside libraryDir
+	// (rejecting absolute paths, '..' traversal, and symlinks escaping libraryDir).
+	if filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, `\`) {
 		return "", false
 	}
-	return filepath.Join(libraryDir, filepath.FromSlash(p)), true
+	libDir := strings.TrimSpace(libraryDir)
+	if libDir == "" {
+		return "", false
+	}
+	rel := filepath.Clean(filepath.FromSlash(p))
+	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", false
+	}
+	root, err := os.OpenRoot(libDir)
+	if err != nil {
+		return "", false
+	}
+	defer func() { _ = root.Close() }()
+	info, err := root.Stat(rel)
+	if err != nil || info.IsDir() {
+		return "", false
+	}
+	return filepath.Join(libDir, rel), true
 }
 
 func runParallelOfflineParse(

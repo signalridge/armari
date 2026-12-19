@@ -17,17 +17,21 @@ import (
 )
 
 const (
-	defaultMaxPDFiumWorkers  = 2
-	defaultPDFiumCallTimeout = 60 * time.Second
+	defaultMaxPDFiumWorkers       = 2
+	defaultPDFiumCallTimeout      = 60 * time.Second
+	defaultMaxWorkerResponseBytes = 64 << 20 // 64 MiB cap on single JSON-line RPC response.
 )
+
+var errWorkerResponseTooLarge = errors.New("pdfium worker response exceeds size limit")
 
 // PDFiumOption configures a child-process PDFiumExtractor pool.
 type PDFiumOption func(*pdfiumConfig)
 
 type pdfiumConfig struct {
-	maxWorkers  int
-	callTimeout time.Duration
-	cmdFactory  func(ctx context.Context) (*exec.Cmd, error)
+	maxWorkers   int
+	callTimeout  time.Duration
+	maxRespBytes int
+	cmdFactory   func(ctx context.Context) (*exec.Cmd, error)
 }
 
 // WithMaxWorkers sets the bounded child-process pool size (default 2).
@@ -54,6 +58,16 @@ func WithCallTimeout(d time.Duration) PDFiumOption {
 func WithWorkerCmdFactory(fn func(ctx context.Context) (*exec.Cmd, error)) PDFiumOption {
 	return func(c *pdfiumConfig) {
 		c.cmdFactory = fn
+	}
+}
+
+// WithMaxResponseBytes sets the upper bound in bytes for a single JSON-line
+// response read from a PDFium worker child process (defaults to 64 MiB).
+func WithMaxResponseBytes(n int) PDFiumOption {
+	return func(c *pdfiumConfig) {
+		if n > 0 {
+			c.maxRespBytes = n
+		}
 	}
 }
 
@@ -384,14 +398,18 @@ func (e *PDFiumExtractor) callSlot(callCtx context.Context, slot *workerSlot, re
 		resp workerResponse
 		err  error
 	}
+	maxResp := e.cfg.maxRespBytes
+	if maxResp <= 0 {
+		maxResp = defaultMaxWorkerResponseBytes
+	}
 	resCh := make(chan ioResult, 1)
 	go func() {
 		if _, werr := proc.stdin.Write(payload); werr != nil {
 			resCh <- ioResult{err: fmt.Errorf("write to pdfium worker: %w", werr)}
 			return
 		}
-		line, rerr := proc.stdout.ReadBytes('\n')
-		if rerr != nil && len(line) == 0 {
+		line, rerr := readLineBounded(proc.stdout, maxResp)
+		if rerr != nil {
 			resCh <- ioResult{err: fmt.Errorf("read from pdfium worker: %w", rerr)}
 			return
 		}
@@ -433,6 +451,30 @@ func (e *PDFiumExtractor) callSlot(callCtx context.Context, slot *workerSlot, re
 		e.dropSlotProc(slot, proc)
 		<-resCh
 		return workerResponse{}, errors.New("pdfium extractor is closed")
+	}
+}
+
+func readLineBounded(r *bufio.Reader, maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = defaultMaxWorkerResponseBytes
+	}
+	var out []byte
+	for {
+		frag, err := r.ReadSlice('\n')
+		if len(out)+len(frag) > maxBytes {
+			return nil, fmt.Errorf("%w (%d bytes limit)", errWorkerResponseTooLarge, maxBytes)
+		}
+		out = append(out, frag...)
+		if err == nil {
+			return out, nil
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		if errors.Is(err, io.EOF) && len(out) > 0 {
+			return out, nil
+		}
+		return nil, err
 	}
 }
 

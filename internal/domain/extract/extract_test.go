@@ -1332,3 +1332,46 @@ func TestOpenCodeGoStrictNullsMultiSegmentAndSchemaRetry(t *testing.T) {
 		t.Fatalf("expected all PaperCard sections populated across multi-segment strict response, got %+v", c)
 	}
 }
+
+func TestLoadPaperInputs_TitleAbstractFallbackWhenNoPaperDocs(t *testing.T) {
+	t.Parallel()
+	db, svc := openTestService(t)
+	ctx := context.Background()
+	now := int64(1700000000000)
+
+	// Paper A: no paper_docs and empty abstract (bare title only) -> stays empty (ErrNoFulltext / SkippedNoChunks).
+	const paperTitleOnly = "01950000-0000-7000-8000-00000000e101"
+	if _, err := db.Writer().ExecContext(ctx, `
+		INSERT INTO papers (id, seq, status, type, title, abstract, private, added_at, updated_at)
+		VALUES (?, 101, 'ok', 'conference', 'Bitwise Speech Codec with Residual Refinement', '', 0, ?, ?)
+	`, paperTitleOnly, now, now); err != nil {
+		t.Fatalf("insert title-only paper: %v", err)
+	}
+	chunks, _, _, err := svc.loadPaperInputs(ctx, paperTitleOnly)
+	if err != nil {
+		t.Fatalf("loadPaperInputs title-only: %v", err)
+	}
+	if len(chunks) != 0 {
+		t.Fatalf("expected 0 chunks for unparsed paper with empty abstract (SkippedNoChunks contract), got %+v", chunks)
+	}
+
+	// Paper B: no paper_docs, has both title and abstract -> both must be provided to extraction.
+	const paperTitleAbs = "01950000-0000-7000-8000-00000000e102"
+	if _, err := db.Writer().ExecContext(ctx, `
+		INSERT INTO papers (id, seq, status, type, title, abstract, private, added_at, updated_at)
+		VALUES (?, 102, 'ok', 'conference', 'Unified Spacetime Generation', 'We unify spatial and temporal autoregressive modeling.', 0, ?, ?)
+	`, paperTitleAbs, now, now); err != nil {
+		t.Fatalf("insert title+abstract paper: %v", err)
+	}
+	chunks2, _, _, err := svc.loadPaperInputs(ctx, paperTitleAbs)
+	if err != nil {
+		t.Fatalf("loadPaperInputs title+abstract: %v", err)
+	}
+	joined := ""
+	for _, ch := range chunks2 {
+		joined += ch.Text + "\n"
+	}
+	if !strings.Contains(joined, "Unified Spacetime Generation") || !strings.Contains(joined, "spatial and temporal") {
+		t.Fatalf("expected both title and abstract in fallback chunks when no paper_docs, got %+v", chunks2)
+	}
+}
