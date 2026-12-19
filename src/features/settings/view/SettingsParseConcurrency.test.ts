@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { TemplateResult } from "lit-html";
 import { resetOpClient, setOpClientForTests } from "../../../api/client";
 import type { OpClient } from "../../../api/ops.gen";
+import { appStore } from "../../../shell/app";
 import { settingsStore } from "../state/settings";
 import { setActiveCatalogLocale } from "../../../i18n/localeState";
 import { DEFAULT_PARSE_CONCURRENCY, DEFAULT_PARSE_REMOTE_CONCURRENCY, renderParseConcurrencySection } from "./SettingsParseConcurrency";
@@ -38,8 +39,10 @@ function changeHandlers(tpl: unknown, out: Array<(e: Event) => void> = []): Arra
 
 describe("SettingsParseConcurrency", () => {
   const initial = settingsStore.get();
+  const initialApp = appStore.get();
   afterEach(() => {
     settingsStore.set(initial);
+    appStore.set({ ...initialApp, toasts: [] });
     resetOpClient();
     setActiveCatalogLocale("en");
   });

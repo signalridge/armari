@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { nothing, type TemplateResult } from "lit-html";
 import { resetOpClient, setOpClientForTests } from "../../../api/client";
 import type { OpClient, PaperSummaryView, SyncConflictView, SyncRemoteView } from "../../../api/ops.gen";
@@ -195,11 +195,15 @@ describe("SettingsSyncSection & remote_sync flag gating", () => {
   const initialSettings = settingsStore.get();
   const initialLibrary = libraryStore.get();
 
+  beforeEach(() => {
+    appStore.set({ ...initialApp, toasts: [] });
+  });
+
   afterEach(() => {
     resetOpClient();
     resetSyncState();
     resetSyncSectionDrafts();
-    appStore.set(initialApp);
+    appStore.set({ ...initialApp, toasts: [] });
     settingsStore.set(initialSettings);
     libraryStore.set(initialLibrary);
     setActiveCatalogLocale("en");
