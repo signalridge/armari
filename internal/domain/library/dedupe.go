@@ -13,7 +13,6 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 )
@@ -55,9 +54,8 @@ type DuplicateResolution struct {
 	MarkedDuplicate bool                 `json:"markedDuplicate"`
 	KeptPaperID     string               `json:"keptPaperId,omitempty"`
 	RemovedDraftID  string               `json:"removedDraftId,omitempty"`
+	RemovedDraftSeq int64                `json:"-"`
 	Candidates      []DuplicateCandidate `json:"candidates,omitempty"`
-	DeletedChunkIDs []int64              `json:"-"`
-	MovedChunks     int                  `json:"-"`
 }
 
 // ExtractionEditResolution chooses which paper's extraction edit wins on conflict.
@@ -360,7 +358,7 @@ func ResolveDuplicateDraftTx(ctx context.Context, tx *sql.Tx, nowMilli int64, dr
 			return DuplicateResolution{}, nil, err
 		}
 		if !edited {
-			movedAttIDs, movedChunks, err := moveAttachmentsAsSupplementTx(ctx, tx, exactTargetID, draft.ID)
+			movedAttIDs, err := moveAttachmentsAsSupplementTx(ctx, tx, exactTargetID, draft.ID)
 			if err != nil {
 				return DuplicateResolution{}, nil, err
 			}
@@ -368,37 +366,6 @@ func ResolveDuplicateDraftTx(ctx context.Context, tx *sql.Tx, nowMilli int64, dr
 				if err := recordSupplementNotesTx(ctx, tx, exactTargetID, movedAttIDs, "另一版本"); err != nil {
 					return DuplicateResolution{}, nil, err
 				}
-			}
-			if movedChunks > 0 {
-				var targetTitle string
-				if err := tx.QueryRowContext(ctx, `SELECT title FROM papers WHERE id = ?`, exactTargetID).Scan(&targetTitle); err != nil {
-					return DuplicateResolution{}, nil, fmt.Errorf("library: load kept paper title for content_hash refresh: %w", err)
-				}
-				if err := chunk.UpdatePaperTitleContentHashesTx(ctx, tx, exactTargetID, targetTitle); err != nil {
-					return DuplicateResolution{}, nil, fmt.Errorf("library: update moved chunk content hashes: %w", err)
-				}
-			}
-			// Collect any remaining non-attachment chunks on draft.ID (abstract/notes)
-			// that hardDeletePapersTx will delete so callers can evict them from vindex.
-			var deletedChunkIDs []int64
-			drows, err := tx.QueryContext(ctx, `SELECT id FROM chunks WHERE paper_id = ?`, draft.ID)
-			if err != nil {
-				return DuplicateResolution{}, nil, fmt.Errorf("library: list draft chunks before delete: %w", err)
-			}
-			for drows.Next() {
-				var cid int64
-				if err := drows.Scan(&cid); err != nil {
-					_ = drows.Close()
-					return DuplicateResolution{}, nil, fmt.Errorf("library: scan draft chunk id: %w", err)
-				}
-				deletedChunkIDs = append(deletedChunkIDs, cid)
-			}
-			if err := drows.Err(); err != nil {
-				_ = drows.Close()
-				return DuplicateResolution{}, nil, fmt.Errorf("library: iterate draft chunk ids: %w", err)
-			}
-			if err := drows.Close(); err != nil {
-				return DuplicateResolution{}, nil, fmt.Errorf("library: close draft chunk rows: %w", err)
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE feed_entries SET paper_id = ? WHERE paper_id = ?`, exactTargetID, draft.ID); err != nil {
 				return DuplicateResolution{}, nil, fmt.Errorf("library: repoint feed entries to %s: %w", exactTargetID, err)
@@ -412,8 +379,7 @@ func ResolveDuplicateDraftTx(ctx context.Context, tx *sql.Tx, nowMilli int64, dr
 			res.AutoMerged = true
 			res.KeptPaperID = exactTargetID
 			res.RemovedDraftID = draft.ID
-			res.DeletedChunkIDs = deletedChunkIDs
-			res.MovedChunks = movedChunks
+			res.RemovedDraftSeq = draft.Seq
 			notifyIDs = []string{exactTargetID, draft.ID}
 			return res, notifyIDs, nil
 		}
@@ -461,7 +427,6 @@ func MergePapersTx(ctx context.Context, tx *sql.Tx, nowMilli int64, keepID, sour
 	}
 
 	keep, err := loadFullPaper(ctx, tx, `WHERE p.id = ?`, keepID)
-	prevTitle := keep.Title
 	if err != nil {
 		return model.Paper{}, fmt.Errorf("keep paper %s: %w", keepID, err)
 	}
@@ -664,12 +629,12 @@ func MergePapersTx(ctx context.Context, tx *sql.Tx, nowMilli int64, keepID, sour
 		return model.Paper{}, fmt.Errorf("library: move attachments to %s: %w", keep.ID, err)
 	}
 
-	// Preserve chunks tied to moved attachments or moved notes before hardDeletePapersTx cascades.
+	// Preserve paper_docs tied to moved attachments before hardDeletePapersTx cascades.
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE chunks SET paper_id = ? WHERE paper_id = ? AND (attachment_id IS NOT NULL OR kind = 'note')`,
+		`UPDATE paper_docs SET paper_id = ? WHERE paper_id = ?`,
 		keep.ID, src.ID,
 	); err != nil {
-		return model.Paper{}, fmt.Errorf("library: move attachment and note chunks to %s: %w", keep.ID, err)
+		return model.Paper{}, fmt.Errorf("library: move paper_docs to %s: %w", keep.ID, err)
 	}
 
 	// Move notes.
@@ -804,51 +769,44 @@ func MergePapersTx(ctx context.Context, tx *sql.Tx, nowMilli int64, keepID, sour
 			return model.Paper{}, err
 		}
 	}
-	if keep.Title != prevTitle {
-		if err := chunk.UpdatePaperTitleContentHashesTx(ctx, tx, keep.ID, keep.Title); err != nil {
-			return model.Paper{}, err
-		}
-	}
 	return loadFullPaper(ctx, tx, `WHERE p.id = ?`, keepID)
 }
 
-func moveAttachmentsAsSupplementTx(ctx context.Context, tx *sql.Tx, targetPaperID, sourcePaperID string) ([]string, int, error) {
+func moveAttachmentsAsSupplementTx(ctx context.Context, tx *sql.Tx, targetPaperID, sourcePaperID string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM attachments WHERE paper_id = ?`, sourcePaperID)
 	if err != nil {
-		return nil, 0, fmt.Errorf("library: list draft attachments: %w", err)
+		return nil, fmt.Errorf("library: list draft attachments: %w", err)
 	}
 	var attIDs []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			_ = rows.Close()
-			return nil, 0, fmt.Errorf("library: scan draft attachment id: %w", err)
+			return nil, fmt.Errorf("library: scan draft attachment id: %w", err)
 		}
 		attIDs = append(attIDs, id)
 	}
 	if err := rows.Err(); err != nil {
 		_ = rows.Close()
-		return nil, 0, fmt.Errorf("library: iterate draft attachment ids: %w", err)
+		return nil, fmt.Errorf("library: iterate draft attachment ids: %w", err)
 	}
 	if err := rows.Close(); err != nil {
-		return nil, 0, fmt.Errorf("library: close draft attachment rows: %w", err)
+		return nil, fmt.Errorf("library: close draft attachment rows: %w", err)
 	}
 
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE attachments SET paper_id = ?, role = 'supplement' WHERE paper_id = ?`,
 		targetPaperID, sourcePaperID,
 	); err != nil {
-		return nil, 0, fmt.Errorf("library: move draft attachments to %s: %w", targetPaperID, err)
+		return nil, fmt.Errorf("library: move draft attachments to %s: %w", targetPaperID, err)
 	}
-	res, err := tx.ExecContext(ctx,
-		`UPDATE chunks SET paper_id = ? WHERE paper_id = ? AND attachment_id IS NOT NULL`,
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE paper_docs SET paper_id = ? WHERE paper_id = ?`,
 		targetPaperID, sourcePaperID,
-	)
-	if err != nil {
-		return nil, 0, fmt.Errorf("library: move draft attachment chunks to %s: %w", targetPaperID, err)
+	); err != nil {
+		return nil, fmt.Errorf("library: move draft paper_docs to %s: %w", targetPaperID, err)
 	}
-	movedChunks, _ := res.RowsAffected()
-	return attIDs, int(movedChunks), nil
+	return attIDs, nil
 }
 
 func recordSupplementNotesTx(ctx context.Context, tx *sql.Tx, paperID string, attIDs []string, note string) error {
@@ -1046,34 +1004,8 @@ func hardDeletePapersTx(ctx context.Context, tx *sql.Tx, paperIDs []string) erro
 	}
 	ph, args := InPlaceholders(paperIDs)
 
-	// Delete chunk_fts entries before CASCADE removes chunks.
-	chunkRows, err := tx.QueryContext(ctx, `SELECT id FROM chunks WHERE paper_id IN (`+ph+`)`, args...)
-	if err != nil {
-		return fmt.Errorf("library: list chunks for deleted papers: %w", err)
-	}
-	var chunkIDs []int64
-	for chunkRows.Next() {
-		var cid int64
-		if err := chunkRows.Scan(&cid); err != nil {
-			_ = chunkRows.Close()
-			return fmt.Errorf("library: scan chunk id: %w", err)
-		}
-		chunkIDs = append(chunkIDs, cid)
-	}
-	if err := chunkRows.Err(); err != nil {
-		_ = chunkRows.Close()
-		return fmt.Errorf("library: iterate chunk ids: %w", err)
-	}
-	if err := chunkRows.Close(); err != nil {
-		return fmt.Errorf("library: close chunk rows: %w", err)
-	}
-	for _, cid := range chunkIDs {
-		if err := ftsindex.DeleteChunk(ctx, tx, cid); err != nil {
-			return err
-		}
-	}
-
-	// Delete paper_fts entries.
+	// Delete paper_fts entries explicitly (papers_fts_ad trigger also cleans them,
+	// and paper_docs_fts_ad trigger cleans paper_body_fts via CASCADE).
 	seqRows, err := tx.QueryContext(ctx, `SELECT seq FROM papers WHERE id IN (`+ph+`)`, args...)
 	if err != nil {
 		return fmt.Errorf("library: list seqs for deleted papers: %w", err)

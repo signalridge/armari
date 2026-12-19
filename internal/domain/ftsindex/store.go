@@ -9,7 +9,7 @@ import (
 
 var errNilTx = errors.New("ftsindex: nil transaction")
 
-// PaperDoc holds the raw fields of a paper to be indexed in paper_fts.
+// PaperDoc holds the raw metadata fields of a paper to be indexed in paper_fts.
 type PaperDoc struct {
 	Title    string
 	Creators string
@@ -19,52 +19,64 @@ type PaperDoc struct {
 	Notes    string
 }
 
-// InsertChunk indexes a chunk's text into chunk_fts under rowid = chunkID.
-func InsertChunk(ctx context.Context, tx *sql.Tx, chunkID int64, text string) error {
+// PaperBodyDoc holds the headings and non-reference body text of one PDF
+// attachment to be indexed in paper_body_fts under rowid = paper_docs.seq.
+type PaperBodyDoc struct {
+	Headings string
+	Body     string
+}
+
+// InsertPaperBody indexes an attachment's headings and body into paper_body_fts
+// under rowid = docSeq.
+func InsertPaperBody(ctx context.Context, tx *sql.Tx, docSeq int64, doc PaperBodyDoc) error {
 	if tx == nil {
 		return errNilTx
 	}
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO chunk_fts(rowid, text) VALUES (?, ?)`,
-		chunkID, IndexText(text),
+		`INSERT INTO paper_body_fts(rowid, headings, body) VALUES (?, ?, ?)`,
+		docSeq,
+		IndexText(doc.Headings),
+		IndexText(doc.Body),
 	); err != nil {
-		return fmt.Errorf("ftsindex: insert chunk %d: %w", chunkID, err)
+		return fmt.Errorf("ftsindex: insert paper body %d: %w", docSeq, err)
 	}
 	return nil
 }
 
-// ReplaceChunk replaces the chunk_fts entry for rowid = chunkID.
-func ReplaceChunk(ctx context.Context, tx *sql.Tx, chunkID int64, text string) error {
+// ReplacePaperBody deletes any existing row for docSeq in contentless
+// paper_body_fts before inserting the updated text (preventing silent duplicate
+// FTS5 index entries on re-parse).
+func ReplacePaperBody(ctx context.Context, tx *sql.Tx, docSeq int64, doc PaperBodyDoc) error {
 	if tx == nil {
 		return errNilTx
 	}
-	if err := DeleteChunk(ctx, tx, chunkID); err != nil {
+	if err := DeletePaperBody(ctx, tx, docSeq); err != nil {
 		return err
 	}
-	return InsertChunk(ctx, tx, chunkID, text)
+	return InsertPaperBody(ctx, tx, docSeq, doc)
 }
 
-// DeleteChunk removes the chunk_fts entry for rowid = chunkID.
-func DeleteChunk(ctx context.Context, tx *sql.Tx, chunkID int64) error {
+// DeletePaperBody removes the paper_body_fts entry for rowid = docSeq.
+func DeletePaperBody(ctx context.Context, tx *sql.Tx, docSeq int64) error {
 	if tx == nil {
 		return errNilTx
 	}
 	if _, err := tx.ExecContext(ctx,
-		`DELETE FROM chunk_fts WHERE rowid = ?`,
-		chunkID,
+		`DELETE FROM paper_body_fts WHERE rowid = ?`,
+		docSeq,
 	); err != nil {
-		return fmt.Errorf("ftsindex: delete chunk %d: %w", chunkID, err)
+		return fmt.Errorf("ftsindex: delete paper body %d: %w", docSeq, err)
 	}
 	return nil
 }
 
-// ClearChunks deletes all rows from chunk_fts (for full rebuilds).
-func ClearChunks(ctx context.Context, tx *sql.Tx) error {
+// ClearPaperBodies deletes all rows from paper_body_fts (for full rebuilds).
+func ClearPaperBodies(ctx context.Context, tx *sql.Tx) error {
 	if tx == nil {
 		return errNilTx
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM chunk_fts`); err != nil {
-		return fmt.Errorf("ftsindex: clear chunks: %w", err)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM paper_body_fts`); err != nil {
+		return fmt.Errorf("ftsindex: clear paper bodies: %w", err)
 	}
 	return nil
 }

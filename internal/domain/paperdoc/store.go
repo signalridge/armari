@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
+	"github.com/signalridge/armari/internal/domain/ftsindex"
 )
 
 // Queryer is the minimal read interface satisfied by *sql.DB and *sql.Tx.
@@ -97,17 +99,18 @@ func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, rep
 		return 0, false, fmt.Errorf("paperdoc: upsert paper_docs %q: %w", r.AttachmentID, err)
 	}
 
-	// Always DELETE before INSERT into contentless paper_body_fts so re-parsing
-	// the same rowid never leaves duplicate entries in the inverted index.
-	if _, err := tx.ExecContext(ctx, `DELETE FROM paper_body_fts WHERE rowid = ?`, outSeq); err != nil {
-		return 0, false, fmt.Errorf("paperdoc: delete paper_body_fts seq=%d: %w", outSeq, err)
-	}
+	// Always DELETE before INSERT into contentless paper_body_fts (via ftsindex
+	// with CJK bigram tokenization) so re-parsing never leaves duplicate entries.
 	if r.Status == StatusOK && (prep.HeadingsText != "" || prep.BodyText != "") {
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO paper_body_fts(rowid, headings, body) VALUES (?, ?, ?)`,
-			outSeq, prep.HeadingsText, prep.BodyText,
-		); err != nil {
-			return 0, false, fmt.Errorf("paperdoc: insert paper_body_fts seq=%d: %w", outSeq, err)
+		if err := ftsindex.ReplacePaperBody(ctx, tx, outSeq, ftsindex.PaperBodyDoc{
+			Headings: prep.HeadingsText,
+			Body:     prep.BodyText,
+		}); err != nil {
+			return 0, false, fmt.Errorf("paperdoc: sync paper_body_fts seq=%d: %w", outSeq, err)
+		}
+	} else {
+		if err := ftsindex.DeletePaperBody(ctx, tx, outSeq); err != nil {
+			return 0, false, fmt.Errorf("paperdoc: delete paper_body_fts seq=%d: %w", outSeq, err)
 		}
 	}
 

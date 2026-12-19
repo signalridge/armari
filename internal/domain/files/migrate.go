@@ -558,9 +558,8 @@ func MigrateManagedLibraryFilesWithHooks(ctx context.Context, db *store.DB, oldL
 	})
 }
 
-// moveDerivedTree moves the parse-artifact tree derived/ from the old library
-// root to the new one (parsed_docs.artifact_dir is relative to the root), then
-// removes the directories it emptied. It is best-effort and post-commit: a file
+// moveDerivedTree moves any raw cloud/external parser artifacts under derived/
+// from the old library root to the new one, then removes emptied directories. It is best-effort and post-commit: a file
 // that already exists at the destination, or any error, leaves the source in
 // place, and only files it has just linked or copied are removed.
 func moveDerivedTree(absOld, absNew string) {

@@ -717,7 +717,7 @@ func importOnePaper(
 		}
 	}
 
-	// Sync attachments in place (preserving parsed_docs & annotations for surviving IDs).
+	// Sync attachments in place (preserving paper_docs & annotations for surviving IDs).
 	desiredAttMap := make(map[string]SyncAttachment, len(p.Attachments))
 	desiredPathSet := make(map[string]bool, len(desiredPaths))
 	for _, att := range p.Attachments {
@@ -728,13 +728,6 @@ func importOnePaper(
 	}
 	for attID, prevInfo := range existingAtts {
 		if _, ok := desiredAttMap[attID]; !ok {
-			removedIDs, err := deleteChunksFTSOnlyTx(ctx, tx, `attachment_id = ?`, attID)
-			if err != nil {
-				return false, 0, err
-			}
-			if evictedChunkIDs != nil && len(removedIDs) > 0 {
-				*evictedChunkIDs = append(*evictedChunkIDs, removedIDs...)
-			}
 			if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = ? AND paper_id = ?`, attID, p.ID); err != nil {
 				return false, 0, err
 			}
@@ -792,15 +785,8 @@ func importOnePaper(
 			return false, 0, fmt.Errorf("upsert attachment %s: %w", att.ID, err)
 		}
 		if shaChanged {
-			if err := clearStaleCurrentParsedDocsTx(ctx, tx, att.ID, att.SHA256); err != nil {
+			if err := deleteStalePaperDocsTx(ctx, tx, att.ID, att.SHA256); err != nil {
 				return false, 0, err
-			}
-			staleDerivedIDs, err := deleteDerivedAttachmentChunksTx(ctx, tx, att.ID)
-			if err != nil {
-				return false, 0, err
-			}
-			if evictedChunkIDs != nil && len(staleDerivedIDs) > 0 {
-				*evictedChunkIDs = append(*evictedChunkIDs, staleDerivedIDs...)
 			}
 		}
 		if opts.Enqueuer != nil && st == model.StateOK && (!wasExisting || prevState != model.StateOK || shaChanged) {
@@ -816,13 +802,11 @@ func importOnePaper(
 	if err != nil {
 		return false, 0, err
 	}
-	notesChanged := false
 	for nid := range existingNotes {
 		if _, ok := bundle.Notes[nid]; !ok {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM notes WHERE id = ?`, nid); err != nil {
 				return false, 0, err
 			}
-			notesChanged = true
 		}
 	}
 	var noteBodies []string
@@ -831,9 +815,6 @@ func importOnePaper(
 		origin := n.Origin
 		if origin == "" {
 			origin = "user"
-		}
-		if prevBody, ok := existingNotes[nid]; !ok || prevBody != n.BodyMD {
-			notesChanged = true
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO notes (id, paper_id, body_md, origin, created_at, updated_at)
@@ -846,15 +827,8 @@ func importOnePaper(
 		`, n.ID, p.ID, n.BodyMD, origin, n.CreatedAt, n.UpdatedAt); err != nil {
 			return false, 0, fmt.Errorf("upsert note %s: %w", n.ID, err)
 		}
-		noteBodies = append(noteBodies, n.BodyMD)
-	}
-	if notesChanged {
-		removedNoteChunks, err := rebuildPaperNoteChunksTx(ctx, tx, p.ID, opts.Enqueuer)
-		if err != nil {
-			return false, 0, err
-		}
-		if evictedChunkIDs != nil && len(removedNoteChunks) > 0 {
-			*evictedChunkIDs = append(*evictedChunkIDs, removedNoteChunks...)
+		if strings.TrimSpace(n.BodyMD) != "" {
+			noteBodies = append(noteBodies, n.BodyMD)
 		}
 	}
 
@@ -863,14 +837,10 @@ func importOnePaper(
 	if err != nil {
 		return false, 0, err
 	}
-	dirtyAnnAttIDs := make(map[string]bool)
-	for aid, prevAnn := range existingAnns {
+	for aid := range existingAnns {
 		if _, ok := bundle.Annotations[aid]; !ok {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM annotations WHERE id = ?`, aid); err != nil {
 				return false, 0, err
-			}
-			if prevAnn.attachmentID != "" {
-				dirtyAnnAttIDs[prevAnn.attachmentID] = true
 			}
 		}
 	}
@@ -886,19 +856,6 @@ func importOnePaper(
 		rectsJSON, err := json.Marshal(rects)
 		if err != nil {
 			return false, 0, fmt.Errorf("marshal annotation rects %s: %w", aid, err)
-		}
-		prevAnn, hadPrev := existingAnns[aid]
-		if !hadPrev ||
-			prevAnn.attachmentID != an.AttachmentID ||
-			prevAnn.text != an.Text ||
-			prevAnn.comment != an.Comment ||
-			prevAnn.pageIndex != an.PageIndex ||
-			prevAnn.rectsJSON != string(rectsJSON) ||
-			prevAnn.sortIndex != an.SortIndex {
-			dirtyAnnAttIDs[an.AttachmentID] = true
-			if hadPrev && prevAnn.attachmentID != "" && prevAnn.attachmentID != an.AttachmentID {
-				dirtyAnnAttIDs[prevAnn.attachmentID] = true
-			}
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO annotations (id, attachment_id, type, text, comment, color, page_index, page_label, rects, sort_index, created_at, updated_at)
@@ -918,18 +875,6 @@ func importOnePaper(
 		`, an.ID, an.AttachmentID, an.Type, NullIfEmpty(an.Text), NullIfEmpty(an.Comment), NullIfEmpty(an.Color),
 			an.PageIndex, NullIfEmpty(an.PageLabel), string(rectsJSON), an.SortIndex, an.CreatedAt, an.UpdatedAt); err != nil {
 			return false, 0, fmt.Errorf("upsert annotation %s: %w", aid, err)
-		}
-	}
-	for _, attID := range SortedMapKeys(dirtyAnnAttIDs) {
-		if _, ok := desiredAttMap[attID]; !ok {
-			continue
-		}
-		removedAnnChunks, err := rebuildAttachmentAnnotationChunksTx(ctx, tx, attID, p.ID, opts.Enqueuer)
-		if err != nil {
-			return false, 0, err
-		}
-		if evictedChunkIDs != nil && len(removedAnnChunks) > 0 {
-			*evictedChunkIDs = append(*evictedChunkIDs, removedAnnChunks...)
 		}
 	}
 
@@ -958,12 +903,17 @@ func importOnePaper(
 		}
 	}
 
-	// Maintain paper_fts in the same transaction (spec §5.5).
+	// Maintain paper_fts in the same transaction (folding annotations into notes).
 	if p.DeletedAt != nil {
 		if err := ftsindex.DeletePaper(ctx, tx, existingSeq); err != nil {
 			return false, 0, err
 		}
 	} else {
+		annTexts, err := loadPaperAnnotationTextsTx(ctx, tx, p.ID)
+		if err != nil {
+			return false, 0, err
+		}
+		noteBodies = append(noteBodies, annTexts...)
 		if err := ftsindex.ReplacePaper(ctx, tx, existingSeq, ftsindex.PaperDoc{
 			Title:    p.Title,
 			Creators: strings.Join(creatorNames, " "),
@@ -1134,11 +1084,6 @@ func pruneMissingPapers(ctx context.Context, tx *sql.Tx, keep map[string]*SyncPa
 			return 0, nil, nil, nil, err
 		}
 
-		paperChunks, err := collectChunkIDsWhereTx(ctx, tx, `paper_id = ?`, r.id)
-		if err != nil {
-			return 0, nil, nil, nil, err
-		}
-
 		delRes, err := tx.ExecContext(ctx, `DELETE FROM papers WHERE id = ? AND (? = 1 OR private = 0)`, r.id, BoolToInt(includePrivate))
 		if err != nil {
 			return 0, nil, nil, nil, err
@@ -1148,12 +1093,7 @@ func pruneMissingPapers(ctx context.Context, tx *sql.Tx, keep map[string]*SyncPa
 		} else if n == 0 {
 			continue
 		}
-		for _, cid := range paperChunks {
-			if err := ftsindex.DeleteChunk(ctx, tx, cid); err != nil {
-				return 0, nil, nil, nil, err
-			}
-		}
-		evictedChunks = append(evictedChunks, paperChunks...)
+		evictedChunks = append(evictedChunks, r.seq)
 		if err := ftsindex.DeletePaper(ctx, tx, r.seq); err != nil {
 			return 0, nil, nil, nil, err
 		}

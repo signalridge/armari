@@ -15,8 +15,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/llm"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
@@ -170,7 +172,7 @@ func (s *Service) PrepareExtractPaper(ctx context.Context, paperID, schemaID str
 		ctx = s.contextWithPaper(ctx, paperID, isPrivate)
 	}
 
-	chunks, err := s.loadPaperChunks(ctx, paperID)
+	chunks, docBodyHashes, abstractText, err := s.loadPaperInputs(ctx, paperID)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +180,7 @@ func (s *Service) PrepareExtractPaper(ctx context.Context, paperID, schemaID str
 		return nil, fmt.Errorf("%w: paper %s", ErrNoChunks, paperID)
 	}
 
-	inputHash := ComputeChunksInputHash(sch.ID, sch.Version, chunks)
+	inputHash := computeExtractionInputHash(sch.ID, sch.Version, abstractText, docBodyHashes, chunks)
 	modelID := modelClient.ModelID()
 
 	if !opts.Force {
@@ -664,50 +666,185 @@ func (s *Service) checkPaper(ctx context.Context, paperID string) (bool, error) 
 	return priv != 0, nil
 }
 
-func (s *Service) loadPaperChunks(ctx context.Context, paperID string) ([]ChunkInput, error) {
-	rows, err := s.db.Reader().QueryContext(ctx, `
-		SELECT c.id, c.paper_id, COALESCE(c.attachment_id, ''), COALESCE(a.sha256, ''),
-		       COALESCE(c.doc_id, ''), c.kind, c.section_path, c.ordinal, c.text,
-		       c.page_start, c.page_end, COALESCE(c.rects, ''), c.token_count
-		FROM chunks c
-		LEFT JOIN attachments a ON a.id = c.attachment_id
-		LEFT JOIN parsed_docs d ON d.id = c.doc_id
-		WHERE c.paper_id = ? AND c.kind <> 'note'
-		  AND (c.doc_id IS NULL OR d.is_current = 1)
-		ORDER BY c.ordinal ASC, c.id ASC
-	`, paperID)
-	if err != nil {
-		return nil, fmt.Errorf("extract: query chunks: %w", err)
+type docBodyHashEntry struct {
+	attachmentID string
+	sha256       string
+	bodyHash     string
+}
+
+func (s *Service) loadPaperInputs(ctx context.Context, paperID string) ([]ChunkInput, []docBodyHashEntry, string, error) {
+	var abstract string
+	if err := s.db.Reader().QueryRowContext(ctx, `
+		SELECT COALESCE(abstract, '') FROM papers WHERE id = ? AND deleted_at IS NULL
+	`, paperID).Scan(&abstract); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, "", fmt.Errorf("extract: query paper abstract: %w", err)
 	}
-	defer rows.Close()
+	abstract = strings.TrimSpace(abstract)
 
 	var chunks []ChunkInput
-	for rows.Next() {
-		var ch ChunkInput
-		var pStart, pEnd sql.NullInt64
-		var rectsRaw string
-		if err := rows.Scan(
-			&ch.ID, &ch.PaperID, &ch.AttachmentID, &ch.AttachmentSHA256,
-			&ch.DocID, &ch.Kind, &ch.SectionPath, &ch.Ordinal, &ch.Text,
-			&pStart, &pEnd, &rectsRaw, &ch.TokenCount,
-		); err != nil {
-			return nil, fmt.Errorf("extract: scan chunk: %w", err)
-		}
-		if pStart.Valid {
-			v := int(pStart.Int64)
-			ch.PageStart = &v
-		}
-		if pEnd.Valid {
-			v := int(pEnd.Int64)
-			ch.PageEnd = &v
-		}
-		ch.Rects = ParseChunkRects(rectsRaw)
-		chunks = append(chunks, ch)
+	var nextID int64 = 1
+	ordinal := 0
+
+	if abstract != "" {
+		chunks = append(chunks, ChunkInput{
+			ID:          nextID,
+			PaperID:     paperID,
+			Kind:        "abstract",
+			SectionPath: "Abstract",
+			Ordinal:     ordinal,
+			Text:        abstract,
+			TokenCount:  docjson.EstimateTokens(abstract),
+		})
+		nextID++
+		ordinal++
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("extract: iterate chunks: %w", err)
+
+	recs, err := paperdoc.ListByPaper(ctx, s.db.Reader(), paperID)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("extract: list paper_docs: %w", err)
 	}
-	return chunks, nil
+
+	var hashes []docBodyHashEntry
+	for _, rec := range recs {
+		if rec.Status != paperdoc.StatusOK || len(rec.TextZ) == 0 {
+			continue
+		}
+		hashes = append(hashes, docBodyHashEntry{
+			attachmentID: rec.AttachmentID,
+			sha256:       rec.AttachmentSHA256,
+			bodyHash:     rec.BodyHash,
+		})
+
+		fullText, err := paperdoc.DecompressText(rec.TextZ)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("extract: decompress text_z %s: %w", rec.AttachmentID, err)
+		}
+		layout, err := paperdoc.DecodeLayout(rec.LayoutZ)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("extract: decode layout_z %s: %w", rec.AttachmentID, err)
+		}
+		outline, err := paperdoc.ParseOutline(rec.OutlineJSON)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("extract: parse outline_json %s: %w", rec.AttachmentID, err)
+		}
+
+		var refRanges [][2]int
+		for _, n := range outline.Nodes {
+			if n.Kind == docjson.OutlineKindRefs && n.Len > 0 {
+				refRanges = append(refRanges, [2]int{n.Off, n.Off + n.Len})
+			}
+		}
+		inRefs := func(off int) bool {
+			for _, rr := range refRanges {
+				if off >= rr[0] && off < rr[1] {
+					return true
+				}
+			}
+			return false
+		}
+		sectionForOffset := func(off int) string {
+			var best *docjson.OutlineNode
+			for i := range outline.Nodes {
+				n := &outline.Nodes[i]
+				if n.Kind == docjson.OutlineKindRefs || n.Len <= 0 {
+					continue
+				}
+				if off >= n.Off && off < n.Off+n.Len {
+					if best == nil || n.Level >= best.Level {
+						best = n
+					}
+				}
+			}
+			if best != nil {
+				return best.Title
+			}
+			return ""
+		}
+
+		lines := strings.Split(fullText, "\n")
+		byteOff := 0
+		for i := 0; i < len(lines); {
+			line := lines[i]
+			lineStart := byteOff
+			byteOff += len(line) + 1
+			if strings.TrimSpace(line) == "" || inRefs(lineStart) {
+				i++
+				continue
+			}
+
+			var lb docjson.LayoutBlock
+			if i < len(layout) {
+				lb = layout[i]
+			}
+			blockText := line
+			if lb.Type == docjson.BlockTable && lb.TableID != "" {
+				var tb strings.Builder
+				tb.WriteString(line)
+				j := i + 1
+				for j < len(lines) && j < len(layout) && layout[j].TableID == lb.TableID {
+					tb.WriteByte('\n')
+					tb.WriteString(lines[j])
+					byteOff += len(lines[j]) + 1
+					j++
+				}
+				blockText = tb.String()
+				i = j
+			} else {
+				i++
+			}
+
+			kind := "text"
+			switch lb.Type {
+			case docjson.BlockTable:
+				kind = "table"
+			case docjson.BlockCaption:
+				kind = "caption"
+			case docjson.BlockEquation:
+				kind = "equation"
+			}
+			page := lb.Page
+			var rects []PageRect
+			if lb.Rect != nil {
+				rects = []PageRect{{Page: page, Rect: *lb.Rect}}
+			}
+			chunks = append(chunks, ChunkInput{
+				ID:               nextID,
+				PaperID:          paperID,
+				AttachmentID:     rec.AttachmentID,
+				AttachmentSHA256: rec.AttachmentSHA256,
+				DocID:            strconv.FormatInt(rec.Seq, 10),
+				Kind:             kind,
+				SectionPath:      sectionForOffset(lineStart),
+				Ordinal:          ordinal,
+				Text:             blockText,
+				PageStart:        &page,
+				PageEnd:          &page,
+				Rects:            rects,
+				TokenCount:       docjson.EstimateTokens(blockText),
+			})
+			nextID++
+			ordinal++
+		}
+	}
+
+	return chunks, hashes, abstract, nil
+}
+
+func computeExtractionInputHash(schemaID string, schemaVersion int, abstract string, docs []docBodyHashEntry, chunks []ChunkInput) string {
+	if len(docs) == 0 {
+		return ComputeChunksInputHash(schemaID, schemaVersion, chunks)
+	}
+	h := sha256.New()
+	writeLenField(h, schemaID)
+	writeLenField(h, strconv.Itoa(schemaVersion))
+	writeLenField(h, abstract)
+	writeLenField(h, strconv.Itoa(len(docs)))
+	for _, d := range docs {
+		writeLenField(h, d.attachmentID)
+		writeLenField(h, d.sha256)
+		writeLenField(h, d.bodyHash)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func (s *Service) loadExactExtraction(ctx context.Context, paperID, schemaID string, schemaVersion int, model, inputHash string) (*extractionRecord, error) {

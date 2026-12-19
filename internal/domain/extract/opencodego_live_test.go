@@ -116,12 +116,6 @@ func TestOpenCodeGoLivePaperCardExtraction(t *testing.T) {
 	`, paperID, title, abstract); err != nil {
 		t.Fatalf("insert paper: %v", err)
 	}
-	if _, err := db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-		VALUES (?, 'abstract', 'Abstract', 0, ?, 200)
-	`, paperID, abstract); err != nil {
-		t.Fatalf("insert abstract chunk: %v", err)
-	}
 
 	policy := privacy.DefaultPolicy(privacy.ModeIdentifiersOnly)
 	baseURL := config.DefaultLLMBaseURL("openai-compatible", "opencodego")

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/pdftext"
 )
@@ -116,17 +115,12 @@ func TestBuiltinStripsRunningEdgesAndMarksReferences(t *testing.T) {
 		t.Errorf("appendix body must stay a paragraph, got %d", appendix)
 	}
 
-	items, err := chunk.SplitDocument(doc, chunk.Options{})
-	if err != nil {
-		t.Fatal(err)
+	built := docjson.BuildTextAndOutline(doc)
+	if strings.Contains(built.BodyText, "A paper about attention") {
+		t.Errorf("reference list indexed in body FTS text: %q", built.BodyText)
 	}
-	for _, it := range items {
-		if strings.Contains(it.Text, "A paper about attention") {
-			t.Errorf("reference list indexed as passage: %q", it.Text)
-		}
-		if strings.Contains(it.Text, "Journal of Tests") {
-			t.Errorf("running header indexed: %q", it.Text)
-		}
+	if strings.Contains(built.BodyText, "Journal of Tests") {
+		t.Errorf("running header indexed in body FTS text: %q", built.BodyText)
 	}
 }
 

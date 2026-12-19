@@ -889,12 +889,12 @@ func (e *Engine) flushEvictChunks() {
 		e.onChunksEvicted(candidates)
 		return
 	}
-	// Only evict IDs that are genuinely absent from chunks (guards against a
-	// rolled-back ResolveConflictTx leaving stale IDs in the pending queue).
+	// Only evict paper seqs that are genuinely absent from papers (guards against
+	// a rolled-back ResolveConflictTx leaving stale IDs in the pending queue).
 	evict := make([]int64, 0, len(candidates))
 	for _, id := range candidates {
 		var exists int
-		err := e.db.Reader().QueryRowContext(context.Background(), `SELECT 1 FROM chunks WHERE id = ?`, id).Scan(&exists)
+		err := e.db.Reader().QueryRowContext(context.Background(), `SELECT 1 FROM papers WHERE seq = ?`, id).Scan(&exists)
 		if errors.Is(err, sql.ErrNoRows) {
 			evict = append(evict, id)
 		}

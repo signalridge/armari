@@ -43,12 +43,14 @@ func openTestDB(t *testing.T) *sql.DB {
 		}
 	}
 
-	ddl, err := fs.ReadFile(migrations.FS, "0001_init.sql")
-	if err != nil {
-		t.Fatalf("read migration: %v", err)
-	}
-	if _, err := db.Exec(string(ddl)); err != nil {
-		t.Fatalf("apply migration: %v", err)
+	for _, name := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		ddl, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		if _, err := db.Exec(string(ddl)); err != nil {
+			t.Fatalf("apply migration %s: %v", name, err)
+		}
 	}
 	return db
 }
@@ -137,7 +139,7 @@ func TestChunkFTS_ChineseSingleMultiAndFalsePositives(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -152,7 +154,7 @@ func TestChunkFTS_ChineseSingleMultiAndFalsePositives(t *testing.T) {
 			return nil
 		}
 		rows, err := db.QueryContext(ctx,
-			`SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+			`SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 		if err != nil {
 			t.Fatalf("MATCH %q failed: %v", m, err)
 		}
@@ -217,7 +219,7 @@ func TestChunkFTS_JapaneseMixedDiacriticsAndPhrases(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -229,7 +231,7 @@ func TestChunkFTS_JapaneseMixedDiacriticsAndPhrases(t *testing.T) {
 		t.Helper()
 		m := ftsindex.MatchQuery(terms)
 		rows, err := db.QueryContext(ctx,
-			`SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+			`SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 		if err != nil {
 			t.Fatalf("MATCH %q failed: %v", m, err)
 		}
@@ -311,7 +313,7 @@ func TestMatchQuery_InjectionSafety(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -355,7 +357,7 @@ func TestMatchQuery_InjectionSafety(t *testing.T) {
 				return
 			}
 			rows, err := db.QueryContext(ctx,
-				`SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+				`SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 			if err != nil {
 				t.Fatalf("MATCH %q failed: %v", m, err)
 			}
@@ -389,11 +391,11 @@ func TestBM25Ranking(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Chunk 1: mentions 对比学习 once in a long paragraph
-	if err := ftsindex.InsertChunk(ctx, tx, 1, "这是一段很长的背景介绍文字，讨论了机器学习、深度学习和神经网络的历史演变，最后简单提到对比学习。"); err != nil {
+	if err := ftsindex.InsertPaperBody(ctx, tx, 1, ftsindex.PaperBodyDoc{Body: "这是一段很长的背景介绍文字，讨论了机器学习、深度学习和神经网络的历史演变，最后简单提到对比学习。"}); err != nil {
 		t.Fatal(err)
 	}
 	// Chunk 2: mentions 对比学习 densely three times
-	if err := ftsindex.InsertChunk(ctx, tx, 2, "对比学习是核心方法。本文提出的对比学习框架显著改进了对比学习表示。"); err != nil {
+	if err := ftsindex.InsertPaperBody(ctx, tx, 2, ftsindex.PaperBodyDoc{Body: "对比学习是核心方法。本文提出的对比学习框架显著改进了对比学习表示。"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -402,7 +404,7 @@ func TestBM25Ranking(t *testing.T) {
 
 	m := ftsindex.MatchQuery([]ftsindex.Term{{Text: "对比学习"}})
 	rows, err := db.QueryContext(ctx,
-		`SELECT rowid, bm25(chunk_fts) AS score FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY score ASC`, m)
+		`SELECT rowid, bm25(paper_body_fts) AS score FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY score ASC`, m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -428,25 +430,25 @@ func TestMaintenance_InsertReplaceDeleteAndRebuildConsistency(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 
-	// Step 1: incremental maintenance on chunk_fts and paper_fts
+	// Step 1: incremental maintenance on paper_body_fts and paper_fts
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.InsertChunk(ctx, tx, 10, "旧的分块内容"); err != nil {
+	if err := ftsindex.InsertPaperBody(ctx, tx, 10, ftsindex.PaperBodyDoc{Body: "旧的分块内容"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.InsertChunk(ctx, tx, 20, "待删除的分块"); err != nil {
+	if err := ftsindex.InsertPaperBody(ctx, tx, 20, ftsindex.PaperBodyDoc{Body: "待删除的分块"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.ReplaceChunk(ctx, tx, 10, "更新后的对比学习分块"); err != nil {
+	if err := ftsindex.ReplacePaperBody(ctx, tx, 10, ftsindex.PaperBodyDoc{Body: "更新后的对比学习分块"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.DeleteChunk(ctx, tx, 20); err != nil {
+	if err := ftsindex.DeletePaperBody(ctx, tx, 20); err != nil {
 		t.Fatal(err)
 	}
 	// Deleting non-existent rowid should succeed without error.
-	if err := ftsindex.DeleteChunk(ctx, tx, 999); err != nil {
+	if err := ftsindex.DeletePaperBody(ctx, tx, 999); err != nil {
 		t.Fatal(err)
 	}
 
@@ -484,7 +486,7 @@ func TestMaintenance_InsertReplaceDeleteAndRebuildConsistency(t *testing.T) {
 
 	queryChunk := func(terms ...ftsindex.Term) []int64 {
 		m := ftsindex.MatchQuery(terms)
-		rows, err := db.QueryContext(ctx, `SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+		rows, err := db.QueryContext(ctx, `SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -547,13 +549,13 @@ func TestMaintenance_InsertReplaceDeleteAndRebuildConsistency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.ClearChunks(ctx, tx2); err != nil {
+	if err := ftsindex.ClearPaperBodies(ctx, tx2); err != nil {
 		t.Fatal(err)
 	}
 	if err := ftsindex.ClearPapers(ctx, tx2); err != nil {
 		t.Fatal(err)
 	}
-	if err := ftsindex.InsertChunk(ctx, tx2, 10, "更新后的对比学习分块"); err != nil {
+	if err := ftsindex.InsertPaperBody(ctx, tx2, 10, ftsindex.PaperBodyDoc{Body: "更新后的对比学习分块"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := ftsindex.InsertPaper(ctx, tx2, 1, ftsindex.PaperDoc{
@@ -582,16 +584,16 @@ func TestMaintenance_InsertReplaceDeleteAndRebuildConsistency(t *testing.T) {
 
 func TestNilTxError(t *testing.T) {
 	ctx := context.Background()
-	if err := ftsindex.InsertChunk(ctx, nil, 1, "a"); err == nil {
+	if err := ftsindex.InsertPaperBody(ctx, nil, 1, ftsindex.PaperBodyDoc{Body: "a"}); err == nil {
 		t.Fatal("expected error on nil tx")
 	}
-	if err := ftsindex.ReplaceChunk(ctx, nil, 1, "a"); err == nil {
+	if err := ftsindex.ReplacePaperBody(ctx, nil, 1, ftsindex.PaperBodyDoc{Body: "a"}); err == nil {
 		t.Fatal("expected error on nil tx")
 	}
-	if err := ftsindex.DeleteChunk(ctx, nil, 1); err == nil {
+	if err := ftsindex.DeletePaperBody(ctx, nil, 1); err == nil {
 		t.Fatal("expected error on nil tx")
 	}
-	if err := ftsindex.ClearChunks(ctx, nil); err == nil {
+	if err := ftsindex.ClearPaperBodies(ctx, nil); err == nil {
 		t.Fatal("expected error on nil tx")
 	}
 	if err := ftsindex.InsertPaper(ctx, nil, 1, ftsindex.PaperDoc{}); err == nil {
@@ -625,7 +627,7 @@ func TestMatchExpr_BooleanTree(t *testing.T) {
 		{3, "对比学习综述与展望"},
 	}
 	for _, d := range docs {
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -644,7 +646,7 @@ func TestMatchExpr_BooleanTree(t *testing.T) {
 		},
 	}
 	m := ftsindex.MatchExpr(expr)
-	rows, err := db.QueryContext(ctx, `SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+	rows, err := db.QueryContext(ctx, `SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 	if err != nil {
 		t.Fatalf("MATCH %q: %v", m, err)
 	}
@@ -687,7 +689,7 @@ func TestMixedQuotedPhraseAdjacencyAndOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -698,7 +700,7 @@ func TestMixedQuotedPhraseAdjacencyAndOrder(t *testing.T) {
 	searchPhrase := func(phrase string) []int64 {
 		t.Helper()
 		m := ftsindex.MatchQuery([]ftsindex.Term{{Text: phrase, Phrase: true}})
-		rows, err := db.QueryContext(ctx, `SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, m)
+		rows, err := db.QueryContext(ctx, `SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ? ORDER BY rowid`, m)
 		if err != nil {
 			t.Fatalf("MATCH %q (for %q): %v", m, phrase, err)
 		}
@@ -773,10 +775,14 @@ func TestCompileSQL_SetOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if _, err := tx.Exec(`INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'p1', 'text', '', ?, ?, 5)`, d.id, d.id, d.text); err != nil {
+		attID := "att-" + string(rune('0'+d.id))
+		if _, err := tx.Exec(`INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at) VALUES (?, 'p1', 'other', 'managed', ?, 'application/pdf', 'sha', 1, 1, 1)`, attID, attID); err != nil {
 			t.Fatal(err)
 		}
-		if err := ftsindex.InsertChunk(ctx, tx, d.id, d.text); err != nil {
+		if _, err := tx.Exec(`INSERT INTO paper_docs(seq, attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at) VALUES (?, ?, 'p1', 'sha', 'builtin', '2.0.0', 'cfg', 'ok', '{}', X'00', 1)`, d.id, attID); err != nil {
+			t.Fatal(err)
+		}
+		if err := ftsindex.InsertPaperBody(ctx, tx, d.id, ftsindex.PaperBodyDoc{Body: d.text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -786,15 +792,15 @@ func TestCompileSQL_SetOperations(t *testing.T) {
 
 	eval := func(expr ftsindex.Expr) []int64 {
 		t.Helper()
-		where, args, err := ftsindex.CompileSQL(expr, "chunk_fts", "chunks.id")
+		where, args, err := ftsindex.CompileSQL(expr, "paper_body_fts", "paper_docs.seq")
 		if err != nil {
 			t.Fatalf("CompileSQL: %v", err)
 		}
-		q := "SELECT chunks.id FROM chunks"
+		q := "SELECT paper_docs.seq FROM paper_docs"
 		if where != "" {
 			q += " WHERE " + where
 		}
-		q += " ORDER BY chunks.id"
+		q += " ORDER BY paper_docs.seq"
 		rows, err := db.QueryContext(ctx, q, args...)
 		if err != nil {
 			t.Fatalf("query %q: %v", q, err)
@@ -835,5 +841,90 @@ func TestCompileSQL_SetOperations(t *testing.T) {
 		Right: ftsindex.NotExpr{Child: ftsindex.TermExpr{Term: ftsindex.Term{Text: "beta"}}},
 	}); !slices.Equal(got, []int64{4}) {
 		t.Fatalf("-alpha AND -beta got %v, want [4]", got)
+	}
+}
+
+func TestBuildNearQuery_EnglishCJKAndBooleanSkip(t *testing.T) {
+	if q, ok := ftsindex.BuildNearQuery(ftsindex.TermExpr{Term: ftsindex.Term{Text: "model"}}, 150); ok || q != "" {
+		t.Fatalf("single term NEAR = (%q, %v), want empty/false", q, ok)
+	}
+	if q, ok := ftsindex.BuildNearQuery(ftsindex.OrExpr{
+		Left:  ftsindex.TermExpr{Term: ftsindex.Term{Text: "speech"}},
+		Right: ftsindex.TermExpr{Term: ftsindex.Term{Text: "vision"}},
+	}, 150); ok || q != "" {
+		t.Fatalf("OR NEAR = (%q, %v), want empty/false", q, ok)
+	}
+	if q, ok := ftsindex.BuildNearQuery(ftsindex.AndExpr{
+		Left:  ftsindex.TermExpr{Term: ftsindex.Term{Text: "speech"}},
+		Right: ftsindex.NotExpr{Child: ftsindex.TermExpr{Term: ftsindex.Term{Text: "music"}}},
+	}, 150); ok || q != "" {
+		t.Fatalf("NOT NEAR = (%q, %v), want empty/false", q, ok)
+	}
+
+	db := openTestDB(t)
+	ctx := context.Background()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ftsindex.InsertPaperBody(ctx, tx, 1, ftsindex.PaperBodyDoc{
+		Headings: "1 Introduction",
+		Body:     "We propose residual speech quantization for codec modeling. 本文研究语音识别与残差量化框架。",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	filler := strings.Repeat(" padding", 200)
+	if err := ftsindex.InsertPaperBody(ctx, tx, 2, ftsindex.PaperBodyDoc{
+		Headings: "1 Intro",
+		Body:     "speech" + filler + " quantization. 语音识别" + filler + " 量化。",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	engNear, ok := ftsindex.BuildNearQuery(ftsindex.AndExpr{
+		Left:  ftsindex.TermExpr{Term: ftsindex.Term{Text: "speech"}},
+		Right: ftsindex.TermExpr{Term: ftsindex.Term{Text: "quantization"}},
+	}, 150)
+	if !ok {
+		t.Fatal("expected valid English NEAR query")
+	}
+	rows, err := db.QueryContext(ctx, `SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ?`, engNear)
+	if err != nil {
+		t.Fatalf("exec English NEAR %q: %v", engNear, err)
+	}
+	var gotEng []int64
+	for rows.Next() {
+		var id int64
+		_ = rows.Scan(&id)
+		gotEng = append(gotEng, id)
+	}
+	rows.Close()
+	if !slices.Equal(gotEng, []int64{1}) {
+		t.Fatalf("English NEAR(%q) hits = %v, want [1]", engNear, gotEng)
+	}
+
+	cjkNear, ok := ftsindex.BuildNearQuery(ftsindex.AndExpr{
+		Left:  ftsindex.TermExpr{Term: ftsindex.Term{Text: "语音识别"}},
+		Right: ftsindex.TermExpr{Term: ftsindex.Term{Text: "量化"}},
+	}, 150)
+	if !ok {
+		t.Fatal("expected valid CJK NEAR query")
+	}
+	rows, err = db.QueryContext(ctx, `SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ?`, cjkNear)
+	if err != nil {
+		t.Fatalf("exec CJK NEAR %q: %v", cjkNear, err)
+	}
+	var gotCJK []int64
+	for rows.Next() {
+		var id int64
+		_ = rows.Scan(&id)
+		gotCJK = append(gotCJK, id)
+	}
+	rows.Close()
+	if !slices.Equal(gotCJK, []int64{1}) {
+		t.Fatalf("CJK NEAR(%q) hits = %v, want [1]", cjkNear, gotCJK)
 	}
 }

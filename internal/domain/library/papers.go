@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/model"
 )
 
@@ -378,7 +377,6 @@ func (s *Store) UpdatePaperTx(ctx context.Context, tx *sql.Tx, id string, patch 
 		return model.Paper{}, err
 	}
 
-	prevTitle := cur.Title
 	extra := cloneAnyMap(cur.Extra)
 	fs := cloneStringMap(cur.FieldSources)
 	ftsDirty, err := applyPaperUpdateTx(ctx, tx, &cur, extra, fs, patch)
@@ -403,11 +401,6 @@ func (s *Store) UpdatePaperTx(ctx context.Context, tx *sql.Tx, id string, patch 
 	}
 	if ftsDirty && cur.DeletedAt == nil {
 		if err := syncPaperFTSTx(ctx, tx, cur.ID); err != nil {
-			return model.Paper{}, err
-		}
-	}
-	if cur.Title != prevTitle {
-		if err := chunk.UpdatePaperTitleContentHashesTx(ctx, tx, cur.ID, cur.Title); err != nil {
 			return model.Paper{}, err
 		}
 	}

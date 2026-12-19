@@ -29,11 +29,10 @@ func TestRelinkedAttachmentDropsOldParseAsCurrent(t *testing.T) {
 	libDir := t.TempDir()
 	oldSHA, newSHA := strings.Repeat("a", 64), strings.Repeat("c", 64)
 	seedPaperAndAttachment(t, db, "paper-1", "att-1", oldSHA)
-	enq := &stubChunkEnqueuer{}
-	p := fakeParser{name: "builtin", version: "1.0.0", configHash: "c1"}
+	p := fakeParser{name: "builtin", version: "2.0.0", configHash: "c1"}
 
 	text := "A long and sufficiently rich body of text extracted from the original PDF page."
-	old, _, err := savePreparedForTest(ctx, db, libDir, "att-1", oldSHA, p, okResultFor("builtin", "1.0.0", "c1", oldSHA, text), nil, SaveOptions{JobEnqueuer: enq})
+	old, _, err := savePreparedForTest(ctx, db, libDir, "att-1", oldSHA, p, okResultFor("builtin", "2.0.0", "c1", oldSHA, text), nil, SaveOptions{})
 	if err != nil || !old.IsCurrent {
 		t.Fatalf("save old parse: doc=%+v err=%v", old, err)
 	}
@@ -46,26 +45,25 @@ func TestRelinkedAttachmentDropsOldParseAsCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	switched, err := ReconcileCurrentTx(ctx, tx, "paper-1", "att-1", enq, time.Now().UnixMilli())
-	if err != nil || switched {
-		t.Fatalf("Reconcile after relink: switched=%v err=%v", switched, err)
+	if err := ClearStaleCurrentTx(ctx, tx, "att-1"); err != nil {
+		t.Fatalf("ClearStaleCurrentTx after relink: %v", err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
 	var cur int
-	if err := db.QueryRow(`SELECT count(*) FROM parsed_docs WHERE attachment_id = 'att-1' AND is_current = 1`).Scan(&cur); err != nil || cur != 0 {
-		t.Fatalf("current parses after relink = %d (err %v), want 0", cur, err)
+	if err := db.QueryRow(`SELECT count(*) FROM paper_docs WHERE attachment_id = 'att-1'`).Scan(&cur); err != nil || cur != 0 {
+		t.Fatalf("paper_docs after relink clear = %d (err %v), want 0", cur, err)
 	}
 
 	// The new content's parse becomes current even though it is shorter.
-	nu, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", newSHA, p, okResultFor("builtin", "1.0.0", "c1", newSHA, "Short but enough text for the new PDF."), nil, SaveOptions{JobEnqueuer: enq})
+	nu, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", newSHA, p, okResultFor("builtin", "2.0.0", "c1", newSHA, "Short but enough text for the new PDF."), nil, SaveOptions{})
 	if err != nil || !nu.IsCurrent || !switched {
 		t.Fatalf("save new parse: doc=%+v switched=%v err=%v", nu, switched, err)
 	}
 }
 
-// The same PDF attached to two papers gets one parse row per attachment.
+// The same PDF attached to two papers gets one paper_docs row per attachment.
 func TestSameContentOnTwoAttachmentsBothParse(t *testing.T) {
 	ctx := context.Background()
 	_, db := openTestStore(t)
@@ -80,11 +78,10 @@ func TestSameContentOnTwoAttachmentsBothParse(t *testing.T) {
 		VALUES ('att-2', 'paper-2', 'main', 'managed', 'papers/02/test.pdf', 'application/pdf', ?, 1024, ?, 'ok', ?)`, sha, now, now); err != nil {
 		t.Fatal(err)
 	}
-	enq := &stubChunkEnqueuer{}
-	p := fakeParser{name: "builtin", version: "1.0.0", configHash: "c1"}
+	p := fakeParser{name: "builtin", version: "2.0.0", configHash: "c1"}
 	text := "Shared PDF with enough extracted body text to be selected as the current parse."
 	for _, att := range []string{"att-1", "att-2"} {
-		d, _, err := savePreparedForTest(ctx, db, libDir, att, sha, p, okResultFor("builtin", "1.0.0", "c1", sha, text), nil, SaveOptions{JobEnqueuer: enq})
+		d, _, err := savePreparedForTest(ctx, db, libDir, att, sha, p, okResultFor("builtin", "2.0.0", "c1", sha, text), nil, SaveOptions{})
 		if err != nil {
 			t.Fatalf("save parse for %s: %v", att, err)
 		}
@@ -93,7 +90,7 @@ func TestSameContentOnTwoAttachmentsBothParse(t *testing.T) {
 		}
 	}
 	var n int
-	if err := db.QueryRow(`SELECT count(*) FROM parsed_docs WHERE is_current = 1`).Scan(&n); err != nil || n != 2 {
-		t.Fatalf("current parses = %d (err %v), want 2", n, err)
+	if err := db.QueryRow(`SELECT count(*) FROM paper_docs WHERE status = 'ok'`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("ok paper_docs = %d (err %v), want 2", n, err)
 	}
 }
