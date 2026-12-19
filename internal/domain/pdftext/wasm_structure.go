@@ -713,6 +713,20 @@ func clampPageCharCount(raw int32) int {
 	return int(raw)
 }
 
+// sanitizeExtractedPlainText maps PDFium U+0002 soft-hyphen markers to U+FFFE
+// and strips stray C0 control characters (except \t and \n) and U+FFFF (P1-5).
+func sanitizeExtractedPlainText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\x02' {
+			return '\ufffe'
+		}
+		if r == '\uffff' || (r < 32 && r != '\t' && r != '\n') {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 func (d *inProcessDocument) extractPageWordsLocked(
 	ctx context.Context,
 	pagePtr uint32,
@@ -764,6 +778,7 @@ func (d *inProcessDocument) extractPageWordsLocked(
 	plainText := pdfiumhost.DecodeUTF16LE(rawTextBytes)
 	plainText = strings.ReplaceAll(plainText, "\r\n", "\n")
 	plainText = strings.ReplaceAll(plainText, "\r", "\n")
+	plainText = sanitizeExtractedPlainText(plainText)
 
 	ext := &d.eng.ext
 	var stack [6]uint64
@@ -849,6 +864,16 @@ func (d *inProcessDocument) extractPageWordsLocked(
 		}
 		u := uint32(stack[0])
 		if u == 0 {
+			continue
+		}
+
+		// P1-5: map PDFium's U+0002 (STX) soft-hyphen break marker to U+FFFE so
+		// downstream line-joining and evidence-based dehyphenation reconstruct
+		// split words cleanly; drop other C0 control chars and U+FFFF.
+		if u == 0x0002 {
+			u = 0xFFFE
+		} else if u == 0xFFFF || (u < 32 && u != '\t' && u != '\r' && u != '\n') {
+			flush()
 			continue
 		}
 

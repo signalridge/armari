@@ -2,12 +2,17 @@ package parse
 
 import (
 	"math"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/domain/model"
 )
+
+var eqNumRe = regexp.MustCompile(`^[\(\[]\d+(?:\.\d+)*[\)\]]$`)
 
 type tableCell struct {
 	Text string
@@ -69,7 +74,7 @@ func detectPageTables(lines []visualLine, horizRules []model.Rect, bodyFS float6
 			b := &bands[bi]
 			ov := math.Min(r[2], b.x2) - math.Max(r[0], b.x1)
 			minW := math.Min(rw, b.x2-b.x1)
-			if ov >= minW*0.65 && ry-b.botY <= 360 {
+			if ov >= minW*0.65 && ry-b.botY <= 220 {
 				if ry > b.botY {
 					b.midYs = append(b.midYs, b.botY)
 					b.botY = ry
@@ -257,6 +262,21 @@ func classifyTableLine(ln visualLine, bodyFS float64) lineTableKind {
 	if len(cells) == 2 && refEntryRe.MatchString(ln.Text) {
 		return lineKindProse
 	}
+	// P2-21: reject displayed equation lines with right-aligned equation numbers
+	// like "y = Wx + b   (1)" and math formula lines.
+	if len(cells) == 2 {
+		c1 := strings.TrimSpace(cells[1].Text)
+		if eqNumRe.MatchString(c1) {
+			return lineKindProse
+		}
+		if containsMathOperator(cells[0].Text) && !cellLooksNumeric(c1) {
+			return lineKindProse
+		}
+	}
+	// P2-21: reject monotonic chart axis tick sequences like "0  20  40  60".
+	if isMonotonicTickRow(cells) {
+		return lineKindProse
+	}
 	numCells := 0
 	for _, c := range cells[1:] {
 		if cellLooksNumeric(c.Text) {
@@ -267,6 +287,34 @@ func classifyTableLine(ln visualLine, bodyFS float64) lineTableKind {
 		return lineKindT
 	}
 	return lineKindY
+}
+
+func containsMathOperator(s string) bool {
+	return strings.ContainsAny(s, "=∑∫∈∀∃→≈≤≥≠∝∂∇")
+}
+
+// isMonotonicTickRow identifies pure chart axis tick rows (>=3 strictly
+// monotonic bare numbers with no letters, percentages, or ± error bars).
+func isMonotonicTickRow(cells []tableCell) bool {
+	if len(cells) < 3 {
+		return false
+	}
+	prev := math.Inf(-1)
+	for _, c := range cells {
+		t := strings.TrimSpace(c.Text)
+		if t == "" || strings.ContainsAny(t, "%±") {
+			return false
+		}
+		v, err := strconv.ParseFloat(t, 64)
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+		if v <= prev {
+			return false
+		}
+		prev = v
+	}
+	return true
 }
 
 func cellLooksNumeric(s string) bool {
@@ -354,6 +402,36 @@ func buildTableFromIndices(lines []visualLine, indices []int, midRuleY, bodyFS f
 			}
 		}
 		grid = append(grid, row)
+	}
+
+	// P2-21: reject borderless mid-page pure-numeric clusters with zero letters
+	// and zero percent/± markers (typical figure tick/coordinate grids), while
+	// still keeping top-of-page continuations (start == 0 on page > 0) and metric rows.
+	if midRuleY == 0 && (lines[start].PageIdx == 0 || start > 0) {
+		hasAlphaOrMetric := false
+		for _, r := range grid {
+			for _, cell := range r {
+				if strings.ContainsAny(cell, "%±") {
+					hasAlphaOrMetric = true
+					break
+				}
+				for _, ch := range cell {
+					if unicode.IsLetter(ch) {
+						hasAlphaOrMetric = true
+						break
+					}
+				}
+				if hasAlphaOrMetric {
+					break
+				}
+			}
+			if hasAlphaOrMetric {
+				break
+			}
+		}
+		if !hasAlphaOrMetric {
+			return detectedTable{}, false
+		}
 	}
 
 	// Determine header vs body rows: use booktabs midRuleY if available; otherwise
@@ -470,8 +548,14 @@ func applyCrossPageHeaderCarry(pageTables [][]detectedTable, pageLines [][]visua
 				maxCols = len(r)
 			}
 		}
-		if maxCols == len(prev.Header) || maxCols == len(prev.Header)-1 {
-			cur.Header = append([]string(nil), prev.Header[:maxCols]...)
+		// P2-21: column alignment for cross-page header carry. When prev.Header has
+		// a leading blank row-label column and the continuation page has only value
+		// columns (maxCols == len(prev.Header)-1), keep prev.Header[1:] instead of
+		// truncating the last value column.
+		if maxCols == len(prev.Header) {
+			cur.Header = append([]string(nil), prev.Header...)
+		} else if maxCols == len(prev.Header)-1 && strings.TrimSpace(prev.Header[0]) == "" {
+			cur.Header = append([]string(nil), prev.Header[1:]...)
 		}
 	}
 }

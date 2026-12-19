@@ -31,14 +31,17 @@ type flatBookmark struct {
 }
 
 var (
-	latexCmdRe       = regexp.MustCompile(`\\[a-zA-Z]+\*?\{([^}]*)\}|\\[a-zA-Z]+\*?`)
-	singleCounterRe  = regexp.MustCompile(`(?i)^(?:chapter|section|part|appendix)\s+[0-9ivxlcdm]+$|^第[一二三四五六七八九十百千0-9]+[章节部分篇]$`)
-	romanPrefixRe    = regexp.MustCompile(`^([IVXLCDM]+)\.\s+(.*)$`)
-	numberedEngRe    = regexp.MustCompile(`^(\d+(?:\.\d+){0,3})\.?\s+(\S.*)$`)
-	chineseChapterRe = regexp.MustCompile(`^第[一二三四五六七八九十百千0-9]+[章节部分篇](?:\s+\S.*|\S.*)$`)
+	latexCmdRe      = regexp.MustCompile(`\\[a-zA-Z]+\*?\{([^}]*)\}|\\[a-zA-Z]+\*?`)
+	singleCounterRe = regexp.MustCompile(`(?i)^(?:chapter|section|part|appendix)\s+[0-9ivxlcdm]+$|^第[一二三四五六七八九十百千0-9]+[章节部分篇]$`)
+	romanPrefixRe   = regexp.MustCompile(`^([IVXLCDM]+)\.\s+(.*)$`)
+	numberedEngRe   = regexp.MustCompile(`^(\d+(?:\.\d+){0,3})\.?\s+(\S.*)$`)
+	// P1-8: require standalone single counter or explicit delimiter (whitespace/colon/pause)
+	// after 章节部分篇 so inline Chinese prose ("第3节中提到的...") never matches.
+	chineseChapterRe = regexp.MustCompile(`^第[一二三四五六七八九十百千0-9]+[章节部分篇](?:$|[\s:：、]+\S.*)$`)
 	chineseNumRe     = regexp.MustCompile(`^(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十0-9]+）|\([0-9]+\))\s*\S.*$`)
 	canonicalHeadRe  = regexp.MustCompile(`(?i)^(?:abstract|introduction|related\s+work|background|preliminaries|problem\s+formulation|method(?:ology)?|approach|model|architecture|experiments?|evaluation|results?|ablation(?:\s+study)?|discussion|limitations?|conclusions?|acknowledg(?:e)?ments?|references?|bibliography|appendix|appendices|ethics\s+statement|broader\s+impact|reproducibility\s+statement|摘要|引言|绪论|相关工作|研究背景|方法|实验|实验结果|结果与分析|讨论|结论|总结|致谢|参考文献|附录)$`)
 	structHeadingRe  = regexp.MustCompile(`^H([1-6])$`)
+	affiliationRe    = regexp.MustCompile(`(?i)\b(?:university|institute|department|college|laboratory|lab\b|faculty|school\s+of|research|google|microsoft|meta|deepmind|openai|anthropic|nvidia|amazon|huawei|alibaba|tencent|bytedance|tsinghua|peking|stanford|mit|berkeley|cmu|eth\s+zurich)\b|@|\b(?:大学|学院|研究所|实验室|研究院)\b`)
 )
 
 // normalizeBookmarkTitle strips simple LaTeX wrappers, normalizes leading Roman
@@ -194,16 +197,21 @@ func resolveLineStructRole(words []layoutWord, roles map[int]string) string {
 	return bestRole
 }
 
+func isTitleLine(p, i, titleStart, titleEnd int) bool {
+	return p == 0 && titleStart >= 0 && i >= titleStart && i <= titleEnd
+}
+
 // detectHeadings assigns heading levels (1..6) per page/line index using:
 //  1. StructTree semantic H1..H6 roles when present;
 //  2. 3-tier PDF bookmark reconciliation (FULL / SKELETON / IGNORE);
 //  3. Numbered English/Chinese/Roman/canonical headings and calibrated style
-//     clique filtering (FPDFText_GetFontSize + font-name bold).
+//     clique filtering with standalone vertical spacing guards (P1-8).
 func detectHeadings(
 	pageLines [][]visualLine,
+	pageHeights []float64,
 	bookmarks []pdftext.Bookmark,
 	bodyFS float64,
-	titleLineIdx int,
+	titleStart, titleEnd int,
 ) []map[int]int {
 	nPages := len(pageLines)
 	levels := make([]map[int]int, nPages)
@@ -214,7 +222,7 @@ func detectHeadings(
 	// Pass 1: StructTree H1..H6 headings (highest priority).
 	for p, lines := range pageLines {
 		for i, ln := range lines {
-			if ln.IsRef || (p == 0 && i == titleLineIdx) {
+			if ln.IsRef || isTitleLine(p, i, titleStart, titleEnd) {
 				continue
 			}
 			if m := structHeadingRe.FindStringSubmatch(ln.StructRole); len(m) == 2 {
@@ -234,8 +242,8 @@ func detectHeadings(
 		cursorPage, cursorLine := 0, 0
 		matched := make(map[[2]int]bool, len(flatBMs))
 		for _, bm := range flatBMs {
-			if p, idx, ok := matchBookmarkToLine(bm, pageLines, bodyFS, titleLineIdx, cursorPage, cursorLine, matched); ok {
-				if !(p == 0 && idx == titleLineIdx) && !pageLines[p][idx].IsRef {
+			if p, idx, ok := matchBookmarkToLine(bm, pageLines, bodyFS, titleStart, titleEnd, cursorPage, cursorLine, matched); ok {
+				if !isTitleLine(p, idx, titleStart, titleEnd) && !pageLines[p][idx].IsRef {
 					levels[p][idx] = minInt(6, maxInt(1, bm.Level))
 					matched[[2]int{p, idx}] = true
 					if p > cursorPage || (p == cursorPage && idx >= cursorLine) {
@@ -267,14 +275,23 @@ func detectHeadings(
 	var cands []cand
 
 	for p, lines := range pageLines {
+		ph := 792.0
+		if p < len(pageHeights) && pageHeights[p] > 0 {
+			ph = pageHeights[p]
+		}
+		usualGap := medianLineGap(lines, bodyFS)
 		for i, ln := range lines {
-			if ln.IsRef || (p == 0 && i == titleLineIdx) || levels[p][i] > 0 {
+			if ln.IsRef || isTitleLine(p, i, titleStart, titleEnd) || levels[p][i] > 0 {
+				continue
+			}
+			if looksLikeAffiliationOrAuthorLine(ln, p, i, titleEnd, ph, bodyFS) {
 				continue
 			}
 			if !isPlausibleHeadingLine(ln, bodyFS) {
 				continue
 			}
-			lvl, explicit := classifyHeadingCandidate(ln, bodyFS)
+			standalone := isStandaloneHeadingLine(lines, i, usualGap, bodyFS)
+			lvl, explicit := classifyHeadingCandidate(ln, bodyFS, standalone)
 			if lvl <= 0 {
 				continue
 			}
@@ -324,6 +341,104 @@ func detectHeadings(
 	return levels
 }
 
+func medianLineGap(lines []visualLine, bodyFS float64) float64 {
+	var gaps []float64
+	for i := 1; i < len(lines); i++ {
+		if lines[i].RegionID != lines[i-1].RegionID {
+			continue
+		}
+		g := lines[i].Rect[1] - lines[i-1].Rect[3]
+		if g >= 0 && g < 3.0*bodyFS {
+			gaps = append(gaps, g)
+		}
+	}
+	if len(gaps) == 0 {
+		return bodyFS * 0.35
+	}
+	sort.Float64s(gaps)
+	return gaps[len(gaps)/2]
+}
+
+// isStandaloneHeadingLine implements pdfctx/blocks.py:143-152 standalone spacing
+// checks so dense prose lines are not promoted to headings.
+func isStandaloneHeadingLine(lines []visualLine, i int, usualGap, bodyFS float64) bool {
+	ln := lines[i]
+	var prev, nxt *visualLine
+	if i > 0 {
+		prev = &lines[i-1]
+	}
+	if i+1 < len(lines) {
+		nxt = &lines[i+1]
+	}
+	newCol := prev == nil || prev.RegionID != ln.RegionID || ln.Rect[1] < prev.Rect[1]-bodyFS
+	beforeOK := newCol
+	if !beforeOK && prev != nil {
+		gapBefore := ln.Rect[1] - prev.Rect[3]
+		beforeOK = gapBefore > math.Max(usualGap*1.25, 2.0) || prev.FontSize > ln.FontSize*1.05
+	}
+	afterOK := nxt == nil || nxt.RegionID != ln.RegionID || nxt.Rect[1] < ln.Rect[1]-bodyFS
+	if !afterOK && nxt != nil {
+		gapAfter := nxt.Rect[1] - ln.Rect[3]
+		afterOK = gapAfter > math.Max(usualGap*1.25, 2.0) || nxt.FontSize < ln.FontSize*0.92 || nxt.Bold != ln.Bold
+	}
+	return beforeOK && afterOK
+}
+
+// looksLikeAffiliationOrAuthorLine suppresses front-matter author/affiliation
+// lines in the top half of page 0 from being mistaken for L1/L2 headings (P1-8).
+func looksLikeAffiliationOrAuthorLine(ln visualLine, p, i, titleEnd int, pageH, bodyFS float64) bool {
+	if p != 0 || ln.Rect[1] > pageH*0.52 {
+		return false
+	}
+	t := strings.TrimSpace(ln.Text)
+	if canonicalHeadRe.MatchString(t) || isExplicitNumberedSection(t) || chineseChapterRe.MatchString(t) || romanPrefixRe.MatchString(t) {
+		return false
+	}
+	if affiliationRe.MatchString(t) {
+		return true
+	}
+	// Right below the title (within 6 lines), comma-separated author lists without
+	// section numbering are author blocks, not section headings.
+	if titleEnd >= 0 && i > titleEnd && i <= titleEnd+6 && ln.FontSize < bodyFS*1.35 {
+		if strings.Contains(t, ",") || strings.Contains(t, "∗") || strings.Contains(t, "*") || strings.Contains(t, "†") {
+			return true
+		}
+	}
+	return false
+}
+
+func hasMidLineSentenceBreak(t string) bool {
+	if idx := strings.Index(t, ". "); idx > 0 && idx+2 < len(t) {
+		// Allow "1. Introduction" or "II. Related Work" or "A. Appendix", reject
+		// "Implementation details. We train using AdamW..."
+		prefix := strings.TrimSpace(t[:idx])
+		if utf8.RuneCountInString(prefix) >= 5 && !isRomanOrNumberPrefix(prefix) {
+			return true
+		}
+	}
+	if idx := strings.Index(t, "。"); idx > 0 && idx+len("。") < len(t) {
+		return true
+	}
+	return false
+}
+
+func isRomanOrNumberPrefix(s string) bool {
+	if _, err := strconv.Atoi(strings.ReplaceAll(s, ".", "")); err == nil {
+		return true
+	}
+	return len(s) <= 5 && romanToInt(s) > 0
+}
+
+func isExplicitNumberedSection(t string) bool {
+	m := numberedEngRe.FindStringSubmatch(t)
+	if len(m) != 3 {
+		return false
+	}
+	firstSeg := strings.Split(m[1], ".")[0]
+	n, err := strconv.Atoi(firstSeg)
+	return err == nil && n >= 1 && n <= 30
+}
+
 func isPlausibleHeadingLine(ln visualLine, bodyFS float64) bool {
 	t := strings.TrimSpace(ln.Text)
 	if t == "" || captionStartRe.MatchString(t) {
@@ -337,11 +452,16 @@ func isPlausibleHeadingLine(ln visualLine, bodyFS float64) bool {
 	if len(strings.Fields(t)) > 14 {
 		return false
 	}
-	if strings.HasSuffix(t, ",") || strings.HasSuffix(t, ";") {
+	if strings.HasSuffix(t, ",") || strings.HasSuffix(t, ";") || strings.HasSuffix(t, "，") || strings.HasSuffix(t, "；") || strings.HasSuffix(t, "。") {
 		return false
 	}
-	// Reject prose sentences ending in period (except short numbered headings like "1.").
-	if strings.HasSuffix(t, ".") && runes > 30 && !numberedEngRe.MatchString(t) {
+	// P1-8: reject bold/plain paragraph run-ins containing mid-line sentence breaks
+	// like "Implementation details. We train using AdamW..."
+	if hasMidLineSentenceBreak(t) {
+		return false
+	}
+	// Reject prose sentences or numbered list items ending in period.
+	if strings.HasSuffix(t, ".") {
 		return false
 	}
 	// Reject pure numbers or formulas.
@@ -362,24 +482,27 @@ func isPlausibleHeadingLine(ln visualLine, bodyFS float64) bool {
 	return true
 }
 
-func classifyHeadingCandidate(ln visualLine, bodyFS float64) (level int, explicit bool) {
+func classifyHeadingCandidate(ln visualLine, bodyFS float64, standalone bool) (level int, explicit bool) {
 	t := strings.TrimSpace(ln.Text)
 
 	// 1. Canonical academic section names (English & Chinese).
+	// P2-21: require bold, clearly larger font, or standalone structural context
+	// so plain body-size table/prose tokens like "Model" are never promoted.
 	if canonicalHeadRe.MatchString(t) {
-		if ln.Bold || ln.FontSize >= bodyFS*0.95 {
+		if (ln.Bold && ln.FontSize >= bodyFS*0.95) || ln.FontSize >= bodyFS*1.05 ||
+			(standalone && (strings.EqualFold(t, "abstract") || refHeadingRe.MatchString(t) || isAllUpperASCII(t))) {
 			return 1, true
 		}
 	}
 
-	// 2. Chinese headings (no Latin-letter requirement!).
-	if chineseChapterRe.MatchString(t) {
+	// 2. Chinese headings (no Latin-letter requirement!; guarded against inline prose like "第3节中提到的...").
+	if chineseChapterRe.MatchString(t) && utf8.RuneCountInString(t) <= 30 && (ln.Bold || ln.FontSize >= bodyFS*1.04 || standalone) {
 		if strings.Contains(t, "节") {
 			return 2, true
 		}
 		return 1, true
 	}
-	if chineseNumRe.MatchString(t) && (ln.Bold || ln.FontSize >= bodyFS*1.04) {
+	if chineseNumRe.MatchString(t) && utf8.RuneCountInString(t) <= 35 && (ln.Bold || ln.FontSize >= bodyFS*1.04) {
 		if strings.HasPrefix(t, "（") || strings.HasPrefix(t, "(") {
 			return 3, true
 		}
@@ -392,19 +515,17 @@ func classifyHeadingCandidate(ln visualLine, bodyFS float64) (level int, explici
 		rest := m[2]
 		// Guard against years ("2024 Results") or huge numbers.
 		firstSeg := strings.Split(numPart, ".")[0]
-		if n, err := strconv.Atoi(firstSeg); err == nil && n >= 1 && n <= 30 {
-			if ln.Bold || ln.FontSize >= bodyFS*1.04 || startsUpperOrCJK(rest) {
-				depth := strings.Count(numPart, ".") + 1
-				if ln.Bold || ln.FontSize >= bodyFS*1.04 || depth <= 2 && utf8.RuneCountInString(t) <= 60 {
-					return minInt(4, depth), true
-				}
+		if n, err := strconv.Atoi(firstSeg); err == nil && n >= 1 && n <= 30 && utf8.RuneCountInString(t) <= 70 {
+			depth := strings.Count(numPart, ".") + 1
+			if ln.Bold || ln.FontSize >= bodyFS*1.04 || (standalone && depth <= 2 && utf8.RuneCountInString(t) <= 60 && startsUpperOrCJK(rest)) {
+				return minInt(4, depth), true
 			}
 		}
 	}
 
 	// 4. Roman numeral headings ("II. RELATED WORK").
 	if m := romanPrefixRe.FindStringSubmatch(t); len(m) == 3 {
-		if n := romanToInt(m[1]); n >= 1 && n <= 20 && (ln.Bold || ln.FontSize >= bodyFS*1.04 || isAllUpperASCII(m[2])) {
+		if n := romanToInt(m[1]); n >= 1 && n <= 20 && (ln.Bold || ln.FontSize >= bodyFS*1.04 || (standalone && isAllUpperASCII(m[2]))) {
 			return 1, true
 		}
 	}
@@ -415,11 +536,12 @@ func classifyHeadingCandidate(ln visualLine, bodyFS float64) (level int, explici
 		return minInt(3, depth), true
 	}
 
-	// 6. Visual style-only candidate (calibrated on FPDFText_GetFontSize, NOT loose char box height).
+	// 6. Visual style-only candidate (calibrated on FPDFText_GetFontSize, requiring
+	// standalone vertical spacing for bold body-size headings to avoid paragraph run-ins).
 	if ln.FontSize >= bodyFS*1.12 {
 		return 1, false
 	}
-	if ln.Bold && ln.FontSize >= bodyFS*0.98 && utf8.RuneCountInString(t) <= 60 && !strings.HasSuffix(t, ".") {
+	if standalone && ln.Bold && (ln.BoldRatio == 0 || ln.BoldRatio >= 0.75) && ln.FontSize >= bodyFS*0.98 && utf8.RuneCountInString(t) <= 60 {
 		return 2, false
 	}
 	return 0, false
@@ -447,7 +569,7 @@ func matchBookmarkToLine(
 	bm flatBookmark,
 	pageLines [][]visualLine,
 	bodyFS float64,
-	titleLineIdx int,
+	titleStart, titleEnd int,
 	cursorPage, cursorLine int,
 	matched map[[2]int]bool,
 ) (int, int, bool) {
@@ -480,7 +602,7 @@ func matchBookmarkToLine(
 			continue
 		}
 		for i := startIdx; i < len(pageLines[p]); i++ {
-			if matched[[2]int{p, i}] || (p == 0 && i == titleLineIdx) {
+			if matched[[2]int{p, i}] || isTitleLine(p, i, titleStart, titleEnd) {
 				continue
 			}
 			ln := pageLines[p][i]
@@ -621,26 +743,23 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 	// Strip running headers/footers & isolated margin page numbers.
 	pageLines = stripVisualRunningEdges(pageLines, pageHeights)
 
-	// Repair PDFium U+FFFE / U+00AD break markers across visual lines.
+	// Build document hyphen vocabulary (keeping line-end break markers intact
+	// until wrapped paragraph lines are joined by joinWrappedLinesWithVocab, P1-5).
 	rawStrings := make([][]string, nPages)
 	for p, lines := range pageLines {
 		rawStrings[p] = make([]string, len(lines))
 		for i, ln := range lines {
-			rawStrings[p][i] = ln.Text
+			lines[i].Text = stripControlChars(ln.Text)
+			rawStrings[p][i] = lines[i].Text
 		}
 	}
 	vocab := buildHyphenVocab(rawStrings)
-	for _, lines := range pageLines {
-		for i := range lines {
-			lines[i].Text = vocab.repairBreakMarkers(lines[i].Text)
-		}
-	}
 
-	// Mark trailing reference lines via referenceMarks.
+	// Mark trailing reference lines via referenceMarks (using clean text without markers).
 	for p, lines := range pageLines {
 		rawStrings[p] = make([]string, len(lines))
 		for i, ln := range lines {
-			rawStrings[p][i] = ln.Text
+			rawStrings[p][i] = vocab.repairBreakMarkers(ln.Text)
 		}
 	}
 	refs := referenceMarks(rawStrings)
@@ -652,11 +771,11 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 		}
 	}
 
-	// Identify page-0 title line (largest font line in top 35% of page 0).
-	titleLineIdx := detectTitleLineIndex(pageLines, pageHeights, bodyFS)
+	// Identify page-0 multi-line main title range (P1-8 + Minor 4).
+	titleStart, titleEnd := detectTitleLineRange(pageLines, pageHeights, bodyFS)
 
 	// Detect headings (StructTree -> Bookmarks -> English/CJK + style clique).
-	headingLevels := detectHeadings(pageLines, layout.Bookmarks, bodyFS, titleLineIdx)
+	headingLevels := detectHeadings(pageLines, pageHeights, layout.Bookmarks, bodyFS, titleStart, titleEnd)
 
 	// Detect tables per page (booktabs rules + borderless T/Y runs) + cross-page header carry.
 	pageTables := make([][]detectedTable, nPages)
@@ -720,7 +839,7 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 				texts[k] = pl.Text
 				rect = unionModelRect(rect, pl.Rect)
 			}
-			joined := joinWrappedLines(texts)
+			joined := joinWrappedLinesWithVocab(texts, &vocab)
 			if joined != "" {
 				bType := docjson.BlockParagraph
 				secPath := currentSectionPath()
@@ -746,6 +865,8 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 			if tbl, ok := tableAtStart[i]; ok {
 				flushPara()
 				md, plain := formatTableMarkdownAndText(tbl)
+				md = vocab.repairBreakMarkers(md)
+				plain = vocab.repairBreakMarkers(plain)
 				if md != "" {
 					doc.Blocks = append(doc.Blocks, docjson.Block{
 						ID:          nextID(),
@@ -766,35 +887,42 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 
 			ln := lines[i]
 
-			// Title block on page 0?
-			if p == 0 && i == titleLineIdx {
+			// Multi-line title block on page 0 (P1-8)?
+			if p == 0 && titleStart >= 0 && i == titleStart {
 				flushPara()
+				titleTexts := make([]string, 0, titleEnd-titleStart+1)
+				titleRect := lines[titleStart].Rect
+				for ti := titleStart; ti <= titleEnd && ti < len(lines); ti++ {
+					titleTexts = append(titleTexts, lines[ti].Text)
+					titleRect = unionModelRect(titleRect, lines[ti].Rect)
+				}
 				doc.Blocks = append(doc.Blocks, docjson.Block{
 					ID:    nextID(),
 					Type:  docjson.BlockTitle,
-					Text:  ln.Text,
-					Spans: []docjson.Span{docjson.RectSpan(pageIdx, ln.Rect)},
+					Text:  joinWrappedLinesWithVocab(titleTexts, &vocab),
+					Spans: []docjson.Span{docjson.RectSpan(pageIdx, titleRect)},
 				})
-				i++
+				i = titleEnd + 1
 				continue
 			}
 
 			// Heading block?
 			if lvl := headingLevels[p][i]; lvl > 0 && !ln.IsRef {
 				flushPara()
+				cleanHeading := vocab.repairBreakMarkers(ln.Text)
 				for len(sectionStack) > 0 && sectionStack[len(sectionStack)-1].level >= lvl {
 					sectionStack = sectionStack[:len(sectionStack)-1]
 				}
 				sectionStack = append(sectionStack, struct {
 					level int
 					title string
-				}{level: lvl, title: ln.Text})
+				}{level: lvl, title: cleanHeading})
 				doc.Blocks = append(doc.Blocks, docjson.Block{
 					ID:          nextID(),
 					Type:        docjson.BlockHeading,
 					Level:       lvl,
 					SectionPath: currentSectionPath(),
-					Text:        ln.Text,
+					Text:        cleanHeading,
 					Spans:       []docjson.Span{docjson.RectSpan(pageIdx, ln.Rect)},
 				})
 				i++
@@ -826,23 +954,28 @@ func buildV2Document(sha, cfgHash string, layout pdftext.LayoutResult) (*docjson
 	return doc, pagesOK
 }
 
-func detectTitleLineIndex(pageLines [][]visualLine, pageHeights []float64, bodyFS float64) int {
+// detectTitleLineRange finds the primary title on page 0 and merges contiguous
+// same-font title lines into [start, end] (P1-8), guarding against year-prefixed
+// titles like "2024 Survey of ..." being misread as numbered sections (Minor 4).
+func detectTitleLineRange(pageLines [][]visualLine, pageHeights []float64, bodyFS float64) (int, int) {
 	if len(pageLines) == 0 || len(pageLines[0]) == 0 {
-		return -1
+		return -1, -1
 	}
+	lines := pageLines[0]
 	ph := 792.0
 	if len(pageHeights) > 0 && pageHeights[0] > 0 {
 		ph = pageHeights[0]
 	}
 	bestIdx := -1
 	bestFS := bodyFS * 1.18
-	for i, ln := range pageLines[0] {
+	for i, ln := range lines {
 		if ln.Rect[1] > ph*0.35 {
 			break
 		}
 		t := strings.TrimSpace(ln.Text)
-		// Once an explicit section heading appears, nothing below it is the paper title.
-		if numberedEngRe.MatchString(t) || chineseChapterRe.MatchString(t) ||
+		// Once an explicit section heading appears (with <= 30 guard so "2024 Survey..."
+		// is NOT aborted), nothing below it is the paper title.
+		if isExplicitNumberedSection(t) || chineseChapterRe.MatchString(t) ||
 			chineseNumRe.MatchString(t) || romanPrefixRe.MatchString(t) || canonicalHeadRe.MatchString(t) {
 			break
 		}
@@ -851,7 +984,44 @@ func detectTitleLineIndex(pageLines [][]visualLine, pageHeights []float64, bodyF
 			bestIdx = i
 		}
 	}
-	return bestIdx
+	if bestIdx < 0 {
+		return -1, -1
+	}
+
+	base := lines[bestIdx]
+	sameTitleStyle := func(cand visualLine) bool {
+		t := strings.TrimSpace(cand.Text)
+		if t == "" || cand.RegionID != base.RegionID {
+			return false
+		}
+		if isExplicitNumberedSection(t) || chineseChapterRe.MatchString(t) ||
+			chineseNumRe.MatchString(t) || romanPrefixRe.MatchString(t) || canonicalHeadRe.MatchString(t) {
+			return false
+		}
+		if affiliationRe.MatchString(t) {
+			return false
+		}
+		return math.Abs(cand.FontSize-base.FontSize) <= base.FontSize*0.12 && cand.Bold == base.Bold
+	}
+
+	start, end := bestIdx, bestIdx
+	for start > 0 && end-start < 4 {
+		prev := lines[start-1]
+		gap := lines[start].Rect[1] - prev.Rect[3]
+		if gap > base.FontSize*1.25 || !sameTitleStyle(prev) {
+			break
+		}
+		start--
+	}
+	for end+1 < len(lines) && end-start < 4 {
+		nxt := lines[end+1]
+		gap := nxt.Rect[1] - lines[end].Rect[3]
+		if gap > base.FontSize*1.25 || !sameTitleStyle(nxt) {
+			break
+		}
+		end++
+	}
+	return start, end
 }
 
 func maxInt(a, b int) int {

@@ -2,9 +2,11 @@ package parse
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -13,7 +15,8 @@ import (
 )
 
 type fakeLayoutExtractor struct {
-	layout pdftext.LayoutResult
+	layout    pdftext.LayoutResult
+	layoutErr error
 }
 
 func (f fakeLayoutExtractor) ExtractPages(_ context.Context, _ string, _ int) ([]pdftext.Page, error) {
@@ -25,6 +28,9 @@ func (f fakeLayoutExtractor) PageCount(_ context.Context, _ string) (int, error)
 }
 
 func (f fakeLayoutExtractor) ExtractLayout(_ context.Context, _ string, _ int) (pdftext.LayoutResult, error) {
+	if f.layoutErr != nil {
+		return pdftext.LayoutResult{}, f.layoutErr
+	}
 	return f.layout, nil
 }
 
@@ -528,6 +534,257 @@ func TestBuiltinV2_BookmarkMatchRejectsShortFragmentAndUsesCursor(t *testing.T) 
 	}
 }
 
+func TestBuiltinV2_P15_STXHyphenAndCJKWrapJoin(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "stx_cjk.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var words []pdftext.Word
+	words = append(words, mkLineWords("We deter\x02", 72, 700, 10, false)...)
+	words = append(words, mkLineWords("mine the optimal rate to determine convergence\x07 cleanly.", 72, 686, 10, false)...)
+	words = append(words, mkLineWords("本文提出了一种面向语音合成的", 72, 650, 10, false)...)
+	words = append(words, mkLineWords("新型分层残差量化框架。", 72, 636, 10, false)...)
+
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 1,
+		Pages:     []pdftext.Page{{Number: 1, Label: "1", Width: 612, Height: 792, Words: words}},
+	}}
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	full := allBlockText(res.Doc)
+	if !strings.Contains(full, "We determine the optimal rate") {
+		t.Fatalf("P1-5: U+0002 line-end hyphen not rejoined across wrapped lines: %q", full)
+	}
+	if strings.ContainsAny(full, "\x02\x07\ufffe") {
+		t.Fatalf("P1-5: control/break markers leaked into output: %q", full)
+	}
+	if !strings.Contains(full, "面向语音合成的新型分层残差量化框架") {
+		t.Fatalf("P2-21: wrapped CJK lines wrongly joined with ASCII space: %q", full)
+	}
+}
+
+func TestBuiltinV2_P16_LayoutErrorFallsBackToExtractPages(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "thick.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ext := fakeLayoutExtractor{
+		layoutErr: errors.New("worker response exceeds 64 MiB limit"),
+		layout: pdftext.LayoutResult{
+			PageCount: 1,
+			Pages: []pdftext.Page{{
+				Number: 1,
+				Label:  "1",
+				Width:  612,
+				Height: 792,
+				Text:   "Fallback body paragraph extracted cleanly from a thick PDF document.",
+			}},
+		},
+	}
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("P1-6: expected fallback to ExtractPages on ExtractLayout error, got %v", err)
+	}
+	if !strings.Contains(allBlockText(res.Doc), "Fallback body paragraph") {
+		t.Fatalf("P1-6: missing fallback text in blocks=%+v", res.Doc.Blocks)
+	}
+}
+
+func TestBuiltinV2_P17_NarrowEightPointThreeGutterSplitsTwoColumns(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "narrow_gutter.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Page width 612, left col x=[72..295.8], right col x=[304.1..535] -> 8.3pt gutter!
+	// Also include a full-width title above to exercise mixed-layout gutter step too.
+	var words []pdftext.Word
+	words = append(words, mkLineWords("Narrow Gutter Benchmark Study on Speech Codec Modeling Across Scales", 72, 742, 14, true)...)
+	for i := 0; i < 6; i++ {
+		y := 690 - float64(i)*16
+		words = append(words,
+			mkWord(fmt.Sprintf("LEFT_%d_START", i), 72, y, 175, y+10, 10, false),
+			mkWord(fmt.Sprintf("LEFT_%d_END", i), 185, y, 295.8, y+10, 10, false),
+			mkWord(fmt.Sprintf("RIGHT_%d_START", i), 304.1, y, 415, y+10, 10, false),
+			mkWord(fmt.Sprintf("RIGHT_%d_END", i), 425, y, 535, y+10, 10, false),
+		)
+	}
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 1,
+		Pages:     []pdftext.Page{{Number: 1, Label: "1", Width: 612, Height: 792, Words: words}},
+	}}
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	full := allBlockText(res.Doc)
+	idxL0 := strings.Index(full, "LEFT_0_START")
+	idxL5 := strings.Index(full, "LEFT_5_END")
+	idxR0 := strings.Index(full, "RIGHT_0_START")
+	idxR5 := strings.Index(full, "RIGHT_5_END")
+	if !(idxL0 >= 0 && idxL0 < idxL5 && idxL5 < idxR0 && idxR0 < idxR5) {
+		t.Fatalf("P1-7: 8.3pt narrow gutter failed to split columns cleanly:\n%s", full)
+	}
+}
+
+func TestBuiltinV2_P18_MultiLineYearTitleAndHeadingFalsePositives(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "headings_fp.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var words []pdftext.Word
+	// Multi-line title starting with year "2024 " (Minor 4 + P1-8).
+	words = append(words, mkLineWords("2024 Survey of Neural Speech", 95, 745, 16, true)...)
+	words = append(words, mkLineWords("Tokenization and Residual Codecs", 105, 725, 16, true)...)
+	// Author & affiliation lines (must NOT become headings).
+	words = append(words, mkLineWords("Jane Doe, John Smith", 180, 696, 11.5, true)...)
+	words = append(words, mkLineWords("Stanford University, Department of Computer Science", 110, 678, 11.5, false)...)
+
+	// Real heading with vertical spacing.
+	words = append(words, mkLineWords("1 Introduction", 72, 632, 12, true)...)
+	// Dense body prose with multiple false-positive traps:
+	// - numbered list item ending in period
+	// - bold run-in lead-in paragraph
+	// - plain body-size single word "Model" (P2-21 canonicalHeadRe trap)
+	// - inline Chinese prose "第3节中提到的..."
+	words = append(words, mkLineWords("We outline our findings below in three key observations.", 72, 608, 10, false)...)
+	words = append(words, mkLineWords("1. First we initialize the codebook weights randomly.", 72, 594, 10, false)...)
+	words = append(words, mkLineWords("Implementation details. We train using AdamW for 100k steps.", 72, 580, 10, true)...)
+	words = append(words, mkLineWords("Model", 72, 566, 10, false)...)
+	words = append(words, mkLineWords("第3节中提到的实验结果表明该方法在低比特率下更稳定。", 72, 552, 10, false)...)
+
+	// Margin words "mid" and "CD" in bottom 7% (P2-21 roman numeral trap) vs real "iv".
+	words = append(words, mkWord("mid", 72, 20, 96, 30, 10, false))
+	words = append(words, mkWord("CD", 120, 20, 140, 30, 10, false))
+	words = append(words, mkWord("iv", 300, 20, 312, 30, 10, false))
+
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 1,
+		Pages:     []pdftext.Page{{Number: 1, Label: "1", Width: 612, Height: 792, Words: words}},
+	}}
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	var titles []string
+	var headings []string
+	for _, b := range res.Doc.Blocks {
+		switch b.Type {
+		case docjson.BlockTitle:
+			titles = append(titles, b.Text)
+		case docjson.BlockHeading:
+			headings = append(headings, b.Text)
+		}
+	}
+	if len(titles) != 1 || !strings.Contains(titles[0], "2024 Survey of Neural Speech") || !strings.Contains(titles[0], "Tokenization and Residual Codecs") {
+		t.Fatalf("P1-8/Minor 4: expected single merged 2-line title, got titles=%v headings=%v", titles, headings)
+	}
+	if len(headings) != 1 || headings[0] != "1 Introduction" {
+		t.Fatalf("P1-8/P2-21: false-positive headings leaked! got headings=%v, want only [1 Introduction]", headings)
+	}
+	full := allBlockText(res.Doc)
+	if !strings.Contains(full, "mid") || !strings.Contains(full, "CD") {
+		t.Fatalf("P2-21: English words 'mid'/'CD' wrongly stripped as roman page numbers: %q", full)
+	}
+}
+
+func TestBuiltinV2_P221_EquationsAxesBooktabsGapAndCarryHeaderAlignment(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "tables_p221.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Page 1:
+	// - Equation lines with right-aligned equation numbers (1), (2) -> NOT a table.
+	// - Pure numeric chart tick rows -> NOT a table.
+	// - Booktabs table with blank label col header ["", "WER", "MOS"] at bottom.
+	var p1 []pdftext.Word
+	p1 = append(p1, mkLineWords("y = Wx + b", 140, 720, 10, false)...)
+	p1 = append(p1, mkLineWords("(1)", 500, 720, 10, false)...)
+	p1 = append(p1, mkLineWords("z = softmax(y)", 140, 700, 10, false)...)
+	p1 = append(p1, mkLineWords("(2)", 500, 700, 10, false)...)
+
+	p1 = append(p1, mkLineWords("0", 100, 650, 9, false)...)
+	p1 = append(p1, mkLineWords("20", 200, 650, 9, false)...)
+	p1 = append(p1, mkLineWords("40", 300, 650, 9, false)...)
+	p1 = append(p1, mkLineWords("0.0", 100, 634, 9, false)...)
+	p1 = append(p1, mkLineWords("0.5", 200, 634, 9, false)...)
+	p1 = append(p1, mkLineWords("1.0", 300, 634, 9, false)...)
+
+	// Two separate horizontal rules 280pt apart with prose in between -> MUST NOT merge into one table.
+	p1 = append(p1, mkLineWords("Ordinary paragraph between distant rules.", 72, 540, 10, false)...)
+
+	// Real 3-column table with blank first header cell ["", "WER", "MOS"]
+	p1 = append(p1, mkLineWords("WER", 260, 220, 10, true)...)
+	p1 = append(p1, mkLineWords("MOS", 400, 220, 10, true)...)
+	p1 = append(p1, mkLineWords("Base", 80, 198, 10, false)...)
+	p1 = append(p1, mkLineWords("4.8%", 260, 198, 10, false)...)
+	p1 = append(p1, mkLineWords("3.91", 400, 198, 10, false)...)
+	p1 = append(p1, mkLineWords("Ours", 80, 180, 10, false)...)
+	p1 = append(p1, mkLineWords("2.1%", 260, 180, 10, false)...)
+	p1 = append(p1, mkLineWords("4.48", 400, 180, 10, false)...)
+
+	p1Rules := []pdftext.Rule{
+		{Rect: pdftext.Rect{Left: 75, Bottom: 570, Right: 480, Top: 571}, Horizontal: true},
+		{Rect: pdftext.Rect{Left: 75, Bottom: 234, Right: 480, Top: 235}, Horizontal: true},
+		{Rect: pdftext.Rect{Left: 75, Bottom: 214, Right: 480, Top: 215}, Horizontal: true},
+		{Rect: pdftext.Rect{Left: 75, Bottom: 170, Right: 480, Top: 171}, Horizontal: true},
+	}
+
+	// Page 2: continuation with 2 value columns (missing label col) -> must carry ["WER", "MOS"], NOT ["", "WER"]!
+	var p2 []pdftext.Word
+	p2 = append(p2, mkLineWords("1.9%", 260, 720, 10, false)...)
+	p2 = append(p2, mkLineWords("4.52", 400, 720, 10, false)...)
+	p2 = append(p2, mkLineWords("1.7%", 260, 702, 10, false)...)
+	p2 = append(p2, mkLineWords("4.60", 400, 702, 10, false)...)
+
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 2,
+		Pages: []pdftext.Page{
+			{Number: 1, Label: "1", Width: 612, Height: 792, Words: p1, Rules: p1Rules},
+			{Number: 2, Label: "2", Width: 612, Height: 792, Words: p2},
+		},
+	}}
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	var tables []docjson.Block
+	for _, b := range res.Doc.Blocks {
+		if b.Type == docjson.BlockTable {
+			tables = append(tables, b)
+		}
+	}
+	if len(tables) != 2 {
+		t.Fatalf("P2-21: expected exactly 2 real tables (no equations/axes/distant-rule swallow), got %d: %+v", len(tables), tables)
+	}
+	if !strings.Contains(tables[1].Markdown, "| WER | MOS |") {
+		t.Fatalf("P2-21: cross-page header carry truncated last column instead of dropping blank label col:\n%s", tables[1].Markdown)
+	}
+}
+
+func TestBuiltinV2_P222_LongAuthorListReferencesIsolated(t *testing.T) {
+	// First citation after "References" has 15 wrapped lines of co-authors before year appears.
+	refPage := []string{"References"}
+	for i := 1; i <= 14; i++ {
+		refPage = append(refPage, fmt.Sprintf("First%d Last%d, First%dB Last%dB, First%dC Last%dC,", i, i, i, i, i, i))
+	}
+	refPage = append(refPage, "Scaling Foundation Models to Trillions of Tokens. NeurIPS 2024.")
+	pages := [][]string{
+		{"Introduction body line."},
+		{"Methods body line."},
+		{"Experiments body line."},
+		{"Conclusion body line."},
+		refPage,
+	}
+	marks := referenceMarks(pages)
+	for i, m := range marks[4] {
+		if !m {
+			t.Fatalf("P2-22: line %d (%q) after References with 14-line author list was not marked as reference", i, refPage[i])
+		}
+	}
+}
+
 func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 	dir := os.Getenv("ARMARI_GOLDEN_EVAL_DIR")
 	if dir == "" {
@@ -551,7 +808,12 @@ func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 	defer ext.Close()
 
 	parser := NewBuiltin(ext)
-	var okCount, withSections, withCoords, withTables, withRefs, garbledCount int
+	arxivWatermarkRe := regexp.MustCompile(`arXiv:\d{4}\.\d+v\d+`)
+	var (
+		okCount, withSections, withCoords, withTables, withRefs, garbledCount int
+		totalHeadings, bogusHeadings, watermarkLeaks, stxLeaks                int
+		page0NonMonotonic                                                     int
+	)
 	for _, p := range pdfs {
 		res, err := parser.Parse(ctx, p)
 		if err != nil {
@@ -585,7 +847,44 @@ func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 		if res.Doc.HasGarbledPages {
 			garbledCount++
 		}
+		// Quality assertions (Batch 3):
+		if arxivWatermarkRe.MatchString(built.BodyText) {
+			watermarkLeaks++
+			t.Errorf("%s: rotated arXiv watermark leaked into BodyText", filepath.Base(p))
+		}
+		if strings.ContainsRune(built.BodyText, '\x02') {
+			stxLeaks++
+			t.Errorf("%s: PDFium U+0002 break marker leaked into BodyText", filepath.Base(p))
+		}
+		var prevPage0Y float64 = -1
+		prevPage0Col := -1
+		for _, b := range res.Doc.Blocks {
+			if b.Type == docjson.BlockHeading {
+				totalHeadings++
+				h := strings.TrimSpace(b.Text)
+				if len(strings.Fields(h)) > 16 || len([]rune(h)) < 2 || strings.HasSuffix(h, ",") {
+					bogusHeadings++
+				}
+			}
+			// Check intra-column monotonic Y progression on page 0 (no backward jumps within same half).
+			if len(b.Spans) > 0 && b.Spans[0].Page == 0 && b.Spans[0].Rect != nil {
+				r := *b.Spans[0].Rect
+				col := 0
+				if r[0] > 280 {
+					col = 1
+				}
+				if col == prevPage0Col && prevPage0Y >= 0 && r[1] < prevPage0Y-25 {
+					page0NonMonotonic++
+				}
+				prevPage0Col = col
+				prevPage0Y = r[1]
+			}
+		}
 	}
-	t.Logf("Golden Eval (%d PDFs): ok=%d sections=%d coords=%d tables=%d refs=%d garbled=%d",
-		len(pdfs), okCount, withSections, withCoords, withTables, withRefs, garbledCount)
+	t.Logf("Golden Eval (%d PDFs): ok=%d sections=%d coords=%d tables=%d refs=%d garbled=%d headings=%d bogusHeadings=%d watermarks=%d stxLeaks=%d nonMonoP0=%d",
+		len(pdfs), okCount, withSections, withCoords, withTables, withRefs, garbledCount,
+		totalHeadings, bogusHeadings, watermarkLeaks, stxLeaks, page0NonMonotonic)
+	if len(pdfs) >= 10 && totalHeadings > 0 && bogusHeadings*10 > totalHeadings {
+		t.Errorf("bogus heading ratio too high: %d/%d", bogusHeadings, totalHeadings)
+	}
 }

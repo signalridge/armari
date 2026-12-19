@@ -35,6 +35,7 @@ type visualLine struct {
 	FontSize   float64
 	FontName   string
 	Bold       bool
+	BoldRatio  float64
 	Italic     bool
 	StructRole string // Resolved from StructTree when tagged PDF ("H1".."H6", "Table", "Caption", etc.).
 	IsRef      bool
@@ -42,9 +43,11 @@ type visualLine struct {
 
 var (
 	marginLineNumRe = regexp.MustCompile(`^\d{1,4}$`)
-	barePageNumRe   = regexp.MustCompile(`^(?:-?\s*\d{1,4}\s*-?|[ivxlcdmIVXLCDM]{1,6})$`)
-	captionStartRe  = regexp.MustCompile(`^(?i)(?:fig(?:ure)?\.?|table|tab\.?)\s*\d+|^(?:图|表)\s*[0-9一二三四五六七八九十]+`)
-	dotLeaderRe     = regexp.MustCompile(`(?:\.{3,}|·{3,}|…{2,})\s*\d*$`)
+	// P2-21: only match Arabic page numbers or canonical lowercase/uppercase
+	// front-matter Roman numerals i..xxxix (never English words like "mid" or "CD").
+	barePageNumRe  = regexp.MustCompile(`^(?:-?\s*\d{1,4}\s*-?|x{0,3}(?:ix|iv|v?i{0,3})|X{0,3}(?:IX|IV|V?I{0,3}))$`)
+	captionStartRe = regexp.MustCompile(`^(?i)(?:fig(?:ure)?\.?|table|tab\.?)\s*\d+|^(?:图|表)\s*[0-9一二三四五六七八九十]+`)
+	dotLeaderRe    = regexp.MustCompile(`(?:\.{3,}|·{3,}|…{2,})\s*\d*$`)
 )
 
 func convertPageWordsTopLeft(pg pdftext.Page) []layoutWord {
@@ -351,7 +354,7 @@ func xyCutOrder(words []layoutWord, pageW, bodyFS float64, depth int) [][]layout
 		return [][]layoutWord{words}
 	}
 
-	bestGX, crossing := findMixedLayoutGutter(bands, minX, maxX, pageW)
+	bestGX, crossing := findMixedLayoutGutter(bands, minX, maxX, pageW, bodyFS)
 	if bestGX <= 0 {
 		return [][]layoutWord{words}
 	}
@@ -384,16 +387,20 @@ func xyCutOrder(words []layoutWord, pageW, bodyFS float64, depth int) [][]layout
 	return out
 }
 
-func findVerticalGutter(words []layoutWord, minX, maxX, pageW, _ float64) (float64, bool) {
+func findVerticalGutter(words []layoutWord, minX, maxX, pageW, bodyFS float64) (float64, bool) {
 	regW := maxX - minX
-	nBins := int(math.Ceil(regW)) + 1
-	if nBins < 40 || nBins > 4096 {
+	const step = 2.0
+	nBins := int(math.Ceil(regW/step)) + 1
+	if nBins < 20 || nBins > 4096 {
 		return 0, false
 	}
 	occ := make([]int, nBins)
 	for _, w := range words {
-		x0 := int(math.Floor(w.Rect[0] - minX))
-		x1 := int(math.Ceil(w.Rect[2] - minX))
+		x0 := int(math.Floor((w.Rect[0] - minX) / step))
+		x1 := int(math.Ceil((w.Rect[2]-minX)/step)) - 1
+		if x1 < x0 {
+			x1 = x0
+		}
 		if x0 < 0 {
 			x0 = 0
 		}
@@ -405,25 +412,34 @@ func findVerticalGutter(words []layoutWord, minX, maxX, pageW, _ float64) (float
 		}
 	}
 
-	minGutter := math.Max(10.0, pageW*0.015)
-	lo := int(regW * 0.18)
-	hi := int(regW * 0.82)
+	// P1-7: 2pt histogram with <= 1% word noise tolerance (pdfctx lines.py:88-118)
+	// and minGutter = max(6pt, 0.6*bodyFS) so narrow 8.3pt academic gutters split.
+	if bodyFS <= 0 {
+		bodyFS = 10.0
+	}
+	minGutter := math.Max(6.0, 0.6*bodyFS)
+	maxNoise := int(float64(len(words)) * 0.01)
+	lo := int(math.Floor((regW * 0.18) / step))
+	hi := int(math.Ceil((regW * 0.82) / step))
+	if hi > nBins {
+		hi = nBins
+	}
 	center := regW * 0.5
 
 	bestScore := -1.0
 	bestCenter := 0.0
 	for i := lo; i < hi; {
-		if occ[i] != 0 {
+		if occ[i] > maxNoise {
 			i++
 			continue
 		}
 		j := i
-		for j < hi && occ[j] == 0 {
+		for j < hi && occ[j] <= maxNoise {
 			j++
 		}
-		gapW := float64(j - i)
+		gapW := float64(j-i) * step
 		if gapW >= minGutter {
-			mid := float64(i+j) * 0.5
+			mid := (float64(i+j) * 0.5) * step
 			// Prefer wide gutters near the horizontal center.
 			distPenalty := 1.0 - math.Abs(mid-center)/regW
 			score := gapW * (0.5 + distPenalty)
@@ -465,17 +481,21 @@ func groupWordsIntoYBands(words []layoutWord, bodyFS float64) [][]layoutWord {
 	return bands
 }
 
-func findMixedLayoutGutter(bands [][]layoutWord, minX, maxX, pageW float64) (float64, []bool) {
+func findMixedLayoutGutter(bands [][]layoutWord, minX, maxX, pageW, bodyFS float64) (float64, []bool) {
 	regW := maxX - minX
-	minGutter := math.Max(10.0, pageW*0.015)
+	if bodyFS <= 0 {
+		bodyFS = 10.0
+	}
+	minGutter := math.Max(6.0, 0.6*bodyFS)
 	halfGap := minGutter * 0.5
 
-	// Test candidate gutter X values across [25%, 75%] of region width.
+	// Test candidate gutter X values across [25%, 75%] of region width at 2pt
+	// granularity so narrow 8.3pt gutters are never stepped over (P1-7 + Minor 5).
 	bestGX := 0.0
 	bestSplitCount := 0
 	var bestCrossing []bool
 
-	step := math.Max(4.0, regW/40.0)
+	const step = 2.0
 	for gx := minX + regW*0.25; gx <= minX+regW*0.75; gx += step {
 		crossing := make([]bool, len(bands))
 		splitBands := 0
@@ -548,7 +568,7 @@ func validateColumnSplit(left, right []layoutWord, pageW, bodyFS float64) bool {
 
 	lw := wordsSpanWidth(left)
 	rw := wordsSpanWidth(right)
-	if lw < pageW*0.14 || rw < pageW*0.14 {
+	if lw < pageW*0.15 || rw < pageW*0.15 {
 		return false
 	}
 
@@ -700,16 +720,21 @@ func assembleVisualLines(pageIdx, regionID int, words []layoutWord, bodyFS float
 		if txt == "" {
 			continue
 		}
+		boldRatio := 0.0
+		if totalChars > 0 {
+			boldRatio = float64(boldChars) / float64(totalChars)
+		}
 		lines = append(lines, visualLine{
-			PageIdx:  pageIdx,
-			RegionID: regionID,
-			Text:     txt,
-			Words:    band,
-			Rect:     rect,
-			FontSize: fs,
-			FontName: topFont,
-			Bold:     totalChars > 0 && boldChars*2 >= totalChars,
-			Italic:   totalChars > 0 && italicChars*2 >= totalChars,
+			PageIdx:   pageIdx,
+			RegionID:  regionID,
+			Text:      txt,
+			Words:     band,
+			Rect:      rect,
+			FontSize:  fs,
+			FontName:  topFont,
+			Bold:      totalChars > 0 && boldChars*2 >= totalChars,
+			BoldRatio: boldRatio,
+			Italic:    totalChars > 0 && italicChars*2 >= totalChars,
 		})
 	}
 	return lines
@@ -754,7 +779,7 @@ func stripVisualRunningEdges(pages [][]visualLine, pageHeights []float64) [][]vi
 		for _, ln := range lines {
 			t := strings.TrimSpace(ln.Text)
 			inTopOrBottom := ln.Rect[1] < ph*0.07 || ln.Rect[3] > ph*0.93
-			if inTopOrBottom && barePageNumRe.MatchString(t) {
+			if inTopOrBottom && t != "" && barePageNumRe.MatchString(t) {
 				continue
 			}
 			kept = append(kept, ln)

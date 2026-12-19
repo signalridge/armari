@@ -34,7 +34,33 @@ const (
 const (
 	hyphenFFFE = '\ufffe'
 	softHyphen = '\u00ad'
+	hyphenSTX  = '\x02'
 )
+
+func isBreakMarker(r rune) bool {
+	return r == hyphenFFFE || r == softHyphen || r == hyphenSTX
+}
+
+// stripControlChars removes stray C0 control characters (other than \t, \n, and
+// PDFium's U+0002 soft-hyphen marker) and U+FFFF (P1-5).
+func stripControlChars(s string) string {
+	hasCtrl := false
+	for _, r := range s {
+		if r == '\uffff' || (r < 32 && r != '\t' && r != '\n' && r != hyphenSTX) {
+			hasCtrl = true
+			break
+		}
+	}
+	if !hasCtrl {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if r == '\uffff' || (r < 32 && r != '\t' && r != '\n' && r != hyphenSTX) {
+			return -1
+		}
+		return r
+	}, s)
+}
 
 var (
 	digitRunRe   = regexp.MustCompile(`[0-9]+`)
@@ -45,6 +71,9 @@ var (
 	// ("7 References", "VII. REFERENCES"). Trailing punctuation is not allowed,
 	// so "a reference." and "Reference:" table labels do not match.
 	refHeadingRe = regexp.MustCompile(`^(?:(?:[0-9]+|[A-Z]|[IVXL]+)[.)]?\s+)?(?:References?|REFERENCES?|Bibliography|BIBLIOGRAPHY|Works Cited|Literature Cited|参考文献)$`)
+	// explicitPluralRefHeadingRe matches unambiguous section-level reference titles
+	// (excluding singular "Reference", which can appear as a table header).
+	explicitPluralRefHeadingRe = regexp.MustCompile(`^(?:(?:[0-9]+|[A-Z]|[IVXL]+)[.)]?\s+)?(?:References|REFERENCES|Bibliography|BIBLIOGRAPHY|Works Cited|Literature Cited|参考文献)$`)
 	// appendixRe matches an appendix heading in any common form, including a
 	// letter or number prefix ("A. Appendix", "10 APPENDIX").
 	appendixRe = regexp.MustCompile(`(?i)^(?:(?:[0-9]+|[A-Z]|[IVXL]+)[.)]?\s+)?(?:appendix|appendices|supplementary\s+(?:material|information)|supplemental\s+material)\b`)
@@ -151,7 +180,7 @@ func buildHyphenVocab(pages [][]string) hyphenVocab {
 			// The marker is replaced by NUL so the two halves of a split word
 			// are separate runs; lookups use joined forms, so fragments are inert.
 			l = strings.Map(func(r rune) rune {
-				if r == hyphenFFFE || r == softHyphen {
+				if isBreakMarker(r) {
 					return '\x00'
 				}
 				return r
@@ -189,18 +218,19 @@ func (v hyphenVocab) resolveBreak(left, right string) string {
 	return joined
 }
 
-// repairBreakMarkers rewrites every U+FFFE / U+00AD in line. A marker between
-// two word characters is resolved with the vocabulary; any other marker is
-// dropped.
+// repairBreakMarkers rewrites every U+FFFE / U+00AD / U+0002 in line. A marker
+// between two word characters is resolved with the vocabulary; any other marker
+// is dropped.
 func (v hyphenVocab) repairBreakMarkers(line string) string {
-	if !strings.ContainsRune(line, hyphenFFFE) && !strings.ContainsRune(line, softHyphen) {
+	line = stripControlChars(line)
+	if !strings.ContainsRune(line, hyphenFFFE) && !strings.ContainsRune(line, softHyphen) && !strings.ContainsRune(line, hyphenSTX) {
 		return line
 	}
 	rs := []rune(line)
 	var out []rune
 	for i := 0; i < len(rs); i++ {
 		r := rs[i]
-		if r != hyphenFFFE && r != softHyphen {
+		if !isBreakMarker(r) {
 			out = append(out, r)
 			continue
 		}
@@ -226,17 +256,19 @@ func (v hyphenVocab) repairBreakMarkers(line string) string {
 	return string(out)
 }
 
-// repairLineBreakHyphens resolves U+FFFE / U+00AD in all pages. A marker at the
-// very end of a line is joined with the next non-blank line of the page first.
+// repairLineBreakHyphens resolves U+FFFE / U+00AD / U+0002 in all pages. A
+// marker at the very end of a line is joined with the next non-blank line of
+// the page first.
 func repairLineBreakHyphens(pages [][]string) [][]string {
 	for p, lines := range pages {
 		merged := lines[:0:0]
 		for i := 0; i < len(lines); i++ {
-			l := lines[i]
+			l := stripControlChars(lines[i])
 			for {
 				t := strings.TrimRight(l, " \t")
-				if (strings.HasSuffix(t, string(hyphenFFFE)) || strings.HasSuffix(t, string(softHyphen))) && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) != "" {
-					l = t + strings.TrimLeft(lines[i+1], " \t")
+				lastR, _ := utf8.DecodeLastRuneInString(t)
+				if isBreakMarker(lastR) && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) != "" {
+					l = t + strings.TrimLeft(stripControlChars(lines[i+1]), " \t")
 					i++
 					continue
 				}
@@ -278,7 +310,7 @@ func referenceMarks(pages [][]string) [][]bool {
 		for i, l := range lines {
 			t := strings.TrimSpace(l)
 			if !inRefs {
-				if refHeadingRe.MatchString(t) && entryFollows(lines, i+1) {
+				if refHeadingRe.MatchString(t) && (explicitPluralRefHeadingRe.MatchString(t) || entryFollows(pages, p, i+1)) {
 					inRefs = true
 					marks[p][i] = true
 				}
@@ -308,26 +340,34 @@ func isRefLikeLine(t string) bool {
 	return yearRe.MatchString(t) || refEntryRe.MatchString(t)
 }
 
-// entryFollows reports whether one of the next few non-blank lines looks like
-// a reference entry, which separates a heading from a table label.
-func entryFollows(lines []string, from int) bool {
-	seen := 0
-	for i := from; i < len(lines) && seen < 10; i++ {
-		t := strings.TrimSpace(lines[i])
-		if t == "" {
-			continue
+// entryFollows reports whether a reference-like line appears within the next
+// 1500 runes (spanning into the next page when a heading sits near the bottom),
+// so long multi-author first citations (e.g. 31 co-authors) are not missed (P2-22).
+func entryFollows(pages [][]string, pageIdx, from int) bool {
+	const lookaheadRunes = 1500
+	chars := 0
+	for p := pageIdx; p < len(pages) && p <= pageIdx+1 && chars < lookaheadRunes; p++ {
+		start := 0
+		if p == pageIdx {
+			start = from
 		}
-		seen++
-		if isRefLikeLine(t) {
-			return true
+		for i := start; i < len(pages[p]) && chars < lookaheadRunes; i++ {
+			t := strings.TrimSpace(pages[p][i])
+			if t == "" {
+				continue
+			}
+			if isRefLikeLine(t) {
+				return true
+			}
+			chars += utf8.RuneCountInString(t) + 1
 		}
 	}
 	return false
 }
 
 // pageLooksLikeReferences is the backstop that bounds the reference region: a
-// page continues it only when at least one in five non-blank lines (and at
-// least one line) looks like a reference entry.
+// page continues it when at least one in eight non-blank lines (and at least
+// one line) looks like a reference entry, accommodating long multi-author entries.
 func pageLooksLikeReferences(lines []string) bool {
 	total, refLike := 0, 0
 	for _, l := range lines {
@@ -343,5 +383,5 @@ func pageLooksLikeReferences(lines []string) bool {
 	if total == 0 {
 		return true
 	}
-	return refLike >= 1 && refLike*5 >= total
+	return refLike >= 1 && refLike*8 >= total
 }
