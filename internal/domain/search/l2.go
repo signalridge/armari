@@ -1,0 +1,588 @@
+package search
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
+)
+
+const (
+	bm25K1          = 1.2
+	bm25B           = 0.75
+	headingDiscount = 0.5
+	phraseBonus     = 1.25
+)
+
+type rawPaperDoc struct {
+	seq          int64
+	attachmentID string
+	paperID      string
+	sha256       string
+	outlineJSON  string
+	textZ        []byte
+}
+
+type scoredBlock struct {
+	lineIdx   int
+	byteOff   int
+	byteLen   int
+	isHeading bool
+	hasPhrase bool
+	dl        int
+	tfs       []uint16
+	score     float64
+}
+
+type scoredDoc struct {
+	seq          int64
+	attachmentID string
+	paperID      string
+	sha256       string
+	outline      docjson.Outline
+	text         string
+	blocks       []scoredBlock
+	maxScore     float64
+}
+
+type l2Result struct {
+	docsByPaper map[string][]*scoredDoc
+	paperScores map[string]float64
+	rankedIDs   []string
+	matcher     *l2QueryMatcher
+	idf         []float64
+	avgDL       float64
+}
+
+type l2Term struct {
+	asciiWord string // non-empty when pure ASCII single non-phrase word (lowercase)
+	sub       subTerm
+	isPhrase  bool
+}
+
+type l2QueryMatcher struct {
+	terms         []l2Term
+	allASCIIWords bool
+}
+
+func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
+	subs := expandHighlightTerms(terms)
+	if len(subs) == 0 {
+		return nil
+	}
+	m := &l2QueryMatcher{
+		terms:         make([]l2Term, 0, len(subs)),
+		allASCIIWords: true,
+	}
+	seen := make(map[string]struct{}, len(subs))
+	for _, sub := range subs {
+		key := fmt.Sprintf("%t:%s", sub.phrase, string(sub.folded))
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+
+		t := l2Term{
+			sub:      sub,
+			isPhrase: sub.phrase,
+		}
+		if !sub.phrase && !sub.isCJK && isPureASCIIWordRunes(sub.folded) {
+			t.asciiWord = string(sub.folded)
+		} else {
+			m.allASCIIWords = false
+		}
+		m.terms = append(m.terms, t)
+	}
+	if len(m.terms) == 0 {
+		return nil
+	}
+	return m
+}
+
+func isPureASCIIWordRunes(rs []rune) bool {
+	if len(rs) == 0 {
+		return false
+	}
+	for _, r := range rs {
+		if r > 127 || !isASCIIWordByte(byte(r)) {
+			return false
+		}
+	}
+	return true
+}
+
+func isASCIIWordByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+}
+
+func isPureASCIIString(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 128 {
+			return false
+		}
+	}
+	return true
+}
+
+func asciiEqualLower(s, lower string) bool {
+	if len(s) != len(lower) {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c != lower[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// matchBlock computes token length dl and per-term frequencies for one block line.
+// Returns (dl, tfs, matchedAny, hasPhrase). When matchedAny is false, tfs is nil.
+func (m *l2QueryMatcher) matchBlock(line string) (int, []uint16, bool, bool) {
+	if m == nil || len(m.terms) == 0 || len(line) == 0 {
+		return 0, nil, false, false
+	}
+
+	// Fast zero-allocation path for pure ASCII text & pure ASCII word queries.
+	if m.allASCIIWords && isPureASCIIString(line) {
+		var tfs []uint16
+		matched := false
+		dl := 0
+		n := len(line)
+		for i := 0; i < n; {
+			for i < n && !isASCIIWordByte(line[i]) {
+				i++
+			}
+			if i >= n {
+				break
+			}
+			start := i
+			for i < n && isASCIIWordByte(line[i]) {
+				i++
+			}
+			word := line[start:i]
+			dl++
+			for ti, term := range m.terms {
+				if asciiEqualLower(word, term.asciiWord) {
+					if tfs == nil {
+						tfs = make([]uint16, len(m.terms))
+					}
+					if tfs[ti] < math.MaxUint16 {
+						tfs[ti]++
+					}
+					matched = true
+				}
+			}
+		}
+		return dl, tfs, matched, false
+	}
+
+	// Full Unicode / CJK / phrase path aligned with snippet.go & ftsindex.
+	origRunes := []rune(line)
+	dl := countUnicodeTokens(origRunes)
+	ft := foldRunes(origRunes)
+	var tfs []uint16
+	matched := false
+	hasPhrase := false
+	for ti, term := range m.terms {
+		matches := findMatches(origRunes, ft, term.sub)
+		if len(matches) == 0 {
+			continue
+		}
+		if tfs == nil {
+			tfs = make([]uint16, len(m.terms))
+		}
+		cnt := len(matches)
+		if cnt > math.MaxUint16 {
+			cnt = math.MaxUint16
+		}
+		tfs[ti] = uint16(cnt)
+		matched = true
+		if term.isPhrase {
+			hasPhrase = true
+		}
+	}
+	return dl, tfs, matched, hasPhrase
+}
+
+func countUnicodeTokens(runes []rune) int {
+	tokens := 0
+	inWord := false
+	for _, r := range runes {
+		if ftsindex.IsCJK(r) {
+			tokens++
+			inWord = false
+			continue
+		}
+		if isTokenChar(r) {
+			if !inWord {
+				tokens++
+				inWord = true
+			}
+		} else {
+			inWord = false
+		}
+	}
+	return tokens
+}
+
+// scoreSingleText scores an arbitrary text (e.g. a note or annotation) using
+// the candidate pool's BM25 IDF/avgDL (or fallback IDF if no body pool existed).
+func (r *l2Result) scoreSingleText(text string) float64 {
+	if r == nil || r.matcher == nil {
+		return 0
+	}
+	dl, tfs, matched, hasPhrase := r.matcher.matchBlock(text)
+	if !matched || dl <= 0 {
+		return 0
+	}
+	avgDL := r.avgDL
+	if avgDL < 1 {
+		avgDL = 20
+	}
+	score := computeBlockBM25(tfs, dl, avgDL, r.idf)
+	if hasPhrase {
+		score *= phraseBonus
+	}
+	return score
+}
+
+func computeBlockBM25(tfs []uint16, dl int, avgDL float64, idf []float64) float64 {
+	if len(tfs) == 0 || dl <= 0 {
+		return 0
+	}
+	if avgDL < 1 {
+		avgDL = 1
+	}
+	normLen := bm25K1 * (1.0 - bm25B + bm25B*(float64(dl)/avgDL))
+	score := 0.0
+	for i, tfU := range tfs {
+		if tfU == 0 || i >= len(idf) {
+			continue
+		}
+		tf := float64(tfU)
+		score += idf[i] * (tf * (bm25K1 + 1.0)) / (tf + normLen)
+	}
+	return score
+}
+
+// runL2Parallel batch-loads paper_docs (outline_json + text_z only, NEVER layout_z)
+// for candidatePaperIDs, decompresses text_z across s.l2Workers goroutines, and
+// computes pool-wide block BM25 (k1=1.2, b=0.75) with heading discount 0.5.
+func (s *Searcher) runL2Parallel(
+	ctx context.Context,
+	candidatePaperIDs []string,
+	terms []HighlightTerm,
+	excludePrivate bool,
+) (*l2Result, error) {
+	matcher := newL2QueryMatcher(terms)
+	res := &l2Result{
+		docsByPaper: make(map[string][]*scoredDoc),
+		paperScores: make(map[string]float64),
+		matcher:     matcher,
+	}
+	if matcher == nil || len(candidatePaperIDs) == 0 {
+		return res, nil
+	}
+
+	rawDocs, err := s.loadPaperDocsForL2(ctx, candidatePaperIDs, excludePrivate)
+	if err != nil {
+		return nil, err
+	}
+	if len(rawDocs) == 0 {
+		// Initialize fallback uniform IDF so note/annotation scoring still works.
+		res.idf = make([]float64, len(matcher.terms))
+		for i := range res.idf {
+			res.idf[i] = 1.0
+		}
+		res.avgDL = 20
+		return res, nil
+	}
+
+	numTerms := len(matcher.terms)
+	type docWorkResult struct {
+		doc          *scoredDoc
+		nonRefBlocks int64
+		totalDL      int64
+		df           []int64
+		err          error
+	}
+
+	workers := s.l2Workers
+	if workers <= 0 {
+		workers = defaultL2Workers
+	}
+	if workers > len(rawDocs) {
+		workers = len(rawDocs)
+	}
+
+	results := make([]docWorkResult, len(rawDocs))
+	var nextIdx int
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	wg.Add(workers)
+
+	for w := 0; w < workers; w++ {
+		go func() {
+			defer wg.Done()
+			for {
+				if ctx.Err() != nil {
+					return
+				}
+				mu.Lock()
+				idx := nextIdx
+				nextIdx++
+				mu.Unlock()
+				if idx >= len(rawDocs) {
+					return
+				}
+
+				raw := rawDocs[idx]
+				decBytes, err := paperdoc.Decompress(raw.textZ)
+				if err != nil {
+					results[idx] = docWorkResult{err: fmt.Errorf("search: decompress text_z seq=%d: %w", raw.seq, err)}
+					return
+				}
+				text := string(decBytes)
+
+				var outline docjson.Outline
+				if raw.outlineJSON != "" && raw.outlineJSON != "{}" {
+					_ = json.Unmarshal([]byte(raw.outlineJSON), &outline)
+				}
+
+				refSpans := collectRefByteSpans(outline.Nodes)
+				headingOffs := collectHeadingByteOffsets(outline.Nodes)
+
+				df := make([]int64, numTerms)
+				var nonRefBlocks, totalDL int64
+				var hitBlocks []scoredBlock
+
+				lineIdx := 0
+				off := 0
+				for off <= len(text) {
+					nl := strings.IndexByte(text[off:], '\n')
+					var end int
+					if nl < 0 {
+						end = len(text)
+					} else {
+						end = off + nl
+					}
+					line := text[off:end]
+					lineLen := end - off
+
+					if lineLen > 0 && !byteOffsetInSpans(off, refSpans) {
+						dl, tfs, matched, hasPhrase := matcher.matchBlock(line)
+						if dl > 0 {
+							nonRefBlocks++
+							totalDL += int64(dl)
+						}
+						if matched {
+							for ti, tf := range tfs {
+								if tf > 0 {
+									df[ti]++
+								}
+							}
+							hitBlocks = append(hitBlocks, scoredBlock{
+								lineIdx:   lineIdx,
+								byteOff:   off,
+								byteLen:   lineLen,
+								isHeading: headingOffs[off],
+								hasPhrase: hasPhrase,
+								dl:        dl,
+								tfs:       tfs,
+							})
+						}
+					}
+
+					lineIdx++
+					if nl < 0 {
+						break
+					}
+					off = end + 1
+				}
+
+				results[idx] = docWorkResult{
+					doc: &scoredDoc{
+						seq:          raw.seq,
+						attachmentID: raw.attachmentID,
+						paperID:      raw.paperID,
+						sha256:       raw.sha256,
+						outline:      outline,
+						text:         text,
+						blocks:       hitBlocks,
+					},
+					nonRefBlocks: nonRefBlocks,
+					totalDL:      totalDL,
+					df:           df,
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	// Merge pool-wide block statistics.
+	var totalBlocks, totalDL int64
+	globalDF := make([]int64, numTerms)
+	for _, wr := range results {
+		if wr.err != nil {
+			return nil, wr.err
+		}
+		if wr.doc == nil {
+			continue
+		}
+		totalBlocks += wr.nonRefBlocks
+		totalDL += wr.totalDL
+		for i := 0; i < numTerms; i++ {
+			globalDF[i] += wr.df[i]
+		}
+	}
+
+	avgDL := 20.0
+	if totalBlocks > 0 && totalDL > 0 {
+		avgDL = float64(totalDL) / float64(totalBlocks)
+		if avgDL < 1.0 {
+			avgDL = 1.0
+		}
+	}
+	idf := make([]float64, numTerms)
+	B := float64(totalBlocks)
+	if B < 1 {
+		B = 1
+	}
+	for i := 0; i < numTerms; i++ {
+		bt := float64(globalDF[i])
+		// Spec §5.3: idf_t = ln(1 + (B - b_t + 0.5) / (b_t + 0.5))
+		num := B - bt + 0.5
+		if num < 0.5 {
+			num = 0.5
+		}
+		idf[i] = math.Log(1.0 + num/(bt+0.5))
+	}
+	res.idf = idf
+	res.avgDL = avgDL
+
+	// Score hit blocks and aggregate P(p) = max_b s(b).
+	for _, wr := range results {
+		d := wr.doc
+		if d == nil {
+			continue
+		}
+		var maxS float64
+		for i := range d.blocks {
+			b := &d.blocks[i]
+			sc := computeBlockBM25(b.tfs, b.dl, avgDL, idf)
+			if b.hasPhrase {
+				sc *= phraseBonus
+			}
+			if b.isHeading {
+				sc *= headingDiscount
+			}
+			b.score = sc
+			if sc > maxS {
+				maxS = sc
+			}
+		}
+		d.maxScore = maxS
+		res.docsByPaper[d.paperID] = append(res.docsByPaper[d.paperID], d)
+		if maxS > res.paperScores[d.paperID] {
+			res.paperScores[d.paperID] = maxS
+		}
+	}
+
+	// Build L2 ranked paper list (descending P(p), deterministic paperID tie-break).
+	type l2RankItem struct {
+		paperID string
+		score   float64
+	}
+	ranked := make([]l2RankItem, 0, len(res.paperScores))
+	for pid, sc := range res.paperScores {
+		if sc > 0 {
+			ranked = append(ranked, l2RankItem{paperID: pid, score: sc})
+		}
+	}
+	sort.Slice(ranked, func(i, j int) bool {
+		if ranked[i].score != ranked[j].score {
+			return ranked[i].score > ranked[j].score
+		}
+		return ranked[i].paperID < ranked[j].paperID
+	})
+	res.rankedIDs = make([]string, len(ranked))
+	for i, it := range ranked {
+		res.rankedIDs[i] = it.paperID
+	}
+
+	return res, nil
+}
+
+func collectRefByteSpans(nodes []docjson.OutlineNode) [][2]int {
+	var spans [][2]int
+	for _, n := range nodes {
+		if n.Kind == docjson.OutlineKindRefs && n.Len > 0 {
+			spans = append(spans, [2]int{n.Off, n.Off + n.Len})
+		}
+	}
+	return spans
+}
+
+func byteOffsetInSpans(off int, spans [][2]int) bool {
+	for _, sp := range spans {
+		if off >= sp[0] && off < sp[1] {
+			return true
+		}
+	}
+	return false
+}
+
+func collectHeadingByteOffsets(nodes []docjson.OutlineNode) map[int]bool {
+	out := make(map[int]bool, len(nodes))
+	for _, n := range nodes {
+		if n.Kind == docjson.OutlineKindSection && n.Len > 0 {
+			out[n.Off] = true
+		}
+	}
+	return out
+}
+
+// findInnermostNode returns the most specific (smallest byte span, deepest level)
+// OutlineNode covering byteOff, or nil if none matches.
+func findInnermostNode(nodes []docjson.OutlineNode, byteOff int) *docjson.OutlineNode {
+	var best *docjson.OutlineNode
+	for i := range nodes {
+		n := &nodes[i]
+		if n.Len <= 0 {
+			continue
+		}
+		if byteOff < n.Off || byteOff >= n.Off+n.Len {
+			continue
+		}
+		if best == nil || n.Len < best.Len || (n.Len == best.Len && n.Level > best.Level) {
+			best = n
+		}
+	}
+	return best
+}
+
+func pageLabelFor(pages []docjson.OutlinePage, pageIdx int) string {
+	if pageIdx >= 0 && pageIdx < len(pages) && pages[pageIdx].Label != "" {
+		return pages[pageIdx].Label
+	}
+	if pageIdx >= 0 {
+		return fmt.Sprintf("%d", pageIdx+1)
+	}
+	return ""
+}

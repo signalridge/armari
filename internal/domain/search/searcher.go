@@ -7,16 +7,22 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"sync"
 
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
+	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/library/query"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/vindex"
 )
 
-// Searcher executes hybrid paper search, passage search, and related-paper lookup (spec.md §9, §11.2).
+// Searcher executes two-stage paper-level search (L1 4-way parallel recall ->
+// L2 parallel block BM25 + 5-way RRF), RIT-RAG sub-forest search, related-paper
+// lookup, and structured outline/content/grep reading (Spec §5.3, §5.4).
 type Searcher struct {
 	db               *sql.DB
+	bodyDB           *sql.DB
+	l2Workers        int
 	embedder         embed.Embedder
 	reranker         Reranker
 	rerankTopK       int
@@ -26,30 +32,20 @@ type Searcher struct {
 	fileResolver     FileRefResolver
 	snippetMaxRunes  int
 	semanticStatusFn func(ctx context.Context, queryFailed bool) (bool, string)
-
-	cacheMu     sync.RWMutex
-	loadCacheMu sync.Mutex
-	chunkCache  chunkPaperCache
-}
-
-type chunkPaperCacheSig struct {
-	chunkCount        int64
-	maxChunkID        int64
-	activePaperCount  int64
-	activePaperSeqSum int64
-	paperRevisionSum  int64
-}
-
-type chunkPaperCache struct {
-	loaded     bool
-	sig        chunkPaperCacheSig
-	byPaperSeq map[int64][]int64
 }
 
 // New constructs a Searcher backed by db and opts.
 func New(db *sql.DB, opts Options) (*Searcher, error) {
 	if db == nil {
 		return nil, ErrNilDB
+	}
+	bodyDB := opts.BodyReadDB
+	if bodyDB == nil {
+		bodyDB = db
+	}
+	l2Workers := opts.L2Workers
+	if l2Workers <= 0 {
+		l2Workers = defaultL2Workers
 	}
 	idx := opts.VectorIndex
 	if idx == nil {
@@ -70,6 +66,8 @@ func New(db *sql.DB, opts Options) (*Searcher, error) {
 
 	return &Searcher{
 		db:               db,
+		bodyDB:           bodyDB,
+		l2Workers:        l2Workers,
 		embedder:         opts.Embedder,
 		reranker:         opts.Reranker,
 		rerankTopK:       clampRerankTopK(opts.RerankTopK),
@@ -92,19 +90,48 @@ func clampRerankTopK(k int) int {
 	return k
 }
 
-// InvalidateCache clears the cached paper-to-chunk mapping so the next filtered
-// retrieval reloads it from SQLite.
-func (s *Searcher) InvalidateCache() {
-	s.cacheMu.Lock()
-	s.chunkCache = chunkPaperCache{}
-	s.cacheMu.Unlock()
+// InvalidateCache is retained as a no-op now that vindex is keyed directly by
+// papers.seq with no paper-to-chunk mapping cache.
+func (s *Searcher) InvalidateCache() {}
+
+func (s *Searcher) initialSemanticStatus(ctx context.Context, disableSemantic, semanticEnabled bool) (bool, string) {
+	if disableSemantic {
+		return false, ""
+	}
+	// When per-library indexing.semantic_enabled=false, semantic search is
+	// intentionally off and must NOT emit a degraded warning (Spec §5.4).
+	if !semanticEnabled {
+		return false, ""
+	}
+	if s.embedder == nil {
+		if s.semanticStatusFn != nil {
+			return s.semanticStatusFn(ctx, false)
+		}
+		return false, ""
+	}
+	if s.semanticStatusFn != nil {
+		return s.semanticStatusFn(ctx, false)
+	}
+	return true, ""
 }
 
-// SearchPapers runs paper-level hybrid search (spec.md §9.1, §9.2, §11.2).
+// SearchPapers executes two-stage paper-level search (mode="papers" or "forest").
 func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*PaperSearchResult, error) {
-	pq, err := parseAndSplitQuery(req.Query, "")
-	if err != nil {
-		return nil, err
+	mode := strings.ToLower(strings.TrimSpace(req.Mode))
+	if mode == "" {
+		mode = SearchModePapers
+	}
+	if mode != SearchModePapers && mode != SearchModeForest {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidMode, req.Mode)
+	}
+
+	hasQuery := strings.TrimSpace(req.Query) != ""
+	hasSearches := len(req.Searches) > 0
+	if hasQuery && hasSearches {
+		return nil, fmt.Errorf("%w: query and searches are mutually exclusive", ErrInvalidQuery)
+	}
+	if len(req.Searches) > MaxSubQueries {
+		return nil, fmt.Errorf("%w: searches exceeds maximum of %d legs", ErrInvalidQuery, MaxSubQueries)
 	}
 
 	limit := req.Limit
@@ -116,8 +143,29 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		offset = 0
 	}
 
-	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic)
+	semanticEnabled := s.isSemanticEnabled(ctx)
+	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
+
+	// Multi-query searches[<=4] path (Spec §5.3).
+	if hasSearches {
+		return s.searchPapersMulti(ctx, req, mode, limit, offset, semanticEnabled)
+	}
+
+	pq, err := parseAndSplitQuery(req.Query, "")
+	if err != nil {
+		return nil, err
+	}
+
 	if pq.Text.Empty() {
+		if mode == SearchModeForest {
+			return &PaperSearchResult{
+				Hits:              []PaperHit{},
+				Forest:            []ForestPaper{},
+				Total:             0,
+				SemanticAvailable: semAvail,
+				DegradedReason:    degraded,
+			}, nil
+		}
 		where, args, err := buildPaperWhere(pq.Filter, req.PaperIDs, req.ExcludePrivate)
 		if err != nil {
 			return nil, err
@@ -129,162 +177,299 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 	if err != nil {
 		return nil, err
 	}
-
 	if !candidates.AllPapers && len(candidates.Papers) == 0 {
-		return &PaperSearchResult{
-			Hits:              []PaperHit{},
-			Total:             0,
-			SemanticAvailable: semAvail,
-			DegradedReason:    degraded,
-		}, nil
+		return emptySearchResult(mode, semAvail, degraded), nil
 	}
 
-	// Text existed (e.g. standalone punctuation) with no indexable terms or FTS SQL predicate.
 	if pq.MatchExpr == "" && !pq.UseFTSSQL && pq.SemanticText == "" {
-		return &PaperSearchResult{
-			Hits:              []PaperHit{},
-			Total:             0,
-			SemanticAvailable: semAvail,
-			DegradedReason:    degraded,
-		}, nil
+		return emptySearchResult(mode, semAvail, degraded), nil
 	}
 
-	// 1. Metadata path: direct citation-key / identifier match + paper_fts top 200.
-	var metaHits []paperFTSHit
-	if !req.DisableKeyword {
-		var identHits []paperFTSHit
-		if pq.BareTermOnly {
-			var ierr error
-			identHits, ierr = s.searchPaperIdentifiers(ctx, pq.IdentifierTerms, candidates, req.ExcludePrivate, topKPerPath)
-			if ierr != nil {
-				return nil, ierr
-			}
-		}
-		var ftsHits []paperFTSHit
-		if pq.MatchExpr != "" {
-			ftsHits, err = s.searchPaperFTS(ctx, pq.MatchExpr, candidates, req.ExcludePrivate, topKPerPath)
-			if err != nil {
-				return nil, err
-			}
-		} else if pq.UseFTSSQL {
-			ftsHits, err = s.searchPaperFTSSQL(ctx, pq.FTSExpr, candidates, req.ExcludePrivate, topKPerPath)
-			if err != nil {
-				return nil, err
-			}
-		}
-		metaHits = mergePaperMetaHits(identHits, ftsHits, topKPerPath)
+	// Stage 1 (L1): 4-way parallel recall (meta, body-AND, body-NEAR, vec).
+	l1, err := s.runL1Parallel(
+		ctx, pq, candidates, req.ExcludePrivate,
+		req.DisableKeyword, req.DisableSemantic, semanticEnabled,
+		req.AllowOrFallback, limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	semAvail, degraded = l1.semAvail, l1.degraded
+
+	// Collect deduplicated L1 candidate pool (~400 papers) and addedAt map.
+	addedAtByPaper := make(map[string]int64, len(l1.metaHits)+len(l1.bodyANDHits)+len(l1.bodyNEARHits)+len(l1.vecHits))
+	candidateIDs := collectUniquePaperIDs(addedAtByPaper, l1.metaHits, l1.bodyANDHits, l1.bodyNEARHits, l1.vecHits)
+	if len(candidateIDs) == 0 {
+		return emptySearchResult(mode, semAvail, degraded), nil
 	}
 
-	// 2. Body path: passage-level retrieval & fusion.
-	passages, semAvail, degraded, err := s.retrievePassages(ctx, pq, candidates, req.ExcludePrivate, req.DisableKeyword, req.DisableSemantic)
+	// Stage 2 (L2): 8-goroutine parallel text_z decompression + block BM25.
+	l2, err := s.runL2Parallel(ctx, candidateIDs, pq.HighlightTerms, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
 	}
 
-	// Group fused passages by paper_id, preserving the authoritative post-fusion
-	// (and post-rerank) ordinal order of passages rather than comparing mixed
-	// score scales across reranked top-k and un-reranked RRF tail items.
-	type bodyPaperGroup struct {
-		paperID  string
-		addedAt  int64
-		bestRank int
-		chunks   []fusedPassage
+	// 5-way weighted RRF fusion: meta(1.0), body-AND(1.0), body-NEAR(1.0), vec(0.7), L2(1.0).
+	lists := []weightedPaperList{
+		{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
+		{weight: rrfWeightBodyAND, ids: hitPaperIDs(l1.bodyANDHits)},
+		{weight: rrfWeightBodyNEAR, ids: hitPaperIDs(l1.bodyNEARHits)},
+		{weight: rrfWeightVec, ids: hitPaperIDs(l1.vecHits)},
+		{weight: rrfWeightL2, ids: l2.rankedIDs},
 	}
-	groupsByPaper := make(map[string]*bodyPaperGroup)
-	for idx, p := range passages {
-		g, ok := groupsByPaper[p.paperID]
-		if !ok {
-			g = &bodyPaperGroup{
-				paperID:  p.paperID,
-				addedAt:  p.addedAt,
-				bestRank: idx,
+	return s.finalizePaperSearch(
+		ctx, req, mode, limit, offset,
+		pq.HighlightTerms, pq.SemanticText, pq.HasNegation, pq.FTSExpr,
+		lists, addedAtByPaper, l2, semAvail, degraded,
+	)
+}
+
+func (s *Searcher) searchPapersMulti(
+	ctx context.Context,
+	req PaperSearchRequest,
+	mode string,
+	limit, offset int,
+	semanticEnabled bool,
+) (*PaperSearchResult, error) {
+	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
+	candidates, err := loadCandidates(ctx, s.db, query.Filter{}, req.PaperIDs, req.ExcludePrivate)
+	if err != nil {
+		return nil, err
+	}
+	if !candidates.AllPapers && len(candidates.Papers) == 0 {
+		return emptySearchResult(mode, semAvail, degraded), nil
+	}
+
+	var (
+		lists          []weightedPaperList
+		allTerms       []HighlightTerm
+		semanticParts  []string
+		addedAtByPaper = make(map[string]int64)
+		poolSeen       = make(map[string]struct{})
+		candidateIDs   []string
+	)
+	addPool := func(hits []paperRankHit) {
+		for _, h := range hits {
+			if _, ok := addedAtByPaper[h.paperID]; !ok {
+				addedAtByPaper[h.paperID] = h.addedAt
 			}
-			groupsByPaper[p.paperID] = g
-		}
-		if len(g.chunks) < maxPaperSnippets {
-			g.chunks = append(g.chunks, p)
+			if _, seen := poolSeen[h.paperID]; !seen {
+				poolSeen[h.paperID] = struct{}{}
+				candidateIDs = append(candidateIDs, h.paperID)
+			}
 		}
 	}
 
-	bodyRanked := make([]*bodyPaperGroup, 0, len(groupsByPaper))
-	for _, g := range groupsByPaper {
-		bodyRanked = append(bodyRanked, g)
+	for _, leg := range req.Searches {
+		legType := strings.ToLower(strings.TrimSpace(leg.Type))
+		legQuery := strings.TrimSpace(leg.Query)
+		if legQuery == "" {
+			return nil, fmt.Errorf("%w: search leg query must not be empty", ErrInvalidQuery)
+		}
+		switch legType {
+		case SubQueryLex:
+			pq, err := parseAndSplitQuery(legQuery, "")
+			if err != nil {
+				return nil, err
+			}
+			allTerms = append(allTerms, pq.HighlightTerms...)
+			if pq.SemanticText != "" {
+				semanticParts = append(semanticParts, pq.SemanticText)
+			}
+			if req.DisableKeyword {
+				continue
+			}
+			l1, err := s.runL1Parallel(
+				ctx, pq, candidates, req.ExcludePrivate,
+				false, true, false, req.AllowOrFallback, limit,
+			)
+			if err != nil {
+				return nil, err
+			}
+			addPool(l1.metaHits)
+			addPool(l1.bodyANDHits)
+			addPool(l1.bodyNEARHits)
+			lists = append(lists,
+				weightedPaperList{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
+				weightedPaperList{weight: rrfWeightBodyAND, ids: hitPaperIDs(l1.bodyANDHits)},
+				weightedPaperList{weight: rrfWeightBodyNEAR, ids: hitPaperIDs(l1.bodyNEARHits)},
+			)
+		case SubQueryVec:
+			semanticParts = append(semanticParts, legQuery)
+			vecHits, legSemAvail, legDegraded, err := s.searchPaperVec(
+				ctx, legQuery, candidates, req.ExcludePrivate, req.DisableSemantic, semanticEnabled,
+			)
+			if err != nil {
+				return nil, err
+			}
+			semAvail = legSemAvail
+			if legDegraded != "" && degraded == "" {
+				degraded = legDegraded
+			}
+			addPool(vecHits)
+			lists = append(lists, weightedPaperList{weight: rrfWeightVec, ids: hitPaperIDs(vecHits)})
+		default:
+			return nil, fmt.Errorf("%w: unsupported search leg type %q (use lex or vec)", ErrInvalidQuery, leg.Type)
+		}
 	}
-	sort.Slice(bodyRanked, func(i, j int) bool {
-		return bodyRanked[i].bestRank < bodyRanked[j].bestRank
-	})
 
-	// 3. Fuse metadata path and body path using RRF 1/(60+rank).
-	type paperScoreAcc struct {
+	if len(candidateIDs) == 0 {
+		return emptySearchResult(mode, semAvail, degraded), nil
+	}
+
+	l2, err := s.runL2Parallel(ctx, candidateIDs, allTerms, req.ExcludePrivate)
+	if err != nil {
+		return nil, err
+	}
+	lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
+
+	return s.finalizePaperSearch(
+		ctx, req, mode, limit, offset,
+		allTerms, strings.Join(semanticParts, " "), false, nil,
+		lists, addedAtByPaper, l2, semAvail, degraded,
+	)
+}
+
+func (s *Searcher) finalizePaperSearch(
+	ctx context.Context,
+	req PaperSearchRequest,
+	mode string,
+	limit, offset int,
+	highlightTerms []HighlightTerm,
+	semanticText string,
+	hasNegation bool,
+	ftsExpr ftsindex.Expr,
+	lists []weightedPaperList,
+	addedAtByPaper map[string]int64,
+	l2 *l2Result,
+	semAvail bool,
+	degraded string,
+) (*PaperSearchResult, error) {
+	fusedScores, fusedOrder := fuseWeightedPaperRRF(lists...)
+	if len(fusedOrder) == 0 {
+		return emptySearchResult(mode, semAvail, degraded), nil
+	}
+
+	// Enforce visibility and negation predicates cleanly across all fused legs.
+	var allowed map[string]bool
+	var err error
+	if hasNegation && ftsExpr != nil {
+		allowed, err = s.filterPaperIDsByCombinedFTSSQL(ctx, fusedOrder, ftsExpr, req.ExcludePrivate)
+	} else {
+		allowed, err = s.filterVisiblePaperIDs(ctx, fusedOrder, req.ExcludePrivate)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if mode == SearchModeForest {
+		forest, total, err := s.buildForest(
+			ctx, l2, fusedScores, addedAtByPaper, allowed,
+			highlightTerms, limit, offset, req.ExcludePrivate,
+		)
+		if err != nil {
+			return nil, err
+		}
+		return &PaperSearchResult{
+			Hits:              []PaperHit{},
+			Forest:            forest,
+			Total:             total,
+			SemanticAvailable: semAvail,
+			DegradedReason:    degraded,
+		}, nil
+	}
+
+	type fusedPaper struct {
 		paperID string
-		addedAt int64
 		score   float64
-		chunks  []fusedPassage
+		addedAt int64
 	}
-	fusedMap := make(map[string]*paperScoreAcc, len(metaHits)+len(bodyRanked))
-
-	for i, mh := range metaHits {
-		rank := i + 1
-		acc := &paperScoreAcc{
-			paperID: mh.paperID,
-			addedAt: mh.addedAt,
-			score:   1.0 / (rrfK + float64(rank)),
+	ranked := make([]fusedPaper, 0, len(fusedOrder))
+	for _, pid := range fusedOrder {
+		if !allowed[pid] {
+			continue
 		}
-		fusedMap[mh.paperID] = acc
+		ranked = append(ranked, fusedPaper{
+			paperID: pid,
+			score:   fusedScores[pid],
+			addedAt: addedAtByPaper[pid],
+		})
 	}
-	for i, bg := range bodyRanked {
-		rank := i + 1
-		contrib := 1.0 / (rrfK + float64(rank))
-		acc, ok := fusedMap[bg.paperID]
-		if !ok {
-			acc = &paperScoreAcc{
-				paperID: bg.paperID,
-				addedAt: bg.addedAt,
-			}
-			fusedMap[bg.paperID] = acc
+	sort.Slice(ranked, func(i, j int) bool {
+		if ranked[i].score != ranked[j].score {
+			return ranked[i].score > ranked[j].score
 		}
-		acc.score += contrib
-		acc.chunks = bg.chunks
-	}
-
-	fused := make([]*paperScoreAcc, 0, len(fusedMap))
-	for _, acc := range fusedMap {
-		fused = append(fused, acc)
-	}
-	if len(fused) > 0 {
-		candIDs := make([]string, len(fused))
-		for i, acc := range fused {
-			candIDs[i] = acc.paperID
+		if ranked[i].addedAt != ranked[j].addedAt {
+			return ranked[i].addedAt > ranked[j].addedAt
 		}
-		var allowed map[string]bool
-		var ferr error
-		if pq.HasNegation && pq.FTSExpr != nil {
-			allowed, ferr = s.filterPaperIDsByCombinedFTSSQL(ctx, candIDs, pq.FTSExpr, req.ExcludePrivate)
-		} else {
-			allowed, ferr = s.filterVisiblePaperIDs(ctx, candIDs, req.ExcludePrivate)
-		}
-		if ferr != nil {
-			return nil, ferr
-		}
-		kept := fused[:0]
-		for _, acc := range fused {
-			if allowed[acc.paperID] {
-				kept = append(kept, acc)
-			}
-		}
-		fused = kept
-	}
-	sort.Slice(fused, func(i, j int) bool {
-		if fused[i].score != fused[j].score {
-			return fused[i].score > fused[j].score
-		}
-		if fused[i].addedAt != fused[j].addedAt {
-			return fused[i].addedAt > fused[j].addedAt
-		}
-		return fused[i].paperID < fused[j].paperID
+		return ranked[i].paperID < ranked[j].paperID
 	})
 
-	total := len(fused)
+	// Optional cross-encoder rerank on top-K fused papers (preserving RRF scores).
+	if s.reranker != nil && !req.DisableSemantic && semanticText != "" && len(ranked) > 1 {
+		topK := clampRerankTopK(s.rerankTopK)
+		if topK > len(ranked) {
+			topK = len(ranked)
+		}
+		rerankIDs := make([]string, topK)
+		for i := 0; i < topK; i++ {
+			rerankIDs[i] = ranked[i].paperID
+		}
+		metaTop, err := s.loadPaperDetails(ctx, rerankIDs, req.ExcludePrivate)
+		if err != nil {
+			return nil, err
+		}
+		skipRemote := false
+		if loc, ok := s.reranker.(LocalityReporter); ok && !loc.IsLoopback() {
+			for _, id := range rerankIDs {
+				if pm, ok := metaTop[id]; ok && pm.private {
+					skipRemote = true
+					break
+				}
+			}
+		}
+		if !skipRemote {
+			docs := make([]string, topK)
+			for i, id := range rerankIDs {
+				pm := metaTop[id]
+				bestText := bestL2BlockText(l2, id)
+				if bestText == "" {
+					bestText = pm.abstract
+				}
+				docs[i] = embed.FormatChunkInput(pm.title, "", bestText)
+			}
+			rScores, rErr := s.reranker.Rerank(ctx, semanticText, docs)
+			if rErr != nil {
+				if ctx != nil && ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+				if degraded == "" {
+					degraded = fmt.Sprintf("rerank 服务不可用，已回退为混合检索排序: %v", rErr)
+				}
+			} else if len(rScores) == topK {
+				type rrEntry struct {
+					origIdx int
+					score   float64
+					item    fusedPaper
+				}
+				entries := make([]rrEntry, topK)
+				for i := 0; i < topK; i++ {
+					entries[i] = rrEntry{origIdx: i, score: rScores[i], item: ranked[i]}
+				}
+				sort.Slice(entries, func(i, j int) bool {
+					if entries[i].score != entries[j].score {
+						return entries[i].score > entries[j].score
+					}
+					return entries[i].origIdx < entries[j].origIdx
+				})
+				for i, e := range entries {
+					ranked[i] = e.item
+				}
+			}
+		}
+	}
+
+	total := len(ranked)
 	if offset >= total {
 		return &PaperSearchResult{
 			Hits:              []PaperHit{},
@@ -294,43 +479,44 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		}, nil
 	}
 	end := min(offset+limit, total)
-	page := fused[offset:end]
+	page := ranked[offset:end]
 
-	paperIDs := make([]string, len(page))
+	pagePaperIDs := make([]string, len(page))
+	pageDocSeqs := make([]int64, 0, len(page))
 	for i, item := range page {
-		paperIDs[i] = item.paperID
-	}
-
-	metaMap, err := s.loadPaperDetails(ctx, paperIDs, req.ExcludePrivate)
-	if err != nil {
-		return nil, err
-	}
-	mainAtts, err := s.loadMainPDFs(ctx, paperIDs, req.ExcludePrivate)
-	if err != nil {
-		return nil, err
-	}
-
-	suppAttIDs := make([]string, 0)
-	seenSupp := make(map[string]bool)
-	for _, item := range page {
-		mainAtt, hasMain := mainAtts[item.paperID]
-		for _, ch := range item.chunks {
-			if !ch.attachmentID.Valid || ch.attachmentID.String == "" {
-				continue
-			}
-			attID := ch.attachmentID.String
-			if hasMain && mainAtt.ID == attID {
-				continue
-			}
-			if !seenSupp[attID] {
-				seenSupp[attID] = true
-				suppAttIDs = append(suppAttIDs, attID)
+		pagePaperIDs[i] = item.paperID
+		if !req.SkipContent && l2 != nil {
+			for _, d := range l2.docsByPaper[item.paperID] {
+				if len(d.blocks) > 0 {
+					pageDocSeqs = append(pageDocSeqs, d.seq)
+				}
 			}
 		}
 	}
-	suppAtts, err := s.loadAttachmentsByID(ctx, suppAttIDs, req.ExcludePrivate)
+
+	metaMap, err := s.loadPaperDetails(ctx, pagePaperIDs, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
+	}
+	allAtts, err := s.loadAllPaperAttachments(ctx, pagePaperIDs, req.ExcludePrivate)
+	if err != nil {
+		return nil, err
+	}
+
+	var (
+		layoutsBySeq map[int64][]docjson.LayoutBlock
+		notesByPaper map[string][]paperNoteRow
+		annsByPaper  map[string][]paperAnnotationRow
+	)
+	if !req.SkipContent {
+		layoutsBySeq, err = s.loadDecodedLayoutsBySeq(ctx, pageDocSeqs)
+		if err != nil {
+			return nil, err
+		}
+		notesByPaper, annsByPaper, err = s.loadNotesAndAnnotations(ctx, pagePaperIDs, req.ExcludePrivate)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	hits := make([]PaperHit, 0, len(page))
@@ -340,9 +526,18 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		if !ok {
 			continue
 		}
+		attList := allAtts[item.paperID]
+		attByID := make(map[string]model.Attachment, len(attList))
+		summaries := make([]AttachmentSummary, 0, len(attList))
+		for _, a := range attList {
+			attByID[a.ID] = a
+			summaries = append(summaries, AttachmentSummary{ID: a.ID, Role: a.Role})
+		}
+
 		var fileRef *model.FileRef
-		mainAtt, hasAtt := mainAtts[item.paperID]
-		if hasAtt {
+		mainAttID := ""
+		if mainAtt, hasMain := findMainPDFAttachment(attList); hasMain {
+			mainAttID = mainAtt.ID
 			ref, err := s.fileResolver.ResolveFileRef(mainAtt)
 			if err != nil {
 				return nil, err
@@ -352,46 +547,35 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 
 		var snippets []Snippet
 		var details []SnippetDetail
-		if len(item.chunks) > 0 {
-			snippets = make([]Snippet, 0, len(item.chunks))
-			details = make([]SnippetDetail, 0, len(item.chunks))
-			for _, ch := range item.chunks {
-				snip := BuildSnippet(ch.text, pq.HighlightTerms, s.snippetMaxRunes)
-				loc, err := buildChunkLocator(ch.chunkID, ch.attachmentID, ch.locatorSHA256, ch.pageStart, ch.rects, snip.Text)
-				if err != nil {
-					return nil, err
-				}
-				snip.Locator = loc
-				snippets = append(snippets, snip)
-
-				det := SnippetDetail{
-					ChunkID: ch.chunkID,
-					Kind:    ch.kind,
-					Section: ch.sectionPath,
-				}
-				if ch.attachmentID.Valid && ch.attachmentID.String != "" && (!hasAtt || mainAtt.ID != ch.attachmentID.String) {
-					if att, ok := suppAtts[ch.attachmentID.String]; ok {
-						ref, err := s.fileResolver.ResolveFileRef(att)
-						if err != nil {
-							return nil, err
-						}
-						det.File = &ref
-					}
-				}
-				details = append(details, det)
+		if !req.SkipContent {
+			snippets, details, err = s.buildPageSnippetsForPaper(
+				l2.docsByPaper[item.paperID],
+				layoutsBySeq,
+				notesByPaper[item.paperID],
+				annsByPaper[item.paperID],
+				attByID,
+				mainAttID,
+				l2,
+				highlightTerms,
+			)
+			if err != nil {
+				return nil, err
 			}
 		}
 
 		hits = append(hits, PaperHit{
-			PaperID:     pm.id,
-			CitationKey: pm.citationKey,
-			Title:       pm.title,
-			Authors:     pm.authors,
-			Year:        pm.year,
-			Venue:       pm.venue,
-			File:        fileRef,
-			Snippets:    snippets,
-			Score:       item.score,
+			PaperID:       pm.id,
+			CitationKey:   pm.citationKey,
+			Title:         pm.title,
+			Authors:       pm.authors,
+			Year:          pm.year,
+			Venue:         pm.venue,
+			Retracted:     pm.retracted,
+			CitationCount: pm.citationCount,
+			File:          fileRef,
+			Attachments:   summaries,
+			Snippets:      snippets,
+			Score:         item.score,
 		})
 		snippetDetails = append(snippetDetails, details)
 	}
@@ -414,8 +598,6 @@ func (s *Searcher) searchPapersFilterOnly(
 	semAvail bool,
 	degraded string,
 ) (*PaperSearchResult, error) {
-	// Walk the ordered matches once for an exact total. Decode only IDs on
-	// this page, including when an expensive predicate selects many papers.
 	rows, err := s.db.QueryContext(ctx, "SELECT id FROM papers WHERE "+where+" ORDER BY added_at DESC, id ASC", args...)
 	if err != nil {
 		return nil, fmt.Errorf("search: query filtered page: %w", err)
@@ -441,7 +623,7 @@ func (s *Searcher) searchPapersFilterOnly(
 	if err != nil {
 		return nil, err
 	}
-	mainAtts, err := s.loadMainPDFs(ctx, paperIDs, excludePrivate)
+	allAtts, err := s.loadAllPaperAttachments(ctx, paperIDs, excludePrivate)
 	if err != nil {
 		return nil, err
 	}
@@ -452,23 +634,31 @@ func (s *Searcher) searchPapersFilterOnly(
 		if !ok {
 			continue
 		}
+		attList := allAtts[id]
+		summaries := make([]AttachmentSummary, 0, len(attList))
+		for _, a := range attList {
+			summaries = append(summaries, AttachmentSummary{ID: a.ID, Role: a.Role})
+		}
 		var fileRef *model.FileRef
-		if att, hasAtt := mainAtts[id]; hasAtt {
-			ref, err := s.fileResolver.ResolveFileRef(att)
+		if mainAtt, hasMain := findMainPDFAttachment(attList); hasMain {
+			ref, err := s.fileResolver.ResolveFileRef(mainAtt)
 			if err != nil {
 				return nil, err
 			}
 			fileRef = &ref
 		}
 		hits = append(hits, PaperHit{
-			PaperID:     pm.id,
-			CitationKey: pm.citationKey,
-			Title:       pm.title,
-			Authors:     pm.authors,
-			Year:        pm.year,
-			Venue:       pm.venue,
-			File:        fileRef,
-			Score:       0,
+			PaperID:       pm.id,
+			CitationKey:   pm.citationKey,
+			Title:         pm.title,
+			Authors:       pm.authors,
+			Year:          pm.year,
+			Venue:         pm.venue,
+			Retracted:     pm.retracted,
+			CitationCount: pm.citationCount,
+			File:          fileRef,
+			Attachments:   summaries,
+			Score:         0,
 		})
 	}
 
@@ -480,155 +670,8 @@ func (s *Searcher) searchPapersFilterOnly(
 	}, nil
 }
 
-// SearchPassages runs passage-level hybrid search with optional max_tokens packing (spec.md §9.2, §11.2).
-func (s *Searcher) SearchPassages(ctx context.Context, req PassageSearchRequest) (*PassageSearchResult, error) {
-	pq, err := parseAndSplitQuery(req.Query, req.Filter)
-	if err != nil {
-		return nil, err
-	}
-
-	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic)
-
-	if pq.Text.Empty() || (pq.MatchExpr == "" && !pq.UseFTSSQL && pq.SemanticText == "") {
-		return &PassageSearchResult{
-			Hits:              []model.PassageHit{},
-			SemanticAvailable: semAvail,
-			DegradedReason:    degraded,
-		}, nil
-	}
-
-	candidates, err := loadCandidates(ctx, s.db, pq.Filter, req.PaperIDs, req.ExcludePrivate)
-	if err != nil {
-		return nil, err
-	}
-	if !candidates.AllPapers && len(candidates.Papers) == 0 {
-		return &PassageSearchResult{
-			Hits:              []model.PassageHit{},
-			SemanticAvailable: semAvail,
-			DegradedReason:    degraded,
-		}, nil
-	}
-
-	passages, semAvail, degraded, err := s.retrievePassages(ctx, pq, candidates, req.ExcludePrivate, req.DisableKeyword, req.DisableSemantic)
-	if err != nil {
-		return nil, err
-	}
-
-	limit := req.Limit
-	if limit <= 0 && req.MaxTokens <= 0 {
-		limit = defaultLimit
-	}
-	offset := req.Offset
-	if offset < 0 {
-		offset = 0
-	}
-	if offset >= len(passages) {
-		return &PassageSearchResult{
-			Hits:              []model.PassageHit{},
-			TotalCandidates:   len(passages),
-			SemanticAvailable: semAvail,
-			DegradedReason:    degraded,
-		}, nil
-	}
-
-	// Collect attachments needed (chunk attachment_id if present, else paper main PDF).
-	attIDs := make([]string, 0, len(passages)-offset)
-	paperIDsForMain := make([]string, 0, len(passages)-offset)
-	seenAtt := make(map[string]struct{})
-	seenPaper := make(map[string]struct{})
-
-	selected := make([]fusedPassage, 0, len(passages)-offset)
-	usedTokens := 0
-	truncated := false
-
-	for _, p := range passages[offset:] {
-		if limit > 0 && len(selected) >= limit {
-			truncated = true
-			break
-		}
-		tok := p.tokenCount
-		if tok <= 0 {
-			tok = estimateTokenCount(p.text)
-		}
-		if req.MaxTokens > 0 && len(selected) > 0 && usedTokens+tok > req.MaxTokens {
-			truncated = true
-			break
-		}
-		usedTokens += tok
-		selected = append(selected, p)
-
-		if p.attachmentID.Valid && p.attachmentID.String != "" {
-			if _, ok := seenAtt[p.attachmentID.String]; !ok {
-				seenAtt[p.attachmentID.String] = struct{}{}
-				attIDs = append(attIDs, p.attachmentID.String)
-			}
-		} else {
-			if _, ok := seenPaper[p.paperID]; !ok {
-				seenPaper[p.paperID] = struct{}{}
-				paperIDsForMain = append(paperIDsForMain, p.paperID)
-			}
-		}
-	}
-
-	attsByID, err := s.loadAttachmentsByID(ctx, attIDs, req.ExcludePrivate)
-	if err != nil {
-		return nil, err
-	}
-	mainAtts, err := s.loadMainPDFs(ctx, paperIDsForMain, req.ExcludePrivate)
-	if err != nil {
-		return nil, err
-	}
-
-	hits := make([]model.PassageHit, 0, len(selected))
-	for _, p := range selected {
-		var fileRef *model.FileRef
-		if p.attachmentID.Valid && p.attachmentID.String != "" {
-			if att, ok := attsByID[p.attachmentID.String]; ok && att.ContentType == "application/pdf" {
-				ref, err := s.fileResolver.ResolveFileRef(att)
-				if err != nil {
-					return nil, err
-				}
-				fileRef = &ref
-			}
-		} else if att, ok := mainAtts[p.paperID]; ok {
-			ref, err := s.fileResolver.ResolveFileRef(att)
-			if err != nil {
-				return nil, err
-			}
-			fileRef = &ref
-		}
-
-		loc, err := buildChunkLocator(p.chunkID, p.attachmentID, p.locatorSHA256, p.pageStart, p.rects, p.text)
-		if err != nil {
-			return nil, err
-		}
-
-		hits = append(hits, model.PassageHit{
-			ChunkID:    p.chunkID,
-			PaperID:    p.paperID,
-			Kind:       p.kind,
-			Title:      p.paperTitle,
-			Section:    p.sectionPath,
-			Text:       p.text,
-			Highlights: ComputeTextHighlights(p.text, pq.HighlightTerms),
-			File:       fileRef,
-			Locator:    loc,
-			Score:      p.score,
-		})
-	}
-
-	return &PassageSearchResult{
-		Hits:              hits,
-		TotalCandidates:   len(passages),
-		TotalTokens:       usedTokens,
-		Truncated:         truncated,
-		SemanticAvailable: semAvail,
-		DegradedReason:    degraded,
-	}, nil
-}
-
-// FindRelated returns papers related to req.PaperID by chunk vector similarity
-// and in-library citation links (refs.matched_paper_id) (spec.md §11.2).
+// FindRelated returns papers related to req.PaperID by paper-level vector
+// similarity (paper_embeddings keyed by papers.seq) and in-library citation links.
 func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*RelatedResult, error) {
 	if strings.TrimSpace(req.PaperID) == "" {
 		return nil, ErrPaperNotFound
@@ -638,7 +681,6 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 		limit = 10
 	}
 
-	// Verify source paper exists and is visible.
 	var deletedAt sql.NullInt64
 	var isPrivate int
 	err := s.db.QueryRowContext(ctx,
@@ -676,15 +718,19 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 
 	semAvail := false
 	degraded := ""
+	semanticEnabled := s.isSemanticEnabled(ctx)
 
-	// 1. Vector similarity using source paper's centroid chunk embedding.
-	if modelID == "" {
+	// 1. Vector similarity using source paper's single vector in paper_embeddings.
+	if !semanticEnabled {
+		semAvail = false
+		degraded = ""
+	} else if modelID == "" {
 		degraded = "未找到可用的 embedding 模型"
 	} else {
-		centroid, sourceChunkCount, err := s.paperCentroid(ctx, req.PaperID, modelID)
+		srcVec, err := s.paperEmbeddingVec(ctx, req.PaperID, modelID)
 		if err != nil {
 			degraded = fmt.Sprintf("读取源论文向量失败: %v", err)
-		} else if len(centroid) == 0 {
+		} else if len(srcVec) == 0 {
 			degraded = "源论文尚未生成向量索引"
 		} else {
 			if err := s.syncVectorIndex(ctx, modelID); err != nil {
@@ -694,31 +740,34 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 				degraded = fmt.Sprintf("向量索引不可用: %v", err)
 			} else {
 				semAvail = true
-				k := max(topKPerPath, limit*30+sourceChunkCount)
+				k := max(topKPerPath, limit+16)
 				allow, err := s.buildRelatedAllowBitmap(ctx, req.PaperID, req.ExcludePrivate)
 				if err != nil {
 					return nil, err
 				}
-				vecHits, err := s.vindex.Search(centroid, k, allow)
+				vecHits, err := s.vindex.Search(srcVec, k, allow)
 				if err != nil {
 					semAvail = false
 					degraded = fmt.Sprintf("向量检索失败: %v", err)
 				} else if len(vecHits) > 0 {
-					chunkPapers, err := s.lookupChunkPapers(ctx, vecHits, req.ExcludePrivate)
+					seqs := make([]int64, len(vecHits))
+					for i, h := range vecHits {
+						seqs[i] = h.ID
+					}
+					bySeq, err := s.lookupPapersBySeq(ctx, seqs, req.ExcludePrivate)
 					if err != nil {
 						return nil, err
 					}
 					for _, h := range vecHits {
-						info, ok := chunkPapers[h.ID]
-						if !ok || info.paperID == req.PaperID {
+						info, ok := bySeq[h.ID]
+						if !ok || info.ID == req.PaperID {
 							continue
 						}
-						// Normalize int8 dot product back to approximate cosine similarity in [-1, 1].
 						cos := h.Score / (embed.QuantizeScale * embed.QuantizeScale)
 						if cos < 0 {
 							cos = 0
 						}
-						a := getAcc(info.paperID, info.addedAt)
+						a := getAcc(info.ID, info.AddedAt)
 						if cos > a.vecScore {
 							a.vecScore = cos
 						}
@@ -764,7 +813,6 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 		}
 		return ranked[i].paperID < ranked[j].paperID
 	})
-
 	if len(ranked) > limit {
 		ranked = ranked[:limit]
 	}
@@ -778,7 +826,7 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 	if err != nil {
 		return nil, err
 	}
-	mainAtts, err := s.loadMainPDFs(ctx, paperIDs, req.ExcludePrivate)
+	allAtts, err := s.loadAllPaperAttachments(ctx, paperIDs, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
 	}
@@ -790,14 +838,13 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 			continue
 		}
 		var fileRef *model.FileRef
-		if att, hasAtt := mainAtts[r.paperID]; hasAtt {
-			ref, err := s.fileResolver.ResolveFileRef(att)
+		if mainAtt, hasMain := findMainPDFAttachment(allAtts[r.paperID]); hasMain {
+			ref, err := s.fileResolver.ResolveFileRef(mainAtt)
 			if err != nil {
 				return nil, err
 			}
 			fileRef = &ref
 		}
-
 		rel := ""
 		switch {
 		case r.cites && r.citedBy:
@@ -807,7 +854,6 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 		case r.citedBy:
 			rel = "cited_by"
 		}
-
 		hits = append(hits, RelatedPaper{
 			PaperID:          pm.id,
 			CitationKey:      pm.citationKey,
@@ -829,17 +875,68 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 	}, nil
 }
 
-func (s *Searcher) initialSemanticStatus(ctx context.Context, disableSemantic bool) (bool, string) {
-	if disableSemantic {
-		return false, "语义检索已禁用"
+func emptySearchResult(mode string, semAvail bool, degraded string) *PaperSearchResult {
+	res := &PaperSearchResult{
+		Hits:              []PaperHit{},
+		Total:             0,
+		SemanticAvailable: semAvail,
+		DegradedReason:    degraded,
 	}
-	if s.semanticStatusFn != nil {
-		if avail, reason := s.semanticStatusFn(ctx, false); !avail && reason != "" {
-			return false, reason
+	if mode == SearchModeForest {
+		res.Forest = []ForestPaper{}
+	}
+	return res
+}
+
+func collectUniquePaperIDs(addedAtByPaper map[string]int64, lists ...[]paperRankHit) []string {
+	var ids []string
+	seen := make(map[string]struct{})
+	for _, list := range lists {
+		for _, h := range list {
+			if _, ok := addedAtByPaper[h.paperID]; !ok {
+				addedAtByPaper[h.paperID] = h.addedAt
+			}
+			if _, dup := seen[h.paperID]; !dup {
+				seen[h.paperID] = struct{}{}
+				ids = append(ids, h.paperID)
+			}
 		}
 	}
-	if s.embedder == nil {
-		return false, "未配置 embedding 服务，已退化为关键词检索"
+	return ids
+}
+
+func hitPaperIDs(hits []paperRankHit) []string {
+	if len(hits) == 0 {
+		return nil
 	}
-	return true, ""
+	out := make([]string, len(hits))
+	for i, h := range hits {
+		out[i] = h.paperID
+	}
+	return out
+}
+
+func bestL2BlockText(l2 *l2Result, paperID string) string {
+	if l2 == nil {
+		return ""
+	}
+	var bestDoc *scoredDoc
+	var bestBlk scoredBlock
+	found := false
+	for _, d := range l2.docsByPaper[paperID] {
+		for _, b := range d.blocks {
+			if !found || b.score > bestBlk.score {
+				bestDoc = d
+				bestBlk = b
+				found = true
+			}
+		}
+	}
+	if !found || bestDoc == nil {
+		return ""
+	}
+	if bestBlk.byteOff >= 0 && bestBlk.byteOff+bestBlk.byteLen <= len(bestDoc.text) {
+		return bestDoc.text[bestBlk.byteOff : bestBlk.byteOff+bestBlk.byteLen]
+	}
+	return ""
 }

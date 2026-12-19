@@ -3,60 +3,17 @@ package search
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
+	"sort"
 	"strings"
 
-	"github.com/signalridge/armari/internal/domain/embed"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/vindex"
 )
-
-type chunkSortMeta struct {
-	addedAt int64
-	ordinal int
-}
-
-func (s *Searcher) loadChunkSortMeta(ctx context.Context, chunkIDs []int64) (map[int64]chunkSortMeta, error) {
-	out := make(map[int64]chunkSortMeta, len(chunkIDs))
-	if len(chunkIDs) == 0 {
-		return out, nil
-	}
-	const batchSize = 500
-	for start := 0; start < len(chunkIDs); start += batchSize {
-		end := min(start+batchSize, len(chunkIDs))
-		part := chunkIDs[start:end]
-		placeholders := strings.Repeat("?,", len(part)-1) + "?"
-		args := make([]any, len(part))
-		for i, id := range part {
-			args[i] = id
-		}
-		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-			SELECT c.id, p.added_at, c.ordinal
-			FROM chunks c
-			JOIN papers p ON p.id = c.paper_id
-			WHERE c.id IN (%s)`, placeholders), args...)
-		if err != nil {
-			return nil, fmt.Errorf("search: query chunk sort metadata: %w", err)
-		}
-		for rows.Next() {
-			var id int64
-			var m chunkSortMeta
-			if err := rows.Scan(&id, &m.addedAt, &m.ordinal); err != nil {
-				rows.Close()
-				return nil, fmt.Errorf("search: scan chunk sort metadata: %w", err)
-			}
-			out[id] = m
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("search: iterate chunk sort metadata: %w", err)
-		}
-		rows.Close()
-	}
-	return out, nil
-}
 
 func (s *Searcher) syncVectorIndex(ctx context.Context, modelID string) error {
 	loadable, ok := s.vindex.(LoadableVectorIndex)
@@ -66,128 +23,13 @@ func (s *Searcher) syncVectorIndex(ctx context.Context, modelID string) error {
 	return loadable.EnsureLoaded(ctx, s.vsource, modelID)
 }
 
-func readChunkCacheSigTx(ctx context.Context, tx *sql.Tx) (chunkPaperCacheSig, error) {
-	var sig chunkPaperCacheSig
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(id), 0) FROM chunks`).
-		Scan(&sig.chunkCount, &sig.maxChunkID); err != nil {
-		return chunkPaperCacheSig{}, fmt.Errorf("search: read chunk cache stats: %w", err)
-	}
-	if err := tx.QueryRowContext(ctx, `
-		SELECT
-			COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END), 0),
-			COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN seq ELSE 0 END), 0),
-			COALESCE(SUM(revision), 0)
-		FROM papers`).
-		Scan(&sig.activePaperCount, &sig.activePaperSeqSum, &sig.paperRevisionSum); err != nil {
-		return chunkPaperCacheSig{}, fmt.Errorf("search: read paper cache stats: %w", err)
-	}
-	return sig, nil
-}
-
-func (s *Searcher) ensureChunkCache(ctx context.Context) (map[int64][]int64, error) {
-	probeTx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return nil, fmt.Errorf("search: begin chunk cache probe tx: %w", err)
-	}
-	sig, err := readChunkCacheSigTx(ctx, probeTx)
-	_ = probeTx.Rollback()
-	if err != nil {
-		return nil, err
-	}
-
-	s.cacheMu.RLock()
-	if s.chunkCache.loaded && s.chunkCache.sig == sig {
-		bySeq := s.chunkCache.byPaperSeq
-		s.cacheMu.RUnlock()
-		return bySeq, nil
-	}
-	s.cacheMu.RUnlock()
-
-	s.loadCacheMu.Lock()
-	defer s.loadCacheMu.Unlock()
-
-	// Snapshot the signature and chunk-paper mapping inside a single read
-	// transaction so the cached signature always matches the loaded rows and
-	// never relies on connection-local PRAGMA data_version across pooled conns.
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return nil, fmt.Errorf("search: begin chunk cache load tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	sig, err = readChunkCacheSigTx(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
-
-	s.cacheMu.RLock()
-	if s.chunkCache.loaded && s.chunkCache.sig == sig {
-		bySeq := s.chunkCache.byPaperSeq
-		s.cacheMu.RUnlock()
-		return bySeq, nil
-	}
-	s.cacheMu.RUnlock()
-
-	rows, err := tx.QueryContext(ctx, `
-		SELECT c.id, p.seq
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		WHERE p.deleted_at IS NULL`)
-	if err != nil {
-		return nil, fmt.Errorf("search: load chunk-paper index: %w", err)
-	}
-	defer rows.Close()
-
-	bySeq := make(map[int64][]int64)
-	for rows.Next() {
-		var chunkID, seq int64
-		if err := rows.Scan(&chunkID, &seq); err != nil {
-			return nil, fmt.Errorf("search: scan chunk-paper index: %w", err)
-		}
-		bySeq[seq] = append(bySeq[seq], chunkID)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("search: iterate chunk-paper index: %w", err)
-	}
-
-	s.cacheMu.Lock()
-	s.chunkCache = chunkPaperCache{
-		loaded:     true,
-		sig:        sig,
-		byPaperSeq: bySeq,
-	}
-	s.cacheMu.Unlock()
-	return bySeq, nil
-}
-
-func (s *Searcher) buildAllowBitmap(ctx context.Context, candidates candidateSet) (*vindex.Bitmap, error) {
-	bySeq, err := s.ensureChunkCache(ctx)
-	if err != nil {
-		return nil, err
-	}
-	bm := vindex.NewBitmap()
-	for _, p := range candidates.Papers {
-		if ids, ok := bySeq[p.Seq]; ok {
-			bm.Add(ids...)
-		}
-	}
-	return bm, nil
-}
-
 func (s *Searcher) buildRelatedAllowBitmap(ctx context.Context, excludePaperID string, excludePrivate bool) (*vindex.Bitmap, error) {
 	excluded, err := hasExcludedPapers(ctx, s.db, excludePrivate)
 	if err != nil {
 		return nil, err
 	}
-	// If no papers are deleted or private, pass nil so vindex scans without bitmap overhead;
-	// source paper's own chunks are excluded after search via over-fetching.
 	if !excluded {
 		return nil, nil
-	}
-
-	bySeq, err := s.ensureChunkCache(ctx)
-	if err != nil {
-		return nil, err
 	}
 
 	q := `SELECT seq FROM papers WHERE deleted_at IS NULL AND id <> ?`
@@ -206,9 +48,7 @@ func (s *Searcher) buildRelatedAllowBitmap(ctx context.Context, excludePaperID s
 		if err := rows.Scan(&seq); err != nil {
 			return nil, fmt.Errorf("search: scan related candidate seq: %w", err)
 		}
-		if ids, ok := bySeq[seq]; ok {
-			bm.Add(ids...)
-		}
+		bm.Add(seq)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("search: iterate related candidate seqs: %w", err)
@@ -216,19 +56,21 @@ func (s *Searcher) buildRelatedAllowBitmap(ctx context.Context, excludePaperID s
 	return bm, nil
 }
 
-func (s *Searcher) loadChunks(ctx context.Context, chunkIDs []int64, candidates candidateSet, excludePrivate bool) ([]fusedPassage, error) {
-	if len(chunkIDs) == 0 {
+// loadPaperDocsForL2 batch-loads ok paper_docs rows for L2 scoring.
+// Deliberately omits layout_z so L2 only transfers outline_json and text_z.
+func (s *Searcher) loadPaperDocsForL2(ctx context.Context, paperIDs []string, excludePrivate bool) ([]rawPaperDoc, error) {
+	if len(paperIDs) == 0 {
 		return nil, nil
 	}
-	out := make([]fusedPassage, 0, len(chunkIDs))
 	privClause := ""
 	if excludePrivate {
 		privClause = " AND p.private = 0"
 	}
-	const batchSize = 500
-	for start := 0; start < len(chunkIDs); start += batchSize {
-		end := min(start+batchSize, len(chunkIDs))
-		part := chunkIDs[start:end]
+	out := make([]rawPaperDoc, 0, len(paperIDs))
+	const batchSize = 400
+	for start := 0; start < len(paperIDs); start += batchSize {
+		end := min(start+batchSize, len(paperIDs))
+		part := paperIDs[start:end]
 		placeholders := strings.Repeat("?,", len(part)-1) + "?"
 		args := make([]any, len(part))
 		for i, id := range part {
@@ -236,43 +78,84 @@ func (s *Searcher) loadChunks(ctx context.Context, chunkIDs []int64, candidates 
 		}
 
 		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-			SELECT
-				c.id, c.paper_id, p.title, p.added_at, p.private, c.ordinal, c.kind, c.section_path,
-				c.text, c.token_count, c.page_start, c.rects, c.attachment_id,
-				COALESCE(pd.attachment_sha256, a.sha256, '') AS locator_sha256
-			FROM chunks c
-			JOIN papers p ON p.id = c.paper_id
-			LEFT JOIN attachments a ON a.id = c.attachment_id
-			LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-			WHERE c.id IN (%s) AND p.deleted_at IS NULL%s`, placeholders, privClause), args...)
+			SELECT d.seq, d.attachment_id, d.paper_id, d.attachment_sha256, d.outline_json, d.text_z
+			FROM paper_docs d
+			JOIN papers p ON p.id = d.paper_id
+			WHERE d.paper_id IN (%s) AND d.status = 'ok' AND d.text_z IS NOT NULL AND p.deleted_at IS NULL%s`,
+			placeholders, privClause), args...)
 		if err != nil {
-			return nil, fmt.Errorf("search: query chunk details: %w", err)
+			return nil, fmt.Errorf("search: query paper_docs for L2: %w", err)
 		}
 		for rows.Next() {
-			var fp fusedPassage
-			var privInt int
-			if err := rows.Scan(
-				&fp.chunkID, &fp.paperID, &fp.paperTitle, &fp.addedAt, &privInt, &fp.ordinal, &fp.kind, &fp.sectionPath,
-				&fp.text, &fp.tokenCount, &fp.pageStart, &fp.rects, &fp.attachmentID,
-				&fp.locatorSHA256,
-			); err != nil {
+			var d rawPaperDoc
+			if err := rows.Scan(&d.seq, &d.attachmentID, &d.paperID, &d.sha256, &d.outlineJSON, &d.textZ); err != nil {
 				rows.Close()
-				return nil, fmt.Errorf("search: scan chunk details: %w", err)
+				return nil, fmt.Errorf("search: scan paper_docs for L2: %w", err)
 			}
-			fp.paperPrivate = privInt != 0
-			if excludePrivate && fp.paperPrivate {
-				continue
-			}
-			if !candidates.AllPapers {
-				if _, ok := candidates.ByID[fp.paperID]; !ok {
-					continue
-				}
-			}
-			out = append(out, fp)
+			out = append(out, d)
 		}
 		if err := rows.Err(); err != nil {
 			rows.Close()
-			return nil, fmt.Errorf("search: iterate chunk details: %w", err)
+			return nil, fmt.Errorf("search: iterate paper_docs for L2: %w", err)
+		}
+		rows.Close()
+	}
+	return out, nil
+}
+
+// loadDecodedLayoutsBySeq lazily fetches and decompresses layout_z ONLY for
+// the attachments actually displayed on the current page (or top-10 forest / grep hits).
+func (s *Searcher) loadDecodedLayoutsBySeq(ctx context.Context, seqs []int64) (map[int64][]docjson.LayoutBlock, error) {
+	out := make(map[int64][]docjson.LayoutBlock, len(seqs))
+	if len(seqs) == 0 {
+		return out, nil
+	}
+	// Deduplicate seqs.
+	unique := make([]int64, 0, len(seqs))
+	seen := make(map[int64]struct{}, len(seqs))
+	for _, seq := range seqs {
+		if _, dup := seen[seq]; !dup {
+			seen[seq] = struct{}{}
+			unique = append(unique, seq)
+		}
+	}
+
+	const batchSize = 400
+	for start := 0; start < len(unique); start += batchSize {
+		end := min(start+batchSize, len(unique))
+		part := unique[start:end]
+		placeholders := strings.Repeat("?,", len(part)-1) + "?"
+		args := make([]any, len(part))
+		for i, seq := range part {
+			args[i] = seq
+		}
+		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+			SELECT seq, layout_z
+			FROM paper_docs
+			WHERE seq IN (%s) AND layout_z IS NOT NULL`, placeholders), args...)
+		if err != nil {
+			return nil, fmt.Errorf("search: query layout_z: %w", err)
+		}
+		for rows.Next() {
+			var seq int64
+			var raw []byte
+			if err := rows.Scan(&seq, &raw); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("search: scan layout_z: %w", err)
+			}
+			if len(raw) == 0 {
+				continue
+			}
+			layout, err := paperdoc.DecodeLayout(raw)
+			if err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("search: decode layout_z seq=%d: %w", seq, err)
+			}
+			out[seq] = layout
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("search: iterate layout_z: %w", err)
 		}
 		rows.Close()
 	}
@@ -321,13 +204,78 @@ func (s *Searcher) filterVisiblePaperIDs(ctx context.Context, paperIDs []string,
 	return visible, nil
 }
 
+func (s *Searcher) lookupPapersBySeq(ctx context.Context, seqs []int64, excludePrivate bool) (map[int64]paperCandidate, error) {
+	out := make(map[int64]paperCandidate, len(seqs))
+	if len(seqs) == 0 {
+		return out, nil
+	}
+	privClause := ""
+	if excludePrivate {
+		privClause = " AND private = 0"
+	}
+	const batchSize = 500
+	for start := 0; start < len(seqs); start += batchSize {
+		end := min(start+batchSize, len(seqs))
+		part := seqs[start:end]
+		placeholders := strings.Repeat("?,", len(part)-1) + "?"
+		args := make([]any, len(part))
+		for i, seq := range part {
+			args[i] = seq
+		}
+		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+			SELECT seq, id, added_at
+			FROM papers
+			WHERE seq IN (%s) AND deleted_at IS NULL%s`, placeholders, privClause), args...)
+		if err != nil {
+			return nil, fmt.Errorf("search: lookup papers by seq: %w", err)
+		}
+		for rows.Next() {
+			var c paperCandidate
+			if err := rows.Scan(&c.Seq, &c.ID, &c.AddedAt); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("search: scan paper by seq: %w", err)
+			}
+			out[c.Seq] = c
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("search: iterate papers by seq: %w", err)
+		}
+		rows.Close()
+	}
+	return out, nil
+}
+
 type paperDetails struct {
-	id          string
-	citationKey string
-	title       string
-	authors     []string
-	year        *int
-	venue       string
+	id            string
+	citationKey   string
+	title         string
+	abstract      string
+	authors       []string
+	year          *int
+	venue         string
+	private       bool
+	retracted     bool
+	citationCount *int
+}
+
+func parsePaperExtraSignals(raw string) (retracted bool, citationCount *int) {
+	if strings.TrimSpace(raw) == "" || raw == "{}" {
+		return false, nil
+	}
+	var payload struct {
+		CitationCount *int `json:"citation_count"`
+		Retraction    *struct {
+			Status string `json:"status"`
+		} `json:"retraction"`
+	}
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		return false, nil
+	}
+	if payload.Retraction != nil && strings.EqualFold(payload.Retraction.Status, "retracted") {
+		retracted = true
+	}
+	return retracted, payload.CitationCount
 }
 
 func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excludePrivate bool) (map[string]paperDetails, error) {
@@ -351,8 +299,9 @@ func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excl
 		}
 
 		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-			SELECT id, COALESCE(citation_key, ''), title, year,
-				CASE WHEN venue_short <> '' THEN venue_short ELSE venue END AS venue_display
+			SELECT id, COALESCE(citation_key, ''), title, COALESCE(abstract, ''), year,
+				CASE WHEN venue_short <> '' THEN venue_short ELSE venue END AS venue_display,
+				private, COALESCE(extra, '{}')
 			FROM papers
 			WHERE id IN (%s) AND deleted_at IS NULL%s`, placeholders, privClause), args...)
 		if err != nil {
@@ -361,7 +310,9 @@ func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excl
 		for rows.Next() {
 			var pd paperDetails
 			var year sql.NullInt64
-			if err := rows.Scan(&pd.id, &pd.citationKey, &pd.title, &year, &pd.venue); err != nil {
+			var privInt int
+			var extraRaw string
+			if err := rows.Scan(&pd.id, &pd.citationKey, &pd.title, &pd.abstract, &year, &pd.venue, &privInt, &extraRaw); err != nil {
 				rows.Close()
 				return nil, fmt.Errorf("search: scan paper details: %w", err)
 			}
@@ -369,6 +320,8 @@ func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excl
 				y := int(year.Int64)
 				pd.year = &y
 			}
+			pd.private = privInt != 0
+			pd.retracted, pd.citationCount = parsePaperExtraSignals(extraRaw)
 			pd.authors = []string{}
 			out[pd.id] = pd
 		}
@@ -393,7 +346,7 @@ func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excl
 				arows.Close()
 				return nil, fmt.Errorf("search: scan paper author: %w", err)
 			}
-			name := formatAuthorName(family, given, literal)
+			name := model.FormatCreatorName(family, given, literal)
 			if name == "" {
 				continue
 			}
@@ -412,12 +365,10 @@ func (s *Searcher) loadPaperDetails(ctx context.Context, paperIDs []string, excl
 	return out, nil
 }
 
-func formatAuthorName(family, given, literal string) string {
-	return model.FormatCreatorName(family, given, literal)
-}
-
-func (s *Searcher) loadMainPDFs(ctx context.Context, paperIDs []string, excludePrivate bool) (map[string]model.Attachment, error) {
-	out := make(map[string]model.Attachment, len(paperIDs))
+// loadAllPaperAttachments returns all visible attachments grouped by paper_id,
+// ordered main -> supplement -> other, then added_at ASC.
+func (s *Searcher) loadAllPaperAttachments(ctx context.Context, paperIDs []string, excludePrivate bool) (map[string][]model.Attachment, error) {
+	out := make(map[string][]model.Attachment, len(paperIDs))
 	if len(paperIDs) == 0 {
 		return out, nil
 	}
@@ -439,9 +390,12 @@ func (s *Searcher) loadMainPDFs(ctx context.Context, paperIDs []string, excludeP
 			SELECT a.id, a.paper_id, a.role, a.link_mode, a.path, a.content_type, a.sha256, a.size, a.mtime, a.page_count, a.has_text_layer, a.state, a.added_at
 			FROM attachments a
 			JOIN papers p ON p.id = a.paper_id
-			WHERE a.paper_id IN (%s) AND a.role = 'main' AND a.content_type = 'application/pdf' AND p.deleted_at IS NULL%s`, placeholders, privClause), args...)
+			WHERE a.paper_id IN (%s) AND p.deleted_at IS NULL%s
+			ORDER BY a.paper_id ASC,
+				CASE a.role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END ASC,
+				a.added_at ASC, a.id ASC`, placeholders, privClause), args...)
 		if err != nil {
-			return nil, fmt.Errorf("search: query main attachments: %w", err)
+			return nil, fmt.Errorf("search: query paper attachments: %w", err)
 		}
 		for rows.Next() {
 			att, err := scanAttachment(rows)
@@ -449,59 +403,24 @@ func (s *Searcher) loadMainPDFs(ctx context.Context, paperIDs []string, excludeP
 				rows.Close()
 				return nil, err
 			}
-			out[att.PaperID] = att
+			out[att.PaperID] = append(out[att.PaperID], att)
 		}
 		if err := rows.Err(); err != nil {
 			rows.Close()
-			return nil, fmt.Errorf("search: iterate main attachments: %w", err)
+			return nil, fmt.Errorf("search: iterate paper attachments: %w", err)
 		}
 		rows.Close()
 	}
 	return out, nil
 }
 
-func (s *Searcher) loadAttachmentsByID(ctx context.Context, attIDs []string, excludePrivate bool) (map[string]model.Attachment, error) {
-	out := make(map[string]model.Attachment, len(attIDs))
-	if len(attIDs) == 0 {
-		return out, nil
+func findMainPDFAttachment(atts []model.Attachment) (model.Attachment, bool) {
+	for _, a := range atts {
+		if a.Role == "main" && a.ContentType == "application/pdf" {
+			return a, true
+		}
 	}
-	privClause := ""
-	if excludePrivate {
-		privClause = " AND p.private = 0"
-	}
-	const batchSize = 500
-	for start := 0; start < len(attIDs); start += batchSize {
-		end := min(start+batchSize, len(attIDs))
-		part := attIDs[start:end]
-		placeholders := strings.Repeat("?,", len(part)-1) + "?"
-		args := make([]any, len(part))
-		for i, id := range part {
-			args[i] = id
-		}
-
-		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-			SELECT a.id, a.paper_id, a.role, a.link_mode, a.path, a.content_type, a.sha256, a.size, a.mtime, a.page_count, a.has_text_layer, a.state, a.added_at
-			FROM attachments a
-			JOIN papers p ON p.id = a.paper_id
-			WHERE a.id IN (%s) AND p.deleted_at IS NULL%s`, placeholders, privClause), args...)
-		if err != nil {
-			return nil, fmt.Errorf("search: query attachments by id: %w", err)
-		}
-		for rows.Next() {
-			att, err := scanAttachment(rows)
-			if err != nil {
-				rows.Close()
-				return nil, err
-			}
-			out[att.ID] = att
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("search: iterate attachments by id: %w", err)
-		}
-		rows.Close()
-	}
-	return out, nil
+	return model.Attachment{}, false
 }
 
 func scanAttachment(rows *sql.Rows) (model.Attachment, error) {
@@ -525,6 +444,309 @@ func scanAttachment(rows *sql.Rows) (model.Attachment, error) {
 	return att, nil
 }
 
+type paperNoteRow struct {
+	id      string
+	paperID string
+	bodyMD  string
+}
+
+type paperAnnotationRow struct {
+	id           string
+	paperID      string
+	attachmentID string
+	sha256       string
+	pageIndex    int
+	pageLabel    string
+	rectsJSON    string
+	text         string
+	comment      string
+}
+
+func (s *Searcher) loadNotesAndAnnotations(ctx context.Context, paperIDs []string, excludePrivate bool) (map[string][]paperNoteRow, map[string][]paperAnnotationRow, error) {
+	notesByPaper := make(map[string][]paperNoteRow)
+	annsByPaper := make(map[string][]paperAnnotationRow)
+	if len(paperIDs) == 0 {
+		return notesByPaper, annsByPaper, nil
+	}
+	privClause := ""
+	if excludePrivate {
+		privClause = " AND p.private = 0"
+	}
+	const batchSize = 500
+	for start := 0; start < len(paperIDs); start += batchSize {
+		end := min(start+batchSize, len(paperIDs))
+		part := paperIDs[start:end]
+		placeholders := strings.Repeat("?,", len(part)-1) + "?"
+		args := make([]any, len(part))
+		for i, id := range part {
+			args[i] = id
+		}
+
+		nrows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+			SELECT n.id, n.paper_id, n.body_md
+			FROM notes n
+			JOIN papers p ON p.id = n.paper_id
+			WHERE n.paper_id IN (%s) AND p.deleted_at IS NULL%s
+			ORDER BY n.updated_at DESC, n.id ASC`, placeholders, privClause), args...)
+		if err != nil {
+			return nil, nil, fmt.Errorf("search: query notes for snippets: %w", err)
+		}
+		for nrows.Next() {
+			var nr paperNoteRow
+			if err := nrows.Scan(&nr.id, &nr.paperID, &nr.bodyMD); err != nil {
+				nrows.Close()
+				return nil, nil, fmt.Errorf("search: scan note for snippets: %w", err)
+			}
+			if strings.TrimSpace(nr.bodyMD) != "" {
+				notesByPaper[nr.paperID] = append(notesByPaper[nr.paperID], nr)
+			}
+		}
+		if err := nrows.Err(); err != nil {
+			nrows.Close()
+			return nil, nil, fmt.Errorf("search: iterate notes for snippets: %w", err)
+		}
+		nrows.Close()
+
+		arows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+			SELECT an.id, a.paper_id, an.attachment_id, a.sha256, an.page_index,
+				COALESCE(an.page_label, ''), an.rects, COALESCE(an.text, ''), COALESCE(an.comment, '')
+			FROM annotations an
+			JOIN attachments a ON a.id = an.attachment_id
+			JOIN papers p ON p.id = a.paper_id
+			WHERE a.paper_id IN (%s) AND p.deleted_at IS NULL%s
+			ORDER BY an.page_index ASC, an.sort_index ASC, an.id ASC`, placeholders, privClause), args...)
+		if err != nil {
+			return nil, nil, fmt.Errorf("search: query annotations for snippets: %w", err)
+		}
+		for arows.Next() {
+			var ar paperAnnotationRow
+			if err := arows.Scan(
+				&ar.id, &ar.paperID, &ar.attachmentID, &ar.sha256,
+				&ar.pageIndex, &ar.pageLabel, &ar.rectsJSON, &ar.text, &ar.comment,
+			); err != nil {
+				arows.Close()
+				return nil, nil, fmt.Errorf("search: scan annotation for snippets: %w", err)
+			}
+			if strings.TrimSpace(ar.text) != "" || strings.TrimSpace(ar.comment) != "" {
+				annsByPaper[ar.paperID] = append(annsByPaper[ar.paperID], ar)
+			}
+		}
+		if err := arows.Err(); err != nil {
+			arows.Close()
+			return nil, nil, fmt.Errorf("search: iterate annotations for snippets: %w", err)
+		}
+		arows.Close()
+	}
+	return notesByPaper, annsByPaper, nil
+}
+
+type snippetCandidate struct {
+	score   float64
+	order   int
+	pageKey string // non-empty for body blocks to enforce per-page cap 1
+	snip    Snippet
+	detail  SnippetDetail
+}
+
+// buildPageSnippetsForPaper selects up to maxPaperSnippets (3) excerpts for one
+// displayed paper across body blocks (per-page cap 1, small tables <=900 tokens
+// inlined), notes, and annotations (preserving exact jump-to-highlight locators).
+func (s *Searcher) buildPageSnippetsForPaper(
+	docs []*scoredDoc,
+	layoutsBySeq map[int64][]docjson.LayoutBlock,
+	notes []paperNoteRow,
+	anns []paperAnnotationRow,
+	attByID map[string]model.Attachment,
+	mainAttID string,
+	l2 *l2Result,
+	terms []HighlightTerm,
+) ([]Snippet, []SnippetDetail, error) {
+	var cands []snippetCandidate
+	orderSeq := 0
+
+	resolveSuppFile := func(attID string) (*model.FileRef, error) {
+		if attID == "" || attID == mainAttID {
+			return nil, nil
+		}
+		att, ok := attByID[attID]
+		if !ok {
+			return nil, nil
+		}
+		ref, err := s.fileResolver.ResolveFileRef(att)
+		if err != nil {
+			return nil, err
+		}
+		return &ref, nil
+	}
+
+	// 1. Body blocks across paper attachments (ranked, deduped per (attachment, page)).
+	type bodyCand struct {
+		doc *scoredDoc
+		blk scoredBlock
+	}
+	var bodyCands []bodyCand
+	for _, doc := range docs {
+		for _, blk := range doc.blocks {
+			if blk.score > 0 {
+				bodyCands = append(bodyCands, bodyCand{doc: doc, blk: blk})
+			}
+		}
+	}
+	sort.Slice(bodyCands, func(i, j int) bool {
+		if bodyCands[i].blk.score != bodyCands[j].blk.score {
+			return bodyCands[i].blk.score > bodyCands[j].blk.score
+		}
+		if bodyCands[i].doc.attachmentID != bodyCands[j].doc.attachmentID {
+			return bodyCands[i].doc.attachmentID < bodyCands[j].doc.attachmentID
+		}
+		return bodyCands[i].blk.lineIdx < bodyCands[j].blk.lineIdx
+	})
+
+	usedPage := make(map[string]bool)
+	for _, bc := range bodyCands {
+		layout := layoutsBySeq[bc.doc.seq]
+		var lb *docjson.LayoutBlock
+		if bc.blk.lineIdx >= 0 && bc.blk.lineIdx < len(layout) {
+			lb = &layout[bc.blk.lineIdx]
+		}
+		pageKey := ""
+		if lb != nil {
+			pageKey = fmt.Sprintf("%s:%d", bc.doc.attachmentID, lb.Page)
+			if usedPage[pageKey] {
+				continue // per-page cap 1 (Spec §5.3)
+			}
+			usedPage[pageKey] = true
+		}
+
+		snip := s.buildBlockSnippet(bc.doc, bc.blk, layout, terms)
+		kind := "text"
+		if lb != nil && lb.Type != "" {
+			kind = lb.Type
+		}
+		secID, secTitle := "", ""
+		if nd := findInnermostNode(bc.doc.outline.Nodes, bc.blk.byteOff); nd != nil {
+			secID = nd.ID
+			secTitle = nd.Title
+		}
+		suppFile, err := resolveSuppFile(bc.doc.attachmentID)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		orderSeq++
+		cands = append(cands, snippetCandidate{
+			score:   bc.blk.score,
+			order:   orderSeq,
+			pageKey: pageKey,
+			snip:    snip,
+			detail: SnippetDetail{
+				AttachmentID: bc.doc.attachmentID,
+				SectionID:    secID,
+				Kind:         kind,
+				Section:      secTitle,
+				File:         suppFile,
+			},
+		})
+		if len(cands) >= maxPaperSnippets*2 {
+			break
+		}
+	}
+
+	// 2. Notes scored with the same L2 BM25 scorer (Spec §5.3, Opus P1-1).
+	for _, nr := range notes {
+		sc := l2.scoreSingleText(nr.bodyMD)
+		if sc <= 0 {
+			continue
+		}
+		snip := BuildSnippet(nr.bodyMD, terms, s.snippetMaxRunes)
+		orderSeq++
+		cands = append(cands, snippetCandidate{
+			score: sc,
+			order: orderSeq,
+			snip:  snip,
+			detail: SnippetDetail{
+				Kind: "note",
+			},
+		})
+	}
+
+	// 3. Annotations scored with the same L2 BM25 scorer, keeping exact jump rects.
+	for _, ar := range anns {
+		combined := combineAnnotationText(ar.text, ar.comment)
+		sc := l2.scoreSingleText(combined)
+		if sc <= 0 {
+			continue
+		}
+		snip := BuildSnippet(combined, terms, s.snippetMaxRunes)
+		var rects []model.Rect
+		if strings.TrimSpace(ar.rectsJSON) != "" {
+			_ = json.Unmarshal([]byte(ar.rectsJSON), &rects)
+		}
+		lbl := ar.pageLabel
+		if lbl == "" {
+			lbl = fmt.Sprintf("%d", ar.pageIndex+1)
+		}
+		snip.Locator = &model.Locator{
+			AttachmentID: ar.attachmentID,
+			SHA256:       ar.sha256,
+			PageIndex:    ar.pageIndex,
+			PageLabel:    lbl,
+			Rects:        rects,
+			Quote:        truncateRunes(snip.Text, 200),
+		}
+		suppFile, err := resolveSuppFile(ar.attachmentID)
+		if err != nil {
+			return nil, nil, err
+		}
+		orderSeq++
+		cands = append(cands, snippetCandidate{
+			score: sc,
+			order: orderSeq,
+			snip:  snip,
+			detail: SnippetDetail{
+				AttachmentID: ar.attachmentID,
+				Kind:         "annotation",
+				File:         suppFile,
+			},
+		})
+	}
+
+	if len(cands) == 0 {
+		return nil, nil, nil
+	}
+
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].score != cands[j].score {
+			return cands[i].score > cands[j].score
+		}
+		return cands[i].order < cands[j].order
+	})
+	if len(cands) > maxPaperSnippets {
+		cands = cands[:maxPaperSnippets]
+	}
+
+	snippets := make([]Snippet, len(cands))
+	details := make([]SnippetDetail, len(cands))
+	for i, c := range cands {
+		snippets[i] = c.snip
+		details[i] = c.detail
+	}
+	return snippets, details, nil
+}
+
+func combineAnnotationText(quote, comment string) string {
+	quote = strings.TrimSpace(quote)
+	comment = strings.TrimSpace(comment)
+	switch {
+	case quote != "" && comment != "":
+		return quote + "\n" + comment
+	case quote != "":
+		return quote
+	default:
+		return comment
+	}
+}
+
 func (s *Searcher) resolveModelID(ctx context.Context) (string, error) {
 	if s.embedder != nil && s.embedder.ModelID() != "" {
 		return s.embedder.ModelID(), nil
@@ -543,107 +765,28 @@ func (s *Searcher) resolveModelID(ctx context.Context) (string, error) {
 	return id, nil
 }
 
-func (s *Searcher) paperCentroid(ctx context.Context, paperID, modelID string) ([]int8, int, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT e.vec
-		FROM embeddings e
-		JOIN chunks c ON c.id = e.chunk_id
-		WHERE e.model_id = ? AND c.paper_id = ?`, modelID, paperID)
+// paperEmbeddingVec loads the single stored int8 vector for paperID and modelID
+// from paper_embeddings (migrations/0002_paper_index.sql).
+func (s *Searcher) paperEmbeddingVec(ctx context.Context, paperID, modelID string) ([]int8, error) {
+	var raw []byte
+	err := s.db.QueryRowContext(ctx,
+		`SELECT vec FROM paper_embeddings WHERE paper_id = ? AND model_id = ?`,
+		paperID, modelID,
+	).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil, 0, fmt.Errorf("search: query paper embeddings: %w", err)
+		return nil, fmt.Errorf("search: query paper_embeddings: %w", err)
 	}
-	defer rows.Close()
-
-	var sum []float64
-	count := 0
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
-			return nil, 0, fmt.Errorf("search: scan paper embedding: %w", err)
-		}
-		if len(raw) == 0 {
-			continue
-		}
-		if sum == nil {
-			sum = make([]float64, len(raw))
-		} else if len(raw) != len(sum) {
-			return nil, 0, fmt.Errorf("search: embedding dim mismatch %d != %d", len(raw), len(sum))
-		}
-		for i, b := range raw {
-			sum[i] += float64(int8(b))
-		}
-		count++
+	if len(raw) == 0 {
+		return nil, nil
 	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("search: iterate paper embeddings: %w", err)
+	vec := make([]int8, len(raw))
+	for i, b := range raw {
+		vec[i] = int8(b)
 	}
-	if count == 0 || len(sum) == 0 {
-		return nil, 0, nil
-	}
-
-	var normSq float64
-	for _, v := range sum {
-		normSq += v * v
-	}
-	if normSq == 0 {
-		return nil, count, nil
-	}
-	inv := 1.0 / math.Sqrt(normSq)
-	f32 := make([]float32, len(sum))
-	for i, v := range sum {
-		f32[i] = float32(v * inv)
-	}
-	return embed.QuantizeInt8(f32), count, nil
-}
-
-type chunkPaperInfo struct {
-	paperID string
-	addedAt int64
-}
-
-func (s *Searcher) lookupChunkPapers(ctx context.Context, hits []vindex.Hit, excludePrivate bool) (map[int64]chunkPaperInfo, error) {
-	out := make(map[int64]chunkPaperInfo, len(hits))
-	if len(hits) == 0 {
-		return out, nil
-	}
-
-	const batchSize = 500
-	privClause := ""
-	if excludePrivate {
-		privClause = " AND p.private = 0"
-	}
-	for start := 0; start < len(hits); start += batchSize {
-		end := min(start+batchSize, len(hits))
-		part := hits[start:end]
-		placeholders := strings.Repeat("?,", len(part)-1) + "?"
-		args := make([]any, len(part))
-		for i, h := range part {
-			args[i] = h.ID
-		}
-		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-			SELECT c.id, p.id, p.added_at
-			FROM chunks c
-			JOIN papers p ON p.id = c.paper_id
-			WHERE c.id IN (%s) AND p.deleted_at IS NULL%s`, placeholders, privClause), args...)
-		if err != nil {
-			return nil, fmt.Errorf("search: lookup chunk papers: %w", err)
-		}
-		for rows.Next() {
-			var cid int64
-			var info chunkPaperInfo
-			if err := rows.Scan(&cid, &info.paperID, &info.addedAt); err != nil {
-				rows.Close()
-				return nil, fmt.Errorf("search: scan chunk paper: %w", err)
-			}
-			out[cid] = info
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("search: iterate chunk papers: %w", err)
-		}
-		rows.Close()
-	}
-	return out, nil
+	return vec, nil
 }
 
 func (s *Searcher) loadCitationRelations(
@@ -657,7 +800,6 @@ func (s *Searcher) loadCitationRelations(
 		privClause = " AND p.private = 0"
 	}
 
-	// Outgoing citations (paperID cites matched_paper_id).
 	outRows, err := s.db.QueryContext(ctx, `
 		SELECT DISTINCT p.id, p.added_at
 		FROM refs r
@@ -683,7 +825,6 @@ func (s *Searcher) loadCitationRelations(
 	}
 	outRows.Close()
 
-	// Incoming citations (p cites paperID).
 	inRows, err := s.db.QueryContext(ctx, `
 		SELECT DISTINCT p.id, p.added_at
 		FROM refs r
@@ -709,12 +850,4 @@ func (s *Searcher) loadCitationRelations(
 	}
 	inRows.Close()
 	return nil
-}
-
-func estimateTokenCount(s string) int {
-	n := len([]rune(strings.TrimSpace(s)))
-	if n == 0 {
-		return 0
-	}
-	return max(1, (n+3)/4)
 }

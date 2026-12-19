@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/search"
 )
@@ -30,6 +31,8 @@ func TestSearchChineseNotesTagsAndAnnotations(t *testing.T) {
 	insertPaper(t, db, seedPaper{
 		id: "p-adam", seq: 2, title: "Adam: A Method for Stochastic Optimization", addedAt: 1001,
 		tags: []string{"优化器"},
+		// Annotations are folded into paper_fts.notes by domain/library.
+		annotationsText: "bias-corrected estimates\n偏差修正项解决了训练初期矩估计偏向零的问题。",
 	})
 	insertPaper(t, db, seedPaper{
 		id: "p-jp", seq: 3, title: "日本語の自然言語処理", addedAt: 1002,
@@ -39,25 +42,20 @@ func TestSearchChineseNotesTagsAndAnnotations(t *testing.T) {
 		id: "att-adam", paperID: "p-adam", role: "main", linkMode: model.LinkManaged,
 		path: "p-adam/adam.pdf", sha256: strings.Repeat("b", 64), size: 512, state: model.StateOK,
 	})
-
-	// Note chunk (hand-typed Chinese), annotation chunk (quote + comment, the
-	// product layout) and a PDF text chunk whose words are split by layout spaces.
-	insertChunk(t, db, "", seedChunk{
-		id: 1, paperID: "p-attn", kind: "note", ordinal: 0,
-		text: "自注意力取代循环结构，可以并行训练；多头注意力让模型在不同子空间关注不同位置。",
+	insertAnnotation(t, db, seedAnnotation{
+		id:           "ann-adam-1",
+		attachmentID: "att-adam",
+		pageIndex:    2,
+		pageLabel:    "3",
+		rects:        []model.Rect{{72, 120, 420, 140}},
+		text:         "bias-corrected estimates",
+		comment:      "偏差修正项解决了训练初期矩估计偏向零的问题。",
 	})
-	attID := "att-adam"
-	insertChunk(t, db, "", seedChunk{
-		id: 2, paperID: "p-adam", attachmentID: &attID, kind: "annotation", ordinal: 0,
-		text: "bias-corrected estimates\n偏差修正项解决了训练初期矩估计偏向零的问题。",
+	insertPaperDocBlocks(t, db, "p-adam", "att-adam", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "两个 B-rep 实体模型间的布尔操作实质上调用的是曲 面求交和成员判别这两个操作。", Spans: []docjson.Span{{Page: 1}}},
 	})
-	insertChunk(t, db, "", seedChunk{
-		id: 3, paperID: "p-adam", attachmentID: &attID, kind: "text", ordinal: 1,
-		text: "两个 B-rep 实体模型间的布尔操作实质上调用的是曲 面求交和成员判别这两个操作。",
-	})
-	insertChunk(t, db, "", seedChunk{
-		id: 4, paperID: "p-jp", kind: "text", ordinal: 0,
-		text: "データベース検索と機械学習。대조학습과 트랜스포머를 비교한다.",
+	insertPaperDocBlocks(t, db, "p-jp", "att-jp", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "データベース検索と機械学習。대조학습과 트랜스포머를 비교한다.", Spans: []docjson.Span{{Page: 0}}},
 	})
 
 	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
@@ -95,49 +93,52 @@ func TestSearchChineseNotesTagsAndAnnotations(t *testing.T) {
 		t.Errorf("unrelated Chinese query matched %v", got)
 	}
 
-	passage := func(query string) model.PassageHit {
+	firstSnippet := func(query string) (string, search.Snippet, search.SnippetDetail) {
 		t.Helper()
-		res, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: query, DisableSemantic: true})
+		res, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: query, DisableSemantic: true})
 		if err != nil {
-			t.Fatalf("SearchPassages(%q): %v", query, err)
+			t.Fatalf("SearchPapers(%q): %v", query, err)
 		}
-		if len(res.Hits) != 1 {
-			t.Fatalf("SearchPassages(%q): want 1 hit, got %+v", query, res.Hits)
+		if len(res.Hits) != 1 || len(res.Hits[0].Snippets) == 0 {
+			t.Fatalf("SearchPapers(%q): want 1 hit with snippet, got %+v", query, res.Hits)
 		}
-		return res.Hits[0]
+		return res.Hits[0].PaperID, res.Hits[0].Snippets[0], res.SnippetDetails[0][0]
 	}
 
-	note := passage("多头注意力 子空间")
-	if note.Kind != "note" || note.PaperID != "p-attn" {
-		t.Fatalf("note hit = %+v", note)
+	pid, noteSnip, noteDet := firstSnippet("多头注意力 子空间")
+	if noteDet.Kind != "note" || pid != "p-attn" {
+		t.Fatalf("note hit = paper=%s detail=%+v", pid, noteDet)
 	}
-	if got := strings.Join(highlighted(note.Text, note.Highlights), "|"); got != "多头注意力|子空间" {
+	if got := strings.Join(highlighted(noteSnip.Text, noteSnip.Highlights), "|"); got != "多头注意力|子空间" {
 		t.Errorf("note highlights = %q, want original-text spans", got)
 	}
 
-	ann := passage("偏差修正 矩估计")
-	if ann.Kind != "annotation" || ann.PaperID != "p-adam" {
-		t.Fatalf("annotation hit = %+v", ann)
+	pid, annSnip, annDet := firstSnippet("偏差修正 矩估计")
+	if annDet.Kind != "annotation" || pid != "p-adam" {
+		t.Fatalf("annotation hit = paper=%s detail=%+v", pid, annDet)
 	}
-	if got := strings.Join(highlighted(ann.Text, ann.Highlights), "|"); got != "偏差修正|矩估计" {
+	if got := strings.Join(highlighted(annSnip.Text, annSnip.Highlights), "|"); got != "偏差修正|矩估计" {
 		t.Errorf("annotation highlights = %q", got)
+	}
+	if annSnip.Locator == nil || annSnip.Locator.PageIndex != 2 || len(annSnip.Locator.Rects) != 1 {
+		t.Fatalf("annotation locator = %+v, want page 2 with 1 rect", annSnip.Locator)
 	}
 
 	// A layout space inside a word must neither hide the hit nor the highlight.
-	spaced := passage("曲面求交")
-	if spaced.Kind != "text" || spaced.PaperID != "p-adam" {
-		t.Fatalf("PDF-spaced hit = %+v", spaced)
+	pid, spacedSnip, spacedDet := firstSnippet("曲面求交")
+	if spacedDet.Kind != docjson.BlockParagraph || pid != "p-adam" {
+		t.Fatalf("PDF-spaced hit = paper=%s detail=%+v", pid, spacedDet)
 	}
-	if got := highlighted(spaced.Text, spaced.Highlights); len(got) != 1 || got[0] != "曲 面求交" {
+	if got := highlighted(spacedSnip.Text, spacedSnip.Highlights); len(got) != 1 || got[0] != "曲 面求交" {
 		t.Errorf("PDF-spaced highlight = %q, want the original \"曲 面求交\"", got)
 	}
-	if h := passage(`"求交和成员判别"`); h.PaperID != "p-adam" {
-		t.Errorf("phrase hit = %+v", h)
+	if pid2, _, _ := firstSnippet(`"求交和成员判别"`); pid2 != "p-adam" {
+		t.Errorf("phrase hit paper = %q, want p-adam", pid2)
 	}
 
 	// Single-character terms use the unigram index.
-	if h := passage("偏"); h.Kind != "annotation" {
-		t.Errorf("single-character hit = %+v", h)
+	if _, _, det := firstSnippet("偏"); det.Kind != "annotation" {
+		t.Errorf("single-character hit detail = %+v, want annotation", det)
 	}
 }
 
@@ -171,8 +172,12 @@ func TestSearchSingleCJKTermReachesEnglishPapers(t *testing.T) {
 
 	insertPaper(t, db, seedPaper{id: "p-rl", seq: 1, title: "Playing Atari with Deep Reinforcement Learning", addedAt: 1000})
 	insertPaper(t, db, seedPaper{id: "p-adam", seq: 2, title: "Adam: A Method for Stochastic Optimization", addedAt: 1001})
-	insertChunk(t, db, "", seedChunk{id: 1, paperID: "p-rl", kind: "text", ordinal: 0, text: "We apply reinforcement learning to Atari games."})
-	insertChunk(t, db, "", seedChunk{id: 2, paperID: "p-adam", kind: "text", ordinal: 0, text: "We propose a first-order gradient-based optimizer."})
+	insertPaperDocBlocks(t, db, "p-rl", "att-rl", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "We apply reinforcement learning to Atari games.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperDocBlocks(t, db, "p-adam", "att-adam", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "We propose a first-order gradient-based optimizer.", Spans: []docjson.Span{{Page: 0}}},
+	})
 
 	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {

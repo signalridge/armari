@@ -1,8 +1,6 @@
 package search
 
 import (
-	"database/sql"
-	"fmt"
 	"sort"
 	"strings"
 	"unicode"
@@ -10,45 +8,8 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
-	"github.com/signalridge/armari/internal/domain/model"
 )
-
-func buildChunkLocator(
-	chunkID int64,
-	attachmentID sql.NullString,
-	sha256 string,
-	pageStart sql.NullInt64,
-	rawRects sql.NullString,
-	quote string,
-) (*model.Locator, error) {
-	if !attachmentID.Valid || attachmentID.String == "" {
-		return nil, nil
-	}
-	var entries []docjson.PageRect
-	if rawRects.Valid {
-		var err error
-		entries, err = docjson.ParseChunkRects(rawRects.String)
-		if err != nil {
-			return nil, fmt.Errorf("search: chunk %d: %w", chunkID, err)
-		}
-	}
-	var ps *int
-	if pageStart.Valid {
-		v := int(pageStart.Int64)
-		ps = &v
-	}
-	return docjson.BuildChunkLocator(docjson.ChunkLocatorOptions{
-		AttachmentID:     attachmentID.String,
-		SHA256:           sha256,
-		PageStart:        ps,
-		Rects:            entries,
-		Quote:            quote,
-		MaxQuoteRunes:    200,
-		FallbackAllRects: false,
-	}), nil
-}
 
 type foldedText struct {
 	runes   []rune

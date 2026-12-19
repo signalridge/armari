@@ -10,7 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/store"
 )
@@ -58,13 +59,8 @@ func TestSearchRerankerTopKCapAndFailOpen(t *testing.T) {
 			title:   title,
 			addedAt: int64(1000 + i),
 		})
-		insertChunk(t, db, "", seedChunk{
-			id:          int64(i + 1),
-			paperID:     pid,
-			sectionPath: "Body",
-			ordinal:     0,
-			text:        body,
-			tokenCount:  10,
+		insertPaperDocBlocks(t, db, pid, fmt.Sprintf("att-%02d", i), []docjson.Block{
+			{Type: docjson.BlockParagraph, Text: body, Spans: []docjson.Span{{Page: 0}}},
 		})
 	}
 
@@ -86,16 +82,17 @@ func TestSearchRerankerTopKCapAndFailOpen(t *testing.T) {
 		Embedder:   &stubSearchEmbedder{dim: 4},
 		Reranker:   rr,
 		RerankTopK: 99, // exceeds hard cap 30
+		LibraryDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.SearchPassages(ctx, search.PassageSearchRequest{
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
 		Query: "retrieval",
 		Limit: 10,
 	})
 	if err != nil {
-		t.Fatalf("SearchPassages failed: %v", err)
+		t.Fatalf("SearchPapers failed: %v", err)
 	}
 	if rr.gotCount > search.MaxRerankTopK || rr.gotCount == 0 {
 		t.Fatalf("reranker received %d candidates, want (0, %d]", rr.gotCount, search.MaxRerankTopK)
@@ -114,11 +111,12 @@ func TestSearchRerankerTopKCapAndFailOpen(t *testing.T) {
 		Embedder:   &stubSearchEmbedder{dim: 4},
 		Reranker:   failingRR,
 		RerankTopK: 0, // defaults to 10
+		LibraryDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	resFallback, err := sFailOpen.SearchPassages(ctx, search.PassageSearchRequest{
+	resFallback, err := sFailOpen.SearchPapers(ctx, search.PaperSearchRequest{
 		Query: "retrieval",
 		Limit: 10,
 	})
@@ -135,12 +133,12 @@ func TestSearchRerankerTopKCapAndFailOpen(t *testing.T) {
 	// Canceled context must propagate instead of failing open.
 	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := sFailOpen.SearchPassages(canceledCtx, search.PassageSearchRequest{Query: "retrieval", Limit: 5}); !errors.Is(err, context.Canceled) {
+	if _, err := sFailOpen.SearchPapers(canceledCtx, search.PaperSearchRequest{Query: "retrieval", Limit: 5}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected context.Canceled propagation, got %v", err)
 	}
 }
 
-func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
+func TestSearchPapersRerankPrivacyAndGracefulDegradation(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	db, err := store.Open(ctx, t.TempDir(), store.Options{})
@@ -150,45 +148,60 @@ func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
 	defer func() { _ = db.Close() }()
 
 	nextSeq := 0
-	insertPaperAndChunk := func(id, title, text string, priv int) {
+	insertPaperAndDoc := func(id, title, text string, priv int) {
 		t.Helper()
 		nextSeq++
-		_, err := db.Writer().ExecContext(ctx, `
+		attID := "att-" + id
+		sha := strings.Repeat("a", 60) + fmt.Sprintf("%04d", nextSeq)
+		if _, err := db.Writer().ExecContext(ctx, `
 			INSERT INTO papers (id, seq, title, type, private, added_at, updated_at)
 			VALUES (?, ?, ?, 'article', ?, 1700000000000, 1700000000000)
-		`, id, nextSeq, title, priv)
-		if err != nil {
+		`, id, nextSeq, title, priv); err != nil {
 			t.Fatalf("insert paper: %v", err)
 		}
-		res, err := db.Writer().ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (?, 'text', 'Intro', 0, ?, 12)
-		`, id, text)
-		if err != nil {
-			t.Fatalf("insert chunk: %v", err)
+		if _, err := db.Writer().ExecContext(ctx, `
+			INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, state, added_at)
+			VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 100, 1000, 1, 'ok', 1000)
+		`, attID, id, id+"/main.pdf", sha); err != nil {
+			t.Fatalf("insert attachment: %v", err)
 		}
-		cid, _ := res.LastInsertId()
+		doc := &docjson.Document{
+			AttachmentSHA256: sha,
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg",
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792, Label: "1"}},
+			Blocks: []docjson.Block{
+				{ID: "b1", Type: docjson.BlockParagraph, Text: text, Spans: []docjson.Span{{Page: 0}}},
+			},
+		}
+		prep, err := paperdoc.PrepareFromDoc(id, attID, sha, doc, 1700000000000)
+		if err != nil {
+			t.Fatalf("PrepareFromDoc: %v", err)
+		}
 		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
-			return ftsindex.InsertChunk(ctx, tx, cid, text)
+			_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+			return err
 		}); err != nil {
-			t.Fatalf("insert chunk_fts: %v", err)
+			t.Fatalf("UpsertTx: %v", err)
 		}
 	}
 
-	insertPaperAndChunk("p1", "Paper One", "transformer attention mechanisms baseline", 0)
-	insertPaperAndChunk("p2", "Paper Two", "transformer attention mechanisms rerank target", 0)
+	insertPaperAndDoc("p1", "Paper One", "transformer attention mechanisms baseline", 0)
+	insertPaperAndDoc("p2", "Paper Two", "transformer attention mechanisms rerank target", 0)
 
+	libDir := t.TempDir()
 	// Baseline order before reranking.
-	sBase, err := search.New(db.Reader(), search.Options{})
+	sBase, err := search.New(db.Reader(), search.Options{LibraryDir: libDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	baseRes, err := sBase.SearchPassages(ctx, search.PassageSearchRequest{Query: "transformer attention", ExcludePrivate: true})
+	baseRes, err := sBase.SearchPapers(ctx, search.PaperSearchRequest{Query: "transformer attention", ExcludePrivate: true})
 	if err != nil || len(baseRes.Hits) != 2 {
-		t.Fatalf("baseline SearchPassages: hits=%d err=%v", len(baseRes.Hits), err)
+		t.Fatalf("baseline SearchPapers: hits=%d err=%v", len(baseRes.Hits), err)
 	}
 
-	// 1. Reranker reverses order to promote the second passage first without mixing raw scores.
+	// 1. Reranker reverses order without mixing raw scores.
 	rr := &stubLocalityReranker{
 		loopback: false,
 		fn: func(_ context.Context, _ string, docs []string) ([]float64, error) {
@@ -199,13 +212,13 @@ func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
 			return scores, nil
 		},
 	}
-	s, err := search.New(db.Reader(), search.Options{Reranker: rr, RerankTopK: 10})
+	s, err := search.New(db.Reader(), search.Options{Reranker: rr, RerankTopK: 10, LibraryDir: libDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "transformer attention", ExcludePrivate: true})
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "transformer attention", ExcludePrivate: true})
 	if err != nil {
-		t.Fatalf("SearchPassages: %v", err)
+		t.Fatalf("SearchPapers: %v", err)
 	}
 	if len(res.Hits) != 2 || rr.calls.Load() != 1 {
 		t.Fatalf("expected 2 hits and 1 rerank call, got hits=%d calls=%d", len(res.Hits), rr.calls.Load())
@@ -214,7 +227,6 @@ func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
 		t.Fatalf("expected reranker to reverse order: base=[%s,%s] got=[%s,%s]",
 			baseRes.Hits[0].PaperID, baseRes.Hits[1].PaperID, res.Hits[0].PaperID, res.Hits[1].PaperID)
 	}
-	// Verify RRF scores are preserved untouched (never mixed with cross-encoder scores).
 	if res.Hits[0].Score != baseRes.Hits[1].Score || res.Hits[1].Score != baseRes.Hits[0].Score {
 		t.Fatalf("expected pure RRF scores preserved: base=[%v,%v] got=[%v,%v]",
 			baseRes.Hits[1].Score, baseRes.Hits[0].Score, res.Hits[0].Score, res.Hits[1].Score)
@@ -227,29 +239,29 @@ func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
 			return nil, errors.New("upstream unavailable")
 		},
 	}
-	sErr, err := search.New(db.Reader(), search.Options{Reranker: rrErr})
+	sErr, err := search.New(db.Reader(), search.Options{Reranker: rrErr, LibraryDir: libDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	resDeg, err := sErr.SearchPassages(ctx, search.PassageSearchRequest{Query: "transformer attention"})
+	resDeg, err := sErr.SearchPapers(ctx, search.PaperSearchRequest{Query: "transformer attention"})
 	if err != nil || len(resDeg.Hits) != 2 || resDeg.DegradedReason == "" {
 		t.Fatalf("expected graceful degradation with 2 hits, got hits=%d degraded=%q err=%v", len(resDeg.Hits), resDeg.DegradedReason, err)
 	}
 
-	// 3. Remote reranker MUST NOT be called when candidate passages include a private paper.
-	insertPaperAndChunk("p3-priv", "Private Manuscript", "transformer attention confidential draft", 1)
+	// 3. Remote reranker MUST NOT be called when candidate window includes a private paper.
+	insertPaperAndDoc("p3-priv", "Private Manuscript", "transformer attention confidential draft", 1)
 	rrRemote := &stubLocalityReranker{
 		loopback: false,
 		fn: func(context.Context, string, []string) ([]float64, error) {
-			t.Fatal("remote reranker must not receive private paper passages")
+			t.Fatal("remote reranker must not receive private paper text")
 			return nil, nil
 		},
 	}
-	sPriv, err := search.New(db.Reader(), search.Options{Reranker: rrRemote})
+	sPriv, err := search.New(db.Reader(), search.Options{Reranker: rrRemote, LibraryDir: libDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	resPriv, err := sPriv.SearchPassages(ctx, search.PassageSearchRequest{Query: "transformer attention", ExcludePrivate: false})
+	resPriv, err := sPriv.SearchPapers(ctx, search.PaperSearchRequest{Query: "transformer attention", ExcludePrivate: false})
 	if err != nil || len(resPriv.Hits) != 3 {
 		t.Fatalf("expected 3 hits without remote rerank call, got %d err=%v", len(resPriv.Hits), err)
 	}
@@ -269,11 +281,11 @@ func TestSearchPassagesRerankPrivacyAndGracefulDegradation(t *testing.T) {
 			return scores, nil
 		},
 	}
-	sBuiltinPriv, err := search.New(db.Reader(), search.Options{Reranker: rrBuiltin})
+	sBuiltinPriv, err := search.New(db.Reader(), search.Options{Reranker: rrBuiltin, LibraryDir: libDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	resBuiltinPriv, err := sBuiltinPriv.SearchPassages(ctx, search.PassageSearchRequest{Query: "transformer attention", ExcludePrivate: false})
+	resBuiltinPriv, err := sBuiltinPriv.SearchPapers(ctx, search.PaperSearchRequest{Query: "transformer attention", ExcludePrivate: false})
 	if err != nil || len(resBuiltinPriv.Hits) != 3 || resBuiltinPriv.Hits[0].PaperID != "p3-priv" {
 		t.Fatalf("expected built-in reranker to run on private papers and promote p3-priv, got %+v err=%v", resBuiltinPriv.Hits, err)
 	}
@@ -292,33 +304,46 @@ func TestRegression_SearchPapersRerankScoreScaleDoesNotInvertRanking(t *testing.
 	insert := func(id, title, text string) {
 		t.Helper()
 		nextSeq++
+		attID := "att-" + id
+		sha := strings.Repeat("b", 60) + fmt.Sprintf("%04d", nextSeq)
 		if _, err := db.Writer().ExecContext(ctx, `
 			INSERT INTO papers (id, seq, title, type, private, added_at, updated_at)
 			VALUES (?, ?, ?, 'article', 0, 1700000000000, 1700000000000)
 		`, id, nextSeq, title); err != nil {
 			t.Fatalf("insert paper %s: %v", id, err)
 		}
-		res, err := db.Writer().ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (?, 'text', 'Intro', 0, ?, 12)
-		`, id, text)
-		if err != nil {
-			t.Fatalf("insert chunk %s: %v", id, err)
+		if _, err := db.Writer().ExecContext(ctx, `
+			INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, state, added_at)
+			VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 100, 1000, 1, 'ok', 1000)
+		`, attID, id, id+"/main.pdf", sha); err != nil {
+			t.Fatalf("insert attachment %s: %v", id, err)
 		}
-		cid, _ := res.LastInsertId()
+		doc := &docjson.Document{
+			AttachmentSHA256: sha,
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg",
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792, Label: "1"}},
+			Blocks: []docjson.Block{
+				{ID: "b1", Type: docjson.BlockParagraph, Text: text, Spans: []docjson.Span{{Page: 0}}},
+			},
+		}
+		prep, err := paperdoc.PrepareFromDoc(id, attID, sha, doc, 1700000000000)
+		if err != nil {
+			t.Fatalf("PrepareFromDoc: %v", err)
+		}
 		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
-			return ftsindex.InsertChunk(ctx, tx, cid, text)
+			_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+			return err
 		}); err != nil {
-			t.Fatalf("insert chunk_fts %s: %v", id, err)
+			t.Fatalf("UpsertTx %s: %v", id, err)
 		}
 	}
 
-	// Titles do not match the query so SearchPapers ranks purely via body passages.
 	insert("p_tail", "Alpha", "sparse attention kernel benchmark alpha")
 	insert("p_second", "Beta", "sparse attention kernel benchmark beta")
 	insert("p_best", "Gamma", "sparse attention kernel benchmark gamma")
 
-	// Cross-encoder returns negative logits for top 2 while p_tail is un-scored (-Inf).
 	rr := &stubLocalityReranker{
 		loopback: true,
 		fn: func(_ context.Context, _ string, docs []string) ([]float64, error) {
@@ -337,7 +362,7 @@ func TestRegression_SearchPapersRerankScoreScaleDoesNotInvertRanking(t *testing.
 		},
 	}
 
-	s, err := search.New(db.Reader(), search.Options{Reranker: rr, RerankTopK: 3})
+	s, err := search.New(db.Reader(), search.Options{Reranker: rr, RerankTopK: 3, LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}

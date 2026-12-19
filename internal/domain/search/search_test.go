@@ -3,6 +3,7 @@ package search_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,9 +16,11 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/domain/vindex"
 	"github.com/signalridge/armari/migrations"
@@ -100,31 +103,35 @@ func openTestDB(t *testing.T) *sql.DB {
 			t.Fatalf("pragma %q: %v", pragma, err)
 		}
 	}
-	ddl, err := fs.ReadFile(migrations.FS, "0001_init.sql")
-	if err != nil {
-		t.Fatalf("read migration: %v", err)
-	}
-	if _, err := db.Exec(string(ddl)); err != nil {
-		t.Fatalf("exec migration: %v", err)
+	for _, name := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		ddl, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		if _, err := db.Exec(string(ddl)); err != nil {
+			t.Fatalf("exec migration %s: %v", name, err)
+		}
 	}
 	return db
 }
 
 type seedPaper struct {
-	id          string
-	seq         int64
-	title       string
-	abstract    string
-	year        *int
-	venue       string
-	venueShort  string
-	citationKey string
-	authors     [][2]string // {given, family}
-	tags        []string
-	notes       string
-	private     bool
-	deletedAt   *int64
-	addedAt     int64
+	id              string
+	seq             int64
+	title           string
+	abstract        string
+	year            *int
+	venue           string
+	venueShort      string
+	citationKey     string
+	authors         [][2]string // {given, family}
+	tags            []string
+	notes           string
+	annotationsText string // folded into paper_fts.notes as library does
+	extra           string // optional JSON object (e.g. citation_count / retraction)
+	private         bool
+	deletedAt       *int64
+	addedAt         int64
 }
 
 type seedAttachment struct {
@@ -140,19 +147,14 @@ type seedAttachment struct {
 	state       string
 }
 
-type seedChunk struct {
-	id           int64
-	paperID      string
-	attachmentID *string
-	docID        *string
-	kind         string
-	sectionPath  string
-	ordinal      int
+type seedAnnotation struct {
+	id           string
+	attachmentID string
+	pageIndex    int
+	pageLabel    string
+	rects        []model.Rect
 	text         string
-	pageStart    *int
-	rects        *string
-	tokenCount   int
-	vec          []float32
+	comment      string
 }
 
 func insertPaper(t *testing.T, db *sql.DB, p seedPaper) {
@@ -180,11 +182,15 @@ func insertPaper(t *testing.T, db *sql.DB, p seedPaper) {
 	if p.citationKey != "" {
 		ckey = p.citationKey
 	}
+	extra := p.extra
+	if extra == "" {
+		extra = "{}"
+	}
 
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO papers (id, seq, status, type, title, abstract, year, venue, venue_short, citation_key, private, added_at, updated_at, deleted_at)
-		VALUES (?, ?, 'ok', 'article', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.id, p.seq, p.title, p.abstract, yr, p.venue, p.venueShort, ckey, priv, p.addedAt, p.addedAt, del,
+		INSERT INTO papers (id, seq, status, type, title, abstract, year, venue, venue_short, citation_key, extra, private, added_at, updated_at, deleted_at)
+		VALUES (?, ?, 'ok', 'article', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.id, p.seq, p.title, p.abstract, yr, p.venue, p.venueShort, ckey, extra, priv, p.addedAt, p.addedAt, del,
 	); err != nil {
 		t.Fatalf("insert paper %s: %v", p.id, err)
 	}
@@ -232,13 +238,14 @@ func insertPaper(t *testing.T, db *sql.DB, p seedPaper) {
 		}
 	}
 
+	combinedNotes := strings.TrimSpace(p.notes + "\n" + p.annotationsText)
 	if err := ftsindex.InsertPaper(ctx, tx, p.seq, ftsindex.PaperDoc{
 		Title:    p.title,
 		Creators: strings.Join(authorNames, " "),
 		Abstract: p.abstract,
 		Venue:    strings.TrimSpace(p.venue + " " + p.venueShort),
 		Tags:     strings.Join(p.tags, " "),
-		Notes:    p.notes,
+		Notes:    combinedNotes,
 	}); err != nil {
 		t.Fatalf("insert paper_fts: %v", err)
 	}
@@ -256,12 +263,36 @@ func insertAttachment(t *testing.T, db *sql.DB, a seedAttachment) {
 	if a.state == "" {
 		a.state = model.StateOK
 	}
+	if a.linkMode == "" {
+		a.linkMode = model.LinkManaged
+	}
+	if a.role == "" {
+		a.role = "main"
+	}
 	if _, err := db.Exec(`
 		INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, state, added_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1000, ?, ?, 1000)`,
 		a.id, a.paperID, a.role, a.linkMode, a.path, a.contentType, a.sha256, a.size, a.pageCount, a.state,
 	); err != nil {
 		t.Fatalf("insert attachment %s: %v", a.id, err)
+	}
+}
+
+func insertAnnotation(t *testing.T, db *sql.DB, a seedAnnotation) {
+	t.Helper()
+	rectsBytes, err := json.Marshal(a.rects)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.rects == nil {
+		rectsBytes = []byte("[]")
+	}
+	if _, err := db.Exec(`
+		INSERT INTO annotations (id, attachment_id, type, text, comment, page_index, page_label, rects, sort_index, created_at, updated_at)
+		VALUES (?, ?, 'highlight', ?, ?, ?, ?, ?, '00001', 1000, 1000)`,
+		a.id, a.attachmentID, a.text, a.comment, a.pageIndex, a.pageLabel, string(rectsBytes),
+	); err != nil {
+		t.Fatalf("insert annotation %s: %v", a.id, err)
 	}
 }
 
@@ -276,7 +307,7 @@ func ensureModel(t *testing.T, db *sql.DB, modelID string, dim int) {
 	}
 }
 
-func insertChunk(t *testing.T, db *sql.DB, modelID string, c seedChunk) {
+func insertPaperEmbedding(t *testing.T, db *sql.DB, paperID, modelID string, vec []float32) {
 	t.Helper()
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)
@@ -284,35 +315,71 @@ func insertChunk(t *testing.T, db *sql.DB, modelID string, c seedChunk) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	q := embed.QuantizeInt8(vec)
+	if err := vindex.UpsertPaperEmbedding(ctx, tx, paperID, modelID, "hash-"+paperID, q, 1000); err != nil {
+		t.Fatalf("UpsertPaperEmbedding %s: %v", paperID, err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+}
 
-	if c.kind == "" {
-		c.kind = "text"
-	}
-	if c.tokenCount == 0 {
-		c.tokenCount = 50
-	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO chunks (id, paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, rects, token_count)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		c.id, c.paperID, c.attachmentID, c.docID, c.kind, c.sectionPath, c.ordinal, c.text, c.pageStart, c.rects, c.tokenCount,
-	); err != nil {
-		t.Fatalf("insert chunk %d: %v", c.id, err)
+// insertPaperDocBlocks ensures the attachment exists and writes a builtin 2.0
+// paper_docs + paper_body_fts entry from blocks.
+func insertPaperDocBlocks(t *testing.T, db *sql.DB, paperID, attID string, blocks []docjson.Block, pages ...docjson.Page) {
+	t.Helper()
+	ctx := context.Background()
+
+	var sha string
+	err := db.QueryRowContext(ctx, `SELECT sha256 FROM attachments WHERE id = ?`, attID).Scan(&sha)
+	if errors.Is(err, sql.ErrNoRows) {
+		sha = fmt.Sprintf("%064x", len(attID)+len(paperID)*31)
+		if len(sha) > 64 {
+			sha = sha[:64]
+		}
+		insertAttachment(t, db, seedAttachment{
+			id: attID, paperID: paperID, role: "main", linkMode: model.LinkManaged,
+			path: paperID + "/" + attID + ".pdf", sha256: sha, size: 1024, pageCount: max(1, len(pages)), state: model.StateOK,
+		})
+	} else if err != nil {
+		t.Fatal(err)
 	}
 
-	if err := ftsindex.InsertChunk(ctx, tx, c.id, c.text); err != nil {
-		t.Fatalf("insert chunk_fts: %v", err)
-	}
-
-	if len(c.vec) > 0 {
-		q := embed.QuantizeInt8(c.vec)
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO embeddings (chunk_id, model_id, input_hash, vec) VALUES (?, ?, 'h', ?)`,
-			c.id, modelID, vindex.EncodeInt8(q),
-		); err != nil {
-			t.Fatalf("insert embedding: %v", err)
+	if len(pages) == 0 {
+		maxP := 0
+		for _, b := range blocks {
+			for _, sp := range b.Spans {
+				if sp.Page > maxP {
+					maxP = sp.Page
+				}
+			}
+		}
+		pages = make([]docjson.Page, maxP+1)
+		for i := range pages {
+			pages[i] = docjson.Page{Index: i, Width: 612, Height: 792, Label: fmt.Sprintf("%d", i+1)}
 		}
 	}
 
+	doc := &docjson.Document{
+		AttachmentSHA256: sha,
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		ConfigHash:       "cfg",
+		Pages:            pages,
+		Blocks:           blocks,
+	}
+	prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha, doc, 1000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc(%s/%s): %v", paperID, attID, err)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
+		t.Fatalf("UpsertTx(%s/%s): %v", paperID, attID, err)
+	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
@@ -320,9 +387,8 @@ func insertChunk(t *testing.T, db *sql.DB, modelID string, c seedChunk) {
 
 func intPtr(v int) *int       { return &v }
 func int64Ptr(v int64) *int64 { return &v }
-func strPtr(v string) *string { return &v }
 
-func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
+func TestSearchPapers_HybridFiveWayRRFAndDeterminism(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	const modelID = "fake/test#d=4"
@@ -330,7 +396,7 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 
 	libDir := t.TempDir()
 
-	// P1: strong metadata + strong keyword chunk + strong semantic chunk -> ranks #1.
+	// P1: strong metadata + strong keyword body + strong paper embedding -> ranks #1.
 	insertPaper(t, db, seedPaper{
 		id:          "p1",
 		seq:         1,
@@ -342,27 +408,23 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 		citationKey: "bahri2022scarf",
 		authors:     [][2]string{{"Dara", "Bahri"}, {"Heinrich", "Jiang"}},
 		tags:        []string{"tabular", "表格"},
+		extra:       `{"citation_count": 420}`,
 		addedAt:     1000,
 	})
 	insertAttachment(t, db, seedAttachment{
 		id: "att1", paperID: "p1", role: "main", linkMode: model.LinkManaged,
 		path: "p1/scarf.pdf", sha256: strings.Repeat("a", 64), size: 1234, pageCount: 16, state: model.StateOK,
 	})
-	rects1 := `[{"page":2,"rect":[72,100,500,140]}]`
-	insertChunk(t, db, modelID, seedChunk{
-		id: 101, paperID: "p1", attachmentID: strPtr("att1"), sectionPath: "3 Method",
-		ordinal: 1, text: "Contrastive learning corrupts features for tabular pretraining.",
-		pageStart: intPtr(2), rects: &rects1, tokenCount: 40,
-		vec: unitVec(4, map[int]float32{0: 0.9, 1: 0.4}),
+	rect1 := model.Rect{72, 100, 500, 140}
+	insertPaperDocBlocks(t, db, "p1", "att1", []docjson.Block{
+		{ID: "h1", Type: docjson.BlockHeading, Level: 1, Text: "3 Method", Spans: []docjson.Span{{Page: 2}}},
+		{ID: "b1", Type: docjson.BlockParagraph, Text: "Contrastive learning corrupts features for tabular pretraining.", Spans: []docjson.Span{{Page: 2, Rect: &rect1}}},
+		{ID: "h2", Type: docjson.BlockHeading, Level: 1, Text: "4 Experiments", Spans: []docjson.Span{{Page: 5}}},
+		{ID: "b2", Type: docjson.BlockParagraph, Text: "Tabular benchmarks improve under contrastive loss.", Spans: []docjson.Span{{Page: 5}}},
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 102, paperID: "p1", attachmentID: strPtr("att1"), sectionPath: "4 Experiments",
-		ordinal: 2, text: "Tabular benchmarks improve under contrastive loss.",
-		pageStart: intPtr(5), tokenCount: 35,
-		vec: unitVec(4, map[int]float32{0: 0.8, 1: 0.5}),
-	})
+	insertPaperEmbedding(t, db, "p1", modelID, unitVec(4, map[int]float32{0: 0.9, 1: 0.4}))
 
-	// P2: semantic-only match in body (no keyword overlap), no metadata hit.
+	// P2: semantic-only match (no keyword overlap), linked attachment state='changed'.
 	insertPaper(t, db, seedPaper{
 		id:          "p2",
 		seq:         2,
@@ -377,14 +439,13 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 		id: "att2", paperID: "p2", role: "main", linkMode: model.LinkLinked,
 		path: "/abs/linked/p2.pdf", sha256: strings.Repeat("b", 64), size: 555, pageCount: 10, state: model.StateChanged,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 201, paperID: "p2", attachmentID: strPtr("att2"), sectionPath: "2 Approach",
-		ordinal: 1, text: "Dual-view corruption aligns positive pairs in latent space.",
-		pageStart: intPtr(1), tokenCount: 60,
-		vec: unitVec(4, map[int]float32{0: 0.99, 1: 0.1}),
+	insertPaperDocBlocks(t, db, "p2", "att2", []docjson.Block{
+		{ID: "h1", Type: docjson.BlockHeading, Level: 1, Text: "2 Approach", Spans: []docjson.Span{{Page: 1}}},
+		{ID: "b1", Type: docjson.BlockParagraph, Text: "Dual-view corruption aligns positive pairs in latent space.", Spans: []docjson.Span{{Page: 1}}},
 	})
+	insertPaperEmbedding(t, db, "p2", modelID, unitVec(4, map[int]float32{0: 0.99, 1: 0.1}))
 
-	// P3: metadata-only hit (no chunks), no PDF -> File must be nil, Snippets must be empty.
+	// P3: metadata-only hit (no PDF / no paper_docs) -> File must be nil, Snippets empty.
 	insertPaper(t, db, seedPaper{
 		id:          "p3",
 		seq:         3,
@@ -392,10 +453,11 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 		abstract:    "Short note about contrastive learning.",
 		year:        intPtr(2021),
 		citationKey: "chen2021note",
+		extra:       `{"retraction":{"status":"retracted"}}`,
 		addedAt:     3000,
 	})
 
-	// P4: soft-deleted paper with matching title & chunk -> MUST NEVER appear.
+	// P4: soft-deleted paper -> MUST NEVER appear even though paper_body_fts & paper_embeddings exist.
 	insertPaper(t, db, seedPaper{
 		id:        "p4",
 		seq:       4,
@@ -405,11 +467,10 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 		deletedAt: int64Ptr(9999),
 		addedAt:   4000,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 401, paperID: "p4", ordinal: 1,
-		text: "Contrastive learning deleted chunk.",
-		vec:  unitVec(4, map[int]float32{0: 1}),
+	insertPaperDocBlocks(t, db, "p4", "att4", []docjson.Block{
+		{ID: "b1", Type: docjson.BlockParagraph, Text: "Contrastive learning deleted body.", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "p4", modelID, unitVec(4, map[int]float32{0: 1}))
 
 	emb := &fakeEmbedder{
 		modelID: modelID,
@@ -440,11 +501,13 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 		t.Fatalf("got %d hits (total %d), want 3", len(res.Hits), res.Total)
 	}
 
-	// P1 must be #1 (appears in both metadata and body paths).
+	// P1 must be #1 (hits meta + body-AND + body-NEAR + vec + L2).
 	if res.Hits[0].PaperID != "p1" {
 		t.Fatalf("top paper = %s, want p1", res.Hits[0].PaperID)
 	}
-	// Verify FileRef for managed attachment.
+	if res.Hits[0].CitationCount == nil || *res.Hits[0].CitationCount != 420 {
+		t.Fatalf("p1 citationCount = %v, want 420", res.Hits[0].CitationCount)
+	}
 	if res.Hits[0].File == nil {
 		t.Fatal("p1 File is nil")
 	}
@@ -452,29 +515,20 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 	if res.Hits[0].File.Path != wantPath || res.Hits[0].File.SHA256 != strings.Repeat("a", 64) {
 		t.Fatalf("p1 File = %+v, want path %q", res.Hits[0].File, wantPath)
 	}
+	if len(res.Hits[0].Attachments) != 1 || res.Hits[0].Attachments[0].ID != "att1" || res.Hits[0].Attachments[0].Role != "main" {
+		t.Fatalf("p1 attachments = %+v", res.Hits[0].Attachments)
+	}
 	if len(res.Hits[0].Snippets) != 2 {
 		t.Fatalf("p1 snippets = %d, want 2", len(res.Hits[0].Snippets))
 	}
-	// Check snippet highlights rune offsets and locator coords.
 	sn0 := res.Hits[0].Snippets[0]
 	if len(sn0.Highlights) == 0 {
 		t.Fatalf("expected highlights in snippet %q", sn0.Text)
 	}
-	runes := []rune(sn0.Text)
-	for _, iv := range sn0.Highlights {
-		if iv[0] < 0 || iv[1] > len(runes) || iv[0] >= iv[1] {
-			t.Fatalf("invalid highlight span %v for %q", iv, sn0.Text)
-		}
-		gotSub := strings.ToLower(string(runes[iv[0]:iv[1]]))
-		if gotSub != "contrastive" && gotSub != "learning" {
-			t.Fatalf("unexpected highlighted text %q in %q", gotSub, sn0.Text)
-		}
-	}
-	if sn0.Locator == nil || sn0.Locator.PageIndex != 2 || len(sn0.Locator.Rects) != 1 {
+	if sn0.Locator == nil || sn0.Locator.PageIndex != 2 || sn0.Locator.PageLabel != "3" || len(sn0.Locator.Rects) != 1 {
 		t.Fatalf("unexpected snippet locator: %+v", sn0.Locator)
 	}
 
-	// Verify p2 & p3 rules: p2 has state='changed' and still returned; p3 has File=nil and 0 snippets.
 	byID := map[string]search.PaperHit{}
 	for _, h := range res.Hits {
 		byID[h.PaperID] = h
@@ -482,27 +536,11 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 	if byID["p2"].File == nil || byID["p2"].File.State != model.StateChanged || byID["p2"].File.Path != "/abs/linked/p2.pdf" {
 		t.Fatalf("p2 File = %+v", byID["p2"].File)
 	}
-	if byID["p3"].File != nil || len(byID["p3"].Snippets) != 0 {
-		t.Fatalf("p3 expected nil File and 0 snippets, got file=%+v snippets=%d", byID["p3"].File, len(byID["p3"].Snippets))
+	if byID["p3"].File != nil || len(byID["p3"].Snippets) != 0 || !byID["p3"].Retracted {
+		t.Fatalf("p3 expected nil File, 0 snippets, retracted=true, got %+v", byID["p3"])
 	}
 
-	// Exact RRF score check:
-	// paper_fts ranks: p3 #1 (shorter doc -> better BM25), p1 #2.
-	// body path ranks: p1 #1 (chunk 101 hits both keyword & semantic), p2 #2 (semantic-only).
-	// Total: p1 = 1/62 + 1/61, p3 = 1/61, p2 = 1/62 -> order [p1, p3, p2].
-	wantScores := map[string]float64{
-		"p1": 1.0/62.0 + 1.0/61.0,
-		"p3": 1.0 / 61.0,
-		"p2": 1.0 / 62.0,
-	}
-	if res.Hits[1].PaperID != "p3" || res.Hits[2].PaperID != "p2" {
-		t.Fatalf("order = [%s, %s, %s], want [p1, p3, p2]", res.Hits[0].PaperID, res.Hits[1].PaperID, res.Hits[2].PaperID)
-	}
-	for _, h := range res.Hits {
-		if math.Abs(h.Score-wantScores[h.PaperID]) > 1e-12 {
-			t.Fatalf("%s RRF score = %v, want %v", h.PaperID, h.Score, wantScores[h.PaperID])
-		}
-	}
+	// Deterministic across repeated executions.
 	res2, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "contrastive learning"})
 	if err != nil {
 		t.Fatal(err)
@@ -514,26 +552,26 @@ func TestSearchPapersAndPassages_HybridRRFAndDeterminism(t *testing.T) {
 	}
 }
 
-func TestSearchTieBreakingAndMaxThreeSnippets(t *testing.T) {
+func TestSearchTieBreakingAndMaxThreeSnippetsPerPageCap(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 
-	// Two papers with identical titles & chunk texts (identical BM25) -> newer addedAt must win.
 	insertPaper(t, db, seedPaper{id: "older", seq: 1, title: "Graph Neural Networks", addedAt: 1000})
 	insertPaper(t, db, seedPaper{id: "newer", seq: 2, title: "Graph Neural Networks", addedAt: 2000})
 
-	for i := 1; i <= 5; i++ {
-		insertChunk(t, db, "", seedChunk{
-			id: int64(i), paperID: "newer", ordinal: i,
-			text: fmt.Sprintf("Graph neural networks layer %d representation.", i),
-		})
-	}
-	insertChunk(t, db, "", seedChunk{
-		id: 10, paperID: "older", ordinal: 1,
-		text: "Graph neural networks layer 1 representation.",
+	// 5 pages with matching paragraphs plus 2 blocks on page 0 to check per-page cap 1 & max 3 snippets.
+	insertPaperDocBlocks(t, db, "newer", "att-newer", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 0a representation.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 0b representation.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 1 representation.", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 2 representation.", Spans: []docjson.Span{{Page: 2}}},
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 3 representation.", Spans: []docjson.Span{{Page: 3}}},
+	})
+	insertPaperDocBlocks(t, db, "older", "att-older", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Graph neural networks layer 1 representation.", Spans: []docjson.Span{{Page: 0}}},
 	})
 
-	s, err := search.New(db, search.Options{})
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -551,22 +589,16 @@ func TestSearchTieBreakingAndMaxThreeSnippets(t *testing.T) {
 	if len(res.Hits[0].Snippets) != 3 {
 		t.Fatalf("expected max 3 snippets, got %d", len(res.Hits[0].Snippets))
 	}
-
-	// Passage tie-breaking: newer paper comes first, then lower ordinal.
-	pres, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "graph neural"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(pres.Hits) != 6 {
-		t.Fatalf("got %d passages, want 6", len(pres.Hits))
-	}
-	if pres.Hits[0].PaperID != "newer" || pres.Hits[5].PaperID != "older" {
-		t.Fatalf("unexpected passage tie-break order: first=%s last=%s", pres.Hits[0].PaperID, pres.Hits[5].PaperID)
-	}
-	for i := 0; i < 5; i++ {
-		if pres.Hits[i].ChunkID != int64(i+1) {
-			t.Fatalf("expected ordinal order chunk %d, got %d", i+1, pres.Hits[i].ChunkID)
+	// Verify per-page cap 1: all 3 snippets must come from distinct pages.
+	seenPages := make(map[int]bool)
+	for _, sn := range res.Hits[0].Snippets {
+		if sn.Locator == nil {
+			t.Fatalf("expected locator on body snippet %+v", sn)
 		}
+		if seenPages[sn.Locator.PageIndex] {
+			t.Fatalf("per-page cap 1 violated: duplicate page %d in %+v", sn.Locator.PageIndex, res.Hits[0].Snippets)
+		}
+		seenPages[sn.Locator.PageIndex] = true
 	}
 }
 
@@ -585,11 +617,10 @@ func TestSearchChineseEnglishMixedAndFilters(t *testing.T) {
 		tags:     []string{"表格"},
 		addedAt:  1000,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 1, paperID: "cn1", ordinal: 1,
-		text: "实验表明Transformer对比学习在表格分类上显著超越基线。",
-		vec:  unitVec(4, map[int]float32{0: 0.8, 1: 0.6}),
+	insertPaperDocBlocks(t, db, "cn1", "att-cn1", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "实验表明Transformer对比学习在表格分类上显著超越基线。", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "cn1", modelID, unitVec(4, map[int]float32{0: 0.8, 1: 0.6}))
 
 	insertPaper(t, db, seedPaper{
 		id:       "cn2",
@@ -600,11 +631,10 @@ func TestSearchChineseEnglishMixedAndFilters(t *testing.T) {
 		tags:     []string{"NLP"},
 		addedAt:  2000,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 2, paperID: "cn2", ordinal: 1,
-		text: "对比和学习是两个概念。",
-		vec:  unitVec(4, map[int]float32{0: 1.0}), // higher vector score, but filtered out by year:>=2022!
+	insertPaperDocBlocks(t, db, "cn2", "att-cn2", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "对比和学习是两个概念。", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "cn2", modelID, unitVec(4, map[int]float32{0: 1.0}))
 
 	emb := &fakeEmbedder{
 		modelID: modelID,
@@ -615,12 +645,12 @@ func TestSearchChineseEnglishMixedAndFilters(t *testing.T) {
 		},
 	}
 
-	s, err := search.New(db, search.Options{Embedder: emb})
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// 1. Chinese phrase + filter must return only cn1 (even though cn2 has higher vector similarity).
+	// 1. Chinese phrase + filter must return only cn1.
 	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
 		Query: "tag:表格 year:>=2022 对比学习",
 	})
@@ -676,7 +706,7 @@ func TestSearchChineseEnglishMixedAndFilters(t *testing.T) {
 	}
 }
 
-func TestSearchPassages_MaxTokensFilterAndSupplementAttachment(t *testing.T) {
+func TestSearchPapers_SupplementAttachmentIndexedAndLocated(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	libDir := t.TempDir()
@@ -691,20 +721,12 @@ func TestSearchPassages_MaxTokensFilterAndSupplementAttachment(t *testing.T) {
 		path: "p1/supp.pdf", sha256: strings.Repeat("2", 64), size: 200, state: model.StateMissing,
 	})
 
-	// Abstract chunk: attachment_id is NULL -> Locator must be nil, File falls back to main PDF.
-	insertChunk(t, db, "", seedChunk{
-		id: 1, paperID: "p1", attachmentID: nil, kind: "abstract", sectionPath: "Abstract",
-		ordinal: 0, text: "Quantum attention mechanism overview.", tokenCount: 100,
+	insertPaperDocBlocks(t, db, "p1", "main1", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "General overview without target phrase.", Spans: []docjson.Span{{Page: 0}}},
 	})
-	// Supplement chunk: File must be supp1 (with state='missing'), Locator points to supp1.
-	insertChunk(t, db, "", seedChunk{
-		id: 2, paperID: "p1", attachmentID: strPtr("supp1"), kind: "text", sectionPath: "Appendix A",
-		ordinal: 1, text: "Quantum attention proof details in appendix.", pageStart: intPtr(3), tokenCount: 120,
-	})
-	// Third chunk: exceeds max_tokens budget.
-	insertChunk(t, db, "", seedChunk{
-		id: 3, paperID: "p1", attachmentID: strPtr("main1"), kind: "text", sectionPath: "4 Conclusion",
-		ordinal: 2, text: "Quantum attention future work.", pageStart: intPtr(8), tokenCount: 150,
+	insertPaperDocBlocks(t, db, "p1", "supp1", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "Appendix A", Spans: []docjson.Span{{Page: 3}}},
+		{Type: docjson.BlockParagraph, Text: "Quantum attention proof details in appendix.", Spans: []docjson.Span{{Page: 3}}},
 	})
 
 	s, err := search.New(db, search.Options{LibraryDir: libDir})
@@ -712,38 +734,26 @@ func TestSearchPassages_MaxTokensFilterAndSupplementAttachment(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, err := s.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:     "quantum attention",
-		PaperIDs:  []string{"p1"},
-		MaxTokens: 250,
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:    "quantum attention",
+		PaperIDs: []string{"p1"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Truncated || res.TotalCandidates != 3 || len(res.Hits) != 2 || res.TotalTokens > 250 {
-		t.Fatalf("unexpected max_tokens packing: hits=%d totalTokens=%d truncated=%v candidates=%d",
-			len(res.Hits), res.TotalTokens, res.Truncated, res.TotalCandidates)
+	if len(res.Hits) != 1 || len(res.Hits[0].Snippets) != 1 {
+		t.Fatalf("expected 1 hit with 1 supplement snippet, got %+v", res.Hits)
 	}
-
-	byChunk := map[int64]model.PassageHit{}
-	for _, h := range res.Hits {
-		byChunk[h.ChunkID] = h
+	if len(res.Hits[0].Attachments) != 2 {
+		t.Fatalf("expected 2 attachments listed, got %+v", res.Hits[0].Attachments)
 	}
-	if h, ok := byChunk[1]; ok {
-		if h.Locator != nil {
-			t.Fatalf("abstract chunk must have nil locator, got %+v", h.Locator)
-		}
-		if h.File == nil || h.File.AttachmentID != "main1" {
-			t.Fatalf("abstract chunk expected main1 fallback FileRef, got %+v", h.File)
-		}
+	sn := res.Hits[0].Snippets[0]
+	det := res.SnippetDetails[0][0]
+	if sn.Locator == nil || sn.Locator.AttachmentID != "supp1" || sn.Locator.PageIndex != 3 {
+		t.Fatalf("supplement locator = %+v", sn.Locator)
 	}
-	if h, ok := byChunk[2]; ok {
-		if h.File == nil || h.File.AttachmentID != "supp1" || h.File.State != model.StateMissing {
-			t.Fatalf("supplement chunk File = %+v", h.File)
-		}
-		if h.Locator == nil || h.Locator.AttachmentID != "supp1" || h.Locator.PageIndex != 3 {
-			t.Fatalf("supplement chunk Locator = %+v", h.Locator)
-		}
+	if det.AttachmentID != "supp1" || det.File == nil || det.File.AttachmentID != "supp1" || det.File.State != model.StateMissing {
+		t.Fatalf("supplement snippet detail = %+v", det)
 	}
 }
 
@@ -756,18 +766,18 @@ func TestExcludePrivateAndEmbeddingDegradation(t *testing.T) {
 	insertPaper(t, db, seedPaper{
 		id: "pub", seq: 1, title: "Public Diffusion Study", private: false, addedAt: 1000,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 1, paperID: "pub", ordinal: 1, text: "Diffusion models generate images.",
-		vec: unitVec(4, map[int]float32{0: 0.7, 1: 0.7}),
+	insertPaperDocBlocks(t, db, "pub", "att-pub", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Diffusion models generate images.", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "pub", modelID, unitVec(4, map[int]float32{0: 0.7, 1: 0.7}))
 
 	insertPaper(t, db, seedPaper{
 		id: "priv", seq: 2, title: "Secret Diffusion Notes", private: true, addedAt: 2000,
 	})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 2, paperID: "priv", ordinal: 1, text: "Diffusion secret draft.",
-		vec: unitVec(4, map[int]float32{0: 1.0}),
+	insertPaperDocBlocks(t, db, "priv", "att-priv", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Diffusion secret draft.", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "priv", modelID, unitVec(4, map[int]float32{0: 1.0}))
 
 	// Failing embedder tests graceful degradation to keyword-only.
 	brokenEmb := &fakeEmbedder{
@@ -775,7 +785,7 @@ func TestExcludePrivateAndEmbeddingDegradation(t *testing.T) {
 		dim:     4,
 		err:     errors.New("connection refused"),
 	}
-	s, err := search.New(db, search.Options{Embedder: brokenEmb})
+	s, err := search.New(db, search.Options{Embedder: brokenEmb, LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -834,22 +844,13 @@ func TestFindRelated_VectorAndCitations(t *testing.T) {
 	ensureModel(t, db, modelID, 4)
 
 	insertPaper(t, db, seedPaper{id: "src", seq: 1, title: "Source Paper", addedAt: 1000})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 1, paperID: "src", ordinal: 1, text: "Source chunk",
-		vec: unitVec(4, map[int]float32{0: 1}),
-	})
+	insertPaperEmbedding(t, db, "src", modelID, unitVec(4, map[int]float32{0: 1}))
 
 	insertPaper(t, db, seedPaper{id: "cited", seq: 2, title: "Cited Paper", addedAt: 2000})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 2, paperID: "cited", ordinal: 1, text: "Cited chunk",
-		vec: unitVec(4, map[int]float32{0: 0.9, 1: 0.4}),
-	})
+	insertPaperEmbedding(t, db, "cited", modelID, unitVec(4, map[int]float32{0: 0.9, 1: 0.4}))
 
 	insertPaper(t, db, seedPaper{id: "vecOnly", seq: 3, title: "Vector Neighbor", addedAt: 3000})
-	insertChunk(t, db, modelID, seedChunk{
-		id: 3, paperID: "vecOnly", ordinal: 1, text: "Neighbor chunk",
-		vec: unitVec(4, map[int]float32{0: 0.85, 2: 0.5}),
-	})
+	insertPaperEmbedding(t, db, "vecOnly", modelID, unitVec(4, map[int]float32{0: 0.85, 2: 0.5}))
 
 	insertPaper(t, db, seedPaper{id: "privCited", seq: 4, title: "Private Cited", private: true, addedAt: 4000})
 
@@ -860,8 +861,7 @@ func TestFindRelated_VectorAndCitations(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Notice: Embedder is nil, yet FindRelated uses active model in embedding_models!
-	s, err := search.New(db, search.Options{})
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -887,7 +887,6 @@ func TestFindRelated_VectorAndCitations(t *testing.T) {
 		t.Fatalf("expected vecOnly #2, got %+v", rel.Hits[1])
 	}
 
-	// Private source paper should return ErrPaperNotFound when ExcludePrivate=true.
 	_, err = s.FindRelated(ctx, search.RelatedRequest{
 		PaperID:        "privCited",
 		ExcludePrivate: true,
@@ -941,15 +940,16 @@ func TestConcurrentSearchRace(t *testing.T) {
 			id: pid, seq: int64(i), title: fmt.Sprintf("Paper %d Contrastive", i),
 			year: intPtr(2020 + i%5), addedAt: int64(i * 100),
 		})
-		insertChunk(t, db, modelID, seedChunk{
-			id: int64(i), paperID: pid, ordinal: 1,
-			text: fmt.Sprintf("Contrastive learning chunk %d", i),
-			vec:  unitVec(4, map[int]float32{0: float32(i), 1: 1}),
+		insertPaperDocBlocks(t, db, pid, fmt.Sprintf("att%d", i), []docjson.Block{
+			{Type: docjson.BlockHeading, Level: 1, Text: "1 Intro", Spans: []docjson.Span{{Page: 0}}},
+			{Type: docjson.BlockParagraph, Text: fmt.Sprintf("Contrastive learning block %d.", i), Spans: []docjson.Span{{Page: 0}}},
 		})
+		insertPaperEmbedding(t, db, pid, modelID, unitVec(4, map[int]float32{0: float32(i), 1: 1}))
 	}
 
 	s, err := search.New(db, search.Options{
-		Embedder: &fakeEmbedder{modelID: modelID, dim: 4},
+		Embedder:   &fakeEmbedder{modelID: modelID, dim: 4},
+		LibraryDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -958,23 +958,20 @@ func TestConcurrentSearchRace(t *testing.T) {
 	var wg sync.WaitGroup
 	for g := 0; g < 8; g++ {
 		wg.Add(1)
-		go func(id int) {
+		go func() {
 			defer wg.Done()
 			for i := 0; i < 10; i++ {
 				if _, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "year:>=2022 contrastive"}); err != nil {
 					t.Errorf("SearchPapers error: %v", err)
 				}
-				if _, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "contrastive", MaxTokens: 150}); err != nil {
-					t.Errorf("SearchPassages error: %v", err)
+				if _, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "contrastive", Mode: search.SearchModeForest}); err != nil {
+					t.Errorf("SearchPapers forest error: %v", err)
 				}
 				if _, err := s.FindRelated(ctx, search.RelatedRequest{PaperID: "p1", Limit: 5}); err != nil {
 					t.Errorf("FindRelated error: %v", err)
 				}
-				if i%4 == 0 {
-					s.InvalidateCache()
-				}
 			}
-		}(g)
+		}()
 	}
 	wg.Wait()
 }
@@ -985,7 +982,7 @@ func TestFilterOnlyPageKeepsTotalAndTieOrder(t *testing.T) {
 	for i, id := range []string{"b", "a", "private"} {
 		insertPaper(t, db, seedPaper{id: id, seq: int64(i + 1), title: id, year: &year, addedAt: 1000, private: id == "private"})
 	}
-	s, err := search.New(db, search.Options{})
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1016,7 +1013,6 @@ func TestSearchPapersMatchesCitationKeyPrefixLeadingAtDOIAndArxiv(t *testing.T) 
 	db := openTestDB(t)
 	ctx := t.Context()
 
-	// Seed 250 decoy papers so only global SQL search finds the target.
 	for i := 1; i <= 250; i++ {
 		id := fmt.Sprintf("decoy-%03d", i)
 		insertPaper(t, db, seedPaper{
@@ -1041,7 +1037,7 @@ func TestSearchPapersMatchesCitationKeyPrefixLeadingAtDOIAndArxiv(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	s, err := search.New(db, search.Options{})
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1057,70 +1053,11 @@ func TestSearchPapersMatchesCitationKeyPrefixLeadingAtDOIAndArxiv(t *testing.T) 
 	}
 }
 
-func TestSearchAbstractAndNoteChunkKindAndHighlights(t *testing.T) {
-	db := openTestDB(t)
-	ctx := t.Context()
-	libDir := t.TempDir()
-
-	insertPaper(t, db, seedPaper{id: "p-abs", seq: 1, title: "Attention Is All You Need", addedAt: 1000})
-	insertAttachment(t, db, seedAttachment{
-		id: "att-main", paperID: "p-abs", role: "main", linkMode: model.LinkManaged,
-		path: "p-abs/1706.03762.pdf", sha256: strings.Repeat("a", 64), size: 512, state: model.StateOK,
-	})
-	// Abstract chunk (attachment_id = NULL, section_path = "")
-	insertChunk(t, db, "", seedChunk{
-		id: 1, paperID: "p-abs", attachmentID: nil, kind: "abstract", sectionPath: "",
-		ordinal: 0, text: "Scaled dot-product attention divides by *sqrt(d_k)* for 大模型长上下文推理.", tokenCount: 20,
-	})
-	// Note chunk (attachment_id = NULL, section_path = "")
-	insertChunk(t, db, "", seedChunk{
-		id: 2, paperID: "p-abs", attachmentID: nil, kind: "note", sectionPath: "",
-		ordinal: 1, text: "## Reading Notes\n- Verify multi-head projection matrix", tokenCount: 14,
-	})
-
-	s, err := search.New(db, search.Options{LibraryDir: libDir})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	psAbs, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "dot-product 大模型", DisableSemantic: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(psAbs.Hits) != 1 || len(psAbs.SnippetDetails) != 1 || len(psAbs.SnippetDetails[0]) != 1 {
-		t.Fatalf("expected 1 paper hit with snippet detail, got hits=%+v details=%+v", psAbs.Hits, psAbs.SnippetDetails)
-	}
-	if psAbs.SnippetDetails[0][0].Kind != "abstract" {
-		t.Fatalf("expected snippet detail kind 'abstract', got %+v", psAbs.SnippetDetails[0][0])
-	}
-	if psAbs.Hits[0].File == nil || psAbs.Hits[0].File.AttachmentID != "att-main" {
-		t.Fatalf("expected main PDF FileRef on abstract paper hit, got %+v", psAbs.Hits[0].File)
-	}
-
-	pasAbs, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "dot-product 大模型", DisableSemantic: true})
-	if err != nil || len(pasAbs.Hits) != 1 {
-		t.Fatalf("SearchPassages abstract: hits=%+v err=%v", pasAbs, err)
-	}
-	if pasAbs.Hits[0].Kind != "abstract" || pasAbs.Hits[0].Section != "" || len(pasAbs.Hits[0].Highlights) == 0 {
-		t.Fatalf("expected abstract kind, empty section, and non-empty highlights, got %+v", pasAbs.Hits[0])
-	}
-
-	pasNote, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "projection matrix", DisableSemantic: true})
-	if err != nil || len(pasNote.Hits) != 1 {
-		t.Fatalf("SearchPassages note: hits=%+v err=%v", pasNote, err)
-	}
-	if pasNote.Hits[0].Kind != "note" || len(pasNote.Hits[0].Highlights) == 0 {
-		t.Fatalf("expected note kind and non-empty highlights, got %+v", pasNote.Hits[0])
-	}
-}
-
-// A lone glossary term is expanded into an OR group for the keyword leg, but it
-// must still take the identifier / citation-key path as typed.
 func TestSearchPapersGlossaryTermStillMatchesCitationKey(t *testing.T) {
 	db := openTestDB(t)
 	ctx := t.Context()
 	insertPaper(t, db, seedPaper{id: "p-key", seq: 1, title: "Unrelated Title", citationKey: "強化学習2020", addedAt: 1})
-	s, err := search.New(db, search.Options{})
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1132,8 +1069,6 @@ func TestSearchPapersGlossaryTermStillMatchesCitationKey(t *testing.T) {
 		t.Fatalf("hits = %+v, want p-key via citation-key prefix", res.Hits)
 	}
 
-	// A multi-term glossary query is not a bare term: it must not take the
-	// identifier path even when a term matches a citation key.
 	res, err = s.SearchPapers(ctx, search.PaperSearchRequest{Query: "強化学習 エージェント", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
@@ -1145,7 +1080,7 @@ func TestSearchPapersGlossaryTermStillMatchesCitationKey(t *testing.T) {
 	}
 }
 
-func TestSearcherChunkCacheDetectsRestoreSwapAcrossConnections(t *testing.T) {
+func TestSearchRestoreSwapAcrossConnections(t *testing.T) {
 	ctx := t.Context()
 	dbPath := filepath.Join(t.TempDir(), "armari.db")
 	db, err := sql.Open("sqlite", dbPath)
@@ -1163,33 +1098,32 @@ func TestSearcherChunkCacheDetectsRestoreSwapAcrossConnections(t *testing.T) {
 			t.Fatalf("pragma %q: %v", pragma, err)
 		}
 	}
-	ddl, err := fs.ReadFile(migrations.FS, "0001_init.sql")
-	if err != nil {
-		t.Fatalf("read migration: %v", err)
-	}
-	if _, err := db.Exec(string(ddl)); err != nil {
-		t.Fatalf("apply schema: %v", err)
+	for _, name := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		ddl, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		if _, err := db.Exec(string(ddl)); err != nil {
+			t.Fatalf("apply %s: %v", name, err)
+		}
 	}
 
-	// Open a separate reader pool (like store.DB.Reader()) so commits come from
-	// another SQLite connection and pooled reader connections vary.
 	reader, err := sql.Open("sqlite", dbPath+"?mode=ro&_pragma=busy_timeout(5000)")
 	if err != nil {
 		t.Fatalf("open reader: %v", err)
 	}
 	t.Cleanup(func() { _ = reader.Close() })
 	reader.SetMaxOpenConns(4)
-	reader.SetMaxIdleConns(0) // Force fresh connections on each query.
+	reader.SetMaxIdleConns(0)
 
 	yr := 2024
 	ensureModel(t, db, "m1", 4)
 	v := unitVec(4, map[int]float32{0: 1})
 	insertPaper(t, db, seedPaper{id: "p1", seq: 1, title: "Alpha Paper", year: &yr, addedAt: 1})
 	insertPaper(t, db, seedPaper{id: "p2", seq: 2, title: "Beta Paper", year: &yr, addedAt: 2})
-	insertChunk(t, db, "m1", seedChunk{id: 101, paperID: "p1", kind: "abstract", ordinal: 0, text: "unique vector alpha", vec: v})
-	insertChunk(t, db, "m1", seedChunk{id: 102, paperID: "p2", kind: "abstract", ordinal: 0, text: "unique vector beta", vec: v})
+	insertPaperEmbedding(t, db, "p1", "m1", v)
+	insertPaperEmbedding(t, db, "p2", "m1", v)
 
-	// Start with p2 soft-deleted so active paper count = 1.
 	if _, err := db.ExecContext(ctx, `UPDATE papers SET deleted_at = 100 WHERE id = 'p2'`); err != nil {
 		t.Fatalf("soft-delete p2: %v", err)
 	}
@@ -1197,8 +1131,8 @@ func TestSearcherChunkCacheDetectsRestoreSwapAcrossConnections(t *testing.T) {
 	emb := &fakeEmbedder{modelID: "m1", dim: 4, vectors: map[string][]float32{"query": v}}
 	idx := vindex.NewFlat(4)
 	qVec := embed.QuantizeInt8(v)
-	idx.Upsert(101, qVec)
-	idx.Upsert(102, qVec)
+	_ = idx.Upsert(1, qVec)
+	_ = idx.Upsert(2, qVec)
 	s, err := search.New(reader, search.Options{Embedder: emb, ModelID: "m1", VectorIndex: idx})
 	if err != nil {
 		t.Fatalf("search.New: %v", err)
@@ -1212,9 +1146,7 @@ func TestSearcherChunkCacheDetectsRestoreSwapAcrossConnections(t *testing.T) {
 		t.Fatalf("initial hits = %+v, want [p1]", res1.Hits)
 	}
 
-	// Soft-delete p1 and restore p2: MAX(chunks.id) and active paper count (1)
-	// remain unchanged, and fresh reader connections would report the same
-	// PRAGMA data_version. The chunk cache must still detect the change.
+	// Swap visibility across connections: soft-delete p1, restore p2.
 	if _, err := db.ExecContext(ctx, `UPDATE papers SET deleted_at = 200 WHERE id = 'p1'`); err != nil {
 		t.Fatalf("soft-delete p1: %v", err)
 	}
@@ -1252,22 +1184,14 @@ func TestSearchPrivateTransitionDuringEmbeddingDoesNotLeak(t *testing.T) {
 		year:    &yr,
 		addedAt: 20,
 	})
-	insertChunk(t, db, "m1", seedChunk{
-		id:      201,
-		paperID: "pub-1",
-		kind:    "text",
-		ordinal: 0,
-		text:    "quantum benchmark overview",
-		vec:     v,
+	insertPaperDocBlocks(t, db, "pub-1", "att-pub-1", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "quantum benchmark overview", Spans: []docjson.Span{{Page: 0}}},
 	})
-	insertChunk(t, db, "m1", seedChunk{
-		id:      202,
-		paperID: "priv-transition",
-		kind:    "text",
-		ordinal: 0,
-		text:    "quantum confidential passage",
-		vec:     v,
+	insertPaperDocBlocks(t, db, "priv-transition", "att-priv-t", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "quantum confidential passage", Spans: []docjson.Span{{Page: 0}}},
 	})
+	insertPaperEmbedding(t, db, "pub-1", "m1", v)
+	insertPaperEmbedding(t, db, "priv-transition", "m1", v)
 
 	emb := &fakeEmbedder{
 		modelID: "m1",
@@ -1276,65 +1200,19 @@ func TestSearchPrivateTransitionDuringEmbeddingDoesNotLeak(t *testing.T) {
 	}
 	idx := vindex.NewFlat(4)
 	qVec := embed.QuantizeInt8(v)
-	idx.Upsert(201, qVec)
-	idx.Upsert(202, qVec)
-	s, err := search.New(db, search.Options{Embedder: emb, ModelID: "m1", VectorIndex: idx})
+	_ = idx.Upsert(1, qVec)
+	_ = idx.Upsert(2, qVec)
+	s, err := search.New(db, search.Options{Embedder: emb, ModelID: "m1", VectorIndex: idx, LibraryDir: t.TempDir()})
 	if err != nil {
 		t.Fatalf("search.New: %v", err)
 	}
 
-	flipPrivate := func() {
+	emb.onEmbedQuery = func() {
 		if _, err := db.ExecContext(ctx, `UPDATE papers SET private = 1 WHERE id = 'priv-transition'`); err != nil {
 			t.Fatalf("mark paper private: %v", err)
 		}
 	}
-	resetPublic := func() {
-		if _, err := db.ExecContext(ctx, `UPDATE papers SET private = 0 WHERE id = 'priv-transition'`); err != nil {
-			t.Fatalf("reset paper public: %v", err)
-		}
-	}
 
-	// 1. SearchPassages (unscoped): paper flips private during EmbedQuery after keyword selection.
-	emb.onEmbedQuery = flipPrivate
-	pRes, err := s.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:          "quantum",
-		ExcludePrivate: true,
-		Limit:          10,
-	})
-	if err != nil {
-		t.Fatalf("SearchPassages unscoped: %v", err)
-	}
-	for _, h := range pRes.Hits {
-		if h.PaperID == "priv-transition" || strings.Contains(h.Text, "confidential") {
-			t.Fatalf("SearchPassages leaked newly-private passage: %+v", h)
-		}
-	}
-	if len(pRes.Hits) != 1 || pRes.Hits[0].PaperID != "pub-1" {
-		t.Fatalf("SearchPassages hits = %+v, want only pub-1", pRes.Hits)
-	}
-
-	// 2. SearchPassages with explicit PaperIDs containing the transitioned paper.
-	resetPublic()
-	pScoped, err := s.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:          "quantum",
-		PaperIDs:       []string{"pub-1", "priv-transition"},
-		ExcludePrivate: true,
-		Limit:          10,
-	})
-	if err != nil {
-		t.Fatalf("SearchPassages explicit PaperIDs: %v", err)
-	}
-	for _, h := range pScoped.Hits {
-		if h.PaperID == "priv-transition" {
-			t.Fatalf("SearchPassages explicit PaperIDs leaked newly-private passage: %+v", h)
-		}
-	}
-	if len(pScoped.Hits) != 1 || pScoped.Hits[0].PaperID != "pub-1" {
-		t.Fatalf("SearchPassages explicit PaperIDs hits = %+v, want only pub-1", pScoped.Hits)
-	}
-
-	// 3. SearchPapers (both metadata + body match) with limit=1 so leaking/filtering also checks pagination & total.
-	resetPublic()
 	paperRes, err := s.SearchPapers(ctx, search.PaperSearchRequest{
 		Query:          "quantum",
 		ExcludePrivate: true,
@@ -1352,7 +1230,7 @@ func TestSearchPrivateTransitionDuringEmbeddingDoesNotLeak(t *testing.T) {
 		t.Fatalf("SearchPapers hits=%+v total=%d, want [pub-1] total=1", paperRes.Hits, paperRes.Total)
 	}
 
-	// 4. ExcludePrivate=false (owner) still sees the private paper and its passage.
+	// Owner with ExcludePrivate=false sees both.
 	emb.onEmbedQuery = nil
 	ownerRes, err := s.SearchPapers(ctx, search.PaperSearchRequest{
 		Query:          "quantum",

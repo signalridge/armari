@@ -1,0 +1,530 @@
+package search_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/search"
+)
+
+func TestSearchV2_NearNeedleRecallHeadingDiscountAndRefExclusion(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Scattered paper: mentions "bitwise" at page 0 and "quantizer" 400 words later on page 8,
+	// plus both terms inside References (which must be excluded from FTS & L2).
+	filler := strings.Repeat("background filler analysis experiment context ", 55)
+	insertPaper(t, db, seedPaper{id: "p-scatter", seq: 1, title: "Long Survey Paper", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-scatter", "att-scatter", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "We briefly mention bitwise encoding here. " + filler, Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: filler, Spans: []docjson.Span{{Page: 3}}},
+		{Type: docjson.BlockParagraph, Text: "Later in the appendix we mention quantizer stability.", Spans: []docjson.Span{{Page: 7}}},
+		{Type: docjson.BlockReference, Text: "[1] Bitwise quantizer error correction benchmark reference.", Spans: []docjson.Span{{Page: 9}}},
+	})
+
+	// Needle paper: mentions "bitwise quantizer" together in one paragraph in Section 7.
+	insertPaper(t, db, seedPaper{id: "p-needle", seq: 2, title: "Visual Generation Study", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-needle", "att-needle", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Overview", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: filler, Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockHeading, Level: 1, Text: "7 Bitwise Quantizer", Spans: []docjson.Span{{Page: 6}}},
+		{Type: docjson.BlockParagraph, Text: "Our bitwise quantizer applies self-correction by flipping random bits during training.", Spans: []docjson.Span{{Page: 6}}},
+	})
+
+	// Ref-only paper: target terms appear ONLY in References -> must NOT match.
+	insertPaper(t, db, seedPaper{id: "p-refonly", seq: 3, title: "Unrelated Paper", addedAt: 3000})
+	insertPaperDocBlocks(t, db, "p-refonly", "att-refonly", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Pure acoustic modeling without discrete tokens.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockReference, Text: "[9] Infinity bitwise quantizer reference entry.", Spans: []docjson.Span{{Page: 5}}},
+	})
+
+	s, err := search.New(db, search.Options{L2Workers: 4, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "bitwise quantizer",
+		DisableSemantic: true,
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers: %v", err)
+	}
+	if len(res.Hits) != 2 {
+		t.Fatalf("expected 2 hits (ref-only excluded), got %d: %+v", len(res.Hits), res.Hits)
+	}
+	if res.Hits[0].PaperID != "p-needle" {
+		t.Fatalf("expected p-needle ranked #1 via NEAR+L2, got %s (#2=%s)", res.Hits[0].PaperID, res.Hits[1].PaperID)
+	}
+	// Heading discount (0.5) should promote the body paragraph over the bare heading on page 6.
+	if len(res.Hits[0].Snippets) == 0 || !strings.Contains(res.Hits[0].Snippets[0].Text, "self-correction") {
+		t.Fatalf("expected body paragraph snippet first (heading discounted), got %+v", res.Hits[0].Snippets)
+	}
+}
+
+func TestSearchV2_TrashedAndPrivateNeverOccupyBodyFTSSlots(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Seed 5 private/trashed papers with very high term frequency for "spectroscopy".
+	for i := 1; i <= 5; i++ {
+		pid := fmt.Sprintf("hidden-%d", i)
+		p := seedPaper{
+			id:      pid,
+			seq:     int64(i),
+			title:   fmt.Sprintf("Hidden %d", i),
+			addedAt: int64(5000 + i),
+		}
+		if i%2 == 0 {
+			p.private = true
+		} else {
+			p.deletedAt = int64Ptr(99999)
+		}
+		insertPaper(t, db, p)
+		insertPaperDocBlocks(t, db, pid, "att-"+pid, []docjson.Block{
+			{Type: docjson.BlockParagraph, Text: strings.Repeat("raman spectroscopy ", 25), Spans: []docjson.Span{{Page: 0}}},
+		})
+	}
+
+	// Single public visible paper with 1 occurrence.
+	insertPaper(t, db, seedPaper{id: "public-ok", seq: 6, title: "Visible Chemistry", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "public-ok", "att-public-ok", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "We use raman spectroscopy once in section three.", Spans: []docjson.Span{{Page: 2}}},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Unfiltered query (no metadata filter) with ExcludePrivate=true must still
+	// filter deleted_at IS NULL and private = 0 inside body-AND & body-NEAR!
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "raman spectroscopy",
+		ExcludePrivate:  true,
+		DisableSemantic: true,
+		Limit:           1,
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers: %v", err)
+	}
+	if res.Total != 1 || len(res.Hits) != 1 || res.Hits[0].PaperID != "public-ok" {
+		t.Fatalf("expected only [public-ok] total=1, got total=%d hits=%+v", res.Total, res.Hits)
+	}
+}
+
+func TestSearchV2_ForestModeAncestorClosureAndSnippets(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	insertPaper(t, db, seedPaper{
+		id: "p-tree", seq: 1, title: "Hierarchical Speech Codec",
+		citationKey: "codec2026", extra: `{"citation_count": 77}`, addedAt: 1000,
+	})
+	rectLeaf := model.Rect{72, 220, 520, 260}
+	insertPaperDocBlocks(t, db, "p-tree", "att-tree", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Method", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "General overview of our framework.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockHeading, Level: 2, Text: "1.1 Residual Quantizer", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockParagraph, Text: "High-level codebook hierarchy description.", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockHeading, Level: 3, Text: "1.1.1 Suffix Lattice Training", Spans: []docjson.Span{{Page: 2}}},
+		{Type: docjson.BlockParagraph, Text: "We compute lattice supervision over valid acoustic suffixes under first-code perturbation.", Spans: []docjson.Span{{Page: 2, Rect: &rectLeaf}}},
+		{Type: docjson.BlockHeading, Level: 1, Text: "2 Experiments", Spans: []docjson.Span{{Page: 4}}},
+		{Type: docjson.BlockParagraph, Text: "Evaluation on LibriSpeech clean and other splits.", Spans: []docjson.Span{{Page: 4}}},
+		{Type: docjson.BlockReference, Text: "[1] Acoustic lattice reference.", Spans: []docjson.Span{{Page: 7}}},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "lattice supervision acoustic suffixes",
+		Mode:            search.SearchModeForest,
+		DisableSemantic: true,
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers forest: %v", err)
+	}
+	if res.Total != 1 || len(res.Forest) != 1 {
+		t.Fatalf("expected 1 forest paper, got total=%d len=%d", res.Total, len(res.Forest))
+	}
+	fp := res.Forest[0]
+	if fp.PaperID != "p-tree" || fp.AttachmentID != "att-tree" {
+		t.Fatalf("unexpected forest paper: %+v", fp)
+	}
+	if fp.CitationCount == nil || *fp.CitationCount != 77 {
+		t.Fatalf("expected citationCount=77, got %v", fp.CitationCount)
+	}
+	// Expect exact ancestor closure: "1 Method" (ancestor) -> "1.1 Residual Quantizer" (ancestor) -> "1.1.1 Suffix Lattice Training" (DirectHit).
+	// Unrelated "2 Experiments" and "References" must NOT appear.
+	if len(fp.Nodes) != 3 {
+		t.Fatalf("expected 3 nodes in ancestor closure, got %d: %+v", len(fp.Nodes), fp.Nodes)
+	}
+	if fp.Nodes[0].Title != "1 Method" || fp.Nodes[0].DirectHit {
+		t.Fatalf("node[0] = %+v, want ancestor '1 Method'", fp.Nodes[0])
+	}
+	if fp.Nodes[1].Title != "1.1 Residual Quantizer" || fp.Nodes[1].DirectHit {
+		t.Fatalf("node[1] = %+v, want ancestor '1.1 Residual Quantizer'", fp.Nodes[1])
+	}
+	leaf := fp.Nodes[2]
+	if leaf.Title != "1.1.1 Suffix Lattice Training" || !leaf.DirectHit || leaf.Score <= 0 {
+		t.Fatalf("node[2] = %+v, want DirectHit leaf", leaf)
+	}
+	if leaf.Snippet == nil || leaf.Snippet.Locator == nil || leaf.Snippet.Locator.PageIndex != 2 || len(leaf.Snippet.Locator.Rects) != 1 {
+		t.Fatalf("expected highlighted snippet with locator on winning leaf, got %+v", leaf.Snippet)
+	}
+}
+
+func TestSearchV2_MultiQuerySearchesAndValidation(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/multi#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	insertPaper(t, db, seedPaper{id: "p-lex", seq: 1, title: "Lexical Match Paper", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-lex", "att-lex", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Residual vector quantization with codebook dropout.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-lex", modelID, unitVec(4, map[int]float32{0: 0.2, 1: 0.98}))
+
+	insertPaper(t, db, seedPaper{id: "p-vec", seq: 2, title: "Semantic Only Paper", addedAt: 2000})
+	insertPaperEmbedding(t, db, "p-vec", modelID, unitVec(4, map[int]float32{0: 1.0}))
+
+	emb := &fakeEmbedder{
+		modelID: modelID,
+		dim:     4,
+		vectors: map[string][]float32{"neural audio codec": {1, 0, 0, 0}},
+	}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{
+			{Type: search.SubQueryLex, Query: "codebook dropout"},
+			{Type: search.SubQueryVec, Query: "neural audio codec"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("multi-query search: %v", err)
+	}
+	if len(res.Hits) != 2 {
+		t.Fatalf("expected 2 hits from lex+vec searches, got %d: %+v", len(res.Hits), res.Hits)
+	}
+
+	// Validation: Query XOR Searches, max 4 legs, invalid mode.
+	if _, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:    "foo",
+		Searches: []search.SubQuery{{Type: "lex", Query: "bar"}},
+	}); !errors.Is(err, search.ErrInvalidQuery) {
+		t.Fatalf("expected ErrInvalidQuery for Query+Searches, got %v", err)
+	}
+	if _, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{
+			{Type: "lex", Query: "a"}, {Type: "lex", Query: "b"},
+			{Type: "lex", Query: "c"}, {Type: "lex", Query: "d"},
+			{Type: "lex", Query: "e"},
+		},
+	}); !errors.Is(err, search.ErrInvalidQuery) {
+		t.Fatalf("expected ErrInvalidQuery for >4 legs, got %v", err)
+	}
+	if _, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "foo", Mode: "unknown",
+	}); !errors.Is(err, search.ErrInvalidMode) {
+		t.Fatalf("expected ErrInvalidMode, got %v", err)
+	}
+}
+
+func TestSearchV2_SmallTableInlineAndSemanticDisabledSetting(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Disable per-library semantic search via settings['indexing.semantic_enabled'] = 'false'.
+	if _, err := db.ExecContext(ctx, `INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'false') ON CONFLICT(key) DO UPDATE SET value = 'false'`); err != nil {
+		t.Fatal(err)
+	}
+
+	tableMD := "| Model | WER | SIM-O |\n| --- | --- | --- |\n| Baseline | 4.8 | 0.61 |\n| LatticeRVQ | 2.9 | 0.74 |"
+	insertPaper(t, db, seedPaper{id: "p-tbl", seq: 1, title: "Codec Benchmarks", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-tbl", "att-tbl", []docjson.Block{
+		{Type: docjson.BlockCaption, Text: "Table 1: Zero-shot TTS benchmark results.", Spans: []docjson.Span{{Page: 3}}},
+		{Type: docjson.BlockTable, Markdown: tableMD, Spans: []docjson.Span{{Page: 3}}},
+	})
+
+	// Configure a broken embedder: because semantic_enabled=false, it MUST NOT be called
+	// and DegradedReason MUST stay empty (Spec §5.4).
+	brokenEmb := &fakeEmbedder{modelID: "m", dim: 4, err: errors.New("should not be called")}
+	s, err := search.New(db, search.Options{Embedder: brokenEmb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "LatticeRVQ"})
+	if err != nil {
+		t.Fatalf("SearchPapers: %v", err)
+	}
+	if brokenEmb.calls.Load() != 0 {
+		t.Fatalf("embedder called %d times when indexing.semantic_enabled=false", brokenEmb.calls.Load())
+	}
+	if res.SemanticAvailable || res.DegradedReason != "" {
+		t.Fatalf("expected SemanticAvailable=false and empty DegradedReason, got avail=%v reason=%q", res.SemanticAvailable, res.DegradedReason)
+	}
+	if len(res.Hits) != 1 || len(res.Hits[0].Snippets) != 1 {
+		t.Fatalf("expected 1 hit with 1 table snippet, got %+v", res.Hits)
+	}
+	if res.Hits[0].Snippets[0].Text != tableMD {
+		t.Fatalf("expected small table inlined verbatim, got %q", res.Hits[0].Snippets[0].Text)
+	}
+}
+
+func TestSearchV2_OutlineGetContentKnownDedupeAndCSV(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	tableMD := "| Method | FID | Latency |\n| --- | --- | --- |\n| VAR | 1.92 | 120ms |\n| Infinity | 1.54 | 85ms |"
+	insertPaper(t, db, seedPaper{id: "p-read", seq: 1, title: "Bitwise Modeling", citationKey: "han2025inf", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-read", "att-read", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "First page introduction paragraph.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockHeading, Level: 2, Text: "1.1 Motivation", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Sub-section motivation details.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockHeading, Level: 1, Text: "2 Results", Spans: []docjson.Span{{Page: 2}}},
+		{Type: docjson.BlockCaption, Text: "Table 1: Image generation metrics.", Spans: []docjson.Span{{Page: 2}}},
+		{Type: docjson.BlockTable, Markdown: tableMD, Spans: []docjson.Span{{Page: 2}}},
+		{Type: docjson.BlockParagraph, Text: "Page four discussion line A.", Spans: []docjson.Span{{Page: 3}}},
+		{Type: docjson.BlockParagraph, Text: "Page four discussion line B.", Spans: []docjson.Span{{Page: 3}}},
+	},
+		docjson.Page{Index: 0, Width: 612, Height: 792, Label: "i"},
+		docjson.Page{Index: 1, Width: 612, Height: 792, Label: "ii"},
+		docjson.Page{Index: 2, Width: 612, Height: 792, Label: "1"},
+		docjson.Page{Index: 3, Width: 612, Height: 792, Label: "2"},
+	)
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Outline with MaxDepth=1 filters out level-2 "1.1 Motivation".
+	out1, err := s.Outline(ctx, search.OutlineRequest{PaperID: "p-read", MaxDepth: 1})
+	if err != nil {
+		t.Fatalf("Outline(MaxDepth=1): %v", err)
+	}
+	if len(out1.Attachments) != 1 || len(out1.Attachments[0].Nodes) != 2 || len(out1.Attachments[0].Tables) != 1 {
+		t.Fatalf("unexpected outline(MaxDepth=1): %+v", out1)
+	}
+	if out1.Attachments[0].Pages[0].Label != "i" || out1.Attachments[0].Pages[2].Label != "1" {
+		t.Fatalf("unexpected printed page labels: %+v", out1.Attachments[0].Pages)
+	}
+
+	// Full outline exposes all 3 nodes.
+	outFull, err := s.Outline(ctx, search.OutlineRequest{PaperID: "p-read"})
+	if err != nil {
+		t.Fatalf("Outline(full): %v", err)
+	}
+	if len(outFull.Attachments[0].Nodes) != 3 {
+		t.Fatalf("expected 3 nodes in full outline, got %d", len(outFull.Attachments[0].Nodes))
+	}
+	node0 := outFull.Attachments[0].Nodes[0]
+	tbl0 := outFull.Attachments[0].Tables[0]
+
+	// 2. GetContent by NodeID.
+	cNode, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-read", NodeID: node0.ID})
+	if err != nil {
+		t.Fatalf("GetContent(node): %v", err)
+	}
+	if cNode.Unchanged || !strings.Contains(cNode.Text, "First page introduction paragraph.") || cNode.Hash != node0.Hash {
+		t.Fatalf("unexpected GetContent(node): %+v", cNode)
+	}
+	if cNode.PageLabels[0] != "i" {
+		t.Fatalf("expected page label 'i', got %+v", cNode.PageLabels)
+	}
+
+	// 3. Stateless known:[hash] deduplication returns Unchanged=true and empty Text.
+	cKnown, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID: "p-read",
+		NodeID:  node0.ID,
+		Known:   []string{node0.Hash},
+	})
+	if err != nil {
+		t.Fatalf("GetContent(known): %v", err)
+	}
+	if !cKnown.Unchanged || cKnown.Text != "" || cKnown.Hash != node0.Hash {
+		t.Fatalf("expected Unchanged=true with empty Text, got %+v", cKnown)
+	}
+
+	// 4. GetContent by TableID in CSV format.
+	cCSV, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID: "p-read",
+		TableID: tbl0.ID,
+		Format:  "csv",
+	})
+	if err != nil {
+		t.Fatalf("GetContent(table csv): %v", err)
+	}
+	wantCSV := "Method,FID,Latency\nVAR,1.92,120ms\nInfinity,1.54,85ms"
+	if cCSV.Text != wantCSV {
+		t.Fatalf("CSV = %q, want %q", cCSV.Text, wantCSV)
+	}
+
+	// 5. GetContent by 1-based page range "1,4" with tiny MaxTokens pagination.
+	cPages1, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID:   "p-read",
+		Pages:     "1,4",
+		MaxTokens: 12,
+	})
+	if err != nil {
+		t.Fatalf("GetContent(pages): %v", err)
+	}
+	if !cPages1.Truncated || cPages1.NextCursor <= 0 {
+		t.Fatalf("expected paginated pages result, got %+v", cPages1)
+	}
+	cPages2, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID:   "p-read",
+		Pages:     "1,4",
+		MaxTokens: 500,
+		Cursor:    cPages1.NextCursor,
+	})
+	if err != nil {
+		t.Fatalf("GetContent(pages cursor): %v", err)
+	}
+	if !strings.Contains(cPages1.Text+"\n"+cPages2.Text, "Page four discussion line B.") {
+		t.Fatalf("paginated pages missed line B: p1=%q p2=%q", cPages1.Text, cPages2.Text)
+	}
+
+	// Out-of-bounds page range fails cleanly with ErrInvalidRange.
+	if _, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-read", Pages: "99"}); !errors.Is(err, search.ErrInvalidRange) {
+		t.Fatalf("expected ErrInvalidRange, got %v", err)
+	}
+}
+
+func TestSearchV2_GrepRE2CaseReferencesLimitAndPrivacy(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	insertPaper(t, db, seedPaper{id: "p1", seq: 1, title: "Codec Paper", citationKey: "c1", addedAt: 1000})
+	rect1 := model.Rect{50, 80, 300, 100}
+	insertPaperDocBlocks(t, db, "p1", "att1", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "3 Experiments", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockParagraph, Text: "Context before line.", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockParagraph, Text: "Model RVQ-16 achieves 2.1 WER while rvq-8 gets 3.4 WER.", Spans: []docjson.Span{{Page: 1, Rect: &rect1}}},
+		{Type: docjson.BlockParagraph, Text: "Context after line.", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockReference, Text: "[5] RVQ-32 reference benchmark paper.", Spans: []docjson.Span{{Page: 4}}},
+	})
+
+	insertPaper(t, db, seedPaper{id: "p-priv", seq: 2, title: "Secret Codec", private: true, addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-priv", "att-priv", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Confidential RVQ-64 weights.", Spans: []docjson.Span{{Page: 0}}},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Case-insensitive RE2 regex, excluding references and private papers.
+	g1, err := s.Grep(ctx, search.GrepRequest{
+		PaperIDs:       []string{"p1", "p-priv"},
+		Pattern:        `RVQ-[0-9]+`,
+		ExcludePrivate: true,
+	})
+	if err != nil {
+		t.Fatalf("Grep: %v", err)
+	}
+	if g1.ScannedPapers != 1 || len(g1.Matches) != 1 || g1.Truncated {
+		t.Fatalf("unexpected grep result: %+v", g1)
+	}
+	m := g1.Matches[0]
+	if m.PaperID != "p1" || m.Section != "3 Experiments" || len(m.Highlights) != 2 {
+		t.Fatalf("unexpected grep match: %+v", m)
+	}
+	if m.ContextBefore != "Context before line." || m.ContextAfter != "Context after line." {
+		t.Fatalf("unexpected grep context: before=%q after=%q", m.ContextBefore, m.ContextAfter)
+	}
+	if m.Locator == nil || m.Locator.PageIndex != 1 || len(m.Locator.Rects) != 1 {
+		t.Fatalf("unexpected grep locator: %+v", m.Locator)
+	}
+
+	// Case-sensitive + IncludeReferences=true finds RVQ-16 and RVQ-32 (ref), skips lowercase rvq-8.
+	g2, err := s.Grep(ctx, search.GrepRequest{
+		PaperIDs:          []string{"p1"},
+		Pattern:           `RVQ-[0-9]+`,
+		CaseSensitive:     true,
+		IncludeReferences: true,
+	})
+	if err != nil {
+		t.Fatalf("Grep with refs: %v", err)
+	}
+	if len(g2.Matches) != 2 || len(g2.Matches[0].Highlights) != 1 {
+		t.Fatalf("expected 2 matches (1 highlight on body line, 1 in refs), got %+v", g2.Matches)
+	}
+
+	// Limit=1 sets Truncated=true.
+	g3, err := s.Grep(ctx, search.GrepRequest{
+		PaperIDs:          []string{"p1"},
+		Pattern:           `RVQ-[0-9]+`,
+		IncludeReferences: true,
+		Limit:             1,
+	})
+	if err != nil {
+		t.Fatalf("Grep limit=1: %v", err)
+	}
+	if len(g3.Matches) != 1 || !g3.Truncated {
+		t.Fatalf("expected 1 match with Truncated=true, got %+v", g3)
+	}
+}
+
+func TestSearchV2_CJKNearAndOrFallback(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	insertPaper(t, db, seedPaper{id: "cn-near", seq: 1, title: "语音编解码器", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "cn-near", "att-cn1", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "神经语音编解码器使用残差向量量化实现高质量语音重建与高效离散表示。", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaper(t, db, seedPaper{id: "cn-partial", seq: 2, title: "图像合成", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "cn-partial", "att-cn2", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "残差向量量化广泛应用于高分辨率离散图像令牌生成与自回归视觉建模。", Spans: []docjson.Span{{Page: 0}}},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Strict AND + NEAR(150) matches only cn-near.
+	rStrict, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "语音 残差向量量化",
+		DisableSemantic: true,
+		Limit:           5,
+	})
+	if err != nil {
+		t.Fatalf("strict CJK search: %v", err)
+	}
+	if len(rStrict.Hits) != 1 || rStrict.Hits[0].PaperID != "cn-near" {
+		t.Fatalf("strict CJK hits = %+v, want [cn-near]", rStrict.Hits)
+	}
+
+	// With AllowOrFallback=true, because AND∪NEAR found 1 < Limit(5), OR fallback also retrieves cn-partial!
+	rRelaxed, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "语音 残差向量量化",
+		DisableSemantic: true,
+		AllowOrFallback: true,
+		Limit:           5,
+	})
+	if err != nil {
+		t.Fatalf("relaxed CJK search: %v", err)
+	}
+	if len(rRelaxed.Hits) != 2 || rRelaxed.Hits[0].PaperID != "cn-near" {
+		t.Fatalf("relaxed CJK hits = %+v, want [cn-near, cn-partial]", rRelaxed.Hits)
+	}
+}
