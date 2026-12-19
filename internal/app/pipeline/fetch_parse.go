@@ -259,11 +259,11 @@ func (d Deps) ensureAttachmentParseJobsTx(ctx context.Context, tx *sql.Tx, paper
 	var hasOK int
 	if err := tx.QueryRowContext(ctx, `
 		SELECT EXISTS(
-			SELECT 1 FROM parsed_docs
-			WHERE attachment_id = ? AND parser = 'builtin' AND status = 'ok'
+			SELECT 1 FROM paper_docs
+			WHERE attachment_id = ? AND status = 'ok'
 		)
 	`, attID).Scan(&hasOK); err != nil {
-		return fmt.Errorf("check existing parse.builtin: %w", err)
+		return fmt.Errorf("check existing paper_docs: %w", err)
 	}
 	if hasOK == 0 {
 		parseArgs := ParseBuiltinJobArgs{
@@ -588,8 +588,27 @@ func runParseWithParser[T river.JobArgs](
 		return sched.TransientError(parseErr)
 	}
 
+	embedPrio := sched.PriorityBackground
+	if d.Host != nil {
+		embedPrio = d.Host.BackgroundEmbedPriority()
+	}
+	if priority <= sched.PriorityInteractive {
+		embedPrio = sched.PriorityInteractive
+	}
+
 	saveOpts := parse.SaveOptions{
-		JobEnqueuer: schedChunkEnqueuer{sched: d.Sched, priority: priority},
+		OnIndexed: func(ctx context.Context, tx *sql.Tx, indexedPaperID, _ string) error {
+			if d.Sched == nil || d.Host == nil || indexedPaperID == "" {
+				return nil
+			}
+			if !isSemanticEnabledTx(ctx, tx) {
+				return nil
+			}
+			return d.Host.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{
+				PaperID: indexedPaperID,
+				ModelID: d.Host.EmbedModelID(),
+			}, embedPrio)
+		},
 	}
 	prep, prepErr := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, parser, res, parseErr, saveOpts)
 	if prepErr != nil {

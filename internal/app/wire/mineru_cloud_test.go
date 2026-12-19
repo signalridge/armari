@@ -259,7 +259,7 @@ func (r *mineruRig) waitLayoutJob(t *testing.T, paperID string, _ *model.Attachm
 func (r *mineruRig) parsedDocs(t *testing.T) int {
 	t.Helper()
 	var n int
-	if err := r.c.DB.Reader().QueryRowContext(testContext(t), `SELECT COUNT(*) FROM parsed_docs WHERE parser = 'mineru' AND status = 'ok'`).Scan(&n); err != nil {
+	if err := r.c.DB.Reader().QueryRowContext(testContext(t), `SELECT COUNT(*) FROM paper_docs WHERE parser = 'mineru' AND status = 'ok'`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n

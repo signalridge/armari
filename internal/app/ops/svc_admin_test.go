@@ -73,7 +73,6 @@ func newTestSchedBackend(t *testing.T, db *store.DB, start bool, custom ...testS
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseBuiltinJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseGROBIDJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseLayoutJobArgs]) error { return nil })))
-	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ChunkJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.EmbedJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.CheckFilesJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.TrashPurgeJobArgs]) error { return nil })))

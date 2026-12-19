@@ -404,46 +404,12 @@ func resolveExtractionSchemaVersionTx(ctx context.Context, q rowQueryer, schemaI
 	return ver, nil
 }
 
-func loadPaperChunksForEstimateTx(ctx context.Context, q rowQueryer, paperID string) ([]extract.ChunkInput, error) {
-	rows, err := q.QueryContext(ctx, `
-		SELECT c.kind, c.section_path, c.text, COALESCE(c.attachment_id, ''), COALESCE(a.sha256, ''),
-		       c.page_start, c.page_end, c.token_count
-		FROM chunks c
-		LEFT JOIN attachments a ON a.id = c.attachment_id
-		LEFT JOIN parsed_docs d ON d.id = c.doc_id
-		WHERE c.paper_id = ? AND c.kind <> 'note'
-		  AND (c.doc_id IS NULL OR d.is_current = 1)
-		ORDER BY c.ordinal ASC, c.id ASC
-	`, paperID)
+func estimatePaperExtractionTx(ctx context.Context, q rowQueryer, paperID, schemaID string, schemaVersion int) (inputHash string, calls int, hasInput bool, err error) {
+	inputHash, calls, hasInput, err = extract.EstimatePaperExtraction(ctx, q, paperID, schemaID, schemaVersion)
 	if err != nil {
-		return nil, errs.Wrap(errs.CodeInternal, "query paper chunks", err)
+		return "", 0, false, errs.Wrap(errs.CodeInternal, "estimate paper extraction", err)
 	}
-	defer rows.Close()
-
-	var chunks []extract.ChunkInput
-	for rows.Next() {
-		var ch extract.ChunkInput
-		var pStart, pEnd sql.NullInt64
-		if err := rows.Scan(
-			&ch.Kind, &ch.SectionPath, &ch.Text, &ch.AttachmentID, &ch.AttachmentSHA256,
-			&pStart, &pEnd, &ch.TokenCount,
-		); err != nil {
-			return nil, errs.Wrap(errs.CodeInternal, "scan paper chunk", err)
-		}
-		if pStart.Valid {
-			v := int(pStart.Int64)
-			ch.PageStart = &v
-		}
-		if pEnd.Valid {
-			v := int(pEnd.Int64)
-			ch.PageEnd = &v
-		}
-		chunks = append(chunks, ch)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, errs.Wrap(errs.CodeInternal, "iterate paper chunks", err)
-	}
-	return chunks, nil
+	return inputHash, calls, hasInput, nil
 }
 
 func hasCachedExtractionTx(ctx context.Context, q rowQueryer, paperID, schemaID string, schemaVersion int, modelID, inputHash string) (bool, error) {

@@ -99,8 +99,8 @@ func (g *gate) Peak() int {
 func TestJobKindsLandOnTheirLane(t *testing.T) {
 	want := map[string]string{
 		KindIdentify: sched.QueueParse, KindParseBuiltin: sched.QueueParse, KindParseGROBID: sched.QueueParse,
-		KindParseLayout: sched.QueueParse, KindChunk: sched.QueueParse,
-		KindScrape: sched.QueueNetwork, KindFetchPDF: sched.QueueNetwork, KindSubscriptionRefresh: sched.QueueNetwork,
+		KindParseLayout: sched.QueueParse,
+		KindScrape:      sched.QueueNetwork, KindFetchPDF: sched.QueueNetwork, KindSubscriptionRefresh: sched.QueueNetwork,
 		KindGraphExpand: sched.QueueGraph,
 		KindEmbed:       sched.QueueEmbed, KindExtract: sched.QueueLLM,
 		KindCheckFiles: sched.QueueMaintenance, KindTrashPurge: sched.QueueMaintenance, KindRebuildIndex: sched.QueueMaintenance,

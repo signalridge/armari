@@ -14,7 +14,6 @@ import (
 
 	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -70,12 +69,6 @@ func configureTestEmbedder(t *testing.T, ctx context.Context, c *wire.Container,
 	}
 }
 
-type noopParseEnqueuer struct{}
-
-func (noopParseEnqueuer) EnqueueChunkJobTx(context.Context, *sql.Tx, string, string, string, string, string, string, string, int64) error {
-	return nil
-}
-
 type stubVectorSyncScraper struct {
 	name string
 	fn   func(ctx context.Context, d scrape.Draft) (scrape.Patch, error)
@@ -88,17 +81,18 @@ func (s stubVectorSyncScraper) Scrape(ctx context.Context, d scrape.Draft) (scra
 	return s.fn(ctx, d)
 }
 
-// Permanent regression: chunking a supplement attachment on a multi-attachment
-// paper must NOT evict sibling attachments' vectors from the resident in-memory vindex.
-func TestMultiAttachmentChunkPreservesSiblingVectors(t *testing.T) {
+// Permanent regression: parsing a supplement attachment on a multi-attachment
+// paper keeps both paper_docs rows intact and updates/preserves the paper's
+// vector in the resident in-memory vindex.
+func TestMultiAttachmentPaperDocPreservesPaperVector(t *testing.T) {
 	ctx := testContext(t)
 	srv := newTopicEmbedServer(t, 4, func(txt string) []float32 {
 		low := strings.ToLower(txt)
 		switch {
-		case strings.Contains(low, "primary") || strings.Contains(low, "attention"):
-			return []float32{1, 0, 0, 0}
 		case strings.Contains(low, "supplement") || strings.Contains(low, "hyperparameter"):
 			return []float32{0, 1, 0, 0}
+		case strings.Contains(low, "primary") || strings.Contains(low, "attention"):
+			return []float32{1, 0, 0, 0}
 		default:
 			return []float32{0, 0, 1, 0}
 		}
@@ -108,7 +102,7 @@ func TestMultiAttachmentChunkPreservesSiblingVectors(t *testing.T) {
 	c, _, libDir, wake := newTestContainer(t)
 	configureTestEmbedder(t, ctx, c, srv.URL, 4)
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Multi Attachment Paper", CitationKey: "multi2026"}
+	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Primary Attention Architecture", CitationKey: "multi2026"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatalf("CreatePaper: %v", err)
 	}
@@ -146,136 +140,112 @@ func TestMultiAttachmentChunkPreservesSiblingVectors(t *testing.T) {
 		t.Fatalf("files.Import supplement: %v", err)
 	}
 
-	saveDoc := func(att *model.Attachment, body string) string {
+	saveDoc := func(att *model.Attachment, heading, body string) {
 		doc := &docjson.Document{
 			Parser:           "builtin",
-			ParserVersion:    "1.0.0",
-			ConfigHash:       "b1",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "b2",
 			AttachmentSHA256: att.SHA256,
 			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
-			Blocks: []docjson.Block{{
-				ID:          "b1",
-				Type:        docjson.BlockParagraph,
-				SectionPath: []string{"1 Intro"},
-				Text:        body,
-				Spans:       []docjson.Span{docjson.PageSpan(0)},
-			}},
+			Blocks: []docjson.Block{
+				{
+					ID:          "h1",
+					Type:        docjson.BlockHeading,
+					Level:       1,
+					SectionPath: []string{heading},
+					Text:        heading,
+					Spans:       []docjson.Span{docjson.PageSpan(0)},
+				},
+				{
+					ID:          "b1",
+					Type:        docjson.BlockParagraph,
+					SectionPath: []string{heading},
+					Text:        body,
+					Spans:       []docjson.Span{docjson.PageSpan(0)},
+				},
+			},
 		}
-		opts := parse.SaveOptions{JobEnqueuer: noopParseEnqueuer{}}
-		prep, err := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, stubParserForTest{"builtin", "1.0.0", "b1"}, &parse.Result{Doc: doc}, nil, opts)
+		opts := parse.SaveOptions{
+			OnIndexed: func(ctx context.Context, tx *sql.Tx, paperID, _ string) error {
+				return c.EnqueueEmbedTx(ctx, tx, wire.EmbedJobArgs{PaperID: paperID}, sched.PriorityInteractive)
+			},
+		}
+		prep, err := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, stubParserForTest{"builtin", "2.0.0", "b2"}, &parse.Result{Doc: doc}, nil, opts)
 		if err != nil {
 			t.Fatalf("PrepareOutcome(%s): %v", att.ID, err)
 		}
-		var docID string
 		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			pd, _, err := parse.SavePreparedTx(ctx, tx, prep, opts)
-			if err != nil {
-				return err
-			}
-			docID = pd.ID
-			return nil
+			_, _, err := parse.SavePreparedTx(ctx, tx, prep, opts)
+			return err
 		}); err != nil {
 			t.Fatalf("SavePreparedTx(%s): %v", att.ID, err)
 		}
-		return docID
 	}
 
-	doc1ID := saveDoc(att1, "Primary attention architecture analysis with long context text for chunking stability.")
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatalf("StartSched: %v", err)
 	}
 
-	// Enqueue chunk for primary PDF and wait for embed completion.
-	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{
-		PaperID:      p.ID,
-		AttachmentID: att1.ID,
-		DocID:        doc1ID,
-	}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, att1.ID, doc1ID),
-		Priority:  sched.PriorityInteractive,
-	}, nil); err != nil {
-		t.Fatalf("enqueue chunk1: %v", err)
-	}
-	waitUntil(t, ctx, wake, "primary chunk+embed done", func() (bool, error) {
+	saveDoc(att1, "1 Primary Attention", "Primary attention architecture analysis with long context text.")
+	waitUntil(t, ctx, wake, "primary embed done", func() (bool, error) {
 		var n int
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT COUNT(*) FROM embeddings e JOIN chunks ch ON ch.id = e.chunk_id
-			WHERE ch.attachment_id = ?
-		`, att1.ID).Scan(&n)
-		return n >= 1, err
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&n)
+		return n == 1, err
 	})
-
-	var primaryChunkID int64
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT id FROM chunks WHERE attachment_id = ? LIMIT 1`, att1.ID).Scan(&primaryChunkID); err != nil {
-		t.Fatalf("read primaryChunkID: %v", err)
+	var firstHash string
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&firstHash); err != nil {
+		t.Fatalf("read initial input_hash: %v", err)
 	}
 
-	// Warm in-memory vector index via semantic search and verify primary chunk is hit.
 	s := c.SearcherInstance()
-	beforeRes, err := s.SearchPassages(ctx, search.PassageSearchRequest{
+	beforeRes, err := s.SearchPapers(ctx, search.PaperSearchRequest{
 		Query:          "primary attention",
 		DisableKeyword: true,
 		Limit:          10,
 	})
 	if err != nil {
-		t.Fatalf("SearchPassages before supplement: %v", err)
+		t.Fatalf("SearchPapers before supplement: %v", err)
 	}
-	if len(beforeRes.Hits) == 0 || beforeRes.Hits[0].ChunkID != primaryChunkID {
-		t.Fatalf("expected primaryChunkID %d before supplement chunking, got %+v", primaryChunkID, beforeRes.Hits)
+	if len(beforeRes.Hits) == 0 || beforeRes.Hits[0].PaperID != p.ID {
+		t.Fatalf("expected paper %s before supplement parse, got %+v", p.ID, beforeRes.Hits)
 	}
 
-	// Now save & chunk supplement PDF on the same paper.
-	doc2ID := saveDoc(att2, "Supplementary hyperparameters appendix detailing batch schedules and ablations.")
-	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{
-		PaperID:      p.ID,
-		AttachmentID: att2.ID,
-		DocID:        doc2ID,
-	}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, att2.ID, doc2ID),
-		Priority:  sched.PriorityInteractive,
-	}, nil); err != nil {
-		t.Fatalf("enqueue chunk2: %v", err)
-	}
-	waitUntil(t, ctx, wake, "supplement chunk+embed done", func() (bool, error) {
-		var n int
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT COUNT(*) FROM embeddings e JOIN chunks ch ON ch.id = e.chunk_id
-			WHERE ch.attachment_id = ?
-		`, att2.ID).Scan(&n)
-		return n >= 1, err
+	// Now parse supplement PDF on the same paper; both paper_docs rows remain and vector refreshes.
+	saveDoc(att2, "A Supplementary Hyperparameters", "Supplementary hyperparameters appendix detailing batch schedules and ablations.")
+	waitUntil(t, ctx, wake, "supplement re-embed done", func() (bool, error) {
+		var h string
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&h)
+		return err == nil && h != "" && h != firstHash, nil
 	})
 
-	// Primary PDF chunk must STILL be present in the resident in-memory vector index!
-	afterRes, err := s.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:          "primary attention",
+	var docCount int
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE paper_id = ? AND status = 'ok'`, p.ID).Scan(&docCount); err != nil {
+		t.Fatalf("count paper_docs: %v", err)
+	}
+	if docCount != 2 {
+		t.Fatalf("expected 2 paper_docs rows (main + supplement), got %d", docCount)
+	}
+	afterRes, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "supplement hyperparameter",
 		DisableKeyword: true,
 		Limit:          10,
 	})
 	if err != nil {
-		t.Fatalf("SearchPassages after supplement: %v", err)
+		t.Fatalf("SearchPapers after supplement: %v", err)
 	}
-	foundPrimary := false
-	for _, h := range afterRes.Hits {
-		if h.ChunkID == primaryChunkID {
-			foundPrimary = true
-			break
-		}
-	}
-	if !foundPrimary {
-		t.Fatalf("primary chunk %d was evicted from in-memory vindex when supplement was chunked; got hits=%+v", primaryChunkID, afterRes.Hits)
+	if len(afterRes.Hits) == 0 || afterRes.Hits[0].PaperID != p.ID {
+		t.Fatalf("paper %s missing from in-memory vindex after supplement parse; got hits=%+v", p.ID, afterRes.Hits)
 	}
 }
 
 // Permanent regression: post-scrape ResolveDuplicateDraftTx auto-merge must
-// recompute content_hash for moved chunks under the kept paper's canonical title and
-// enqueue an embed job for the kept paper in the same transaction.
-func TestPostScrapeAutoMergeRecomputesContentHashAndEmbedsKeptPaper(t *testing.T) {
+// move paper_docs to the kept paper and enqueue an embed job under the kept
+// paper's canonical title in the same transaction.
+func TestPostScrapeAutoMergeMovesPaperDocAndEmbedsKeptPaper(t *testing.T) {
 	ctx := testContext(t)
+	var seenInputs []string
 	srv := newTopicEmbedServer(t, 4, func(txt string) []float32 {
+		seenInputs = append(seenInputs, txt)
 		return []float32{1, 0, 0, 0}
 	})
 	defer srv.Close()
@@ -298,8 +268,8 @@ func TestPostScrapeAutoMergeRecomputesContentHashAndEmbedsKeptPaper(t *testing.T
 		t.Fatalf("CreatePaper kept: %v", err)
 	}
 
-	// Create an unedited duplicate draft with a PDF attachment whose chunks are already built
-	// under the draft's filename title (as happens when local parse->chunk beats scrape).
+	// Create an unedited duplicate draft with a PDF attachment whose paper_docs row
+	// is already built (as happens when local parse beats scrape).
 	draft := model.Paper{
 		Status: model.StatusDraft,
 		Type:   "article",
@@ -320,43 +290,38 @@ func TestPostScrapeAutoMergeRecomputesContentHashAndEmbedsKeptPaper(t *testing.T
 	}
 	doc := &docjson.Document{
 		Parser:           "builtin",
-		ParserVersion:    "1.0.0",
-		ConfigHash:       "b1",
+		ParserVersion:    "2.0.0",
+		ConfigHash:       "b2",
 		AttachmentSHA256: draftAtt.SHA256,
 		Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
-		Blocks: []docjson.Block{{
-			ID:          "b1",
-			Type:        docjson.BlockParagraph,
-			SectionPath: []string{"1 Intro"},
-			Text:        "Duplicate draft body text awaiting post-scrape auto-merge and embedding.",
-			Spans:       []docjson.Span{docjson.PageSpan(0)},
-		}},
+		Blocks: []docjson.Block{
+			{
+				ID:          "h1",
+				Type:        docjson.BlockHeading,
+				Level:       1,
+				SectionPath: []string{"1 Draft Intro"},
+				Text:        "1 Draft Intro",
+				Spans:       []docjson.Span{docjson.PageSpan(0)},
+			},
+			{
+				ID:          "b1",
+				Type:        docjson.BlockParagraph,
+				SectionPath: []string{"1 Draft Intro"},
+				Text:        "Duplicate draft body text awaiting post-scrape auto-merge and embedding.",
+				Spans:       []docjson.Span{docjson.PageSpan(0)},
+			},
+		},
 	}
-	saveOpts := parse.SaveOptions{JobEnqueuer: noopParseEnqueuer{}}
-	prepDraft, err := parse.PrepareOutcome(ctx, libDir, draftAtt.ID, draftAtt.SHA256, stubParserForTest{"builtin", "1.0.0", "b1"}, &parse.Result{Doc: doc}, nil, saveOpts)
+	saveOpts := parse.SaveOptions{}
+	prepDraft, err := parse.PrepareOutcome(ctx, libDir, draftAtt.ID, draftAtt.SHA256, stubParserForTest{"builtin", "2.0.0", "b2"}, &parse.Result{Doc: doc}, nil, saveOpts)
 	if err != nil {
 		t.Fatalf("PrepareOutcome draft: %v", err)
 	}
-	var draftDocID string
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		pd, _, err := parse.SavePreparedTx(ctx, tx, prepDraft, saveOpts)
-		if err != nil {
-			return err
-		}
-		draftDocID = pd.ID
-		ids, err := chunk.ChunkDocTx(ctx, tx, draftDocID, doc, chunk.Options{})
-		if err != nil {
-			return err
-		}
-		for _, id := range ids {
-			h := chunk.ContentHash(draft.Title, "1 Intro", doc.Blocks[0].Text)
-			if _, err := tx.ExecContext(ctx, `UPDATE chunks SET content_hash = ? WHERE id = ?`, h, id); err != nil {
-				return err
-			}
-		}
-		return nil
+		_, _, err := parse.SavePreparedTx(ctx, tx, prepDraft, saveOpts)
+		return err
 	}); err != nil {
-		t.Fatalf("seed draft doc+chunks: %v", err)
+		t.Fatalf("seed draft paper_doc: %v", err)
 	}
 
 	c.ScrapersOverride = func(_ scrape.AllSourcesConfig) []scrape.Scraper {
@@ -383,7 +348,7 @@ func TestPostScrapeAutoMergeRecomputesContentHashAndEmbedsKeptPaper(t *testing.T
 		t.Fatalf("StartSched: %v", err)
 	}
 
-	// Enqueue scrape for the draft; auto-merge must refresh content_hash and enqueue embed on kept.ID.
+	// Enqueue scrape for the draft; auto-merge must move paper_docs and enqueue embed on kept.ID.
 	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ScrapeJobArgs{
 		PaperID:      draft.ID,
 		AttachmentID: draftAtt.ID,
@@ -407,44 +372,50 @@ func TestPostScrapeAutoMergeRecomputesContentHashAndEmbedsKeptPaper(t *testing.T
 		}
 		var embCount int
 		if err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT COUNT(*) FROM embeddings e
-			JOIN chunks ch ON ch.id = e.chunk_id
-			WHERE ch.paper_id = ? AND ch.attachment_id = ?
-		`, kept.ID, draftAtt.ID).Scan(&embCount); err != nil {
+			SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?
+		`, kept.ID).Scan(&embCount); err != nil {
 			return false, err
 		}
-		return embCount >= 1, nil
+		return embCount == 1, nil
 	})
 
-	// Verify moved chunk's content_hash matches keptCanonicalTitle (not draft.Title or samplePDFTitle).
-	var gotHash, gotSec, gotText string
+	// Verify paper_docs moved to kept.ID and keptCanonicalTitle + moved heading were embedded.
+	var movedPaperID string
 	if err := c.DB.Reader().QueryRowContext(ctx, `
-		SELECT content_hash, section_path, text FROM chunks
-		WHERE paper_id = ? AND attachment_id = ? LIMIT 1
-	`, kept.ID, draftAtt.ID).Scan(&gotHash, &gotSec, &gotText); err != nil {
-		t.Fatalf("query moved chunk: %v", err)
+		SELECT paper_id FROM paper_docs WHERE attachment_id = ?
+	`, draftAtt.ID).Scan(&movedPaperID); err != nil {
+		t.Fatalf("query moved paper_doc: %v", err)
 	}
-	wantHash := chunk.ContentHash(keptCanonicalTitle, gotSec, gotText)
-	if gotHash != wantHash {
-		t.Fatalf("moved chunk content_hash = %q, want %q for kept title %q", gotHash, wantHash, keptCanonicalTitle)
+	if movedPaperID != kept.ID {
+		t.Fatalf("moved paper_docs.paper_id = %q, want %q", movedPaperID, kept.ID)
+	}
+	foundKept := false
+	for _, in := range seenInputs {
+		if strings.Contains(in, keptCanonicalTitle) {
+			foundKept = true
+			break
+		}
+	}
+	if !foundKept {
+		t.Fatalf("expected kept paper canonical title %q in embed inputs, got %v", keptCanonicalTitle, seenInputs)
 	}
 }
 
 // Permanent regression:
-// (A) no-match scrape must NOT evict existing abstract vectors from c.vecIndex;
-// (B) scrape updating abstract must evict the old abstract vector and enqueue embed for the new abstract;
-// (C) preprint_recheck updating abstract must evict the old abstract vector and enqueue embed for the new abstract.
+// (A) no-match scrape must NOT evict existing paper vectors from c.vecIndex;
+// (B) scrape updating abstract must refresh the paper vector in c.vecIndex;
+// (C) preprint_recheck updating abstract must refresh the paper vector in c.vecIndex.
 func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 	ctx := testContext(t)
 	srv := newTopicEmbedServer(t, 4, func(txt string) []float32 {
 		low := strings.ToLower(txt)
 		switch {
-		case strings.Contains(low, "topology") || strings.Contains(low, "manifold"):
-			return []float32{1, 0, 0, 0}
 		case strings.Contains(low, "quantum") || strings.Contains(low, "qubit"):
 			return []float32{0, 1, 0, 0}
-		case strings.Contains(low, "compiler") || strings.Contains(low, "bytecode"):
+		case strings.Contains(low, "bytecode") || strings.Contains(low, "lowering"):
 			return []float32{0, 0, 1, 0}
+		case strings.Contains(low, "topology") || strings.Contains(low, "manifold"):
+			return []float32{1, 0, 0, 0}
 		default:
 			return []float32{0, 0, 0, 1}
 		}
@@ -469,12 +440,6 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 	}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatalf("CreatePaper: %v", err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := chunk.ReplacePaperAbstractTx(ctx, tx, p.ID, p.Abstract, chunk.Options{})
-		return err
-	}); err != nil {
-		t.Fatalf("seed abstract chunk: %v", err)
 	}
 
 	// Start scheduler and embed initial abstract.
@@ -521,24 +486,20 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false); err != nil {
 		t.Fatalf("EnqueueEmbed initial: %v", err)
 	}
-	waitUntil(t, ctx, wake, "initial abstract embedded", func() (bool, error) {
-		var n int
-		err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings e JOIN chunks ch ON ch.id = e.chunk_id WHERE ch.paper_id = ?`, p.ID).Scan(&n)
-		return n == 1, err
+	var oldHash string
+	waitUntil(t, ctx, wake, "initial paper embedded", func() (bool, error) {
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&oldHash)
+		return err == nil && oldHash != "", nil
 	})
-	var oldAbstractChunkID int64
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT id FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, p.ID).Scan(&oldAbstractChunkID); err != nil {
-		t.Fatalf("read oldAbstractChunkID: %v", err)
-	}
 
 	// Warm resident vindex via semantic search.
 	s := c.SearcherInstance()
-	res0, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "topology manifold", DisableKeyword: true, Limit: 5})
-	if err != nil || len(res0.Hits) != 1 || res0.Hits[0].ChunkID != oldAbstractChunkID {
-		t.Fatalf("expected initial abstract semantic hit %d, got res=%+v err=%v", oldAbstractChunkID, res0, err)
+	res0, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "topology manifold", DisableKeyword: true, Limit: 5})
+	if err != nil || len(res0.Hits) != 1 || res0.Hits[0].PaperID != p.ID {
+		t.Fatalf("expected initial semantic hit %s, got res=%+v err=%v", p.ID, res0, err)
 	}
 
-	// Subcase A: Run no-match scrape -> abstract vector must stay in c.vecIndex.
+	// Subcase A: Run no-match scrape -> paper vector must stay in c.vecIndex.
 	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ScrapeJobArgs{
 		PaperID: p.ID,
 		Force:   true,
@@ -558,12 +519,12 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 		`, sched.DedupeKey(pipeline.KindScrape, p.ID, "nomatch")).Scan(&st)
 		return st == "completed", err
 	})
-	resA, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "topology manifold", DisableKeyword: true, Limit: 5})
-	if err != nil || len(resA.Hits) != 1 || resA.Hits[0].ChunkID != oldAbstractChunkID {
-		t.Fatalf("Subcase A failed: no-match scrape evicted live abstract vector (want chunk %d), got res=%+v err=%v", oldAbstractChunkID, resA, err)
+	resA, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "topology manifold", DisableKeyword: true, Limit: 5})
+	if err != nil || len(resA.Hits) != 1 || resA.Hits[0].PaperID != p.ID {
+		t.Fatalf("Subcase A failed: no-match scrape evicted live paper vector (want %s), got res=%+v err=%v", p.ID, resA, err)
 	}
 
-	// Subcase B: Run scrape that updates abstract -> old abstract chunk evicted & new abstract embedded.
+	// Subcase B: Run scrape that updates abstract -> paper vector refreshes to quantum topic.
 	scraperMode = "update_abstract"
 	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ScrapeJobArgs{
 		PaperID: p.ID,
@@ -576,30 +537,17 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 	}, nil); err != nil {
 		t.Fatalf("enqueue update_abstract scrape: %v", err)
 	}
-	var newAbstractChunkID int64
 	waitUntil(t, ctx, wake, "updated abstract embedded", func() (bool, error) {
-		var cid int64
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT ch.id FROM chunks ch JOIN embeddings e ON e.chunk_id = ch.id
-			WHERE ch.paper_id = ? AND ch.kind = 'abstract' AND ch.id != ?
-		`, p.ID, oldAbstractChunkID).Scan(&cid)
-		if err != nil {
-			return false, nil
-		}
-		newAbstractChunkID = cid
-		return true, nil
+		var h string
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&h)
+		return err == nil && h != "" && h != oldHash, nil
 	})
-	resB, err := s.SearchPassages(ctx, search.PassageSearchRequest{Query: "quantum qubit", DisableKeyword: true, Limit: 5})
-	if err != nil || len(resB.Hits) == 0 || resB.Hits[0].ChunkID != newAbstractChunkID {
-		t.Fatalf("Subcase B failed: expected new abstract chunk %d on semantic search, got res=%+v err=%v", newAbstractChunkID, resB, err)
-	}
-	for _, h := range resB.Hits {
-		if h.ChunkID == oldAbstractChunkID {
-			t.Fatalf("Subcase B failed: old abstract chunk %d leaked as ghost hit in vindex", oldAbstractChunkID)
-		}
+	resB, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "quantum qubit", DisableKeyword: true, Limit: 5})
+	if err != nil || len(resB.Hits) == 0 || resB.Hits[0].PaperID != p.ID {
+		t.Fatalf("Subcase B failed: expected refreshed paper %s on semantic search, got res=%+v err=%v", p.ID, resB, err)
 	}
 
-	// Subcase C: preprint_recheck updates abstract -> old abstract chunk evicted & new abstract embedded.
+	// Subcase C: preprint_recheck updates abstract -> paper vector refreshes to compiler bytecode topic.
 	preprint := model.Paper{
 		Status:      model.StatusOK,
 		Type:        "preprint",
@@ -611,22 +559,13 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &preprint); err != nil {
 		t.Fatalf("CreatePaper preprint: %v", err)
 	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := chunk.ReplacePaperAbstractTx(ctx, tx, preprint.ID, preprint.Abstract, chunk.Options{})
-		return err
-	}); err != nil {
-		t.Fatalf("seed preprint abstract: %v", err)
-	}
 	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: preprint.ID}, sched.PriorityInteractive, false); err != nil {
 		t.Fatalf("EnqueueEmbed preprint: %v", err)
 	}
-	var oldPreprintChunkID int64
-	waitUntil(t, ctx, wake, "initial preprint abstract embedded", func() (bool, error) {
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT ch.id FROM chunks ch JOIN embeddings e ON e.chunk_id = ch.id
-			WHERE ch.paper_id = ? AND ch.kind = 'abstract'
-		`, preprint.ID).Scan(&oldPreprintChunkID)
-		return err == nil && oldPreprintChunkID > 0, nil
+	var oldPreprintHash string
+	waitUntil(t, ctx, wake, "initial preprint embedded", func() (bool, error) {
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, preprint.ID).Scan(&oldPreprintHash)
+		return err == nil && oldPreprintHash != "", nil
 	})
 
 	scraperMode = "preprint_promote"
@@ -641,32 +580,18 @@ func TestScrapeAndPreprintRecheckVectorSync(t *testing.T) {
 		t.Fatalf("enqueue preprint_recheck: %v", err)
 	}
 
-	var newPreprintChunkID int64
 	waitUntil(t, ctx, wake, "promoted preprint abstract embedded", func() (bool, error) {
-		var cid int64
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT ch.id FROM chunks ch JOIN embeddings e ON e.chunk_id = ch.id
-			WHERE ch.paper_id = ? AND ch.kind = 'abstract' AND ch.id != ?
-		`, preprint.ID, oldPreprintChunkID).Scan(&cid)
-		if err != nil {
-			return false, nil
-		}
-		newPreprintChunkID = cid
-		return true, nil
+		var h string
+		err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, preprint.ID).Scan(&h)
+		return err == nil && h != "" && h != oldPreprintHash, nil
 	})
-	resC, err := s.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:          "compiler bytecode",
-		PaperIDs:       []string{preprint.ID},
+	resC, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "bytecode lowering",
 		DisableKeyword: true,
 		Limit:          5,
 	})
-	if err != nil || len(resC.Hits) == 0 || resC.Hits[0].ChunkID != newPreprintChunkID {
-		t.Fatalf("Subcase C failed: expected new preprint abstract chunk %d, got res=%+v err=%v", newPreprintChunkID, resC, err)
-	}
-	for _, h := range resC.Hits {
-		if h.ChunkID == oldPreprintChunkID {
-			t.Fatalf("Subcase C failed: old preprint abstract chunk %d leaked as ghost hit in vindex", oldPreprintChunkID)
-		}
+	if err != nil || len(resC.Hits) == 0 || resC.Hits[0].PaperID != preprint.ID {
+		t.Fatalf("Subcase C failed: expected promoted preprint %s as top semantic hit, got res=%+v err=%v", preprint.ID, resC, err)
 	}
 	_ = time.Now()
 }

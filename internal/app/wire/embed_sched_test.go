@@ -7,19 +7,16 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/app/wire"
 	"github.com/signalridge/armari/internal/domain/docjson"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/platform/sched"
 )
@@ -58,12 +55,12 @@ func makeOpenAIEmbedResp(inputs []string) map[string]any {
 	return map[string]any{"data": data}
 }
 
-func TestEmbedSched_BatchSizeCappedAt16(t *testing.T) {
+func TestEmbedSched_SingleVectorPerPaperAndInputHashReuse(t *testing.T) {
 	ctx := testContext(t)
 
 	var (
-		mu         sync.Mutex
-		batchSizes []int
+		mu        sync.Mutex
+		allInputs []string
 	)
 	c, _, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -74,232 +71,132 @@ func TestEmbedSched_BatchSizeCappedAt16(t *testing.T) {
 			return
 		}
 		mu.Lock()
-		batchSizes = append(batchSizes, len(req.Input))
-		mu.Unlock()
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(makeOpenAIEmbedResp(req.Input))
-	})
-
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Large Paper", CitationKey: "l2026batch"}
-	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-	const totalChunks = 45
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		for i := 0; i < totalChunks; i++ {
-			txt := fmt.Sprintf("chunk body paragraph %d with distinct content", i)
-			res, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count)
-				VALUES (?, 'text', '1 Intro', ?, ?, 8)
-			`, p.ID, i, txt)
-			if err != nil {
-				return err
-			}
-			cid, _ := res.LastInsertId()
-			if err := ftsindex.InsertChunk(ctx, tx, cid, txt); err != nil {
-				return err
-			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := c.StartSched(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false); err != nil {
-		t.Fatal(err)
-	}
-	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobDone)
-
-	mu.Lock()
-	sizes := append([]int(nil), batchSizes...)
-	mu.Unlock()
-	if len(sizes) < 3 {
-		t.Fatalf("expected at least 3 batches for %d chunks (<= %d each), got %v", totalChunks, sched.MaxEmbedBatchSize, sizes)
-	}
-	sum := 0
-	for _, sz := range sizes {
-		if sz <= 0 || sz > sched.MaxEmbedBatchSize {
-			t.Fatalf("batch size %d out of allowed bounds [1, %d]: all=%v", sz, sched.MaxEmbedBatchSize, sizes)
-		}
-		sum += sz
-	}
-	if sum != totalChunks {
-		t.Fatalf("embedded total = %d, want %d", sum, totalChunks)
-	}
-}
-
-func TestEmbedSched_RechunkingReusesVectorsByContentHash(t *testing.T) {
-	ctx := testContext(t)
-
-	var (
-		mu         sync.Mutex
-		inputCount int
-		allInputs  []string
-	)
-	c, libDir, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			Input []string `json:"input"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		mu.Lock()
-		inputCount += len(req.Input)
 		allInputs = append(allInputs, req.Input...)
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(makeOpenAIEmbedResp(req.Input))
 	})
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Rechunk Reuse Paper", CitationKey: "r2026reuse"}
+	p := model.Paper{
+		Status:      model.StatusOK,
+		Type:        "article",
+		Title:       "Paper Level Embedding Reuse",
+		Abstract:    "Compact paper-level semantic embedding built from title, abstract, and top headings.",
+		CitationKey: "r2026reuse",
+	}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
 
-	attID := "att-rechunk-1"
-	docID := "doc-rechunk-1"
+	attID := "att-reuse-1"
 	sha := strings.Repeat("a", 64)
-	artDirRel := filepath.ToSlash(filepath.Join("parsed", attID, docID))
-	artDirAbs := filepath.Join(libDir, filepath.FromSlash(artDirRel))
-	if err := os.MkdirAll(artDirAbs, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	writeDocJSON := func(paragraphs []string) {
-		blocks := make([]docjson.Block, 0, len(paragraphs))
-		for i, text := range paragraphs {
-			sec := fmt.Sprintf("Section %d", i+1)
-			blocks = append(blocks, docjson.Block{
-				ID:          fmt.Sprintf("b%d", i+1),
-				Type:        docjson.BlockParagraph,
-				SectionPath: []string{sec},
-				Text:        text,
-				Spans:       []docjson.Span{docjson.PageSpan(i)},
-			})
-		}
-		doc := &docjson.Document{
-			Parser:           "builtin",
-			ParserVersion:    "1",
-			ConfigHash:       "cfg1",
-			AttachmentSHA256: sha,
-			Pages: []docjson.Page{
-				{Index: 0, Width: 612, Height: 792},
-				{Index: 1, Width: 612, Height: 792},
-				{Index: 2, Width: 612, Height: 792},
-			},
-			Blocks: blocks,
-		}
-		raw, err := docjson.Encode(doc)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(artDirAbs, "doc.json"), raw, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	initialParas := []string{
-		"First unchanged scientific paragraph discussing neural retrieval architecture.",
-		"Second unchanged scientific paragraph discussing sparse lexical scoring.",
-		"Third paragraph that will be edited during rechunking.",
-	}
-	writeDocJSON(initialParas)
-
 	now := time.Now().UnixMilli()
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
+		_, err := tx.ExecContext(ctx, `
 			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
 			VALUES (?, ?, 'main', 'managed', 'dummy.pdf', 'application/pdf', ?, 100, ?, 'ok', ?)
-		`, attID, p.ID, sha, now, now); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES (?, ?, ?, 'builtin', '1', 'cfg1', 'ok', 1, ?, ?)
-		`, docID, attID, sha, artDirRel, now); err != nil {
-			return err
-		}
-		return nil
+		`, attID, p.ID, sha, now, now)
+		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
 
+	upsertDoc := func(headings []string, body string) {
+		var blocks []docjson.Block
+		for i, h := range headings {
+			blocks = append(blocks, docjson.Block{
+				ID:          fmt.Sprintf("h%d", i+1),
+				Type:        docjson.BlockHeading,
+				Level:       1,
+				SectionPath: []string{h},
+				Text:        h,
+				Spans:       []docjson.Span{docjson.PageSpan(0)},
+			})
+		}
+		blocks = append(blocks, docjson.Block{
+			ID:          "p1",
+			Type:        docjson.BlockParagraph,
+			SectionPath: headings[:1],
+			Text:        body,
+			Spans:       []docjson.Span{docjson.PageSpan(0)},
+		})
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg1",
+			AttachmentSHA256: sha,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks:           blocks,
+		}
+		prep, err := paperdoc.PrepareFromDoc(p.ID, attID, sha, doc, time.Now().UnixMilli()+10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
+			_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	upsertDoc([]string{"1 Introduction", "2 Method"}, "Body paragraph version 1.")
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
 	}
 
-	// Run initial chunk -> embed.
-	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{
-		PaperID:      p.ID,
-		AttachmentID: attID,
-		DocID:        docID,
-	}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, p.ID, "v1"),
-		Priority:  sched.PriorityBackground,
-	}, nil); err != nil {
+	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false); err != nil {
 		t.Fatal(err)
 	}
-	waitJobStatus(t, ctx, c, wake, p.ID, model.JobChunk, model.JobDone)
 	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobDone)
 
 	mu.Lock()
-	firstRunInputs := inputCount
-	inputCount = 0
+	if len(allInputs) != 1 {
+		mu.Unlock()
+		t.Fatalf("expected 1 embedding input per paper, got %d (%v)", len(allInputs), allInputs)
+	}
+	if !strings.Contains(allInputs[0], p.Title) || !strings.Contains(allInputs[0], "2 Method") {
+		got := allInputs[0]
+		mu.Unlock()
+		t.Fatalf("expected title + level-1 heading in paper embedding input, got %q", got)
+	}
 	allInputs = nil
 	mu.Unlock()
-	if firstRunInputs == 0 {
-		t.Fatalf("expected initial embed run to send chunks, got 0")
-	}
 
-	// Update doc.json so 2 chunks stay identical and 1 changes, then trigger re-chunking.
-	updatedParas := []string{
-		initialParas[0],
-		initialParas[1],
-		"Third paragraph has been revised with brand new phrasing.",
-	}
-	writeDocJSON(updatedParas)
-
-	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{
-		PaperID:        p.ID,
-		AttachmentID:   attID,
-		DocID:          docID,
-		ChunkerVersion: "v2",
-	}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, p.ID, "v2"),
-		Priority:  sched.PriorityBackground,
-	}, nil); err != nil {
+	// Re-parsing body without changing title/abstract/level-1 headings must reuse paper_embeddings with 0 HTTP calls.
+	upsertDoc([]string{"1 Introduction", "2 Method"}, "Body paragraph version 2 with completely different text.")
+	j2, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false)
+	if err != nil {
 		t.Fatal(err)
 	}
-
-	waitUntil(t, ctx, wake, "rechunked embed complete", func() (bool, error) {
-		var cnt int
-		err := c.DB.Reader().QueryRowContext(ctx, `
-			SELECT COUNT(*) FROM embeddings e
-			JOIN chunks c ON c.id = e.chunk_id
-			WHERE c.paper_id = ? AND c.text LIKE '%brand new phrasing%'
-		`, p.ID).Scan(&cnt)
-		return cnt == 1, err
+	waitUntil(t, ctx, wake, "second embed job done", func() (bool, error) {
+		v, err := c.Sched.GetJob(ctx, j2.ID)
+		return err == nil && v.State == "completed", nil
 	})
-
 	mu.Lock()
-	secondRunInputs := inputCount
-	reEmbedded := append([]string(nil), allInputs...)
+	unchangedCalls := len(allInputs)
 	mu.Unlock()
+	if unchangedCalls != 0 {
+		t.Fatalf("expected 0 HTTP calls when title/abstract/L1 headings unchanged, got %d", unchangedCalls)
+	}
 
-	if secondRunInputs >= firstRunInputs {
-		t.Fatalf("expected vector reuse on re-chunking: first=%d inputs, second=%d inputs (%v)", firstRunInputs, secondRunInputs, reEmbedded)
+	// Updating a level-1 outline heading triggers 1 fresh embedding call.
+	upsertDoc([]string{"1 Introduction", "2 New Architecture"}, "Body paragraph version 3.")
+	j3, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if secondRunInputs != 1 {
-		t.Fatalf("expected only 1 changed chunk sent to embedder after re-chunking, got %d (%v)", secondRunInputs, reEmbedded)
+	waitUntil(t, ctx, wake, "third embed job done", func() (bool, error) {
+		v, err := c.Sched.GetJob(ctx, j3.ID)
+		return err == nil && v.State == "completed", nil
+	})
+	mu.Lock()
+	if len(allInputs) != 1 || !strings.Contains(allInputs[0], "2 New Architecture") {
+		got := append([]string(nil), allInputs...)
+		mu.Unlock()
+		t.Fatalf("expected 1 re-embed with updated L1 heading, got %v", got)
 	}
+	mu.Unlock()
 }
 
 func TestEmbedSched_429PausesProviderPoolAndSnoozesWithoutBurningAttempts(t *testing.T) {
@@ -332,14 +229,6 @@ func TestEmbedSched_429PausesProviderPoolAndSnoozesWithoutBurningAttempts(t *tes
 		t.Fatal(err)
 	}
 	if err := c.Library.CreatePaper(ctx, &p2); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', '', 0, 'rate limit chunk one', 4), (?, 'text', '', 0, 'rate limit chunk two', 4)`, p1.ID, p2.ID); err != nil {
-			return err
-		}
-		return nil
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -398,12 +287,6 @@ func TestEmbedSched_CancelByPaperPreventsLanding(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count) VALUES (8801, ?, 'text', '', 0, 'canceled paper chunk', 4)`, p.ID)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
@@ -426,11 +309,11 @@ func TestEmbedSched_CancelByPaperPreventsLanding(t *testing.T) {
 	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobCanceled)
 
 	var embCount int
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings WHERE chunk_id = 8801`).Scan(&embCount); err != nil {
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&embCount); err != nil {
 		t.Fatal(err)
 	}
 	if embCount != 0 {
-		t.Fatalf("cancelled embed job landed %d rows in embeddings, want 0", embCount)
+		t.Fatalf("cancelled embed job landed %d rows in paper_embeddings, want 0", embCount)
 	}
 }
 
@@ -445,26 +328,7 @@ func (s stubParserForTest) Available(context.Context) bool                      
 func (s stubParserForTest) Capabilities() parse.Capabilities                     { return parse.Capabilities{} }
 func (s stubParserForTest) Parse(context.Context, string) (*parse.Result, error) { return nil, nil }
 
-type testSchedChunkEnqueuer struct {
-	s *sched.Scheduler
-}
-
-func (e testSchedChunkEnqueuer) EnqueueChunkJobTx(ctx context.Context, tx *sql.Tx, paperID, attachmentID, docID, docSHA256, parser, parserVersion, configHash string, _ int64) error {
-	args := pipeline.ChunkJobArgs{
-		PaperID:      paperID,
-		AttachmentID: attachmentID,
-		DocID:        docID,
-	}
-	_, err := e.s.InsertTx(ctx, tx, args, sched.JobMeta{
-		PaperID:   paperID,
-		DocKey:    args.GetDocKey(),
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, attachmentID, docID, parser, parserVersion, configHash),
-		Priority:  sched.PriorityInteractive,
-	}, nil)
-	return err
-}
-
-func TestEmbedSched_ParserUpgradeReusesEmbeddingsByContentHash(t *testing.T) {
+func TestEmbedSched_ParserUpgradeReusesEmbeddingsByInputHash(t *testing.T) {
 	ctx := testContext(t)
 
 	var (
@@ -500,33 +364,36 @@ func TestEmbedSched_ParserUpgradeReusesEmbeddingsByContentHash(t *testing.T) {
 	}
 
 	sharedText := "Shared body paragraph whose content remains identical across parser upgrades for vector reuse verification."
-	enq := testSchedChunkEnqueuer{s: c.Sched}
+	saveOpts := parse.SaveOptions{
+		OnIndexed: func(ctx context.Context, tx *sql.Tx, paperID, _ string) error {
+			return c.EnqueueEmbedTx(ctx, tx, wire.EmbedJobArgs{PaperID: paperID}, sched.PriorityInteractive)
+		},
+	}
 
-	// 1. Save builtin parse result -> becomes current, runs chunk -> embed.
+	// 1. Save builtin parse result -> persists paper_docs, triggers embed.
 	builtinDoc := &docjson.Document{
 		Parser:           "builtin",
-		ParserVersion:    "1.0.0",
-		ConfigHash:       "b1",
+		ParserVersion:    "2.0.0",
+		ConfigHash:       "b2",
 		AttachmentSHA256: sha,
 		Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
 		Blocks: []docjson.Block{
-			{ID: "b1", Type: docjson.BlockParagraph, Text: sharedText, Spans: []docjson.Span{docjson.PageSpan(0)}},
+			{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"1 Introduction"}, Text: "1 Introduction", Spans: []docjson.Span{docjson.PageSpan(0)}},
+			{ID: "b1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Introduction"}, Text: sharedText, Spans: []docjson.Span{docjson.PageSpan(0)}},
 		},
 	}
-	prepBuiltin, err := parse.PrepareOutcome(ctx, libDir, "att-upg", sha, stubParserForTest{"builtin", "1.0.0", "b1"}, &parse.Result{Doc: builtinDoc}, nil, parse.SaveOptions{JobEnqueuer: enq})
+	prepBuiltin, err := parse.PrepareOutcome(ctx, libDir, "att-upg", sha, stubParserForTest{"builtin", "2.0.0", "b2"}, &parse.Result{Doc: builtinDoc}, nil, saveOpts)
 	if err != nil {
 		t.Fatalf("PrepareOutcome builtin: %v", err)
 	}
-	var builtinDocID string
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		doc, switched, err := parse.SavePreparedTx(ctx, tx, prepBuiltin, parse.SaveOptions{JobEnqueuer: enq})
+		doc, switched, err := parse.SavePreparedTx(ctx, tx, prepBuiltin, saveOpts)
 		if err != nil {
 			return err
 		}
 		if !switched || !doc.IsCurrent {
 			return fmt.Errorf("expected builtin to become current: switched=%v current=%v", switched, doc.IsCurrent)
 		}
-		builtinDocID = doc.ID
 		return nil
 	}); err != nil {
 		t.Fatalf("SavePreparedTx builtin: %v", err)
@@ -535,7 +402,6 @@ func TestEmbedSched_ParserUpgradeReusesEmbeddingsByContentHash(t *testing.T) {
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
 	}
-	waitJobStatus(t, ctx, c, wake, p.ID, model.JobChunk, model.JobDone)
 	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobDone)
 
 	mu.Lock()
@@ -545,9 +411,8 @@ func TestEmbedSched_ParserUpgradeReusesEmbeddingsByContentHash(t *testing.T) {
 		t.Fatalf("initial embedded inputs = %d, want 1", initialEmbeds)
 	}
 
-	// 2. Upgrade to docling with identical chunk text (plus coordinates so SelectBest upgrades).
-	// SavePreparedTx must NOT delete existing chunks/embeddings before the chunk job runs,
-	// so the chunk job snapshots and reuses the existing embedding with zero new embed API calls.
+	// 2. Upgrade to docling with identical heading + coordinates so SelectBest upgrades.
+	// Since title + abstract + level-1 headings are identical, paper_embeddings reuses via input_hash with 0 extra HTTP calls.
 	doclingDoc := &docjson.Document{
 		Parser:           "docling",
 		ParserVersion:    "2.0.0",
@@ -555,72 +420,53 @@ func TestEmbedSched_ParserUpgradeReusesEmbeddingsByContentHash(t *testing.T) {
 		AttachmentSHA256: sha,
 		Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
 		Blocks: []docjson.Block{
-			{
-				ID:    "d1",
-				Type:  docjson.BlockParagraph,
-				Text:  sharedText,
-				Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 100, 500, 140})},
-			},
+			{ID: "dh1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"1 Introduction"}, Text: "1 Introduction", Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 60, 500, 90})}},
+			{ID: "d1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Introduction"}, Text: sharedText, Spans: []docjson.Span{docjson.RectSpan(0, model.Rect{72, 100, 500, 140})}},
 		},
 	}
-	prepDocling, err := parse.PrepareOutcome(ctx, libDir, "att-upg", sha, stubParserForTest{"docling", "2.0.0", "d1"}, &parse.Result{Doc: doclingDoc}, nil, parse.SaveOptions{JobEnqueuer: enq})
+	prepDocling, err := parse.PrepareOutcome(ctx, libDir, "att-upg", sha, stubParserForTest{"docling", "2.0.0", "d1"}, &parse.Result{Doc: doclingDoc}, nil, saveOpts)
 	if err != nil {
 		t.Fatalf("PrepareOutcome docling: %v", err)
 	}
-	var doclingDocID string
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		doc, switched, err := parse.SavePreparedTx(ctx, tx, prepDocling, parse.SaveOptions{JobEnqueuer: enq})
+		doc, switched, err := parse.SavePreparedTx(ctx, tx, prepDocling, saveOpts)
 		if err != nil {
 			return err
 		}
 		if !switched || !doc.IsCurrent {
 			return fmt.Errorf("expected docling to become current: switched=%v current=%v", switched, doc.IsCurrent)
 		}
-		doclingDocID = doc.ID
-		// Verify inside the switch tx that old builtin chunk and its embedding were NOT deleted.
-		var oldChunks, oldEmbs int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE doc_id = ?`, builtinDocID).Scan(&oldChunks); err != nil {
-			return err
-		}
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.doc_id = ?`, builtinDocID).Scan(&oldEmbs); err != nil {
-			return err
-		}
-		if oldChunks != 1 || oldEmbs != 1 {
-			return fmt.Errorf("switch prematurely deleted chunks/embeddings: chunks=%d embs=%d", oldChunks, oldEmbs)
-		}
 		return nil
 	}); err != nil {
 		t.Fatalf("SavePreparedTx docling: %v", err)
 	}
 
-	// Wait until the new docling chunk exists and the follow-up embed job finishes.
+	// Wait until all embed jobs for this paper settle.
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		var newChunks, newEmbs, activeJobs int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE doc_id = ?`, doclingDocID).Scan(&newChunks)
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.doc_id = ?`, doclingDocID).Scan(&newEmbs)
+		var parserName string
+		var embRows, activeJobs int
+		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT parser FROM paper_docs WHERE attachment_id = 'att-upg'`).Scan(&parserName)
+		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&embRows)
 		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job rj JOIN sched_jobs sj ON sj.river_job_id = rj.id WHERE sj.paper_id = ? AND rj.state NOT IN ('completed','discarded','cancelled')`, p.ID).Scan(&activeJobs)
-		if newChunks == 1 && newEmbs == 1 && activeJobs == 0 {
+		if parserName == "docling" && embRows == 1 && activeJobs == 0 {
 			break
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
 
-	var oldChunksAfter, newChunksAfter, newEmbsAfter int
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE doc_id = ?`, builtinDocID).Scan(&oldChunksAfter)
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE doc_id = ?`, doclingDocID).Scan(&newChunksAfter)
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.doc_id = ?`, doclingDocID).Scan(&newEmbsAfter)
-	if oldChunksAfter != 0 {
-		t.Fatalf("old builtin chunks after rechunk = %d, want 0", oldChunksAfter)
-	}
-	if newChunksAfter != 1 || newEmbsAfter != 1 {
-		t.Fatalf("docling chunks=%d embs=%d, want 1/1", newChunksAfter, newEmbsAfter)
+	var parserAfter string
+	var embAfter int
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT parser FROM paper_docs WHERE attachment_id = 'att-upg'`).Scan(&parserAfter)
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&embAfter)
+	if parserAfter != "docling" || embAfter != 1 {
+		t.Fatalf("after upgrade parser=%q embAfter=%d, want docling/1", parserAfter, embAfter)
 	}
 
 	mu.Lock()
 	afterUpgradeEmbeds := len(embeddedInputs)
 	mu.Unlock()
 	if afterUpgradeEmbeds != initialEmbeds {
-		t.Fatalf("parser upgrade triggered %d new embedding calls (total %d vs initial %d), want 0 reused via content/input hash", afterUpgradeEmbeds-initialEmbeds, afterUpgradeEmbeds, initialEmbeds)
+		t.Fatalf("parser upgrade triggered %d new embedding calls (total %d vs initial %d), want 0 reused via input_hash", afterUpgradeEmbeds-initialEmbeds, afterUpgradeEmbeds, initialEmbeds)
 	}
 }

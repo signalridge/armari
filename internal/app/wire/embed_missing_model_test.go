@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -49,23 +50,12 @@ func TestEmbedNotQueuedWhileBuiltinModelMissingAndBackfilledAfterInstall(t *test
 		t.Fatal(err)
 	}
 	// The paper already has a current vector from an earlier run of the model.
+	nowMS := time.Now().UnixMilli() + 10_000
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'chunk text', 2, 'h-old')
-		`, p.ID)
-		if err != nil {
-			return err
-		}
-		cid, _ := res.LastInsertId()
 		if err := ensureEmbeddingModelRowTx(ctx, tx, spec); err != nil {
 			return err
 		}
-		if err := vindex.UpsertEmbedding(ctx, tx, cid, spec.ID, "h-old", make([]int8, spec.Dim)); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE embeddings SET content_hash = 'h-old' WHERE chunk_id = ? AND model_id = ?`, cid, spec.ID)
-		return err
+		return vindex.UpsertPaperEmbedding(ctx, tx, p.ID, spec.ID, "h-old", make([]int8, spec.Dim), nowMS)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -98,10 +88,10 @@ func TestEmbedNotQueuedWhileBuiltinModelMissingAndBackfilledAfterInstall(t *test
 		t.Fatalf("expected no embed jobs while the model is missing, got %d: %+v", len(got), got)
 	}
 
-	// An edit while the model is missing changes the chunk (new content hash): the
+	// An edit while the model is missing updates the paper (newer updated_at): the
 	// stored vector is now stale.
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE chunks SET text = 'edited text', content_hash = 'h-new' WHERE paper_id = ?`, p.ID)
+		_, err := tx.ExecContext(ctx, `UPDATE papers SET title = 'Offline Edits Revised', updated_at = ? WHERE id = ?`, nowMS+5000, p.ID)
 		return err
 	}); err != nil {
 		t.Fatal(err)

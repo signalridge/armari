@@ -9,7 +9,6 @@ import (
 
 	"github.com/riverqueue/river"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/platform/sched"
@@ -100,30 +99,4 @@ func WrapStageWriteErr(err error) error {
 		return se
 	}
 	return sched.TransientError(err)
-}
-
-type schedChunkEnqueuer struct {
-	sched    *sched.Scheduler
-	priority int
-}
-
-func (se schedChunkEnqueuer) EnqueueChunkJobTx(ctx context.Context, tx *sql.Tx, paperID, attachmentID, docID, docSHA256, parser, parserVersion, configHash string, nowMS int64) error {
-	if se.sched == nil {
-		return nil
-	}
-	cArgs := ChunkJobArgs{
-		PaperID:        paperID,
-		AttachmentID:   attachmentID,
-		DocID:          docID,
-		ChunkerVersion: chunk.DefaultChunkerVersion,
-	}
-	if _, err := se.sched.InsertTx(ctx, tx, cArgs, sched.JobMeta{
-		PaperID:   paperID,
-		DocKey:    cArgs.GetDocKey(),
-		DedupeKey: sched.DedupeKey(KindChunk, paperID, attachmentID, docID, parser, parserVersion, configHash),
-		Priority:  se.priority,
-	}, nil); err != nil && !errors.Is(err, sched.ErrCanceled) {
-		return err
-	}
-	return nil
 }

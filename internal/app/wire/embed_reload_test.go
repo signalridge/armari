@@ -17,7 +17,6 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/domain/embed"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/platform/device"
 	"github.com/signalridge/armari/internal/platform/sched"
@@ -37,6 +36,7 @@ type gatedClosableEmbedder struct {
 	batch1Started chan struct{}
 	releaseBatch1 chan struct{}
 	onceStarted   sync.Once
+	returnErr     error
 }
 
 func (e *gatedClosableEmbedder) ModelID() string { return e.spec.ID }
@@ -77,6 +77,9 @@ func (e *gatedClosableEmbedder) EmbedDocuments(ctx context.Context, texts []stri
 	e.mu.Unlock()
 	if closedNow {
 		return nil, embed.ErrEmbedderClosed
+	}
+	if e.returnErr != nil {
+		return nil, e.returnErr
 	}
 
 	vecs := make([][]float32, len(texts))
@@ -222,6 +225,7 @@ func TestEmbedSched_PrivacyReloadDuringBatchGracefulRetireAndRetry(t *testing.T)
 			}
 			var installed embed.Embedder = gated
 			if tc.wrapManaged {
+				gated.returnErr = embedlife.ErrRetired
 				installed = c.wrapManagedEmbedder(gated)
 			}
 			c.mu.Lock()
@@ -232,27 +236,6 @@ func TestEmbedSched_PrivacyReloadDuringBatchGracefulRetireAndRetry(t *testing.T)
 			p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Reload Race Paper", CitationKey: "reload2026"}
 			if err := c.Library.CreatePaper(ctx, &p); err != nil {
 				t.Fatalf("CreatePaper: %v", err)
-			}
-			// Insert 32 chunks (> sched.MaxEmbedBatchSize=16) so runSchedEmbedStage executes 2 batches.
-			const totalChunks = 32
-			if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-				for i := 0; i < totalChunks; i++ {
-					txt := "reload race chunk content " + string(rune('a'+i%26))
-					res, err := tx.ExecContext(ctx, `
-						INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count)
-						VALUES (?, 'text', '1 Intro', ?, ?, 5)
-					`, p.ID, i, txt)
-					if err != nil {
-						return err
-					}
-					cid, _ := res.LastInsertId()
-					if err := ftsindex.InsertChunk(ctx, tx, cid, txt); err != nil {
-						return err
-					}
-				}
-				return nil
-			}); err != nil {
-				t.Fatalf("seed chunks: %v", err)
 			}
 
 			rt, err := c.StartRuntime(ctx, RuntimeOptions{})
@@ -371,11 +354,11 @@ func TestEmbedSched_PrivacyReloadDuringBatchGracefulRetireAndRetry(t *testing.T)
 			}
 
 			var embeddedCount int
-			if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings WHERE model_id = ?`, specCopy.ID).Scan(&embeddedCount); err != nil {
-				t.Fatalf("count embeddings: %v", err)
+			if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE model_id = ?`, specCopy.ID).Scan(&embeddedCount); err != nil {
+				t.Fatalf("count paper_embeddings: %v", err)
 			}
-			if embeddedCount != totalChunks {
-				t.Fatalf("embedded chunks = %d, want %d", embeddedCount, totalChunks)
+			if embeddedCount != 1 {
+				t.Fatalf("embedded papers = %d, want 1", embeddedCount)
 			}
 
 			var dispCount int
@@ -674,6 +657,7 @@ func TestEmbedSched_SnoozedEarlyReturnClearsDeferErrorClass(t *testing.T) {
 		spec:          specCopy,
 		batch1Started: make(chan struct{}),
 		releaseBatch1: make(chan struct{}),
+		returnErr:     embedlife.ErrRetired,
 	}
 	managed := c.wrapManagedEmbedder(gated)
 	c.mu.Lock()
@@ -687,16 +671,6 @@ func TestEmbedSched_SnoozedEarlyReturnClearsDeferErrorClass(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatalf("CreatePaper: %v", err)
 	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		for i := 0; i < 32; i++ {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', '1', ?, 'text chunk', 2)`, p.ID, i); err != nil {
-				return err
-			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatalf("seed chunks: %v", err)
-	}
 
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatalf("StartSched: %v", err)
@@ -706,10 +680,10 @@ func TestEmbedSched_SnoozedEarlyReturnClearsDeferErrorClass(t *testing.T) {
 	}
 	<-gated.batch1Started
 
-	// Delete chunks while batch 1 is running, and retire gated so batch 2 snoozes via DeferError;
-	// on the retry attempt, len(allChunks) == 0 takes the early return nil path.
+	// Clear paper text while attempt 1 is running, and retire gated so attempt 1 snoozes via DeferError;
+	// on the retry attempt, !inp.HasContent takes the early return nil path.
 	_ = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `DELETE FROM chunks WHERE paper_id = ?`, p.ID)
+		_, err := tx.ExecContext(ctx, `UPDATE papers SET title = '', abstract = '' WHERE id = ?`, p.ID)
 		return err
 	})
 	_ = c.ReconfigureServices(ctx)
@@ -768,47 +742,16 @@ func TestEmbedSched_MultiReloadAdversarialAndBatchTimeout(t *testing.T) {
 		if err := c.Library.CreatePaper(ctx, &pEmpty); err != nil {
 			t.Fatalf("CreatePaper empty: %v", err)
 		}
+		hugeAbstract := strings.Repeat("大规模文献向量索引与并发重载検証 ", 1300) + "\nmalformed\xff\xfe\xfdutf8\xc3\x28bytes"
 		pAdv := model.Paper{
 			Status:      model.StatusOK,
 			Type:        "article",
 			Title:       "多语言向量检索与热重载テスト🧪\xff\xfe",
+			Abstract:    hugeAbstract,
 			CitationKey: "adv2026",
 		}
 		if err := c.Library.CreatePaper(ctx, &pAdv); err != nil {
 			t.Fatalf("CreatePaper adv: %v", err)
-		}
-		const totalChunks = 80
-		hugeChunk := strings.Repeat("大规模文献向量索引与并发重载検証 ", 1300)
-		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			for i := 0; i < totalChunks; i++ {
-				var txt string
-				switch i % 4 {
-				case 0:
-					txt = ""
-				case 1:
-					txt = "中文段落检索テスト🧪 — 埋め込みモデルの再読み込み"
-				case 2:
-					txt = "malformed\xff\xfe\xfdutf8\xc3\x28bytes"
-				case 3:
-					txt = hugeChunk
-				}
-				res, err := tx.ExecContext(ctx, `
-					INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count)
-					VALUES (?, 'text', '§1 緒言', ?, ?, 16)
-				`, pAdv.ID, i, txt)
-				if err != nil {
-					return err
-				}
-				cid, _ := res.LastInsertId()
-				if txt != "" {
-					if err := ftsindex.InsertChunk(ctx, tx, cid, strings.ToValidUTF8(txt, "\uFFFD")); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
-		}); err != nil {
-			t.Fatalf("seed chunks: %v", err)
 		}
 
 		const reloadCount = 7 // > DefaultMaxAttempts=6
@@ -818,6 +761,7 @@ func TestEmbedSched_MultiReloadAdversarialAndBatchTimeout(t *testing.T) {
 				spec:          specCopy,
 				batch1Started: make(chan struct{}),
 				releaseBatch1: make(chan struct{}),
+				returnErr:     embedlife.ErrRetired,
 			}
 		}
 
@@ -905,11 +849,11 @@ func TestEmbedSched_MultiReloadAdversarialAndBatchTimeout(t *testing.T) {
 		}
 
 		var count int
-		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings WHERE model_id = ?`, specCopy.ID).Scan(&count); err != nil {
-			t.Fatalf("count embeddings: %v", err)
+		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE model_id = ?`, specCopy.ID).Scan(&count); err != nil {
+			t.Fatalf("count paper_embeddings: %v", err)
 		}
-		if count != totalChunks {
-			t.Fatalf("embedded count = %d, want %d", count, totalChunks)
+		if count != 1 {
+			t.Fatalf("embedded count = %d, want 1", count)
 		}
 	})
 
@@ -961,12 +905,6 @@ func TestEmbedSched_MultiReloadAdversarialAndBatchTimeout(t *testing.T) {
 		p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Timeout Paper", CitationKey: "timeout2026"}
 		if err := c.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatalf("CreatePaper: %v", err)
-		}
-		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', '1', 0, 'timeout test chunk', 4)`, p.ID)
-			return err
-		}); err != nil {
-			t.Fatalf("seed chunk: %v", err)
 		}
 
 		rt, err := c.StartRuntime(ctx, RuntimeOptions{})

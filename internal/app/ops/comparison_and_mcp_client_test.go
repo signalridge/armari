@@ -13,8 +13,11 @@ import (
 
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/extract"
 	"github.com/signalridge/armari/internal/domain/llm"
+	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/config"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/event"
@@ -185,8 +188,6 @@ func TestPaperSearchSnippetHitIDChunkIDAndSupplementFileRef(t *testing.T) {
 
 	suppAttID := "att-supp-" + pubPaper.ID
 	suppSHA := strings.Repeat("b", 64)
-	suppDocID := "doc-supp-" + pubPaper.ID
-	suppChunkID := int64(9001)
 
 	if err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `
@@ -195,23 +196,29 @@ func TestPaperSearchSnippetHitIDChunkIDAndSupplementFileRef(t *testing.T) {
 		`, suppAttID, pubPaper.ID, suppPath, suppSHA); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES (?, ?, ?, 'test', '1', 'cfg-supp', 'ok', 1, '/tmp', 1000)
-		`, suppDocID, suppAttID, suppSHA); err != nil {
+		suppDoc := &docjson.Document{
+			Parser:           "test",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg-supp",
+			AttachmentSHA256: suppSHA,
+			Pages: []docjson.Page{
+				{Index: 0, Width: 612, Height: 792},
+				{Index: 1, Width: 612, Height: 792},
+				{Index: 2, Width: 612, Height: 792},
+			},
+			Blocks: []docjson.Block{
+				{ID: "sh1", Type: docjson.BlockHeading, SectionPath: []string{"Appendix A"}, Text: "Appendix A", Spans: []docjson.Span{{Page: 2}}},
+				{ID: "sp1", Type: docjson.BlockParagraph, SectionPath: []string{"Appendix A"}, Text: "Appendix ablation introduces HyperbolicSparseProof verification across benchmarks.", Spans: []docjson.Span{{Page: 2, Rect: &model.Rect{0.1, 0.2, 0.8, 0.4}}}},
+			},
+		}
+		prep, err := paperdoc.PrepareFromDoc(pubPaper.ID, suppAttID, suppSHA, suppDoc, 1000)
+		if err != nil {
 			return err
 		}
-		suppText := "Appendix ablation introduces HyperbolicSparseProof verification across benchmarks."
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks (id, doc_id, paper_id, attachment_id, kind, section_path, page_start, page_end, ordinal, text, token_count, rects)
-			VALUES (?, ?, ?, ?, 'text', 'Appendix A', 2, 2, 99, ?, 12, '[{"page":2,"rect":[0.1,0.2,0.8,0.4]}]')
-		`, suppChunkID, suppDocID, pubPaper.ID, suppAttID, suppText); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (?, ?)`, suppChunkID, suppText)
+		_, _, err = paperdoc.UpsertTx(ctx, tx, prep)
 		return err
 	}); err != nil {
-		t.Fatalf("seed supplement chunk: %v", err)
+		t.Fatalf("seed supplement paper_doc: %v", err)
 	}
 
 	reg := newSearchTestRegistry(t, seeded)
@@ -233,8 +240,8 @@ func TestPaperSearchSnippetHitIDChunkIDAndSupplementFileRef(t *testing.T) {
 		t.Fatalf("expected 1 hit with snippet, got %+v", out.Data)
 	}
 	sn := out.Data[0].Snippets[0]
-	if sn.ChunkID != suppChunkID || sn.HitID == "" {
-		t.Fatalf("expected snippet chunkId=%d and non-empty hitId, got %+v", suppChunkID, sn)
+	if sn.AttachmentID != suppAttID || sn.SectionID == "" || sn.HitID == "" {
+		t.Fatalf("expected snippet attachmentId=%q, non-empty sectionId and hitId, got %+v", suppAttID, sn)
 	}
 	if sn.File == nil || sn.File.AttachmentID != suppAttID || sn.File.SHA256 != suppSHA || sn.File.Path == "" {
 		t.Fatalf("expected supplement FileRef with path and sha256 on snippet, got %+v", sn.File)

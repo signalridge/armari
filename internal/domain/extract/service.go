@@ -672,9 +672,30 @@ type docBodyHashEntry struct {
 	bodyHash     string
 }
 
+// EstimatePaperExtraction loads a paper's extraction inputs (abstract + ok
+// paper_docs skipping references) and returns its cache input hash and
+// estimated LLM segment count without invoking any LLM.
+func EstimatePaperExtraction(ctx context.Context, q paperdoc.Queryer, paperID, schemaID string, schemaVersion int) (inputHash string, segments int, hasInput bool, err error) {
+	chunks, hashes, abstract, err := loadPaperInputsQuery(ctx, q, paperID)
+	if err != nil {
+		return "", 0, false, err
+	}
+	if len(chunks) == 0 {
+		return "", 0, false, nil
+	}
+	return computeExtractionInputHash(schemaID, schemaVersion, abstract, hashes, chunks),
+		EstimateSegmentCount(chunks, DefaultMaxInputTokens),
+		true,
+		nil
+}
+
 func (s *Service) loadPaperInputs(ctx context.Context, paperID string) ([]ChunkInput, []docBodyHashEntry, string, error) {
+	return loadPaperInputsQuery(ctx, s.db.Reader(), paperID)
+}
+
+func loadPaperInputsQuery(ctx context.Context, q paperdoc.Queryer, paperID string) ([]ChunkInput, []docBodyHashEntry, string, error) {
 	var abstract string
-	if err := s.db.Reader().QueryRowContext(ctx, `
+	if err := q.QueryRowContext(ctx, `
 		SELECT COALESCE(abstract, '') FROM papers WHERE id = ? AND deleted_at IS NULL
 	`, paperID).Scan(&abstract); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, nil, "", fmt.Errorf("extract: query paper abstract: %w", err)
@@ -699,7 +720,7 @@ func (s *Service) loadPaperInputs(ctx context.Context, paperID string) ([]ChunkI
 		ordinal++
 	}
 
-	recs, err := paperdoc.ListByPaper(ctx, s.db.Reader(), paperID)
+	recs, err := paperdoc.ListByPaper(ctx, q, paperID)
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("extract: list paper_docs: %w", err)
 	}

@@ -494,56 +494,56 @@ func TestServiceDispatchJobsAndGates(t *testing.T) {
 		reg := op.NewRegistry()
 		_ = ops.RegisterSearch(reg, ops.SearchDeps{Searcher: srch, DB: seeded.DB, LibraryDir: seeded.LibraryDir})
 
-		// Replace attachment hash without re-parsing to test parse-time hash preservation in fulltext.get.
+		// Replace attachment hash without re-parsing to test parse-time hash preservation in paper.get-content.
 		targetPaper := seeded.Papers[0].Paper
 		if _, err := seeded.DB.Writer().ExecContext(ctx, `UPDATE attachments SET sha256 = 'new-hash-after-replace' WHERE paper_id = ?`, targetPaper.ID); err != nil {
 			t.Fatalf("update att hash: %v", err)
 		}
 
-		resPass, err := reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{
+		resSearch, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 			Query: "Transformer",
 		}))
 		if err != nil {
-			t.Fatalf("passage.search: %v", err)
+			t.Fatalf("paper.search: %v", err)
 		}
-		var psOut ops.PassageSearchOut
-		_ = json.Unmarshal(resPass.JSON, &psOut)
-		if len(psOut.Data) == 0 || psOut.Data[0].HitID == "" || psOut.Data[0].CitationKey == "" {
-			t.Fatalf("expected hitId and citationKey on passage item, got %+v", psOut.Data)
+		var psOut ops.PaperSearchOut
+		_ = json.Unmarshal(resSearch.JSON, &psOut)
+		if len(psOut.Data) == 0 || psOut.Data[0].CitationKey == "" || len(psOut.Data[0].Snippets) == 0 || psOut.Data[0].Snippets[0].HitID == "" {
+			t.Fatalf("expected hitId and citationKey on paper.search item, got %+v", psOut.Data)
 		}
-		if psOut.Data[0].Locator == nil || psOut.Data[0].Locator.Page != 1 {
-			t.Fatalf("expected 1-based Locator.Page == 1, got %+v", psOut.Data[0].Locator)
+		if psOut.Data[0].Snippets[0].Locator == nil || psOut.Data[0].Snippets[0].Locator.Page != 1 {
+			t.Fatalf("expected 1-based Locator.Page == 1, got %+v", psOut.Data[0].Snippets[0].Locator)
 		}
 
-		resFT, err := reg.Invoke(ctx, owner, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
+		resGC, err := reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
 			Paper: op.Selector{ID: targetPaper.ID},
 			Pages: "1-2",
 		}))
 		if err != nil {
-			t.Fatalf("fulltext.get: %v", err)
+			t.Fatalf("paper.get-content: %v", err)
 		}
-		var ftOut ops.FulltextGetOut
-		_ = json.Unmarshal(resFT.JSON, &ftOut)
-		if len(ftOut.Blocks) == 0 || ftOut.Blocks[0].Locator == nil || ftOut.Blocks[0].Locator.SHA256 == "new-hash-after-replace" {
-			t.Fatalf("fulltext.get used current attachment sha256 instead of parse-time pd.attachment_sha256: %+v", ftOut.Blocks)
+		var gcOut ops.PaperGetContentOut
+		_ = json.Unmarshal(resGC.JSON, &gcOut)
+		if gcOut.Text == "" || gcOut.SHA256 == "new-hash-after-replace" {
+			t.Fatalf("paper.get-content used current attachment sha256 instead of parse-time paper_docs.attachment_sha256: %+v", gcOut)
 		}
 
 		// Budget packing must not exceed MaxBytes even when NextCursor is emitted.
-		resOne, err := reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{
+		resOne, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 			Query: "Transformer",
 			Page:  op.Page{Limit: 1},
 		}))
 		if err != nil {
-			t.Fatalf("passage.search one: %v", err)
+			t.Fatalf("paper.search one: %v", err)
 		}
 		maxB := len(resOne.JSON) + 80
-		resBudget, err := reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{
+		resBudget, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 			Query:  "Transformer",
 			Page:   op.Page{Limit: 10},
 			Budget: op.Budget{MaxBytes: maxB},
 		}))
 		if err != nil {
-			t.Fatalf("passage.search budget: %v", err)
+			t.Fatalf("paper.search budget: %v", err)
 		}
 		if len(resBudget.JSON) > maxB {
 			t.Fatalf("budget exceeded: got %d bytes > max %d bytes", len(resBudget.JSON), maxB)

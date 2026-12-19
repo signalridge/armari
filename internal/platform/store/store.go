@@ -397,6 +397,68 @@ func (db *DB) Reader() *sql.DB {
 	return db.reader
 }
 
+// AdaptiveBodyCacheKiB returns a SQLite page cache budget (in KiB) for a
+// dedicated paper_body_fts reader pool, scaled to the on-disk database size:
+// small libraries stay lean (4 MiB), medium libraries use 64 MiB, and large
+// corpora (>= 500 MiB) use 256 MiB for fast FTS5 posting-list scans.
+func (db *DB) AdaptiveBodyCacheKiB() int {
+	const (
+		smallKiB  = 4 * 1024
+		mediumKiB = 64 * 1024
+		largeKiB  = 256 * 1024
+		midBytes  = 50 << 20
+		highBytes = 500 << 20
+	)
+	if db == nil || strings.TrimSpace(db.dbPath) == "" {
+		return smallKiB
+	}
+	fi, err := os.Stat(db.dbPath)
+	if err != nil {
+		return smallKiB
+	}
+	switch {
+	case fi.Size() >= highBytes:
+		return largeKiB
+	case fi.Size() >= midBytes:
+		return mediumKiB
+	default:
+		return smallKiB
+	}
+}
+
+// OpenReadPool opens an independent read-only SQLite connection pool against
+// the same database file with a custom per-connection page cache size (in KiB)
+// and max open connection cap. Callers own the returned *sql.DB and must close
+// it on shutdown.
+func (db *DB) OpenReadPool(ctx context.Context, cacheKiB, maxConns int) (*sql.DB, error) {
+	if db == nil || strings.TrimSpace(db.dbPath) == "" {
+		return nil, nil
+	}
+	if cacheKiB <= 0 {
+		cacheKiB = readerCacheKiB
+	}
+	if maxConns <= 0 {
+		maxConns = 2
+	}
+	mode := dsnModeReadOnlyQuery
+	if db.writer == nil {
+		mode = dsnModeReadOnlyRaw
+	}
+	dsn := buildDSNWithCache(db.dbPath, mode, cacheKiB)
+	pool, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("store: open read pool: %w", err)
+	}
+	pool.SetMaxOpenConns(maxConns)
+	pool.SetMaxIdleConns(min(maxConns, 2))
+	pool.SetConnMaxIdleTime(60 * time.Second)
+	if err := pool.PingContext(ctx); err != nil {
+		_ = pool.Close()
+		return nil, fmt.Errorf("store: ping read pool: %w", err)
+	}
+	return pool, nil
+}
+
 // DataDir returns the absolute path to the data directory.
 func (db *DB) DataDir() string {
 	return db.dataDir
@@ -602,6 +664,13 @@ func configureReaderPool(reader *sql.DB, maxRead int) {
 }
 
 func buildDSN(dbPath string, mode dsnMode) string {
+	return buildDSNWithCache(dbPath, mode, readerCacheKiB)
+}
+
+func buildDSNWithCache(dbPath string, mode dsnMode, cacheKiB int) string {
+	if cacheKiB <= 0 {
+		cacheKiB = readerCacheKiB
+	}
 	slashPath := filepath.ToSlash(dbPath)
 	if !strings.HasPrefix(slashPath, "/") {
 		slashPath = "/" + slashPath
@@ -626,12 +695,13 @@ func buildDSN(dbPath string, mode dsnMode) string {
 			"_pragma=journal_mode(WAL)",
 			"_pragma=foreign_keys(ON)",
 			"_pragma=query_only(ON)",
-			"_pragma=cache_size(-" + strconv.Itoa(readerCacheKiB) + ")",
+			"_pragma=cache_size(-" + strconv.Itoa(cacheKiB) + ")",
 		}
 	case dsnModeReadOnlyRaw:
 		params = []string{
 			"mode=ro",
 			"_pragma=busy_timeout(5000)",
+			"_pragma=cache_size(-" + strconv.Itoa(cacheKiB) + ")",
 		}
 	case dsnModeReadOnlyImmutable:
 		params = []string{

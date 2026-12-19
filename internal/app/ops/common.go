@@ -174,27 +174,27 @@ func (c CommonDeps) enforceCallerLibraryBinding(ctx context.Context, caller op.C
 	return callerCanonical, nil
 }
 
-func (c CommonDeps) deleteVectors(chunkIDs []int64) {
-	if c.DeleteVectors != nil && len(chunkIDs) > 0 {
-		c.DeleteVectors(chunkIDs)
+func (c CommonDeps) deleteVectors(paperSeqs []int64) {
+	if c.DeleteVectors != nil && len(paperSeqs) > 0 {
+		c.DeleteVectors(paperSeqs)
 	}
 }
 
-func collectChunkIDsWhereTx(ctx context.Context, tx *sql.Tx, where string, args ...any) ([]int64, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id FROM chunks WHERE `+where, args...)
+func collectPaperSeqsWhereTx(ctx context.Context, tx *sql.Tx, where string, args ...any) ([]int64, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT seq FROM papers WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var ids []int64
+	var seqs []int64
 	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
+		var seq int64
+		if err := rows.Scan(&seq); err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		seqs = append(seqs, seq)
 	}
-	return ids, rows.Err()
+	return seqs, rows.Err()
 }
 
 func (c CommonDeps) libraryDir(ctx context.Context) string {

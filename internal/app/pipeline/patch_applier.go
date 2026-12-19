@@ -8,7 +8,6 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/scrape"
@@ -232,21 +231,9 @@ func (a *libraryPatchApplier) ApplyPatchTx(ctx context.Context, tx *sql.Tx, pape
 	}
 	var eff patchApplyEffect
 	if updated.Title != preTitle {
-		if err := chunk.UpdatePaperTitleContentHashesTx(ctx, tx, paperID, updated.Title); err != nil {
-			return patchApplyEffect{}, fmt.Errorf("wire: update chunk content hashes for %s: %w", paperID, err)
-		}
 		eff.TitleChanged = true
 	}
-	var hasAbstractChunk int
-	_ = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM chunks WHERE paper_id = ? AND kind = 'abstract')`, paperID).Scan(&hasAbstractChunk)
-	abstractChanged := updated.Abstract != preAbstract
-	if abstractChanged || (strings.TrimSpace(updated.Abstract) != "" && hasAbstractChunk == 0) {
-		if err := delta.CollectRemovedTx(ctx, tx, `SELECT id FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, paperID); err != nil {
-			return patchApplyEffect{}, fmt.Errorf("wire: collect abstract chunk ids for %s: %w", paperID, err)
-		}
-		if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, paperID, updated.Abstract, chunk.Options{}); err != nil {
-			return patchApplyEffect{}, fmt.Errorf("wire: update abstract chunk for %s: %w", paperID, err)
-		}
+	if updated.Abstract != preAbstract {
 		eff.AbstractReplaced = true
 	}
 	return eff, nil

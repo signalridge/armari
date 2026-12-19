@@ -280,6 +280,7 @@ func (c *Container) rebuildSearcher(ctx context.Context) error {
 	}
 
 	s, err := search.New(c.DB.Reader(), search.Options{
+		BodyReadDB:         c.bodyReadDB,
 		Embedder:           emb,
 		Reranker:           rr,
 		RerankTopK:         rrTopK,

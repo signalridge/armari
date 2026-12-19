@@ -549,6 +549,7 @@ var ErrIdlePDFiumClosed = errors.New("scrape: IdlePDFium is closed")
 // spec.md §13.1 (< 200 MB) while batch imports reuse the warmed WASM runtime.
 type IdlePDFium struct {
 	idleTimeout time.Duration
+	opts        []pdftext.PDFiumOption
 
 	mu             sync.Mutex
 	ext            *pdftext.PDFiumExtractor
@@ -560,13 +561,25 @@ type IdlePDFium struct {
 	onIdleReleased func()
 }
 
+var (
+	_ pdftext.LayoutExtractor = (*IdlePDFium)(nil)
+	_ pdftext.PageRenderer    = (*IdlePDFium)(nil)
+)
+
 // NewIdlePDFium creates a lazy PDFium extractor that closes its WASM worker
 // pool after idleTimeout of inactivity (default 10s if idleTimeout <= 0).
 func NewIdlePDFium(idleTimeout time.Duration) *IdlePDFium {
+	return NewIdlePDFiumWithOptions(idleTimeout)
+}
+
+// NewIdlePDFiumWithOptions creates a lazy PDFium extractor configured with
+// custom pdftext pool options (such as worker count).
+func NewIdlePDFiumWithOptions(idleTimeout time.Duration, opts ...pdftext.PDFiumOption) *IdlePDFium {
 	if idleTimeout <= 0 {
 		idleTimeout = 10 * time.Second
 	}
-	return &IdlePDFium{idleTimeout: idleTimeout}
+	cp := append([]pdftext.PDFiumOption(nil), opts...)
+	return &IdlePDFium{idleTimeout: idleTimeout, opts: cp}
 }
 
 func (m *IdlePDFium) acquire(ctx context.Context) (*pdftext.PDFiumExtractor, error) {
@@ -609,7 +622,7 @@ func (m *IdlePDFium) acquire(ctx context.Context) (*pdftext.PDFiumExtractor, err
 		m.initWait = ch
 		m.mu.Unlock()
 
-		ext, err := pdftext.NewPDFiumExtractor(ctx)
+		ext, err := pdftext.NewPDFiumExtractorWithOptions(ctx, m.opts...)
 
 		m.mu.Lock()
 		m.initWait = nil
@@ -718,6 +731,26 @@ func (m *IdlePDFium) ExtractMetadata(ctx context.Context, path string) (pdftext.
 	}
 	defer m.release()
 	return ext.ExtractMetadata(ctx, path)
+}
+
+// ExtractLayout implements pdftext.LayoutExtractor.
+func (m *IdlePDFium) ExtractLayout(ctx context.Context, path string, maxPages int) (pdftext.LayoutResult, error) {
+	ext, err := m.acquire(ctx)
+	if err != nil {
+		return pdftext.LayoutResult{}, err
+	}
+	defer m.release()
+	return ext.ExtractLayout(ctx, path, maxPages)
+}
+
+// RenderPagePNG implements pdftext.PageRenderer.
+func (m *IdlePDFium) RenderPagePNG(ctx context.Context, path string, opts pdftext.RenderOptions) (pdftext.RenderResult, error) {
+	ext, err := m.acquire(ctx)
+	if err != nil {
+		return pdftext.RenderResult{}, err
+	}
+	defer m.release()
+	return ext.RenderPagePNG(ctx, path, opts)
 }
 
 // Close stops the idle timer and releases any active PDFium WASM pool.

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -669,7 +668,6 @@ func handleAttachmentDelete(ctx context.Context, deps AttachmentDeps, caller op.
 		LinkMode string `json:"linkMode"`
 	}
 
-	var deletedChunkIDs []int64
 	return runProjectedWrite(ctx, deps.CommonDeps, caller, "attachment.delete", in.RequestID, hashIn,
 		func(tx *sql.Tx) (delRef, error) {
 			att, err := loadVisibleAttachmentInTx(ctx, tx, in.ID, caller.CanSeePrivate(), caller.CanSeeTrash())
@@ -679,11 +677,10 @@ func handleAttachmentDelete(ctx context.Context, deps AttachmentDeps, caller op.
 			if err := verifyPlanToken("attachment.delete", in.PlanToken, buildDelPlan(att)); err != nil {
 				return delRef{}, err
 			}
-			deletedChunkIDs, _ = collectChunkIDsWhereTx(ctx, tx, `attachment_id = ?`, att.ID)
-			if err := chunk.DeleteAttachmentDocChunksTx(ctx, tx, att.ID); err != nil {
-				return delRef{}, errs.Wrap(errs.CodeInternal, "delete attachment doc chunks", err)
-			}
 			if err := files.DeleteAttachmentTx(ctx, tx, att.ID, deps.nowMilli()); err != nil {
+				return delRef{}, mapDomainError(err)
+			}
+			if err := library.SyncPaperFTSTx(ctx, tx, att.PaperID); err != nil {
 				return delRef{}, mapDomainError(err)
 			}
 			if err := enqueuePaperEmbedTx(ctx, deps.CommonDeps, tx, att.PaperID); err != nil {
@@ -693,7 +690,6 @@ func handleAttachmentDelete(ctx context.Context, deps AttachmentDeps, caller op.
 		},
 		func(ctx context.Context, ref delRef, replayed bool) (AttachmentDeleteOut, error) {
 			if !replayed {
-				deps.deleteVectors(deletedChunkIDs)
 				deps.publishPaper(ref.PaperID)
 				if ref.LinkMode == model.LinkManaged {
 					if err := deps.flushPendingDeletes(ctx); err != nil && !errors.Is(err, store.ErrLockBusy) {
@@ -867,7 +863,7 @@ func handleAttachmentRelink(ctx context.Context, deps AttachmentDeps, caller op.
 					return err
 				}
 				var parsed int
-				err := tx.QueryRowContext(ctx, `SELECT 1 FROM parsed_docs WHERE attachment_id = ? AND attachment_sha256 = ? AND is_current = 1 LIMIT 1`, u.ID, u.SHA256).Scan(&parsed)
+				err := tx.QueryRowContext(ctx, `SELECT 1 FROM paper_docs WHERE attachment_id = ? AND attachment_sha256 = ? AND status = 'ok' LIMIT 1`, u.ID, u.SHA256).Scan(&parsed)
 				if err != nil && !errors.Is(err, sql.ErrNoRows) {
 					return err
 				}

@@ -15,7 +15,6 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/domain/embed"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/domain/vindex"
@@ -145,10 +144,6 @@ func TestContainerClose_BoundedDrainOnHungBatch(t *testing.T) {
 		if err := c.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatalf("CreatePaper: %v", err)
 		}
-		_ = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', '1', 0, 'hung chunk', 2)`, p.ID)
-			return err
-		})
 
 		if err := c.StartSched(ctx); err != nil {
 			t.Fatalf("StartSched: %v", err)
@@ -371,19 +366,11 @@ func TestSearcher_RetriesOnRetiredEmbedderAndRerankerDuringReload(t *testing.T) 
 		t.Fatalf("CreatePaper: %v", err)
 	}
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, content_hash, token_count) VALUES (?, 'text', '1', 0, 'neural theorem proving', 'h1', 3)`, p.ID)
-		if err != nil {
-			return err
-		}
-		cid, _ := res.LastInsertId()
-		if err := ftsindex.InsertChunk(ctx, tx, cid, "neural theorem proving"); err != nil {
-			return err
-		}
 		vec := make([]int8, 256)
 		vec[0] = 127
-		return vindex.UpsertEmbedding(ctx, tx, cid, specID, "ih1", vec)
+		return vindex.UpsertPaperEmbedding(ctx, tx, p.ID, specID, "ih1", vec, time.Now().UnixMilli()+1000)
 	}); err != nil {
-		t.Fatalf("seed chunk+embedding: %v", err)
+		t.Fatalf("seed paper embedding: %v", err)
 	}
 
 	reg, caller := newTestOpRegistryInternal(t, ctx, c)
@@ -480,17 +467,14 @@ func TestSearcher_NotPoisonedWhenSyncFailsAfterRetire(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatalf("CreatePaper: %v", err)
 	}
-	var chunk1, chunk2 int64
+	pBad := model.Paper{Status: model.StatusOK, Type: "article", Title: "Mixed Dim Paper", CitationKey: "psn2026b"}
+	if err := c.Library.CreatePaper(ctx, &pBad); err != nil {
+		t.Fatalf("CreatePaper pBad: %v", err)
+	}
 	_ = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		r1, _ := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, content_hash, token_count) VALUES (?, 'text', '1', 0, 'alpha beta', 'h1', 2)`, p.ID)
-		chunk1, _ = r1.LastInsertId()
-		_ = ftsindex.InsertChunk(ctx, tx, chunk1, "alpha beta")
-		r2, _ := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, content_hash, token_count) VALUES (?, 'text', '1', 1, 'gamma delta', 'h2', 2)`, p.ID)
-		chunk2, _ = r2.LastInsertId()
-		_ = ftsindex.InsertChunk(ctx, tx, chunk2, "gamma delta")
 		vec := make([]int8, 256)
 		vec[0] = 127
-		return vindex.UpsertEmbedding(ctx, tx, chunk1, specA.ID, "ih1", vec)
+		return vindex.UpsertPaperEmbedding(ctx, tx, p.ID, specA.ID, "ih1", vec, time.Now().UnixMilli()+1000)
 	})
 
 	oldServ := c.wrapManagedEmbedder(&gatedClosableEmbedder{spec: specA})
@@ -512,14 +496,14 @@ func TestSearcher_NotPoisonedWhenSyncFailsAfterRetire(t *testing.T) {
 
 	// Mixed-dim row causes vindex.EnsureLoaded to return an error during syncEmbedStateFromDB.
 	_ = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO embeddings(chunk_id, model_id, input_hash, content_hash, vec) VALUES (?, ?, 'ih2', 'h2', ?)`, chunk2, specA.ID, []byte{1, 2, 3})
+		_, err := tx.ExecContext(ctx, `INSERT INTO paper_embeddings(paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, 'ih2', ?, ?)`, pBad.ID, specA.ID, []byte{1, 2, 3}, time.Now().UnixMilli()+1000)
 		return err
 	})
 	if err := c.syncEmbedStateFromDB(ctx, specA, srv.URL); err == nil {
 		t.Fatalf("expected syncEmbedStateFromDB to fail on mixed-dim vector row")
 	}
 	_ = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `DELETE FROM embeddings WHERE chunk_id = ?`, chunk2)
+		_, err := tx.ExecContext(ctx, `DELETE FROM paper_embeddings WHERE paper_id = ?`, pBad.ID)
 		return err
 	})
 

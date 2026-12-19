@@ -372,10 +372,8 @@ func handlePaperGet(ctx context.Context, deps PaperDeps, caller op.Caller, in Pa
 
 		var hasFulltextInt int
 		err = tx.QueryRowContext(ctx, `
-			SELECT 1 FROM chunks c
-			JOIN parsed_docs pd ON pd.id = c.doc_id
-			WHERE c.paper_id = ? AND pd.is_current = 1
-			  AND c.kind IN ('text','table','caption','equation')
+			SELECT 1 FROM paper_docs
+			WHERE paper_id = ? AND status = 'ok'
 			LIMIT 1
 		`, rec.paper.ID).Scan(&hasFulltextInt)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {

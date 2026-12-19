@@ -2,7 +2,6 @@ package wire
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,16 +44,8 @@ func TestBuiltinModelImportedOfflineStartsEmbeddings(t *testing.T) {
 		t.Fatal("nothing to adopt while the model is absent")
 	}
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Late Model", CitationKey: "late2026"}
+	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Late Model", Abstract: "neural networks for speech recognition", CitationKey: "late2026"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'neural networks for speech recognition', 5, 'h1')`, p.ID)
-		return err
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -76,7 +67,7 @@ func TestBuiltinModelImportedOfflineStartsEmbeddings(t *testing.T) {
 	deadline := time.Now().Add(60 * time.Second)
 	for {
 		var n int
-		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings e JOIN chunks ch ON ch.id = e.chunk_id WHERE ch.paper_id = ?`, p.ID).Scan(&n); err != nil {
+		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		if n > 0 {

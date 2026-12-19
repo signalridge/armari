@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -16,9 +17,11 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/pipeline"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/extract"
 	"github.com/signalridge/armari/internal/domain/llm"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/config"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/event"
@@ -411,14 +414,15 @@ func TestExtractBatchApplyTagsAndListOps(t *testing.T) {
 	colID := "01950000-0000-7000-8000-00000000c001"
 	subColID := "01950000-0000-7000-8000-00000000c002"
 
+	multiSegAttID := "01950000-0000-7000-8000-00000000a001"
+	multiSegSHA := strings.Repeat("m", 64)
 	for _, stmt := range []struct {
 		q    string
 		args []any
 	}{
 		{`INSERT INTO papers (id, seq, status, type, title, abstract, added_at, updated_at) VALUES (?, 901, 'ok', 'article', 'Multi Segment Paper', 'Abstract', 1700000000000, 1700000000000)`, []any{multiSegPaperID}},
 		{`INSERT INTO papers (id, seq, status, type, title, abstract, added_at, updated_at) VALUES (?, 902, 'ok', 'article', 'No Chunks Paper', '', 1700000000000, 1700000000000)`, []any{noChunkPaperID}},
-		{`INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', 'Intro', 0, 'Segment one content.', 18000)`, []any{multiSegPaperID}},
-		{`INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', 'Method', 1, 'Segment two content.', 18000)`, []any{multiSegPaperID}},
+		{`INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, has_text_layer, state, added_at) VALUES (?, ?, 'main', 'managed', 'papers/multiseg/main.pdf', 'application/pdf', ?, 100, 1000, 2, 1, 'ok', 1000)`, []any{multiSegAttID, multiSegPaperID, multiSegSHA}},
 		{`INSERT INTO collections (id, parent_id, name, position) VALUES (?, NULL, 'Batch Folder', 0)`, []any{colID}},
 		{`INSERT INTO collections (id, parent_id, name, position) VALUES (?, ?, 'Nested Subfolder', 1)`, []any{subColID, colID}},
 		{`INSERT INTO collection_papers (collection_id, paper_id) VALUES (?, ?)`, []any{colID, pubPaper.ID}},
@@ -429,6 +433,30 @@ func TestExtractBatchApplyTagsAndListOps(t *testing.T) {
 		if _, err := seeded.DB.Writer().ExecContext(ctx, stmt.q, stmt.args...); err != nil {
 			t.Fatalf("seed batch test data (%s): %v", stmt.q, err)
 		}
+	}
+	// Seed a multi-segment paper_doc (> 24,000 tokens -> 2 LLM calls).
+	bigSeg := strings.Repeat("tokenword ", 18000)
+	if err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		doc := &docjson.Document{
+			Parser:           "test",
+			ParserVersion:    "2.0.0",
+			AttachmentSHA256: multiSegSHA,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}, {Index: 1, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "h1", Type: docjson.BlockHeading, SectionPath: []string{"1 Intro"}, Text: "1 Intro", Spans: []docjson.Span{{Page: 0}}},
+				{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Intro"}, Text: bigSeg, Spans: []docjson.Span{{Page: 0}}},
+				{ID: "h2", Type: docjson.BlockHeading, SectionPath: []string{"2 Method"}, Text: "2 Method", Spans: []docjson.Span{{Page: 1}}},
+				{ID: "p2", Type: docjson.BlockParagraph, SectionPath: []string{"2 Method"}, Text: bigSeg, Spans: []docjson.Span{{Page: 1}}},
+			},
+		}
+		prep, err := paperdoc.PrepareFromDoc(multiSegPaperID, multiSegAttID, multiSegSHA, doc, 1000)
+		if err != nil {
+			return err
+		}
+		_, _, err = paperdoc.UpsertTx(ctx, tx, prep)
+		return err
+	}); err != nil {
+		t.Fatalf("seed multi-segment paper_doc: %v", err)
 	}
 
 	// Pre-extract pubPaper so it counts as cached unless force=true.
@@ -632,12 +660,7 @@ func TestExtractRealConfigKeysEvidenceAndBestResult(t *testing.T) {
 	pubPaper := seeded.Papers[0].Paper
 	privPaper := seeded.Papers[1].Paper
 
-	if _, err := seeded.DB.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-		VALUES (?, 'text', 'Intro', 0, 'We propose AlphaNet achieving 99% Acc on ImageNet. SCARF achieves 89.4% accuracy on OpenML-CC18.', 25)
-	`, privPaper.ID); err != nil {
-		t.Fatalf("seed privPaper chunk: %v", err)
-	}
+	// seedSearchFulltext already seeded a paper_doc for privPaper.
 
 	// Real ConfigManager wiring: default config has provider="none", model="".
 	cfgPath := filepath.Join(t.TempDir(), "config.toml")

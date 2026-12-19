@@ -2,14 +2,17 @@ package ops_test
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/errs"
 )
 
@@ -243,9 +246,25 @@ func TestAttachmentRelinkInvalidatesOldParseAndQueuesReparse(t *testing.T) {
 	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT sha256 FROM attachments WHERE id = ?`, att.ID).Scan(&oldSHA); qErr != nil {
 		t.Fatal(qErr)
 	}
-	if _, xErr := h.DB.Writer().ExecContext(ctx, `INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES ('pd-old', ?, ?, 'builtin', '1', 'c', 'ok', 1, 'derived/x', 1)`, att.ID, oldSHA); xErr != nil {
-		t.Fatal(xErr)
+	if err := h.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "c",
+			AttachmentSHA256: oldSHA,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "p1", Type: docjson.BlockParagraph, Text: "Old relinked PDF text content with enough characters."},
+			},
+		}
+		prep, prepErr := paperdoc.PrepareFromDoc(p.ID, att.ID, oldSHA, doc, 1000)
+		if prepErr != nil {
+			return prepErr
+		}
+		_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
 	countParse := func() int {
 		var n int
@@ -261,9 +280,9 @@ func TestAttachmentRelinkInvalidatesOldParseAndQueuesReparse(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("attachment.relink: %v", err)
 	}
-	var cur int
-	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT is_current FROM parsed_docs WHERE id = 'pd-old'`).Scan(&cur); qErr != nil || cur != 0 {
-		t.Fatalf("old parse is_current = %d (err %v), want 0", cur, qErr)
+	var docCount int
+	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ?`, att.ID).Scan(&docCount); qErr != nil || docCount != 0 {
+		t.Fatalf("old paper_docs row count = %d (err %v), want 0 after relink", docCount, qErr)
 	}
 	if after := countParse(); after != before+1 {
 		t.Fatalf("parse jobs %d -> %d, want one new job", before, after)

@@ -17,8 +17,10 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/signalridge/armari/internal/app/pipeline"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/scrape"
 	"github.com/signalridge/armari/internal/platform/device"
 	"github.com/signalridge/armari/internal/platform/sched"
@@ -369,13 +371,6 @@ func TestS1_EmptyAndExistingLibraryConflictPersistence(t *testing.T) {
 		t.Fatalf("empty paper leaked conflicting merge: status=%q doi=%q abstract=%q fs=%+v",
 			gotEmpty.Status, gotEmpty.DOI, gotEmpty.Abstract, gotEmpty.FieldSources)
 	}
-	var emptyAbsChunks int
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, emptyPaper.ID).Scan(&emptyAbsChunks); err != nil {
-		t.Fatal(err)
-	}
-	if emptyAbsChunks != 0 {
-		t.Fatalf("expected 0 abstract chunks for conflicting empty paper, got %d", emptyAbsChunks)
-	}
 
 	// Subcase 2: Existing paper with Crossref DOI 10.1000/a & Venue A; identifier lookup returns 404,
 	// title search hits only 10.1000/b (Abstract B) -> must NOT mix Abstract B into 10.1000/a.
@@ -418,13 +413,6 @@ func TestS1_EmptyAndExistingLibraryConflictPersistence(t *testing.T) {
 	}
 	if gotEx.FieldSources["doi"] != "crossref" || gotEx.FieldSources["venue"] != "crossref" {
 		t.Fatalf("existing FieldSources changed unexpectedly: %+v", gotEx.FieldSources)
-	}
-	var exAbsChunks int
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, existingPaper.ID).Scan(&exAbsChunks); err != nil {
-		t.Fatal(err)
-	}
-	if exAbsChunks != 0 {
-		t.Fatalf("expected 0 abstract chunks for conflicting existing paper, got %d", exAbsChunks)
 	}
 }
 
@@ -650,8 +638,7 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 			t.Fatalf("stale identify enqueued %d scrape jobs, want 0", identScrapeCount)
 		}
 
-		// 2. Parse (builtin) + Chunk: stale parse must fail ErrAttemptFenced without writing parsed_docs;
-		// after a valid parse succeeds, stale chunk must fail ErrAttemptFenced without writing chunks or embed jobs.
+		// 2. Parse (builtin): stale parse must fail ErrAttemptFenced without writing paper_docs.
 		parseArgs := pipeline.ParseBuiltinJobArgs{PaperID: pID, AttachmentID: attID, AttachmentSHA256: sha, Parser: "builtin", RunTag: "parse-stale"}
 		parseRes, err := sched.Enqueue(ctx, c.Sched, parseArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "parse-stale"}, nil)
 		if err != nil {
@@ -662,12 +649,12 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 			t.Fatalf("runParseBuiltinStage stale err = %v, want ErrAttemptFenced", err)
 		}
 		var parsedCount int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM parsed_docs WHERE attachment_id = ?`, attID).Scan(&parsedCount)
+		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ?`, attID).Scan(&parsedCount)
 		if parsedCount != 0 {
-			t.Fatalf("stale parse wrote %d parsed_docs rows, want 0", parsedCount)
+			t.Fatalf("stale parse wrote %d paper_docs rows, want 0", parsedCount)
 		}
 
-		// Run a legitimate parse via real River worker to produce a current doc for the chunk test.
+		// Run a legitimate parse via real River worker to confirm paper_docs is written cleanly.
 		freshParseArgs := pipeline.ParseBuiltinJobArgs{PaperID: pID, AttachmentID: attID, AttachmentSHA256: sha, Parser: "builtin"}
 		freshParseRes, err := sched.Enqueue(ctx, c.Sched, freshParseArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "parse-valid"}, nil)
 		if err != nil {
@@ -677,35 +664,9 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 			t.Fatalf("fresh parse.builtin failed: state=%q err=%q", v.State, v.LastError)
 		}
 
-		// Delete chunk/embed jobs enqueued by fresh parse so reclaimStale claims our chunk job deterministically.
-		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			_, _ = tx.ExecContext(ctx, `DELETE FROM chunks WHERE paper_id = ?`, pID)
-			_, _ = tx.ExecContext(ctx, `DELETE FROM river_job WHERE kind IN (?, ?)`, model.JobChunk, model.JobEmbed)
-			_, err := tx.ExecContext(ctx, `DELETE FROM sched_jobs WHERE paper_id = ? AND kind IN (?, ?)`, pID, model.JobChunk, model.JobEmbed)
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-
-		chunkArgs := pipeline.ChunkJobArgs{PaperID: pID, AttachmentID: attID, ChunkerVersion: "chunk-stale"}
-		chunkRes, err := sched.Enqueue(ctx, c.Sched, chunkArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "chunk-stale"}, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		staleChunkCtx := supersedeJob(chunkRes)
-		if err := c.pipelineStages().RunChunk(staleChunkCtx, &river.Job[pipeline.ChunkJobArgs]{JobRow: chunkRes.Job, Args: chunkArgs}); !errors.Is(err, sched.ErrAttemptFenced) {
-			t.Fatalf("runChunkStage stale err = %v, want ErrAttemptFenced", err)
-		}
-		var chunkCount, embedCount int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ?`, pID).Scan(&chunkCount)
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM sched_jobs WHERE kind = ? AND paper_id = ?`, model.JobEmbed, pID).Scan(&embedCount)
-		if chunkCount != 0 || embedCount != 0 {
-			t.Fatalf("stale chunk wrote chunks=%d embed_jobs=%d, want 0/0", chunkCount, embedCount)
-		}
-
 		// 3. FetchPDF (ensureAttachmentParseJobs) and RebuildIndex: stale claims must reject with ErrAttemptFenced.
 		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			_, _ = tx.ExecContext(ctx, `DELETE FROM parsed_docs WHERE attachment_id = ?`, attID)
+			_, _ = tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE attachment_id = ?`, attID)
 			_, _ = tx.ExecContext(ctx, `DELETE FROM river_job WHERE kind = ?`, model.JobParseBuiltin)
 			_, err := tx.ExecContext(ctx, `DELETE FROM sched_jobs WHERE paper_id = ? AND kind = ?`, pID, model.JobParseBuiltin)
 			return err
@@ -817,10 +778,20 @@ func TestPostScrapeResolveDuplicateDraft(t *testing.T) {
 		`, att1ID, draft1.ID, "1111111111111111111111111111111111111111111111111111111111111111", len(rawPDF), now, now); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, attachment_id, kind, section_path, ordinal, text, token_count)
-			VALUES (?, ?, 'text', '', 0, 'draft attachment chunk', 3)
-		`, draft1.ID, att1ID)
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			AttachmentSHA256: "1111111111111111111111111111111111111111111111111111111111111111",
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "p1", Type: docjson.BlockParagraph, Text: "draft attachment document content preserved across auto merge"},
+			},
+		}
+		prep, prepErr := paperdoc.PrepareFromDoc(draft1.ID, att1ID, "1111111111111111111111111111111111111111111111111111111111111111", doc, now)
+		if prepErr != nil {
+			return prepErr
+		}
+		_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
 		return err
 	}); err != nil {
 		t.Fatalf("seed draft1 attachment: %v", err)
@@ -866,12 +837,12 @@ func TestPostScrapeResolveDuplicateDraft(t *testing.T) {
 	if supNotes[att1ID] != "另一版本" {
 		t.Fatalf("supplement_notes[%s] = %v, want 另一版本", att1ID, supNotes[att1ID])
 	}
-	var movedChunkPaperID string
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT paper_id FROM chunks WHERE attachment_id = ?`, att1ID).Scan(&movedChunkPaperID); err != nil {
-		t.Fatalf("query moved chunk paper_id: %v", err)
+	var movedDocPaperID string
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT paper_id FROM paper_docs WHERE attachment_id = ?`, att1ID).Scan(&movedDocPaperID); err != nil {
+		t.Fatalf("query moved paper_doc paper_id: %v", err)
 	}
-	if movedChunkPaperID != existing.ID {
-		t.Fatalf("moved chunk paper_id = %q, want %q", movedChunkPaperID, existing.ID)
+	if movedDocPaperID != existing.ID {
+		t.Fatalf("moved paper_doc paper_id = %q, want %q", movedDocPaperID, existing.ID)
 	}
 	var fetchJobs int
 	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM sched_jobs WHERE kind = ? AND paper_id = ?`, model.JobFetchPDF, draft1.ID).Scan(&fetchJobs)

@@ -73,8 +73,8 @@ func TestParseRecoversAPendingFileItself(t *testing.T) {
 		t.Fatalf("the pending file was not published: %v", err)
 	}
 	var docs int
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM parsed_docs WHERE attachment_id = ?`, att.ID).Scan(&docs)
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ?`, att.ID).Scan(&docs)
 	if docs == 0 {
-		t.Fatal("no parsed doc after the pending file was published")
+		t.Fatal("no paper_doc after the pending file was published")
 	}
 }

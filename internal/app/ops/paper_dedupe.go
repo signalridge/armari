@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/privacy"
@@ -205,10 +204,7 @@ func handlePaperMerge(ctx context.Context, deps PaperDeps, caller op.Caller, in 
 			if err := verifyPlanTokenMode("paper.merge", in.PlanToken, plan, true); err != nil {
 				return "", err
 			}
-			deletedChunkIDs, _ = collectChunkIDsWhereTx(ctx, tx,
-				`(paper_id = ? AND kind IN (?, ?)) OR (paper_id = ? AND attachment_id IS NULL)`,
-				in.KeepID, chunk.KindNote, chunk.KindAbstract, in.SourceID,
-			)
+			deletedChunkIDs, _ = collectPaperSeqsWhereTx(ctx, tx, `id = ?`, in.SourceID)
 			var keepPrivate, sourcePrivate bool
 			if err := tx.QueryRowContext(ctx, `SELECT private FROM papers WHERE id = ?`, in.KeepID).Scan(&keepPrivate); err != nil {
 				return "", errs.Wrap(errs.CodeInternal, "read kept paper privacy", err)
@@ -232,16 +228,6 @@ func handlePaperMerge(ctx context.Context, deps PaperDeps, caller op.Caller, in 
 				return "", mapDomainError(err)
 			}
 			mergeNeedsHint = merged.Private && (!keepPrivate || !sourcePrivate)
-			notes, err := library.ListNotesTx(ctx, tx, merged.ID)
-			if err != nil {
-				return "", mapDomainError(err)
-			}
-			if _, err := chunk.ReplacePaperNotesTx(ctx, tx, merged.ID, notes, chunk.Options{}); err != nil {
-				return "", errs.Wrap(errs.CodeInternal, "sync merged note chunks", err)
-			}
-			if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, merged.ID, merged.Abstract, chunk.Options{}); err != nil {
-				return "", errs.Wrap(errs.CodeInternal, "sync merged abstract chunks", err)
-			}
 			if err := enqueuePaperEmbedTx(ctx, common, tx, merged.ID); err != nil {
 				return "", err
 			}

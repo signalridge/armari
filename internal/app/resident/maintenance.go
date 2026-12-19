@@ -383,6 +383,32 @@ func RegisterDefaultTasks(s *Scheduler, c *wire.Container) error {
 			},
 		},
 		{
+			Name:     "reconcile_paper_docs",
+			Interval: 5 * time.Minute,
+			Jitter:   15 * time.Second,
+			CanRun: func(ctx context.Context) bool {
+				if c.IsBackupActive() || c.Sched == nil || c.DB == nil {
+					return false
+				}
+				if paused, err := c.Sched.IsUserPaused(ctx); err == nil && paused {
+					return false
+				}
+				return true
+			},
+			ForceOnStartup: func(ctx context.Context) bool {
+				return c.DB != nil && pipeline.HasOutdatedPaperDocs(ctx, c.DB.Reader())
+			},
+			Action: func(ctx context.Context) error {
+				if c.DB == nil || c.Sched == nil {
+					return nil
+				}
+				return c.DB.WithTx(ctx, func(tx *sql.Tx) error {
+					_, err := pipeline.EnqueueOutdatedPaperDocsTx(ctx, tx, c.Sched, 200)
+					return err
+				})
+			},
+		},
+		{
 			Name:     "check_files",
 			Interval: 15 * time.Minute,
 			Jitter:   2 * time.Minute,

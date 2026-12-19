@@ -101,10 +101,10 @@ func TestPaperCreateUpdateConfirmMergePatchAndRollback(t *testing.T) {
 		t.Fatalf("expected RequestIDConflict, got %v", err)
 	}
 
-	// Verify abstract chunk and rematch_refs + embed jobs were inserted inside tx.
-	var abstractChunkCount, jobCount int
-	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, created.ID).Scan(&abstractChunkCount); qErr != nil || abstractChunkCount == 0 {
-		t.Fatalf("expected abstract chunks, got count=%d err=%v", abstractChunkCount, qErr)
+	// Verify paper_fts indexed the abstract and rematch_refs + embed jobs were inserted inside tx.
+	var ftsHits, jobCount int
+	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_fts WHERE paper_fts MATCH 'chunking'`).Scan(&ftsHits); qErr != nil || ftsHits != 1 {
+		t.Fatalf("expected abstract indexed in paper_fts, got count=%d err=%v", ftsHits, qErr)
 	}
 	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job WHERE kind = ?`, model.JobRematchRefs).Scan(&jobCount); qErr != nil || jobCount == 0 {
 		t.Fatalf("expected rematch_refs job queued, got count=%d err=%v", jobCount, qErr)
@@ -142,8 +142,8 @@ func TestPaperCreateUpdateConfirmMergePatchAndRollback(t *testing.T) {
 	if updated.Title != "Updated Title" || updated.Year != nil || updated.Abstract != "" || updated.DOI != "10.1234/test-1" || updated.Revision <= created.Revision {
 		t.Fatalf("unexpected updated paper after merge patch: %+v", updated)
 	}
-	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND kind = 'abstract'`, created.ID).Scan(&abstractChunkCount); qErr != nil || abstractChunkCount != 0 {
-		t.Fatalf("expected abstract chunks cleared after null patch, got %d", abstractChunkCount)
+	if qErr := h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_fts WHERE paper_fts MATCH 'chunking'`).Scan(&ftsHits); qErr != nil || ftsHits != 0 {
+		t.Fatalf("expected abstract removed from paper_fts after null patch, got %d", ftsHits)
 	}
 
 	// paper.confirm marks draft -> ok and assigns citationKey.

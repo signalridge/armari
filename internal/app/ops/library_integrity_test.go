@@ -14,9 +14,10 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/chunk"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/scrape"
 	"github.com/signalridge/armari/internal/platform/errs"
 )
@@ -180,9 +181,10 @@ func TestMergeConflictsRefsAndChunks(t *testing.T) {
 		}, library.RematchOptions{}); err != nil {
 			return err
 		}
-		if _, err := chunk.ReplaceAttachmentAnnotationsTx(ctx, tx, srcAtt.ID, []model.Annotation{
-			{ID: "ann-m1", AttachmentID: srcAtt.ID, Type: "highlight", Text: "Chunk text on source attachment", PageIndex: 0},
-		}, chunk.Options{}); err != nil {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO annotations (id, attachment_id, type, color, text, comment, page_index, rects, sort_index, created_at, updated_at)
+			VALUES ('ann-m1', ?, 'highlight', '#ff0', 'Annotation text on source attachment', '', 0, '[]', '00001', ?, ?)
+		`, srcAtt.ID, now, now); err != nil {
 			return err
 		}
 		return nil
@@ -576,10 +578,21 @@ func TestMergePreviewResolutionRefsChunksAndPlanDrift(t *testing.T) {
 		`, pSrc.ID); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, attachment_id, kind, section_path, ordinal, text, token_count)
-			VALUES (?, ?, 'text', 'Intro', 1, 'Chunk from source attachment', 5)
-		`, pSrc.ID, srcAtt.ID)
+		doc := &docjson.Document{
+			Parser:           "test",
+			ParserVersion:    "1",
+			AttachmentSHA256: srcAtt.SHA256,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "b1", Type: docjson.BlockHeading, SectionPath: []string{"1 Introduction"}, Text: "1 Introduction"},
+				{ID: "b2", Type: docjson.BlockParagraph, SectionPath: []string{"1 Introduction"}, Text: "Document content from source attachment preserved across merge."},
+			},
+		}
+		prep, prepErr := paperdoc.PrepareFromDoc(pSrc.ID, srcAtt.ID, srcAtt.SHA256, doc, 1000)
+		if prepErr != nil {
+			return prepErr
+		}
+		_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
 		return err
 	}); err != nil {
 		t.Fatalf("seed merge data: %v", err)
@@ -607,12 +620,12 @@ func TestMergePreviewResolutionRefsChunksAndPlanDrift(t *testing.T) {
 	}
 
 	var editVal string
-	var refCount, chunkCount int
+	var refCount, docCount int
 	_ = h.DB.Reader().QueryRowContext(ctx, `SELECT value FROM extraction_edits WHERE paper_id = ? AND schema_id = 's1'`, pKeep.ID).Scan(&editVal)
 	_ = h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM refs WHERE paper_id = ?`, pKeep.ID).Scan(&refCount)
-	_ = h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND attachment_id = ?`, pKeep.ID, srcAtt.ID).Scan(&chunkCount)
-	if editVal != `"src-val"` || refCount != 1 || chunkCount != 1 {
-		t.Fatalf("merge did not preserve resolved edit (%q), refs (%d), or attachment chunks (%d)", editVal, refCount, chunkCount)
+	_ = h.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE paper_id = ? AND attachment_id = ?`, pKeep.ID, srcAtt.ID).Scan(&docCount)
+	if editVal != `"src-val"` || refCount != 1 || docCount != 1 {
+		t.Fatalf("merge did not preserve resolved edit (%q), refs (%d), or paper_docs (%d)", editVal, refCount, docCount)
 	}
 
 	// PlanToken drift check on collection.add net count + paper.delete!

@@ -187,7 +187,7 @@ func (c *Container) configureRerankerLocked(ctx context.Context) (any, error) {
 			rrModel = modelstore.DefaultRerankerModel
 		}
 		// Keep interactive reranking strictly offline (DownloadHTTPClient == nil) so
-		// SearchPapers/SearchPassages never blocks synchronously on a ~1.11 GB weight download.
+		// SearchPapers never blocks synchronously on a ~1.11 GB weight download.
 		rr, err := embed.NewHugotReranker(embed.RerankerConfig{
 			VaultRoot: c.resolveModelsVaultRoot(),
 			Model:     rrModel,

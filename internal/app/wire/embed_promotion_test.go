@@ -5,23 +5,19 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/app/wire"
 	"github.com/signalridge/armari/internal/domain/docjson"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/sched"
 	"github.com/signalridge/armari/internal/platform/secret"
@@ -83,17 +79,6 @@ func TestRepro03_StaleDigestCannotPromoteModel(t *testing.T) {
 
 	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Quantum Digest Paper", CitationKey: "q2026digest"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (2001, ?, 'text', '1 Intro', 1, 'hilbert space entanglement proof', 5)
-		`, p.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 2001, "hilbert space entanglement proof")
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,12 +151,6 @@ func TestRepro03_PromotionFailureKeepsJobIncomplete(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &pOld); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.DB.Writer().ExecContext(ctx, `
-		INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-		VALUES (2101, ?, 'text', '', 1, 'old text', 2)
-	`, pOld.ID); err != nil {
-		t.Fatal(err)
-	}
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -227,11 +206,12 @@ func TestRepro03_PromotionFailureKeepsJobIncomplete(t *testing.T) {
 	})
 }
 
-// Repro #4: Re-chunking a canceled paper must NOT insert reused embeddings.
-func TestRepro04_CanceledPaperRechunkNoReusedUpserts(t *testing.T) {
+// Repro #4: Enqueueing a new embed job on a canceled paper without ResetPaperCancel
+// must NOT overwrite paper_embeddings.
+func TestRepro04_CanceledPaperReembedBlocked(t *testing.T) {
 	ctx := testContext(t)
 
-	c, libDir, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
+	c, _, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Input []string `json:"input"`
 		}
@@ -243,55 +223,8 @@ func TestRepro04_CanceledPaperRechunkNoReusedUpserts(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(makeOpenAIEmbedResp(req.Input))
 	})
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Rechunk Cancel Paper", CitationKey: "r2026cancel"}
+	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Reembed Cancel Paper", CitationKey: "r2026cancel"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-
-	attID := "att-rechunk-cancel"
-	docID := "doc-rechunk-cancel"
-	sha := strings.Repeat("b", 64)
-	artDirRel := filepath.ToSlash(filepath.Join("parsed", attID, docID))
-	artDirAbs := filepath.Join(libDir, filepath.FromSlash(artDirRel))
-	if err := os.MkdirAll(artDirAbs, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	doc := &docjson.Document{
-		Parser:           "builtin",
-		ParserVersion:    "1",
-		ConfigHash:       "cfg1",
-		AttachmentSHA256: sha,
-		Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
-		Blocks: []docjson.Block{{
-			ID:          "b1",
-			Type:        docjson.BlockParagraph,
-			SectionPath: []string{"1 Intro"},
-			Text:        "First unchanged scientific paragraph discussing neural retrieval architecture.",
-			Spans:       []docjson.Span{docjson.PageSpan(0)},
-		}},
-	}
-	raw, err := docjson.Encode(doc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(artDirAbs, "doc.json"), raw, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	now := time.Now().UnixMilli()
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
-			VALUES (?, ?, 'main', 'managed', 'dummy.pdf', 'application/pdf', ?, 100, ?, 'ok', ?)
-		`, attID, p.ID, sha, now, now); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES (?, ?, ?, 'builtin', '1', 'cfg1', 'ok', 1, ?, ?)
-		`, docID, attID, sha, artDirRel, now)
-		return err
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -299,49 +232,41 @@ func TestRepro04_CanceledPaperRechunkNoReusedUpserts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{PaperID: p.ID, AttachmentID: attID, DocID: docID, ChunkerVersion: "v1"}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: sched.DedupeKey(pipeline.KindChunk, p.ID, "v1"),
-		Priority:  sched.PriorityBackground,
-	}, nil); err != nil {
+	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false); err != nil {
 		t.Fatal(err)
 	}
-	waitJobStatus(t, ctx, c, wake, p.ID, model.JobChunk, model.JobDone)
 	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobDone)
 
 	if _, err := c.Sched.CancelByPaper(ctx, p.ID); err != nil {
 		t.Fatal(err)
 	}
-	var beforeChunkID int64
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT chunk_id FROM embeddings ORDER BY chunk_id DESC LIMIT 1`).Scan(&beforeChunkID); err != nil {
+	var beforeHash string
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&beforeHash); err != nil {
 		t.Fatal(err)
 	}
-	// Reset paper cancel on a fresh chunk job with same paper: CancelByPaper hold blocks older work,
-	// or without ResetPaperCancel Wait check returns ErrCanceled.
-	resPost, err := sched.Enqueue(ctx, c.Sched, pipeline.ChunkJobArgs{PaperID: p.ID, AttachmentID: attID, DocID: docID, ChunkerVersion: "v2"}, sched.JobMeta{
-		PaperID:   p.ID,
-		DocKey:    p.ID,
-		DedupeKey: "post-cancel-chunk",
-		Priority:  sched.PriorityBackground,
-	}, nil)
+
+	newTitle := "Post Cancel Updated Title"
+	if _, err := c.Library.UpdatePaper(ctx, p.ID, library.PaperUpdate{Title: &newTitle}); err != nil {
+		t.Fatal(err)
+	}
+	resPost, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityBackground, false)
 	if err != nil {
 		if !errors.Is(err, sched.ErrCanceled) {
 			t.Fatal(err)
 		}
 	} else {
-		waitUntil(t, ctx, wake, "post-cancel chunk finished", func() (bool, error) {
-			v, err := c.Sched.GetJob(ctx, resPost.Job.ID)
+		waitUntil(t, ctx, wake, "post-cancel embed finished", func() (bool, error) {
+			v, err := c.Sched.GetJob(ctx, resPost.ID)
 			j := wire.SchedViewToModel(v)
 			return err == nil && (j.Status == model.JobDone || j.Status == model.JobSkipped || j.Status == model.JobCanceled), err
 		})
 	}
-	var afterChunkID int64
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT chunk_id FROM embeddings ORDER BY chunk_id DESC LIMIT 1`).Scan(&afterChunkID); err != nil {
+	var afterHash string
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&afterHash); err != nil {
 		t.Fatal(err)
 	}
-	if beforeChunkID != afterChunkID {
-		t.Fatalf("latest embedded chunk_id before cancel=%d, after post-cancel rechunk=%d", beforeChunkID, afterChunkID)
+	if beforeHash != afterHash {
+		t.Fatalf("paper_embeddings input_hash changed after cancel: before=%q after=%q", beforeHash, afterHash)
 	}
 }
 
@@ -356,9 +281,6 @@ func TestRepro05_TerminalFailureSkippedBySweep(t *testing.T) {
 	})
 	paper := model.Paper{Status: model.StatusOK, Type: "article", Title: "terminal", CitationKey: "term"}
 	if err := c.Library.CreatePaper(ctx, &paper); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.DB.Writer().ExecContext(ctx, `INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, 'text', '', 0, 'unchanged', 1)`, paper.ID); err != nil {
 		t.Fatal(err)
 	}
 	var modelID string
@@ -430,17 +352,6 @@ func TestRepro06_SearchEmbedQueryUsesSharedPool(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &pA); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (1001, ?, 'text', '1 Intro', 1, 'neural architecture discussion', 4)
-		`, pA.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 1001, "neural architecture discussion")
-	}); err != nil {
-		t.Fatal(err)
-	}
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -465,13 +376,13 @@ func TestRepro06_SearchEmbedQueryUsesSharedPool(t *testing.T) {
 	}
 }
 
-// Repro #8: chunker_version mismatch on current doc chunks must trigger re-chunking
-// rather than re-embedding stale chunks, and title change must invalidate/update hashes.
-func TestRepro08_ChunkerVersionAndTitleChangeSweep(t *testing.T) {
+// Repro #8: paper_docs outline heading changes and paper title changes must
+// trigger reconcile re-embedding with the updated input text.
+func TestRepro08_OutlineAndTitleChangeSweep(t *testing.T) {
 	ctx := testContext(t)
 	var embeddedTexts []string
 	var mu sync.Mutex
-	c, libDir, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
+	c, _, wake := setupOpenAIEmbedContainer(t, func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Input []string `json:"input"`
 		}
@@ -488,56 +399,43 @@ func TestRepro08_ChunkerVersionAndTitleChangeSweep(t *testing.T) {
 		t.Fatal(err)
 	}
 	attID := "att-ver-1"
-	docID := "doc-ver-1"
 	sha := strings.Repeat("c", 64)
-	artDirRel := filepath.ToSlash(filepath.Join("parsed", attID, docID))
-	artDirAbs := filepath.Join(libDir, filepath.FromSlash(artDirRel))
-	if err := os.MkdirAll(artDirAbs, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	doc := &docjson.Document{
-		Parser:           "builtin",
-		ParserVersion:    "1",
-		ConfigHash:       "cfg1",
-		AttachmentSHA256: sha,
-		Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
-		Blocks: []docjson.Block{{
-			ID:          "b1",
-			Type:        docjson.BlockParagraph,
-			SectionPath: []string{"1 Intro"},
-			Text:        "Updated paragraph from doc.json",
-			Spans:       []docjson.Span{docjson.PageSpan(0)},
-		}},
-	}
-	raw, _ := docjson.Encode(doc)
-	if err := os.WriteFile(filepath.Join(artDirAbs, "doc.json"), raw, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
 	now := time.Now().UnixMilli()
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
+		_, err := tx.ExecContext(ctx, `
 			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
 			VALUES (?, ?, 'main', 'managed', 'dummy.pdf', 'application/pdf', ?, 100, ?, 'ok', ?)
-		`, attID, p.ID, sha, now, now); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES (?, ?, ?, 'builtin', '1', 'cfg1', 'ok', 1, ?, ?)
-		`, docID, attID, sha, artDirRel, now); err != nil {
-			return err
-		}
-		// Seed a chunk from an older chunker_version ('0').
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count, chunker_version, content_hash)
-			VALUES (9001, ?, ?, ?, 'text', '1 Intro', 0, 'STALE OLD CHUNK', 3, '0', '')
-		`, p.ID, attID, docID)
+		`, attID, p.ID, sha, now, now)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
 
+	saveOutline := func(heading string, ts int64) {
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg1",
+			AttachmentSHA256: sha,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{heading}, Text: heading, Spans: []docjson.Span{docjson.PageSpan(0)}},
+				{ID: "b1", Type: docjson.BlockParagraph, SectionPath: []string{heading}, Text: "Body content", Spans: []docjson.Span{docjson.PageSpan(0)}},
+			},
+		}
+		prep, err := paperdoc.PrepareFromDoc(p.ID, attID, sha, doc, ts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
+			_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	saveOutline("1 Initial Heading", now+10)
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -546,16 +444,11 @@ func TestRepro08_ChunkerVersionAndTitleChangeSweep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	// Expect re-chunking to run first and embed the updated doc.json paragraph rather than 'STALE OLD CHUNK'.
-	waitUntil(t, ctx, wake, "rechunked embed finished", func() (bool, error) {
+	waitUntil(t, ctx, wake, "initial outline embedded", func() (bool, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		for _, txt := range embeddedTexts {
-			if strings.Contains(txt, "STALE OLD CHUNK") {
-				t.Fatalf("sweep embedded stale chunk %q instead of routing chunker_version mismatch to JobChunk", txt)
-			}
-			if strings.Contains(txt, "Updated paragraph from doc.json") {
+			if strings.Contains(txt, "1 Initial Heading") {
 				return true, nil
 			}
 		}
@@ -567,9 +460,34 @@ func TestRepro08_ChunkerVersionAndTitleChangeSweep(t *testing.T) {
 		return err == nil && j.State == "completed", nil
 	})
 
-	// Title change via UpdatePaper must also update chunk content_hash in SQL.
+	// Updating paper_docs outline headings triggers re-embed on next sweep.
+	saveOutline("1 Revised Architecture Heading", time.Now().UnixMilli()+5000)
+	rec2, err := sched.Enqueue(ctx, c.Sched, wire.ReconcileEmbedArgs{}, sched.JobMeta{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, ctx, wake, "revised outline re-embedded", func() (bool, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, txt := range embeddedTexts {
+			if strings.Contains(txt, "1 Revised Architecture Heading") {
+				return true, nil
+			}
+		}
+		return false, nil
+	})
+	waitUntil(t, ctx, wake, "second reconcile finished", func() (bool, error) {
+		j, err := c.Sched.GetJob(ctx, rec2.Job.ID)
+		return err == nil && j.State == "completed", nil
+	})
+
+	// Title change via UpdatePaper also triggers re-embed on next sweep.
 	newTitle := "Renamed Paper Title"
 	if _, err := c.Library.UpdatePaper(ctx, p.ID, library.PaperUpdate{Title: &newTitle}); err != nil {
+		t.Fatal(err)
+	}
+	// Ensure papers.updated_at advances past paper_embeddings.updated_at (which used now+5000).
+	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE papers SET updated_at = updated_at + 10000 WHERE id = ?`, p.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sched.Enqueue(ctx, c.Sched, wire.ReconcileEmbedArgs{}, sched.JobMeta{}, nil); err != nil {
@@ -585,7 +503,6 @@ func TestRepro08_ChunkerVersionAndTitleChangeSweep(t *testing.T) {
 		}
 		return false, nil
 	})
-	_ = fmt.Sprintf("")
 }
 
 func TestGate2_Disposition(t *testing.T) {
@@ -608,9 +525,6 @@ func TestGate2_Disposition(t *testing.T) {
 			})
 			p := model.Paper{Status: model.StatusOK, Type: "article", Title: "input v1", CitationKey: "fp"}
 			if err := c.Library.CreatePaper(ctx, &p); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := c.DB.Writer().ExecContext(ctx, "INSERT INTO chunks(paper_id,kind,text,ordinal,token_count) VALUES (?,'text','abc',0,1)", p.ID); err != nil {
 				t.Fatal(err)
 			}
 			var mid string
@@ -686,9 +600,6 @@ func TestGate2_StaleSweep(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.DB.Writer().ExecContext(ctx, "INSERT INTO chunks(paper_id,kind,text,ordinal,token_count) VALUES (?,'text','abc',0,1)", p.ID); err != nil {
-		t.Fatal(err)
-	}
 	g := &gatedGate2Secret{Backend: secret.NewMemoryBackend(), start: make(chan struct{}), release: make(chan struct{})}
 	c.Secrets = secret.NewStore(g)
 	j, err := sched.Enqueue(ctx, c.Sched, wire.ReconcileEmbedArgs{}, sched.JobMeta{}, nil)
@@ -744,9 +655,6 @@ func TestGate2_MergeTitle(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := c.DB.Writer().ExecContext(ctx, "INSERT INTO chunks(paper_id,kind,text,ordinal,token_count) VALUES (?,'text','abc',0,1)", p.ID); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p.ID}, sched.PriorityInteractive, false); err != nil {
 		t.Fatal(err)
 	}
@@ -791,9 +699,6 @@ func TestGate2_DisableDuringEmbed(t *testing.T) {
 	})
 	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "disable mid-job", CitationKey: "disable"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.DB.Writer().ExecContext(ctx, "INSERT INTO chunks(paper_id,kind,text,ordinal,token_count) VALUES (?,'text','abc',0,1)", p.ID); err != nil {
 		t.Fatal(err)
 	}
 	var mid string

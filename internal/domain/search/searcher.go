@@ -105,9 +105,12 @@ func (s *Searcher) initialSemanticStatus(ctx context.Context, disableSemantic, s
 	}
 	if s.embedder == nil {
 		if s.semanticStatusFn != nil {
-			return s.semanticStatusFn(ctx, false)
+			avail, reason := s.semanticStatusFn(ctx, false)
+			if !avail && reason != "" {
+				return false, reason
+			}
 		}
-		return false, ""
+		return false, "embedding service not configured"
 	}
 	if s.semanticStatusFn != nil {
 		return s.semanticStatusFn(ctx, false)

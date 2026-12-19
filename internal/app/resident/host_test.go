@@ -216,7 +216,7 @@ func TestHostRegistersMaintenanceTasksForEveryOpenLibrary(t *testing.T) {
 	}
 	defer h.CloseAll()
 
-	want := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "trash_purge"}
+	want := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "reconcile_paper_docs", "trash_purge"}
 	for name, id := range ids {
 		lib, err := h.Resolve(context.Background(), id)
 		if err != nil {
