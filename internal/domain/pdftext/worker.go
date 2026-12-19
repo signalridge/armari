@@ -50,10 +50,11 @@ func MainWorker(_ []string) int {
 }
 
 type workerRequest struct {
-	ID       uint64 `json:"id"`
-	Op       string `json:"op"`
-	Path     string `json:"path,omitempty"`
-	MaxPages int    `json:"maxPages,omitempty"`
+	ID       uint64         `json:"id"`
+	Op       string         `json:"op"`
+	Path     string         `json:"path,omitempty"`
+	MaxPages int            `json:"maxPages,omitempty"`
+	Render   *RenderOptions `json:"render,omitempty"`
 }
 
 type workerResponse struct {
@@ -64,6 +65,8 @@ type workerResponse struct {
 	Metadata  *DocumentMetadata `json:"metadata,omitempty"`
 	Pages     []Page            `json:"pages,omitempty"`
 	Inspect   *InspectResult    `json:"inspect,omitempty"`
+	Layout    *LayoutResult     `json:"layout,omitempty"`
+	Render    *RenderResult     `json:"render,omitempty"`
 }
 
 // RunWorker reads newline-delimited JSON requests from r, executes them using an
@@ -166,6 +169,24 @@ func handleWorkerRequest(
 			return errorResponse(req.ID, err)
 		}
 		resp.Pages = pages
+		return resp
+	case "extract_layout_path":
+		res, err := eng.ExtractLayout(ctx, req.Path, req.MaxPages)
+		if err != nil {
+			return errorResponse(req.ID, err)
+		}
+		resp.Layout = &res
+		return resp
+	case "render_page_png":
+		if req.Render == nil {
+			resp.Error = "missing render options"
+			return resp
+		}
+		res, err := eng.RenderPagePNG(ctx, req.Path, *req.Render)
+		if err != nil {
+			return errorResponse(req.ID, err)
+		}
+		resp.Render = &res
 		return resp
 	default:
 		resp.Error = fmt.Sprintf("unknown worker op %q", req.Op)

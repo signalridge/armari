@@ -141,6 +141,8 @@ type inProcessPDFium struct {
 	fnTextFontSize   wazeroapi.Function
 	fnTextGetMatrix  wazeroapi.Function
 	fnTextFontInfo   wazeroapi.Function
+
+	ext wasmExtFuncs
 }
 
 func newInProcessPDFium(ctx context.Context) (*inProcessPDFium, error) {
@@ -264,6 +266,7 @@ func newInProcessPDFium(ctx context.Context) (*inProcessPDFium, error) {
 	eng.fnTextFontSize = mod.ExportedFunction("FPDFText_GetFontSize")
 	eng.fnTextGetMatrix = mod.ExportedFunction("FPDFText_GetMatrix")
 	eng.fnTextFontInfo = mod.ExportedFunction("FPDFText_GetFontInfo")
+	eng.ext.bind(mod)
 
 	if eng.fnLoadCustomDoc == nil || eng.fnTextGetCharBox == nil || eng.fnTextGetMatrix == nil {
 		cleanupOnErr()
