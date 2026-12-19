@@ -857,6 +857,17 @@ func (d *inProcessDocument) extractPageWordsLocked(
 			flush()
 			continue
 		}
+
+		// Drop 90°/270° rotated non-CJK characters (e.g. arXiv vertical left-margin
+		// watermarks like "arXiv:2305.11255v4 [cs.CL] 9 Jun 2023" or rotated y-axis
+		// labels) using FPDFText_GetMatrix (|b| > |a|), while allowing genuine
+		// vertical CJK text runs.
+		if d.isRotatedCharLocked(ctx, tpPtr, i, sc, &stack) {
+			if !isVerticalCJKRune(rune(u)) {
+				flush()
+				continue
+			}
+		}
 		nonSpaceChars++
 
 		if ext.fnTextHasUnicodeError != nil {
@@ -968,6 +979,40 @@ func (d *inProcessDocument) extractPageWordsLocked(
 		}
 	}
 	return plainText, words, garbled, nil
+}
+
+func (d *inProcessDocument) isRotatedCharLocked(
+	ctx context.Context,
+	tpPtr uint32,
+	charIdx int,
+	sc pageScratch,
+	stack *[6]uint64,
+) bool {
+	if d.eng.fnTextGetMatrix == nil || sc.matrixPtr == 0 {
+		return false
+	}
+	mem := d.eng.mod.Memory()
+	stack[0] = uint64(tpPtr)
+	stack[1] = uint64(charIdx)
+	stack[2] = uint64(sc.matrixPtr)
+	if err := d.eng.fnTextGetMatrix.CallWithStack(ctx, stack[:3]); err != nil || stack[0] == 0 {
+		return false
+	}
+	aBits, okA := mem.ReadUint32Le(sc.matrixPtr)
+	bBits, okB := mem.ReadUint32Le(sc.matrixPtr + 4)
+	if !okA || !okB {
+		return false
+	}
+	a := math.Abs(float64(math.Float32frombits(aBits)))
+	b := math.Abs(float64(math.Float32frombits(bBits)))
+	return b > a && b > 1e-4
+}
+
+func isVerticalCJKRune(r rune) bool {
+	return unicode.Is(unicode.Han, r) ||
+		unicode.Is(unicode.Hiragana, r) ||
+		unicode.Is(unicode.Katakana, r) ||
+		unicode.Is(unicode.Hangul, r)
 }
 
 func (d *inProcessDocument) readCharFontWithFlagsLocked(

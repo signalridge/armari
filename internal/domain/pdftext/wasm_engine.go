@@ -1188,6 +1188,9 @@ func (d *inProcessDocument) readCharFontLocked(
 	}
 
 	var fontName string
+	// Zero flagsPtr before FPDFText_GetFontInfo so a failed/no-op call never
+	// leaks the previous character's font flags into bold/italic detection.
+	mem.WriteUint32Le(sc.flagsPtr, 0)
 	stack[0] = uint64(tpPtr)
 	stack[1] = uint64(charIdx)
 	stack[2] = uint64(sc.fontBufPtr)

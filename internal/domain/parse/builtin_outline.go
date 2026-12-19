@@ -226,20 +226,28 @@ func detectHeadings(
 		}
 	}
 
-	// Pass 2: 3-tier PDF bookmark reconciliation.
+	// Pass 2: 3-tier PDF bookmark reconciliation with sequential reading-order
+	// cursor (pdfctx/outline.py style) and exact/length-guarded scoring so stray
+	// short fragments never steal real section headings.
 	tier, flatBMs := classifyBookmarks(bookmarks, nPages)
 	if tier != bookmarkTierIgnore {
+		cursorPage, cursorLine := 0, 0
+		matched := make(map[[2]int]bool, len(flatBMs))
 		for _, bm := range flatBMs {
-			if p, idx, ok := matchBookmarkToLine(bm, pageLines); ok {
+			if p, idx, ok := matchBookmarkToLine(bm, pageLines, bodyFS, titleLineIdx, cursorPage, cursorLine, matched); ok {
 				if !(p == 0 && idx == titleLineIdx) && !pageLines[p][idx].IsRef {
 					levels[p][idx] = minInt(6, maxInt(1, bm.Level))
+					matched[[2]int{p, idx}] = true
+					if p > cursorPage || (p == cursorPage && idx >= cursorLine) {
+						cursorPage, cursorLine = p, idx+1
+					}
 				}
 			}
 		}
 	}
 
-	// In FULL bookmark mode, keep matched bookmarks + explicit StructTree headings
-	// (only also allow canonical References heading so refs isolation stays aligned).
+	// In FULL bookmark mode, keep matched bookmarks + explicit StructTree headings;
+	// references isolation runs independently via referenceMarks.
 	if tier == bookmarkTierFull {
 		return levels
 	}
@@ -435,32 +443,96 @@ func isAllUpperASCII(s string) bool {
 	return letters >= 3
 }
 
-func matchBookmarkToLine(bm flatBookmark, pageLines [][]visualLine) (int, int, bool) {
+func matchBookmarkToLine(
+	bm flatBookmark,
+	pageLines [][]visualLine,
+	bodyFS float64,
+	titleLineIdx int,
+	cursorPage, cursorLine int,
+	matched map[[2]int]bool,
+) (int, int, bool) {
 	if bm.NormTitle == "" {
 		return 0, 0, false
 	}
 	searchPages := []int{bm.PageIdx}
-	if bm.PageIdx > 0 {
-		searchPages = append(searchPages, bm.PageIdx-1)
-	}
 	if bm.PageIdx+1 < len(pageLines) {
 		searchPages = append(searchPages, bm.PageIdx+1)
 	}
+	if bm.PageIdx > 0 {
+		searchPages = append(searchPages, bm.PageIdx-1)
+	}
+	bmPrefix := bm.NormTitle
+	if len(bmPrefix) > 40 {
+		bmPrefix = bmPrefix[:40]
+	}
+
+	bestP, bestI, bestScore := -1, -1, -1
 	for _, p := range searchPages {
 		if p < 0 || p >= len(pageLines) {
 			continue
 		}
-		for i, ln := range pageLines[p] {
+		startIdx := 0
+		if p == cursorPage {
+			startIdx = cursorLine
+		} else if p < cursorPage {
+			// Avoid jumping backward before already-matched bookmarks unless
+			// no forward match exists on bm.PageIdx / bm.PageIdx+1.
+			continue
+		}
+		for i := startIdx; i < len(pageLines[p]); i++ {
+			if matched[[2]int{p, i}] || (p == 0 && i == titleLineIdx) {
+				continue
+			}
+			ln := pageLines[p][i]
+			if ln.IsRef {
+				continue
+			}
 			norm := normalizeBookmarkTitle(ln.Text)
 			if norm == "" {
 				continue
 			}
-			if norm == bm.NormTitle ||
-				(len(bm.NormTitle) >= 5 && (strings.Contains(norm, bm.NormTitle) || strings.Contains(bm.NormTitle, norm)) &&
-					math.Abs(float64(len(norm)-len(bm.NormTitle))) <= 12) {
-				return p, i, true
+
+			tier := 0
+			switch {
+			case norm == bm.NormTitle:
+				tier = 3
+			case len(bmPrefix) >= 4 && strings.HasPrefix(norm, bmPrefix) && len(norm) <= len(bm.NormTitle)+20:
+				tier = 2
+			case len(bm.NormTitle) >= 5 && len(norm) >= 4 &&
+				((strings.Contains(norm, bm.NormTitle) && len(norm) <= len(bm.NormTitle)+12) ||
+					(strings.Contains(bm.NormTitle, norm) && float64(len(norm)) >= 0.6*float64(len(bm.NormTitle)))):
+				tier = 1
+			default:
+				continue
+			}
+
+			score := tier * 100
+			if p == bm.PageIdx {
+				score += 20
+			}
+			if ln.Bold {
+				score += 15
+			}
+			if bodyFS > 0 && ln.FontSize >= bodyFS*1.06 {
+				score += 15
+			}
+			if len(strings.Fields(ln.Text)) <= 14 {
+				score += 10
+			}
+			diff := len(norm) - len(bm.NormTitle)
+			if diff < 0 {
+				diff = -diff
+			}
+			score -= diff
+			if score > bestScore {
+				bestScore = score
+				bestP = p
+				bestI = i
 			}
 		}
+	}
+	if bestP >= 0 {
+		return bestP, bestI, true
 	}
 	return 0, 0, false
 }

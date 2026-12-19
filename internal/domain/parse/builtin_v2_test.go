@@ -466,6 +466,68 @@ func TestBuiltinV2_BooktabsRuleBandDoesNotSwallowOtherColumnOrInterveningLines(t
 	}
 }
 
+func TestBuiltinV2_BookmarkMatchRejectsShortFragmentAndUsesCursor(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "bm_fragment.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Page 1 has a stray single-char fragment "o" BEFORE the real bold heading "1 Introduction",
+	// plus an inline mention before "2 Methods" and a FULL-tier bookmark tree.
+	var words []pdftext.Word
+	words = append(words, mkLineWords("Scalable Acoustic Generation", 100, 740, 16, true)...)
+	words = append(words, mkLineWords("o", 20, 680, 10, false)...)
+	words = append(words, mkLineWords("1 Introduction", 72, 640, 12, true)...)
+	words = append(words, mkLineWords("We describe the problem of speech modeling in detail here.", 72, 615, 10, false)...)
+	words = append(words, mkLineWords("1.1 Problem Setup", 72, 580, 11, true)...)
+	words = append(words, mkLineWords("Given an audio stream, we quantize tokens progressively.", 72, 558, 10, false)...)
+	words = append(words, mkLineWords("2 Methods", 72, 515, 12, true)...)
+	words = append(words, mkLineWords("Our method applies bitwise residual prediction.", 72, 492, 10, false)...)
+	words = append(words, mkLineWords("2.1 Architecture", 72, 460, 11, true)...)
+	words = append(words, mkLineWords("The backbone uses causal self-attention layers.", 72, 438, 10, false)...)
+	words = append(words, mkLineWords("3 Experiments", 72, 395, 12, true)...)
+	words = append(words, mkLineWords("We evaluate across speech benchmarks.", 72, 372, 10, false)...)
+	words = append(words, mkLineWords("4 Conclusion", 72, 330, 12, true)...)
+	words = append(words, mkLineWords("We conclude with future directions.", 72, 308, 10, false)...)
+
+	ext := fakeLayoutExtractor{layout: pdftext.LayoutResult{
+		PageCount: 1,
+		Bookmarks: []pdftext.Bookmark{
+			{Title: "1 Introduction", Page: 1, Level: 1, Children: []pdftext.Bookmark{
+				{Title: "1.1 Problem Setup", Page: 1, Level: 2},
+			}},
+			{Title: "2 Methods", Page: 1, Level: 1, Children: []pdftext.Bookmark{
+				{Title: "2.1 Architecture", Page: 1, Level: 2},
+			}},
+			{Title: "3 Experiments", Page: 1, Level: 1},
+			{Title: "4 Conclusion", Page: 1, Level: 1},
+		},
+		Pages: []pdftext.Page{{
+			Number: 1,
+			Label:  "1",
+			Width:  612,
+			Height: 792,
+			Words:  words,
+		}},
+	}}
+
+	res, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if err != nil {
+		t.Fatalf("Parse bm_fragment: %v", err)
+	}
+	var sawIntroHeading bool
+	for _, b := range res.Doc.Blocks {
+		if b.Type == docjson.BlockHeading && strings.TrimSpace(b.Text) == "o" {
+			t.Fatalf("single-char fragment 'o' wrongly matched bookmark as heading: %+v", b)
+		}
+		if b.Type == docjson.BlockHeading && strings.Contains(b.Text, "1 Introduction") {
+			sawIntroHeading = true
+		}
+	}
+	if !sawIntroHeading {
+		t.Fatalf("real heading '1 Introduction' was swallowed instead of matched to bookmark; blocks=%+v", res.Doc.Blocks)
+	}
+}
+
 func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 	dir := os.Getenv("ARMARI_GOLDEN_EVAL_DIR")
 	if dir == "" {

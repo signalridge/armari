@@ -291,3 +291,51 @@ func TestWasmStructure_CharCountCapAndBoundedWorkerResponse(t *testing.T) {
 		t.Fatalf("readLineBounded overrun err = %v, want errWorkerResponseTooLarge", err)
 	}
 }
+
+func TestWasmStructure_DropsRotatedArXivWatermark(t *testing.T) {
+	ctx := context.Background()
+	pdfPath := filepath.Join(t.TempDir(), "arxiv_stamp.pdf")
+
+	// Simulate standard arXiv vertical left-margin stamp (90-degree rotated via
+	// text matrix [0 1 -1 0 18 200]) alongside normal horizontal title & section text.
+	stream := strings.Join([]string{
+		"BT /F1 20 Tf 0 1 -1 0 18 200 Tm (arXiv:2305.11255v4 [cs.CL] 9 Jun 2023) Tj ET",
+		"BT /F1 14 Tf 1 0 0 1 72 720 Tm (1 Introduction) Tj ET",
+		"BT /F1 10 Tf 1 0 0 1 72 690 Tm (Normal horizontal body text stays intact.) Tj ET",
+	}, "\n") + "\n"
+
+	writeRawPDFForWasmTest(t, pdfPath, []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj",
+		"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj",
+		fmt.Sprintf("5 0 obj\n<< /Length %d >>\nstream\n%sendstream\nendobj", len(stream), stream),
+	}, "")
+
+	eng, err := newInProcessPDFium(ctx)
+	if err != nil {
+		t.Fatalf("newInProcessPDFium: %v", err)
+	}
+	defer eng.Close()
+
+	res, err := eng.ExtractLayout(ctx, pdfPath, 0)
+	if err != nil {
+		t.Fatalf("ExtractLayout arxiv_stamp: %v", err)
+	}
+	if len(res.Pages) != 1 {
+		t.Fatalf("pages = %d, want 1", len(res.Pages))
+	}
+	var wordTexts []string
+	for _, w := range res.Pages[0].Words {
+		wordTexts = append(wordTexts, w.Text)
+	}
+	joined := strings.Join(wordTexts, " ")
+	for _, forbidden := range []string{"arXiv", "2305.11255", "[cs.CL]", "Jun"} {
+		if strings.Contains(joined, forbidden) {
+			t.Fatalf("rotated arXiv watermark token %q leaked into Words: %q", forbidden, joined)
+		}
+	}
+	if !strings.Contains(joined, "1 Introduction") || !strings.Contains(joined, "Normal horizontal body text") {
+		t.Fatalf("horizontal body text missing from Words: %q", joined)
+	}
+}

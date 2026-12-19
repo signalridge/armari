@@ -95,54 +95,9 @@ func CleanupRetiredJobsTx(ctx context.Context, tx *sql.Tx) (int64, error) {
 	return total, nil
 }
 
-// HasOutdatedPaperDocs reports whether any local PDF attachment of a non-deleted
-// paper lacks a paper_docs row or holds an older builtin version (< parse.BuiltinVersion)
-// without an already-active parse_builtin job.
-func HasOutdatedPaperDocs(ctx context.Context, db *sql.DB) bool {
-	if db == nil {
-		return false
-	}
-	var exists int
-	err := db.QueryRowContext(ctx, `
-		SELECT EXISTS(
-			SELECT 1
-			FROM attachments a
-			JOIN papers p ON p.id = a.paper_id
-			LEFT JOIN paper_docs d ON d.attachment_id = a.id
-			WHERE p.deleted_at IS NULL
-			  AND a.content_type = 'application/pdf'
-			  AND a.state NOT IN ('missing', 'remote')
-			  AND (
-				d.attachment_id IS NULL
-				OR (d.parser = 'builtin' AND d.parser_version <> ?)
-			  )
-			  AND NOT EXISTS (
-				SELECT 1
-				FROM sched_jobs sj
-				JOIN river_job rj ON rj.id = sj.river_job_id
-				WHERE sj.paper_id = a.paper_id
-				  AND rj.kind = ?
-				  AND rj.state IN ('available', 'pending', 'retryable', 'running', 'scheduled')
-				  AND json_extract(json(rj.args), '$.attachmentId') = a.id
-			  )
-		)`, parse.BuiltinVersion, KindParseBuiltin).Scan(&exists)
-	return err == nil && exists != 0
-}
-
-// EnqueueOutdatedPaperDocsTx performs state-based low-priority reconciliation
-// (Spec §5.5): finds local PDF attachments of non-deleted papers that have no
-// paper_docs row OR only an older builtin version (< parse.BuiltinVersion) and
-// no active parse_builtin job, and enqueues up to batchLimit parse.builtin jobs
-// at PriorityBackground.
-func EnqueueOutdatedPaperDocsTx(ctx context.Context, tx *sql.Tx, s *sched.Scheduler, batchLimit int) (int, error) {
-	if tx == nil || s == nil {
-		return 0, nil
-	}
-	if batchLimit <= 0 {
-		batchLimit = 200
-	}
-	rows, err := tx.QueryContext(ctx, `
-		SELECT a.paper_id, a.id, a.sha256
+const hasOutdatedPaperDocsSQL = `
+	SELECT EXISTS(
+		SELECT 1
 		FROM attachments a
 		JOIN papers p ON p.id = a.paper_id
 		LEFT JOIN paper_docs d ON d.attachment_id = a.id
@@ -151,19 +106,72 @@ func EnqueueOutdatedPaperDocsTx(ctx context.Context, tx *sql.Tx, s *sched.Schedu
 		  AND a.state NOT IN ('missing', 'remote')
 		  AND (
 			d.attachment_id IS NULL
+			OR d.attachment_sha256 <> a.sha256
 			OR (d.parser = 'builtin' AND d.parser_version <> ?)
 		  )
 		  AND NOT EXISTS (
 			SELECT 1
 			FROM sched_jobs sj
 			JOIN river_job rj ON rj.id = sj.river_job_id
-			WHERE sj.paper_id = a.paper_id
+			WHERE sj.kind = ?
+			  AND sj.paper_id = a.paper_id
 			  AND rj.kind = ?
 			  AND rj.state IN ('available', 'pending', 'retryable', 'running', 'scheduled')
 			  AND json_extract(json(rj.args), '$.attachmentId') = a.id
 		  )
-		ORDER BY a.added_at ASC, a.id ASC
-		LIMIT ?`, parse.BuiltinVersion, KindParseBuiltin, batchLimit)
+	)`
+
+const enqueueOutdatedPaperDocsSQL = `
+	SELECT a.paper_id, a.id, a.sha256
+	FROM attachments a
+	JOIN papers p ON p.id = a.paper_id
+	LEFT JOIN paper_docs d ON d.attachment_id = a.id
+	WHERE p.deleted_at IS NULL
+	  AND a.content_type = 'application/pdf'
+	  AND a.state NOT IN ('missing', 'remote')
+	  AND (
+		d.attachment_id IS NULL
+		OR d.attachment_sha256 <> a.sha256
+		OR (d.parser = 'builtin' AND d.parser_version <> ?)
+	  )
+	  AND NOT EXISTS (
+		SELECT 1
+		FROM sched_jobs sj
+		JOIN river_job rj ON rj.id = sj.river_job_id
+		WHERE sj.kind = ?
+		  AND sj.paper_id = a.paper_id
+		  AND rj.kind = ?
+		  AND rj.state IN ('available', 'pending', 'retryable', 'running', 'scheduled')
+		  AND json_extract(json(rj.args), '$.attachmentId') = a.id
+	  )
+	ORDER BY a.added_at ASC, a.id ASC
+	LIMIT ?`
+
+// HasOutdatedPaperDocs reports whether any local PDF attachment of a non-deleted
+// paper lacks a current paper_docs row (missing, SHA mismatch, or older builtin
+// version) without an already-active parse.builtin job.
+func HasOutdatedPaperDocs(ctx context.Context, db *sql.DB) bool {
+	if db == nil {
+		return false
+	}
+	var exists int
+	err := db.QueryRowContext(ctx, hasOutdatedPaperDocsSQL, parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin).Scan(&exists)
+	return err == nil && exists != 0
+}
+
+// EnqueueOutdatedPaperDocsTx performs state-based low-priority reconciliation
+// (Spec §5.5): finds local PDF attachments of non-deleted papers that lack a
+// current paper_docs row (missing, SHA mismatch, or older builtin version) and
+// have no active parse.builtin job, and enqueues up to batchLimit parse.builtin
+// jobs at PriorityBackground.
+func EnqueueOutdatedPaperDocsTx(ctx context.Context, tx *sql.Tx, s *sched.Scheduler, batchLimit int) (int, error) {
+	if tx == nil || s == nil {
+		return 0, nil
+	}
+	if batchLimit <= 0 {
+		batchLimit = 200
+	}
+	rows, err := tx.QueryContext(ctx, enqueueOutdatedPaperDocsSQL, parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin, batchLimit)
 	if err != nil {
 		return 0, fmt.Errorf("pipeline: query outdated paper_docs: %w", err)
 	}
