@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
@@ -36,13 +35,6 @@ type Searcher struct {
 	fileResolver     FileRefResolver
 	snippetMaxRunes  int
 	semanticStatusFn func(ctx context.Context, queryFailed bool) (bool, string)
-
-	// Short-TTL cache for COUNT(*) of status='ok' paper_docs on large corpora
-	// (>= minDocsForHighDFSkip) so high-DF heuristic checks avoid rescanning
-	// paper_docs_ok_seq on every query.
-	okDocCountMu      sync.RWMutex
-	okDocCount        int64
-	okDocCountExpires time.Time
 }
 
 // New constructs a Searcher backed by db and opts.
@@ -99,14 +91,6 @@ func clampRerankTopK(k int) int {
 		return MaxRerankTopK
 	}
 	return k
-}
-
-// InvalidateCache resets Searcher's lightweight read-side caches (currently
-// the large-corpus ok paper_docs count used for high-DF checks).
-func (s *Searcher) InvalidateCache() {
-	s.okDocCountMu.Lock()
-	s.okDocCountExpires = time.Time{}
-	s.okDocCountMu.Unlock()
 }
 
 func (s *Searcher) initialSemanticStatus(ctx context.Context, disableSemantic, semanticEnabled bool) (bool, string) {
@@ -227,16 +211,18 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		return nil, err
 	}
 
-	// 4-way weighted RRF fusion: meta(1.0), merged body(0.5), vec(0.7), L2(1.35)
-	// with qmd-style top-rank bonuses (+0.05/#1, +0.02/#2-3) (Opus §3.1).
-	// When DisableKeyword is true (pure semantic mode), omit lexical L2 from ranking
-	// while still retaining loaded docs for snippet hydration.
+	// 4-way weighted RRF fusion: meta, merged body, vec, and L2.
+	// Omit lexical L2 from RRF ranking when DisableKeyword is true OR when all
+	// L1 lexical legs (meta/body-AND/body-NEAR) returned zero hits — otherwise
+	// incidental single-word/stopword matches inside vec-only candidates would
+	// outrank true pure-semantic matches (while still keeping L2 docs for snippets).
+	hasLexL1 := len(l1.metaHits) > 0 || len(l1.bodyANDHits) > 0 || len(l1.bodyNEARHits) > 0
 	lists := []weightedPaperList{
 		{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
 		{weight: rrfWeightBody, ids: mergeBodyRankHits(l1.bodyANDHits, l1.bodyNEARHits)},
 		{weight: rrfWeightVec, ids: hitPaperIDs(l1.vecHits)},
 	}
-	if !req.DisableKeyword {
+	if !req.DisableKeyword && hasLexL1 {
 		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
 	}
 	// P1-4: when DisableKeyword is true (pure semantic mode), filter fused hits
@@ -565,11 +551,47 @@ func (s *Searcher) searchPapersMulti(
 		return emptySearchResult(mode, semAvail, degraded), nil
 	}
 
+	// Cap multi-subquery L2 decompression pool to Top-400 via preliminary L1 RRF
+	// (keeping exact identifier hits pinned) so 4 subqueries cannot decompress
+	// up to 2,400 full papers on a single call.
+	const maxMultiL2Candidates = topKPerPath * 2
+	if len(candidateIDs) > maxMultiL2Candidates {
+		preScores, _ := fuseWeightedPaperRRF(lists...)
+		pinned := make(map[string]bool, len(exactIdentIDs))
+		for _, id := range exactIdentIDs {
+			pinned[id] = true
+		}
+		sort.Slice(candidateIDs, func(i, j int) bool {
+			pi, pj := pinned[candidateIDs[i]], pinned[candidateIDs[j]]
+			if pi != pj {
+				return pi
+			}
+			si, sj := preScores[candidateIDs[i]], preScores[candidateIDs[j]]
+			if si != sj {
+				return si > sj
+			}
+			ai, aj := addedAtByPaper[candidateIDs[i]], addedAtByPaper[candidateIDs[j]]
+			if ai != aj {
+				return ai > aj
+			}
+			return candidateIDs[i] < candidateIDs[j]
+		})
+		candidateIDs = candidateIDs[:maxMultiL2Candidates]
+	}
+
+	hasLexL1 := false
+	for _, out := range legOuts {
+		if len(out.metaHits) > 0 || len(out.bodyANDHits) > 0 || len(out.bodyNEARHits) > 0 {
+			hasLexL1 = true
+			break
+		}
+	}
+
 	l2, err := s.runL2Parallel(ctx, candidateIDs, allTerms, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
 	}
-	if !req.DisableKeyword && len(l2.rankedIDs) > 0 {
+	if !req.DisableKeyword && hasLexL1 && len(l2.rankedIDs) > 0 {
 		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
 	}
 
@@ -735,7 +757,8 @@ func (s *Searcher) finalizePaperSearch(
 	})
 
 	// Optional cross-encoder rerank on top-K non-pinned fused papers using
-	// position-aware blending (§3.1) and ±1-line context window (preserving RRF scores).
+	// ±1-line context window. Pure cross-encoder ordering is applied to top-K
+	// without mixing scores with RRF (types.go Reranker contract).
 	if s.reranker != nil && !req.DisableSemantic && semanticText != "" && len(ranked)-pinnedCount > 1 {
 		rerankSlice := ranked[pinnedCount:]
 		topK := clampRerankTopK(s.rerankTopK)
@@ -753,7 +776,10 @@ func (s *Searcher) finalizePaperSearch(
 		skipRemote := false
 		if loc, ok := s.reranker.(LocalityReporter); ok && !loc.IsLoopback() {
 			for _, id := range rerankIDs {
-				if pm, ok := metaTop[id]; ok && pm.private {
+				// MF-6: treat missing metadata (!ok, e.g. paper flipped private or
+				// deleted between L2 and rerank) as unknown/non-public and skip remote
+				// rerank rather than sending already-decompressed L2 body text off-box.
+				if pm, ok := metaTop[id]; !ok || pm.private {
 					skipRemote = true
 					break
 				}
@@ -778,7 +804,6 @@ func (s *Searcher) finalizePaperSearch(
 					degraded = fmt.Sprintf("rerank 服务不可用，已回退为混合检索排序: %v", rErr)
 				}
 			} else if len(rScores) == topK {
-				// Compute 1-based rerank ordinal (ties broken by RRF order; -Inf/NaN last).
 				order := make([]int, topK)
 				for i := range order {
 					order[i] = i
@@ -795,44 +820,11 @@ func (s *Searcher) finalizePaperSearch(
 					}
 					return order[a] < order[b]
 				})
-				rerankPos := make([]float64, topK)
-				for rrIdx, origIdx := range order {
-					sc := rScores[origIdx]
-					if math.IsNaN(sc) || math.IsInf(sc, -1) {
-						rerankPos[origIdx] = 0
-					} else {
-						rerankPos[origIdx] = 1.0 / float64(rrIdx+1)
-					}
+				reordered := make([]fusedPaper, topK)
+				for i, origIdx := range order {
+					reordered[i] = rerankSlice[origIdx]
 				}
-				type rrEntry struct {
-					origIdx int
-					blended float64
-					item    fusedPaper
-				}
-				entries := make([]rrEntry, topK)
-				for i := 0; i < topK; i++ {
-					wRRF := 0.15
-					if i < 3 {
-						wRRF = 0.35
-					} else if i < 10 {
-						wRRF = 0.25
-					}
-					rrfPos := 1.0 / float64(i+1)
-					entries[i] = rrEntry{
-						origIdx: i,
-						blended: wRRF*rrfPos + (1.0-wRRF)*rerankPos[i],
-						item:    rerankSlice[i],
-					}
-				}
-				sort.Slice(entries, func(i, j int) bool {
-					if entries[i].blended != entries[j].blended {
-						return entries[i].blended > entries[j].blended
-					}
-					return entries[i].origIdx < entries[j].origIdx
-				})
-				for i, e := range entries {
-					rerankSlice[i] = e.item
-				}
+				copy(rerankSlice[:topK], reordered)
 			}
 		}
 	}
@@ -1131,37 +1123,59 @@ func (s *Searcher) FindRelated(ctx context.Context, req RelatedRequest) (*Relate
 				degraded = fmt.Sprintf("向量索引不可用: %v", err)
 			} else {
 				semAvail = true
-				k := max(topKPerPath, limit+16)
-				allow, err := s.buildRelatedAllowBitmap(ctx, req.PaperID, req.ExcludePrivate)
-				if err != nil {
-					return nil, err
+				targetK := max(topKPerPath, limit+16)
+				fetchK := targetK * 2
+				var matched []struct {
+					info  paperCandidate
+					score float64
 				}
-				vecHits, err := s.vindex.Search(srcVec, k, allow)
-				if err != nil {
-					semAvail = false
-					degraded = fmt.Sprintf("向量检索失败: %v", err)
-				} else if len(vecHits) > 0 {
+				for attempt := 0; attempt < 4; attempt++ {
+					vecHits, vErr := s.vindex.Search(srcVec, fetchK, nil)
+					if vErr != nil {
+						semAvail = false
+						degraded = fmt.Sprintf("向量检索失败: %v", vErr)
+						matched = nil
+						break
+					}
+					if len(vecHits) == 0 {
+						break
+					}
 					seqs := make([]int64, len(vecHits))
 					for i, h := range vecHits {
 						seqs[i] = h.ID
 					}
-					bySeq, err := s.lookupPapersBySeq(ctx, seqs, req.ExcludePrivate)
-					if err != nil {
-						return nil, err
+					bySeq, lErr := s.lookupPapersBySeq(ctx, seqs, req.ExcludePrivate)
+					if lErr != nil {
+						return nil, lErr
 					}
+					cur := matched[:0]
 					for _, h := range vecHits {
 						info, ok := bySeq[h.ID]
 						if !ok || info.ID == req.PaperID {
 							continue
 						}
-						cos := h.Score / (embed.QuantizeScale * embed.QuantizeScale)
-						if cos < 0 {
-							cos = 0
+						cur = append(cur, struct {
+							info  paperCandidate
+							score float64
+						}{info: info, score: h.Score})
+						if len(cur) >= targetK {
+							break
 						}
-						a := getAcc(info.ID, info.AddedAt)
-						if cos > a.vecScore {
-							a.vecScore = cos
-						}
+					}
+					matched = cur
+					if len(matched) >= targetK || len(vecHits) < fetchK {
+						break
+					}
+					fetchK *= 2
+				}
+				for _, m := range matched {
+					cos := m.score / (embed.QuantizeScale * embed.QuantizeScale)
+					if cos < 0 {
+						cos = 0
+					}
+					a := getAcc(m.info.ID, m.info.AddedAt)
+					if cos > a.vecScore {
+						a.vecScore = cos
 					}
 				}
 			}
@@ -1356,8 +1370,8 @@ func bestL2ContextWindow(l2 *l2Result, paperID string, maxChars int) string {
 		}
 	}
 	window := strings.TrimSpace(text[start:end])
-	if maxChars > 0 && len(window) > maxChars {
-		window = strings.TrimSpace(window[:maxChars])
+	if maxChars > 0 {
+		window = strings.TrimSpace(truncateRunes(window, maxChars))
 	}
 	return window
 }

@@ -390,6 +390,9 @@ func RegisterDefaultTasks(s *Scheduler, c *wire.Container) error {
 				if c.IsBackupActive() || c.Sched == nil || c.DB == nil {
 					return false
 				}
+				if IsRestoreRebuildPending(ctx, c) {
+					return false
+				}
 				if paused, err := c.Sched.IsUserPaused(ctx); err == nil && paused {
 					return false
 				}

@@ -32,6 +32,7 @@ import { icon } from "../../../ui/icons";
 import { list } from "../../../ui/list";
 import { fieldRow, propertyList } from "../../../ui/propertyList";
 import { buildHighlightSlices, sanitizePaperText } from "../../../ui/sanitizer";
+import { stripMarkdownSyntax } from "./libraryRows";
 import { card } from "../../../ui/section";
 import { select } from "../../../ui/select";
 import { truncate } from "../../../ui/truncate";
@@ -188,18 +189,29 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
     ${needsOcrNotice(paper)}
 
     ${firstSnippet
-      ? html`<div class="hit-box">
-          <div class="insp-inline">
-            <span class="s-where">
-              ${firstSnippet.section || firstSnippet.locator?.pageLabel || m.matchedHitLabel()} · ${m.listPageLabel(String(firstSnippet.locator?.page ?? 1))}
-            </span>
-          </div>
-          <div>
-            ${buildHighlightSlices(firstSnippet.text, firstSnippet.highlights).map((sl) =>
-              sl.mark ? html`<mark class="hit">${sl.text}</mark>` : html`${sl.text}`,
-            )}
-          </div>
-        </div>`
+      ? (() => {
+          const hitKind = firstSnippet.kind ?? "body";
+          return html`<div class="hit-box">
+            <div class="insp-inline">
+              ${hitKind === "note"
+                ? badge({ label: m.detailTabNotes() })
+                : hitKind === "abstract"
+                  ? badge({ label: m.abstractHeading() })
+                  : hitKind === "annotation"
+                    ? badge({ label: `${m.detailTabAnnotations()} · ${m.listPageLabel(String(firstSnippet.locator?.page ?? 1))}` })
+                    : html`<span class="s-where">
+                        ${firstSnippet.section || firstSnippet.locator?.pageLabel || m.matchedHitLabel()}${firstSnippet.locator?.page != null ? ` · ${m.listPageLabel(String(firstSnippet.locator.page))}` : ""}
+                      </span>`}
+            </div>
+            <div>
+              ${hitKind === "note" && (!firstSnippet.highlights || firstSnippet.highlights.length === 0)
+                ? stripMarkdownSyntax(firstSnippet.text)
+                : buildHighlightSlices(firstSnippet.text, firstSnippet.highlights).map((sl) =>
+                    sl.mark ? html`<mark class="hit">${sl.text}</mark>` : html`${sl.text}`,
+                  )}
+            </div>
+          </div>`;
+        })()
       : nothing}
 
     ${mainAtt && mainAtt.state === "missing"

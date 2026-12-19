@@ -585,7 +585,7 @@ func (d *inProcessDocument) ExtractMetadata(ctx context.Context) (DocumentMetada
 			return ""
 		}
 		byteLen := uint32(lenRes[0])
-		if byteLen <= 2 {
+		if byteLen <= 2 || byteLen > 1<<20 {
 			return ""
 		}
 		bufPtr, err := eng.alloc(ctx, byteLen)
@@ -650,6 +650,12 @@ func (d *inProcessDocument) ExtractPages(ctx context.Context, maxPages int) ([]P
 		return nil, fmt.Errorf("get page count: %w", err)
 	}
 	limit := int(int32(cntRes[0]))
+	if limit < 0 {
+		return nil, fmt.Errorf("invalid page count %d", limit)
+	}
+	if limit == 0 {
+		return nil, nil
+	}
 	if maxPages > 0 && maxPages < limit {
 		limit = maxPages
 	}
@@ -764,7 +770,7 @@ func (d *inProcessDocument) extractPageLocked(
 	if err != nil {
 		return "", nil, err
 	}
-	charCount := int(int32(cntRes[0]))
+	charCount := clampPageCharCount(int32(cntRes[0]))
 	if charCount <= 0 {
 		return "", nil, nil
 	}
@@ -786,7 +792,7 @@ func (d *inProcessDocument) extractPageLocked(
 	if !ok {
 		return "", nil, errors.New("read FPDFText_GetText buffer failed")
 	}
-	plainText := pdfiumhost.DecodeUTF16LE(rawTextBytes)
+	plainText := sanitizeExtractedPlainText(pdfiumhost.DecodeUTF16LE(rawTextBytes))
 	plainText = strings.ReplaceAll(plainText, "\r\n", "\n")
 	plainText = strings.ReplaceAll(plainText, "\r", "\n")
 

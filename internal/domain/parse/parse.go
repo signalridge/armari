@@ -419,8 +419,10 @@ func PrepareOutcome(
 	parserName := p.Name()
 	cfgHash := p.ConfigHash()
 
-	if attachmentSHA256 == "" && res != nil && res.Doc != nil {
-		attachmentSHA256 = res.Doc.AttachmentSHA256
+	// Prefer the actual parsed file SHA when present on res.Doc so an outdated
+	// caller-supplied DB SHA never masks an in-place file replacement (MF-3).
+	if res != nil && res.Doc != nil && strings.TrimSpace(res.Doc.AttachmentSHA256) != "" {
+		attachmentSHA256 = strings.TrimSpace(res.Doc.AttachmentSHA256)
 	}
 	if strings.TrimSpace(attachmentSHA256) == "" {
 		return PreparedOutcome{}, errors.New("parse: attachmentSHA256 is required")
@@ -524,17 +526,19 @@ func SavePreparedTx(
 		return ParsedDoc{}, false, fmt.Errorf("parse: lookup attachment %q: %w", prep.AttachmentID, err)
 	}
 
-	if prep.PageCount != nil || prep.HasTextLayer != nil {
-		if err := updateAttachmentMetaTx(ctx, tx, prep.AttachmentID, prep.PageCount, prep.HasTextLayer); err != nil {
-			return ParsedDoc{}, false, err
-		}
-	}
-
 	pdoc := prep.PaperDoc
 	pdoc.Record.PaperID = paperID
 	seq, replaced, err := paperdoc.UpsertTx(ctx, tx, pdoc)
 	if err != nil {
 		return ParsedDoc{}, false, err
+	}
+
+	// Only update attachment page_count/has_text_layer after UpsertTx accepts
+	// the parse so rejected or stale-SHA outcomes never pollute attachment metadata.
+	if replaced && (prep.PageCount != nil || prep.HasTextLayer != nil) {
+		if err := updateAttachmentMetaTx(ctx, tx, prep.AttachmentID, prep.PageCount, prep.HasTextLayer); err != nil {
+			return ParsedDoc{}, false, err
+		}
 	}
 
 	docRow := prep.Doc

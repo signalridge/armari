@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"image/png"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -119,7 +120,7 @@ func TestPaperRender_MCPHTTPCLIBinaryParityAndSecurity(t *testing.T) {
 	reqJSON, _ := http.NewRequestWithContext(ctx, http.MethodPost, h.http.URL+"/api/v1/ops/paper.render", strings.NewReader(inputJSON))
 	reqJSON.Header.Set("Authorization", "Bearer parity-token")
 	reqJSON.Header.Set("Content-Type", "application/json")
-	reqJSON.Header.Set("Accept", "application/json")
+	reqJSON.Header.Set("Accept", "application/json, */*;q=0.1")
 	respJSON, err := http.DefaultClient.Do(reqJSON)
 	if err != nil {
 		t.Fatalf("HTTP JSON request: %v", err)
@@ -134,14 +135,30 @@ func TestPaperRender_MCPHTTPCLIBinaryParityAndSecurity(t *testing.T) {
 	}
 	_ = respJSON.Body.Close()
 	if respJSON.StatusCode != http.StatusOK || !strings.HasPrefix(respJSON.Header.Get("Content-Type"), "application/json") {
-		t.Fatalf("HTTP JSON status=%d ct=%q", respJSON.StatusCode, respJSON.Header.Get("Content-Type"))
+		t.Fatalf("HTTP JSON (with */*;q=0.1) status=%d ct=%q", respJSON.StatusCode, respJSON.Header.Get("Content-Type"))
 	}
 	decodedB64, err := base64.StdEncoding.DecodeString(httpJSONBody.DataBase64)
 	if err != nil || !bytes.Equal(decodedB64, httpPNGBytes) {
 		t.Fatalf("HTTP JSON dataBase64 does not match raw PNG bytes (err=%v, len=%d vs %d)", err, len(decodedB64), len(httpPNGBytes))
 	}
 
-	// 3. CLI --out writes identical PNG bytes to file and emits matching metadata JSON on stdout.
+	// Higher-q image/png still wins over lower-q application/json.
+	reqPreferPNG, _ := http.NewRequestWithContext(ctx, http.MethodPost, h.http.URL+"/api/v1/ops/paper.render", strings.NewReader(inputJSON))
+	reqPreferPNG.Header.Set("Authorization", "Bearer parity-token")
+	reqPreferPNG.Header.Set("Content-Type", "application/json")
+	reqPreferPNG.Header.Set("Accept", "application/json;q=0.5, image/png;q=0.9")
+	respPreferPNG, err := http.DefaultClient.Do(reqPreferPNG)
+	if err != nil {
+		t.Fatalf("HTTP prefer-PNG request: %v", err)
+	}
+	_, _ = io.Copy(io.Discard, respPreferPNG.Body)
+	_ = respPreferPNG.Body.Close()
+	if respPreferPNG.StatusCode != http.StatusOK || respPreferPNG.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("HTTP prefer-PNG expected image/png, got status=%d ct=%q", respPreferPNG.StatusCode, respPreferPNG.Header.Get("Content-Type"))
+	}
+
+	// 3. CLI --out (with surrounding whitespace) writes identical PNG bytes to trimmed path
+	//    and emits matching metadata JSON on stdout; human mode without --out omits base64 dump.
 	outPNGPath := filepath.Join(t.TempDir(), "page1-crop.png")
 	var cliStdout, cliStderr bytes.Buffer
 	exitCode := cli.Run(ctx, cli.Options{
@@ -149,7 +166,7 @@ func TestPaperRender_MCPHTTPCLIBinaryParityAndSecurity(t *testing.T) {
 		Stdout:   &cliStdout,
 		Stderr:   &cliStderr,
 		Version:  "1.0.0",
-	}, []string{"--runtime-dir", h.rtDir, "paper", "render", "--input", inputJSON, "--out", outPNGPath, "--json"})
+	}, []string{"--runtime-dir", h.rtDir, "paper", "render", "--input", inputJSON, "--out", " " + outPNGPath + " ", "--json"})
 	if exitCode != 0 {
 		t.Fatalf("CLI paper render --out exit=%d stderr=%s", exitCode, cliStderr.String())
 	}
@@ -162,6 +179,23 @@ func TestPaperRender_MCPHTTPCLIBinaryParityAndSecurity(t *testing.T) {
 	}
 	if canonicalJSON(t, cliStdout.Bytes()) != canonicalJSON(t, metaRaw) {
 		t.Fatalf("CLI metadata JSON mismatch:\nCLI:  %s\nHTTP: %s", cliStdout.String(), string(metaRaw))
+	}
+
+	var cliHumanOut, cliHumanErr bytes.Buffer
+	exitHuman := cli.Run(ctx, cli.Options{
+		Registry: h.reg,
+		Stdout:   &cliHumanOut,
+		Stderr:   &cliHumanErr,
+		Version:  "1.0.0",
+	}, []string{"--runtime-dir", h.rtDir, "paper", "render", "--input", inputJSON})
+	if exitHuman != 0 {
+		t.Fatalf("CLI paper render human mode exit=%d stderr=%s", exitHuman, cliHumanErr.String())
+	}
+	if strings.Contains(cliHumanOut.String(), "dataBase64:") || strings.Contains(cliHumanOut.String(), "iVBORw0KGgo") {
+		t.Fatalf("CLI human mode without --out must not dump raw PNG base64: %s", cliHumanOut.String())
+	}
+	if !strings.Contains(cliHumanOut.String(), "bytes:") || !strings.Contains(cliHumanOut.String(), "--out") {
+		t.Fatalf("CLI human mode expected bytes summary and --out hint, got: %s", cliHumanOut.String())
 	}
 
 	// 4. MCP stdio (via daemon UDS) advertises NO OutputSchema for render_paper_page,

@@ -537,7 +537,8 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 			resBytes := res.JSON
 
 			if res.Attachment != nil && len(res.Attachment.Data) > 0 {
-				switch strings.TrimSpace(outFileFlag) {
+				outPath := strings.TrimSpace(outFileFlag)
+				switch outPath {
 				case "-":
 					_, err := opts.Stdout.Write(res.Attachment.Data)
 					return err
@@ -545,14 +546,19 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 					var meta map[string]any
 					if json.Unmarshal(resBytes, &meta) == nil && meta != nil {
 						meta["mime"] = res.Attachment.MIME
-						meta["dataBase64"] = base64.StdEncoding.EncodeToString(res.Attachment.Data)
+						meta["bytes"] = len(res.Attachment.Data)
+						if flags.JSON {
+							meta["dataBase64"] = base64.StdEncoding.EncodeToString(res.Attachment.Data)
+						} else {
+							meta["hint"] = "pass --out <file> (or --out -) to write image bytes, or --json to include dataBase64"
+						}
 						if encoded, merr := json.Marshal(meta); merr == nil {
 							resBytes = encoded
 						}
 					}
 					return renderSuccessOutput(opts.Stdout, opts.Stderr, flags, resBytes)
 				default:
-					if wErr := os.WriteFile(outFileFlag, res.Attachment.Data, 0o644); wErr != nil {
+					if wErr := os.WriteFile(outPath, res.Attachment.Data, 0o644); wErr != nil {
 						return errs.Wrap(errs.CodeInternal, "write binary output file", wErr)
 					}
 					return renderSuccessOutput(opts.Stdout, opts.Stderr, flags, resBytes)

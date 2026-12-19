@@ -854,7 +854,7 @@ func byteOffsetInSpans(off int, spans [][2]int) bool {
 func collectHeadingByteOffsets(nodes []docjson.OutlineNode) map[int]bool {
 	out := make(map[int]bool, len(nodes))
 	for _, n := range nodes {
-		if n.Kind == docjson.OutlineKindSection && n.Len > 0 {
+		if n.Kind == docjson.OutlineKindSection && n.Len > 0 && n.Title != "Front Matter" && n.Title != "Back Matter" {
 			out[n.Off] = true
 		}
 	}

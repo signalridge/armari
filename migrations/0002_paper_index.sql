@@ -23,6 +23,31 @@ SELECT 'index.annotations_fts_backfill_v2', 'true'
 WHERE EXISTS (SELECT 1 FROM annotations)
 ON CONFLICT(key) DO NOTHING;
 
+-- Preserve pointers to current, SHA-matched non-builtin external parsed_docs
+-- (e.g. MinerU / PaddleOCR / Docling / GROBID) BEFORE dropping parsed_docs so
+-- startup or offline rebuild can import existing derived/*/doc.json once into
+-- paper_docs without re-running paid external parsers.
+INSERT INTO settings(key, value)
+SELECT 'index.legacy_external_parses_v2',
+       json_group_array(json_object(
+         'attachmentId', pd.attachment_id,
+         'paperId', a.paper_id,
+         'sha256', pd.attachment_sha256,
+         'parser', pd.parser,
+         'parserVersion', pd.parser_version,
+         'configHash', pd.config_hash,
+         'artifactDir', pd.artifact_dir
+       ))
+FROM parsed_docs pd
+JOIN attachments a ON a.id = pd.attachment_id
+WHERE pd.is_current = 1
+  AND pd.status = 'ok'
+  AND lower(pd.parser) <> 'builtin'
+  AND pd.artifact_dir <> ''
+  AND pd.attachment_sha256 = a.sha256
+HAVING COUNT(*) > 0
+ON CONFLICT(key) DO NOTHING;
+
 DROP TABLE IF EXISTS chunk_fts;
 DROP TABLE IF EXISTS embeddings;
 DROP TABLE IF EXISTS chunks;

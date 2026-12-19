@@ -319,7 +319,15 @@ func buildOutlineNodes(emitted []emittedBlock, fullText string, pages []OutlineP
 			}
 			continue
 		}
-		inRefs = false
+		if inRefs {
+			// Leaving References: pop the refs node off the ancestor stack so
+			// post-references content (e.g., Appendix headings of any level or
+			// back-matter paragraphs) is neither swallowed into References nor
+			// parented underneath it.
+			inRefs = false
+			stack = stack[:0]
+			curIdx = -1
+		}
 
 		if e.block.Type == BlockHeading {
 			lvl := e.block.Level
@@ -337,9 +345,13 @@ func buildOutlineNodes(emitted []emittedBlock, fullText string, pages []OutlineP
 			continue
 		}
 
-		// Non-heading block before any heading (e.g. Title / Abstract preamble).
+		// Non-heading block before any heading (e.g. Title / Abstract preamble)
+		// or after References with no explicit heading.
 		if curIdx < 0 {
 			title := "Front Matter"
+			if len(nodes) > 0 {
+				title = "Back Matter"
+			}
 			if len(e.block.SectionPath) > 0 && strings.TrimSpace(e.block.SectionPath[0]) != "" {
 				title = strings.TrimSpace(e.block.SectionPath[0])
 			}

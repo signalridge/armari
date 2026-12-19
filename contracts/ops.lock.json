@@ -20452,7 +20452,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Node/table/page 8-hex hashes already read by the caller (stateless dedupe)"
+            "description": "Node/table/page 8-hex hashes already completely read by the caller (pass only hashes from non-truncated reads for stateless dedupe)"
           },
           "budget": {
             "type": "object",

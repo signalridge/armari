@@ -120,7 +120,7 @@
   "settingsModelName": "模型 ID",
   "settingsMcpWriteTools": "写入工具（默认全关，逐项开启）",
   "settingsMcpSnippets": "客户端配置片段（一键复制）",
-  "settingsMcpPrivacyWarning": "安全提示：search_papers 与 read_paper 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
+  "settingsMcpPrivacyWarning": "安全提示：search_papers 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
   "settingsCopySnippet": "复制配置",
   "settingsBackupTitle": "完整备份",
   "settingsBackupIncludeLinked": "一并复制 linked 附件（恢复后转为 managed）",

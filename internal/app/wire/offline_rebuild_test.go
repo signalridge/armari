@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,11 +15,14 @@ import (
 	"github.com/signalridge/armari/internal/app/wire"
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
+	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
+	"github.com/signalridge/armari/migrations"
+	"testing/fstest"
 )
 
 type fakeOfflineEmbedder struct {
@@ -416,6 +420,9 @@ func TestOrganizedCSVSync_BatchDedupNullMetadataAndPathConfinement(t *testing.T)
 	ctx := context.Background()
 	dbDir := t.TempDir()
 	libDir := filepath.Join(dbDir, "files")
+	if err := os.MkdirAll(libDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	orgRoot := t.TempDir()
 	outsideDir := t.TempDir()
 
@@ -522,8 +529,8 @@ func TestOfflineRebuild_DropDerivedPreservesCloudAndChangedStateAndSkipFailed(t 
 	pdfChanged := filepath.Join(libDir, "p-changed", "main.pdf")
 	pdfFailed := filepath.Join(libDir, "p-failed", "main.pdf")
 	copyOfflineSamplePDF(t, pdfCloud)
-	copyOfflineSamplePDF(t, pdfChanged)
-	copyOfflineSamplePDF(t, pdfFailed)
+	shaChanged, sizeChanged := copyOfflineSamplePDF(t, pdfChanged)
+	shaFailed, sizeFailed := copyOfflineSamplePDF(t, pdfFailed)
 
 	db, err := store.Open(ctx, dbDir, store.Options{})
 	if err != nil {
@@ -541,10 +548,10 @@ func TestOfflineRebuild_DropDerivedPreservesCloudAndChangedStateAndSkipFailed(t 
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at) VALUES
-			('att-cloud',   'p-cloud',   'main', 'managed', 'p-cloud/main.pdf',   'application/pdf', 'sha-cloud',   100, ?, 'ok',      ?),
-			('att-changed', 'p-changed', 'main', 'managed', 'p-changed/main.pdf', 'application/pdf', 'sha-changed', 100, ?, 'changed', ?),
-			('att-failed',  'p-failed',  'main', 'managed', 'p-failed/main.pdf',  'application/pdf', 'sha-failed',  100, ?, 'ok',      ?)
-		`, now, now, now, now, now, now); err != nil {
+			('att-cloud',   'p-cloud',   'main', 'managed', 'p-cloud/main.pdf',   'application/pdf', 'sha-cloud', 100, ?, 'ok',      ?),
+			('att-changed', 'p-changed', 'main', 'managed', 'p-changed/main.pdf', 'application/pdf', ?,           ?,   ?, 'changed', ?),
+			('att-failed',  'p-failed',  'main', 'managed', 'p-failed/main.pdf',  'application/pdf', ?,           ?,   ?, 'ok',      ?)
+		`, now, now, shaChanged, sizeChanged, now, now, shaFailed, sizeFailed, now, now); err != nil {
 			return err
 		}
 		// Seed a paid MinerU cloud parse + cloud_parse_jobs row that --drop-derived MUST preserve (P2-3).
@@ -570,7 +577,7 @@ func TestOfflineRebuild_DropDerivedPreservesCloudAndChangedStateAndSkipFailed(t 
 			return err
 		}
 		// Seed a previously failed builtin 2.0.0 row (for P2-4 freshness skip test later).
-		failPrep := paperdoc.PrepareFailure("p-failed", "att-failed", "sha-failed", parse.BuiltinName, parse.BuiltinVersion, "cfg", paperdoc.StatusFailed, "corrupt pdf", 0, now)
+		failPrep := paperdoc.PrepareFailure("p-failed", "att-failed", shaFailed, parse.BuiltinName, parse.BuiltinVersion, "cfg", paperdoc.StatusFailed, "corrupt pdf", 0, now)
 		if _, _, err := paperdoc.UpsertTx(ctx, tx, failPrep); err != nil {
 			return err
 		}
@@ -713,5 +720,437 @@ func TestOrganizedCSVSync_SkipsUnchangedHashNormalizesIdentifiersAndSkipsUnreada
 	}
 	if gotDOI != "10.1000/new.upper" || gotArXiv != "2405.01234" || gotCiteKey == "" {
 		t.Fatalf("P1-10: created paper not normalized via CreatePaper: doi=%q arxiv=%q citekey=%q", gotDOI, gotArXiv, gotCiteKey)
+	}
+}
+
+func openV1LibraryFS(t *testing.T) fstest.MapFS {
+	t.Helper()
+	raw, err := migrations.FS.ReadFile("0001_init.sql")
+	if err != nil {
+		t.Fatalf("read 0001_init.sql: %v", err)
+	}
+	return fstest.MapFS{
+		"0001_init.sql": &fstest.MapFile{Data: raw},
+	}
+}
+
+func TestOrganizedCSVSync_DryRunReadOnlyDoesNotMigrateV1(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+	orgRoot := t.TempDir()
+
+	// Create a v1 schema DB.
+	db1, err := store.Open(ctx, dbDir, store.Options{Migrations: openV1LibraryFS(t)})
+	if err != nil {
+		t.Fatalf("open v1 db: %v", err)
+	}
+	if _, err := db1.Writer().ExecContext(ctx, `
+		INSERT INTO papers(id, seq, status, type, title, added_at, updated_at)
+		VALUES ('p-v1', 1, 'ok', 'article', 'V1 Paper', 1000, 1000)
+	`); err != nil {
+		t.Fatal(err)
+	}
+	_ = db1.Close()
+
+	dbFile := filepath.Join(dbDir, "armari.db")
+	beforeBytes, err := os.ReadFile(dbFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pdf := filepath.Join(orgRoot, "p.pdf")
+	copyOfflineSamplePDF(t, pdf)
+	csvPath := filepath.Join(orgRoot, "manifest.csv")
+	if err := os.WriteFile(csvPath, []byte("title,relative_path\nV1 Paper,p.pdf\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		CSVPath:    csvPath,
+		RootDir:    orgRoot,
+		DryRun:     true,
+	})
+	if err != nil {
+		t.Fatalf("DryRun on v1 DB failed: %v", err)
+	}
+	if !rep.DryRun || rep.Inserted != 1 {
+		t.Fatalf("unexpected dry-run report on v1 DB: %+v", rep)
+	}
+
+	// Verify armari.db is byte-for-byte unchanged and still at v1 (parsed_docs & chunks intact).
+	afterBytes, err := os.ReadFile(dbFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(afterBytes) != string(beforeBytes) {
+		t.Fatalf("DryRun mutated armari.db bytes on disk (before=%d after=%d)", len(beforeBytes), len(afterBytes))
+	}
+	dbCheck, err := store.OpenExisting(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatalf("OpenExisting after dry-run: %v", err)
+	}
+	defer dbCheck.Close()
+	if dbCheck.SchemaVersion() != 1 {
+		t.Fatalf("DryRun mutated v1 schema to version %d", dbCheck.SchemaVersion())
+	}
+	var parsedDocsTable int
+	if err := dbCheck.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE name = 'parsed_docs'`).Scan(&parsedDocsTable); err != nil || parsedDocsTable != 1 {
+		t.Fatalf("DryRun dropped parsed_docs table: count=%d err=%v", parsedDocsTable, err)
+	}
+
+	// DryRun on an uninitialized directory MUST fail with CodeNotFound and NOT create armari.db.
+	emptyDBDir := t.TempDir()
+	_, err = wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:      emptyDBDir,
+		LibraryDir: libDir,
+		CSVPath:    csvPath,
+		RootDir:    orgRoot,
+		DryRun:     true,
+	})
+	if ae, ok := errs.As(err); !ok || ae.Code != errs.CodeNotFound {
+		t.Fatalf("DryRun on empty DB dir: err=%v, want CodeNotFound", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(emptyDBDir, "armari.db")); !os.IsNotExist(statErr) {
+		t.Fatalf("DryRun created armari.db in empty directory")
+	}
+}
+
+func TestOrganizedCSVSync_ManagedLayoutRollbackAndStalePaperDocInvalidation(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+	orgRoot := t.TempDir()
+
+	srcPDF1 := filepath.Join(orgRoot, "v1.pdf")
+	srcPDF2 := filepath.Join(orgRoot, "v2.pdf")
+	sha1, size1 := copyOfflineSamplePDF(t, srcPDF1)
+	raw1, err := os.ReadFile(srcPDF1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Make srcPDF2 distinct bytes while still a valid file.
+	raw2 := append(append([]byte(nil), raw1...), []byte("\n% version-2-marker\n")...)
+	if err := os.WriteFile(srcPDF2, raw2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sum2 := sha256.Sum256(raw2)
+	sha2 := hex.EncodeToString(sum2[:])
+
+	const paperID = "01950000-0000-7000-8000-000000009001"
+	const attID = "01950000-0000-7000-8000-000000009002"
+	paperDirRel, err := files.PaperDirRel(paperID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	origRel := filepath.ToSlash(filepath.Join(paperDirRel, "v1.pdf"))
+	origAbs := filepath.Join(libDir, filepath.FromSlash(origRel))
+	if err := os.MkdirAll(filepath.Dir(origAbs), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(origAbs, raw1, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	db, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1700000000000)
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, year, doi, added_at, updated_at)
+			VALUES (?, 1, 'ok', 'article', 'Managed Replacement Paper', 2025, '10.1000/managed.replace', ?, ?)
+		`, paperID, now, now); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, has_text_layer, state, added_at)
+			VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, ?, ?, 7, 1, 'ok', ?)
+		`, attID, paperID, origRel, sha1, size1, now, now); err != nil {
+			return err
+		}
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    parse.BuiltinVersion,
+			ConfigHash:       "cfg",
+			AttachmentSHA256: sha1,
+			Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+			Blocks:           []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: "old_version_stale_token_999", Spans: []docjson.Span{docjson.PageSpan(0)}}},
+		}
+		prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha1, doc, now)
+		if err != nil {
+			return err
+		}
+		_, _, err = paperdoc.UpsertTx(ctx, tx, prep)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Inject a SQL failure trigger on attachments UPDATE to verify managed copy rollback preserves origAbs.
+	if _, err := db.Writer().ExecContext(ctx, `
+		CREATE TRIGGER test_abort_att_update BEFORE UPDATE ON attachments BEGIN
+			SELECT RAISE(ABORT, 'injected sql failure');
+		END;
+	`); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	csvPath := filepath.Join(orgRoot, "replace.csv")
+	if err := os.WriteFile(csvPath, []byte("doi,title,relative_path\n10.1000/managed.replace,Managed Replacement Paper,v2.pdf\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		CSVPath:    csvPath,
+		RootDir:    orgRoot,
+		LinkMode:   "managed",
+	}); err == nil {
+		t.Fatalf("expected RunOrganizedCSVSync to fail on injected SQL trigger")
+	}
+
+	// Original managed file MUST remain intact with v1 bytes, and no orphan v2 file should be left behind.
+	gotOrig, err := os.ReadFile(origAbs)
+	if err != nil || string(gotOrig) != string(raw1) {
+		t.Fatalf("original managed file corrupted on SQL rollback: err=%v len=%d want=%d", err, len(gotOrig), len(raw1))
+	}
+	entries, err := os.ReadDir(filepath.Dir(origAbs))
+	if err != nil || len(entries) != 1 || entries[0].Name() != "v1.pdf" {
+		t.Fatalf("expected rollback to clean staged file, dir entries=%v err=%v", entries, err)
+	}
+
+	// Remove the failure trigger and run the replacement for real.
+	dbDrop, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dbDrop.Writer().ExecContext(ctx, `DROP TRIGGER test_abort_att_update`); err != nil {
+		t.Fatal(err)
+	}
+	_ = dbDrop.Close()
+
+	rep, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		CSVPath:    csvPath,
+		RootDir:    orgRoot,
+		LinkMode:   "managed",
+	})
+	if err != nil {
+		t.Fatalf("RunOrganizedCSVSync managed replace: %v", err)
+	}
+	if rep.Updated != 1 {
+		t.Fatalf("expected Updated=1, got %+v", rep)
+	}
+
+	dbCheck, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbCheck.Close()
+	var gotPath, gotSHA string
+	var pc, htl sql.NullInt64
+	if err := dbCheck.Reader().QueryRowContext(ctx, `
+		SELECT path, sha256, page_count, has_text_layer FROM attachments WHERE id = ?
+	`, attID).Scan(&gotPath, &gotSHA, &pc, &htl); err != nil {
+		t.Fatal(err)
+	}
+	expectedPrefix := filepath.ToSlash(paperDirRel) + "/"
+	if !strings.HasPrefix(gotPath, expectedPrefix) || gotSHA != sha2 {
+		t.Fatalf("unexpected managed path/sha: path=%q (want prefix %q) sha=%q want=%q", gotPath, expectedPrefix, gotSHA, sha2)
+	}
+	if pc.Valid || htl.Valid {
+		t.Fatalf("SHA change must reset page_count/has_text_layer to NULL, got pc=%+v htl=%+v", pc, htl)
+	}
+	var docCount, ftsCount int
+	_ = dbCheck.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ?`, attID).Scan(&docCount)
+	_ = dbCheck.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'old_version_stale_token_999'`).Scan(&ftsCount)
+	if docCount != 0 || ftsCount != 0 {
+		t.Fatalf("stale paper_docs (%d) or paper_body_fts (%d) survived SHA replacement", docCount, ftsCount)
+	}
+	if _, err := os.Stat(origAbs); !os.IsNotExist(err) {
+		t.Fatalf("superseded managed file %s was not removed after commit", origAbs)
+	}
+}
+
+func TestOfflineRebuild_RefusesMismatchedChangedSHAAndMatchesEmbedHashSpec(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+
+	pdfMismatch := filepath.Join(libDir, "p-mis", "main.pdf")
+	pdfGood := filepath.Join(libDir, "p-good", "main.pdf")
+	copyOfflineSamplePDF(t, pdfMismatch)
+	shaGood, sizeGood := copyOfflineSamplePDF(t, pdfGood)
+
+	db, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1700000000000)
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, abstract, year, added_at, updated_at) VALUES
+			('p-mis',  1, 'ok', 'article', 'Mismatched Changed SHA', 'Abstract M', 2025, ?, ?),
+			('p-good', 2, 'ok', 'article', 'Good Paper', 'Abstract Good', 2025, ?, ?)
+		`, now, now, now, now); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at) VALUES
+			('att-mis',  'p-mis',  'main', 'managed', 'p-mis/main.pdf',  'application/pdf', 'stale-db-sha-does-not-match', 100, ?, 'changed', ?),
+			('att-good', 'p-good', 'main', 'managed', 'p-good/main.pdf', 'application/pdf', ?, ?, ?, 'ok', ?)
+		`, now, now, shaGood, sizeGood, now, now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	spec := embed.ModelSpec{
+		ID:           "offline-hash-test",
+		Provider:     "builtin",
+		Name:         "test",
+		Dim:          4,
+		Quantization: "int8",
+	}
+	emb := &fakeOfflineEmbedder{spec: spec}
+
+	semTrue := true
+	rep, err := wire.RunOfflineRebuild(ctx, wire.OfflineRebuildOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		Workers:    1,
+		Semantic:   &semTrue,
+		Embedder:   emb,
+	})
+	if err != nil {
+		t.Fatalf("RunOfflineRebuild: %v", err)
+	}
+	// att-mis MUST NOT be committed under stale-db-sha-does-not-match (MF-3B); only att-good succeeds.
+	if rep.ParsedOK != 1 {
+		t.Fatalf("expected ParsedOK=1 (only SHA-matched att-good), got %+v", rep)
+	}
+
+	dbCheck, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbCheck.Close()
+	if _, err := paperdoc.GetByAttachment(ctx, dbCheck.Reader(), "att-mis"); err == nil {
+		t.Fatalf("MF-3B: RunOfflineRebuild published mismatched-SHA attachment under stale DB SHA")
+	}
+	// Verify paper_embeddings.input_hash matches spec.DocumentInputHash (unified with online embed_sched.go).
+	var gotHash string
+	if err := dbCheck.Reader().QueryRowContext(ctx, `SELECT input_hash FROM paper_embeddings WHERE paper_id = 'p-good' AND model_id = ?`, spec.ID).Scan(&gotHash); err != nil {
+		t.Fatalf("query paper_embeddings: %v", err)
+	}
+	inGood, err := wire.BuildPaperEmbeddingInput(ctx, dbCheck.Reader(), "p-good")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectedHash := spec.DocumentInputHash(inGood.Text)
+	if gotHash != expectedHash {
+		t.Fatalf("offline paper_embeddings input_hash=%q != spec.DocumentInputHash=%q", gotHash, expectedHash)
+	}
+}
+
+func TestMigrationV2_PreservesLegacyExternalParsedDocs(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+
+	const paperID = "01950000-0000-7000-8000-000000008001"
+	const attID = "01950000-0000-7000-8000-000000008002"
+	const sha = "sha-mineru-legacy-v1"
+	const artDir = "derived/mineru-legacy-01"
+
+	// Write a v1 MinerU doc.json artifact under libDir/derived/...
+	legacyDoc := &docjson.Document{
+		Parser:           "mineru",
+		ParserVersion:    "1.2.0",
+		ConfigHash:       "cfg-m1",
+		AttachmentSHA256: sha,
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{
+			{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"1 Introduction"}, Text: "1 Introduction", Spans: []docjson.Span{docjson.PageSpan(0)}},
+			{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Introduction"}, Text: "legacy_mineru_v1_artifact_preserved_xyz", Spans: []docjson.Span{docjson.PageSpan(0)}},
+		},
+	}
+	if err := os.MkdirAll(filepath.Join(libDir, filepath.FromSlash(artDir)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rawDoc, err := json.Marshal(legacyDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(libDir, filepath.FromSlash(artDir), "doc.json"), rawDoc, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Seed v1 database with current MinerU parsed_docs row.
+	db1, err := store.Open(ctx, dbDir, store.Options{Migrations: openV1LibraryFS(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db1.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, added_at, updated_at)
+			VALUES (?, 1, 'ok', 'article', 'Legacy MinerU Paper', 1000, 1000)
+		`, paperID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+			VALUES (?, ?, 'main', 'managed', 'missing.pdf', 'application/pdf', ?, 100, 1000, 'ok', 1000)
+		`, attID, paperID, sha); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
+			VALUES ('pd-m1', ?, ?, 'mineru', '1.2.0', 'cfg-m1', 'ok', 1, ?, 1500)
+		`, attID, sha, artDir)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db1.Close()
+
+	// Upgrade to v2 and run ImportLegacyExternalParses (called automatically by Container.Open & RunOfflineRebuild).
+	db2, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatalf("upgrade to v2: %v", err)
+	}
+	defer db2.Close()
+
+	imported, missing, err := wire.ImportLegacyExternalParses(ctx, db2, libDir, nil)
+	if err != nil {
+		t.Fatalf("ImportLegacyExternalParses: %v", err)
+	}
+	if imported != 1 || missing != 0 {
+		t.Fatalf("expected 1 legacy external parse imported (missing=0), got imported=%d missing=%d", imported, missing)
+	}
+
+	rec, err := paperdoc.GetByAttachment(ctx, db2.Reader(), attID)
+	if err != nil {
+		t.Fatalf("GetByAttachment after legacy import: %v", err)
+	}
+	if rec.Parser != "mineru" || rec.Status != paperdoc.StatusOK {
+		t.Fatalf("unexpected imported paper_doc: parser=%q status=%q", rec.Parser, rec.Status)
+	}
+	var ftsHits int
+	if err := db2.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'legacy_mineru_v1_artifact_preserved_xyz'`).Scan(&ftsHits); err != nil || ftsHits != 1 {
+		t.Fatalf("expected legacy external parse searchable in paper_body_fts, hits=%d err=%v", ftsHits, err)
+	}
+	var settingLeft int
+	_ = db2.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM settings WHERE key = 'index.legacy_external_parses_v2'`).Scan(&settingLeft)
+	if settingLeft != 0 {
+		t.Fatalf("expected one-shot legacy external parses setting deleted after import, count=%d", settingLeft)
 	}
 }

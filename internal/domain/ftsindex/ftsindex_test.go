@@ -933,3 +933,46 @@ func TestBuildNearQuery_EnglishCJKAndBooleanSkip(t *testing.T) {
 		t.Fatalf("CJK NEAR(%q) hits = %v, want [1]", cjkNear, gotCJK)
 	}
 }
+
+func TestInsertPaperBody_NoCrossBlockCJKPhantomBigrams(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Two separate headings ("摘要", "引言") and two separate paragraphs ("第一段尾", "首字第二段")
+	// plus one intra-line PDF gap ("曲 面求交").
+	if err := ftsindex.InsertPaperBody(ctx, tx, 1, ftsindex.PaperBodyDoc{
+		Headings: "摘要\n引言",
+		Body:     "第一段尾\n首字第二段\n曲 面求交",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	count := func(q string) int {
+		t.Helper()
+		m := ftsindex.MatchQuery([]ftsindex.Term{{Text: q}})
+		var n int
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH ?`, m).Scan(&n); err != nil {
+			t.Fatalf("MATCH %q (%q): %v", q, m, err)
+		}
+		return n
+	}
+
+	// Intra-line CJK space gap MUST still join into "曲面".
+	if got := count("曲面求交"); got != 1 {
+		t.Fatalf("intra-line CJK gap 曲面求交: got %d, want 1", got)
+	}
+	// Cross-block heading boundary ("要引") and paragraph boundary ("尾首") MUST NOT match.
+	if got := count("要引"); got != 0 {
+		t.Fatalf("cross-heading phantom CJK bigram 要引 matched %d rows, want 0", got)
+	}
+	if got := count("尾首"); got != 0 {
+		t.Fatalf("cross-paragraph phantom CJK bigram 尾首 matched %d rows, want 0", got)
+	}
+}

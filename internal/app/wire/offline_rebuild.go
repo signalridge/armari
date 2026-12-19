@@ -187,19 +187,27 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 	}
 	rep.SemanticEnabled = pipeline.IsSemanticEnabled(ctx, db.Reader())
 
+	// 1b. One-shot import of any v1 external parsed_docs pointers captured by 0002
+	// so offline rebuild preserves paid cloud/external DocJSON results (MF-4).
+	_, _, _ = ImportLegacyExternalParses(ctx, db, opts.LibraryDir, nil)
+
 	// 2. Optional --drop-derived: clear builtin derived rows and reclaim freed pages
 	// (guarded by settings['offline_rebuild.drop_in_progress'] so crash-resumed
 	// runs with --drop-derived do not wipe progress a second time, P2-3 + P2-4).
+	droppedNow := false
 	if opts.DropDerived {
 		dropped, err := dropDerivedForOfflineRebuild(ctx, db)
 		if err != nil {
 			return rep, err
 		}
+		droppedNow = dropped
 		rep.DroppedDerived = dropped
 	}
 
 	// 2b. Persist/read venue exclusions so resumed offline runs and online
 	// reconciliation share the exact same exclusion list (P2-4).
+	// Only clear persisted exclusions on a FRESH --drop-derived wipe (droppedNow),
+	// never on a crash-resumed run where drop_in_progress=1 skipped re-wiping.
 	excludes := normalizeVenueExcludes(opts.ExcludeVenues)
 	if len(excludes) > 0 {
 		rawEx, mErr := json.Marshal(excludes)
@@ -215,7 +223,7 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 		}); err != nil {
 			return rep, fmt.Errorf("offline rebuild: persist excluded venues: %w", err)
 		}
-	} else if opts.DropDerived {
+	} else if droppedNow {
 		_ = db.WithTx(ctx, func(tx *sql.Tx) error {
 			_, txErr := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, pipeline.SettingExcludedVenues)
 			return txErr
@@ -231,13 +239,30 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 	}
 	rep.TotalAttachments = len(cands)
 
+	hasManaged := false
+	for _, c := range cands {
+		if c.linkMode != "linked" {
+			hasManaged = true
+			break
+		}
+	}
+
 	// P2-6: open os.Root(LibraryDir) ONCE instead of per-attachment (avoids 116k NFS roundtrips).
+	// Fail explicitly when managed attachments exist and LibraryDir cannot be opened
+	// so typos or unmounted volumes never silently produce SkippedMissing=all, ParsedOK=0.
 	var libRoot *os.Root
 	if libDir := strings.TrimSpace(opts.LibraryDir); libDir != "" {
-		if r, rErr := os.OpenRoot(libDir); rErr == nil {
+		r, rErr := os.OpenRoot(libDir)
+		if rErr != nil {
+			if hasManaged {
+				return rep, errs.Wrap(errs.CodeUnavailable, fmt.Sprintf("open library attachment directory %q", libDir), rErr)
+			}
+		} else {
 			libRoot = r
 			defer func() { _ = libRoot.Close() }()
 		}
+	} else if hasManaged {
+		return rep, errs.New(errs.CodeInvalidArgument, "offline rebuild: LibraryDir is required for managed attachments")
 	}
 
 	work := make([]offlineParseJob, 0, len(cands))
@@ -341,34 +366,30 @@ func dropDerivedForOfflineRebuild(ctx context.Context, db *store.DB) (bool, erro
 		}
 
 		// P2-3: preserve paid cloud/external parser results (mineru, grobid, docling,
-		// paddleocr) and NEVER clear cloud_parse_jobs.
+		// paddleocr) and NEVER clear cloud_parse_jobs or in-flight parse.layout jobs.
 		var cloudCount int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE parser <> ?`, parse.BuiltinName).Scan(&cloudCount); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE lower(parser) <> ?`, parse.BuiltinName).Scan(&cloudCount); err != nil {
 			return fmt.Errorf("count external paper_docs: %w", err)
 		}
 		if cloudCount == 0 {
-			// Fast path when only builtin docs exist: clear FTS before deleting rows.
 			if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
 				return fmt.Errorf("clear paper_body_fts: %w", err)
 			}
-			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE parser = ?`, parse.BuiltinName); err != nil {
-				return fmt.Errorf("clear builtin paper_docs: %w", err)
-			}
-		} else {
-			// Selective path: DELETE FROM paper_docs fires paper_docs_fts_ad trigger,
-			// removing only builtin entries from paper_body_fts while keeping cloud FTS intact.
-			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE parser = ?`, parse.BuiltinName); err != nil {
-				return fmt.Errorf("clear builtin paper_docs: %w", err)
-			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE lower(parser) = ?`, parse.BuiltinName); err != nil {
+			return fmt.Errorf("clear builtin paper_docs: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM paper_embeddings`); err != nil {
 			return fmt.Errorf("clear paper_embeddings: %w", err)
 		}
-		// Minor 7 + P2-3: clean parse.* / chunk / embed / reconcile_embed from BOTH
-		// sched_jobs and river_job (keeping cloud_parse_jobs untouched).
+		if err := pipeline.BumpMetaGenTx(ctx, tx, "paper_body_fts_gen"); err != nil {
+			return fmt.Errorf("bump paper_body_fts_gen: %w", err)
+		}
+		// Clean retired/builtin parse & embed jobs from BOTH sched_jobs and river_job,
+		// preserving in-flight parse.layout cloud jobs and cloud_parse_jobs.
 		for _, q := range []string{
-			`DELETE FROM sched_jobs WHERE kind IN ('chunk', 'embed', 'reconcile_embed') OR kind LIKE 'parse.%'`,
-			`DELETE FROM river_job WHERE kind IN ('chunk', 'embed', 'reconcile_embed') OR kind LIKE 'parse.%'`,
+			`DELETE FROM sched_jobs WHERE kind IN ('parse.builtin', 'chunk', 'embed', 'reconcile_embed')`,
+			`DELETE FROM river_job WHERE kind IN ('parse.builtin', 'chunk', 'embed', 'reconcile_embed')`,
 		} {
 			if _, err := tx.ExecContext(ctx, q); err != nil && !strings.Contains(err.Error(), "no such table") {
 				return fmt.Errorf("clean jobs (%s): %w", q, err)
@@ -598,9 +619,13 @@ func runParallelOfflineParse(
 						failed: true,
 					}
 				} else {
-					sha := job.cand.sha256
-					if sha == "" && res.Doc != nil {
-						sha = res.Doc.AttachmentSHA256
+					// MF-3: always bind actual parsed file SHA when present so an
+					// unconfirmed changed file is never published under an old DB SHA.
+					sha := ""
+					if res.Doc != nil && strings.TrimSpace(res.Doc.AttachmentSHA256) != "" {
+						sha = strings.TrimSpace(res.Doc.AttachmentSHA256)
+					} else {
+						sha = job.cand.sha256
 					}
 					prep, prepErr := paperdoc.PrepareFromDoc(job.cand.paperID, job.cand.attachmentID, sha, res.Doc, nowMS)
 					if prepErr != nil {
@@ -656,10 +681,21 @@ func runParallelOfflineParse(
 		if len(batch) == 0 {
 			return nil
 		}
+		writtenOK := 0
+		writtenFailed := 0
 		if err := db.WithTx(runCtx, func(tx *sql.Tx) error {
 			for _, item := range batch {
-				if _, _, uErr := paperdoc.UpsertTx(runCtx, tx, item.prep); uErr != nil {
+				_, replaced, uErr := paperdoc.UpsertTx(runCtx, tx, item.prep)
+				if uErr != nil {
 					return uErr
+				}
+				if !replaced {
+					continue
+				}
+				if item.failed {
+					writtenFailed++
+				} else {
+					writtenOK++
 				}
 				if item.prep.Record.Status == paperdoc.StatusOK {
 					_, _ = tx.ExecContext(runCtx, `
@@ -683,13 +719,8 @@ func runParallelOfflineParse(
 		}); err != nil {
 			return fmt.Errorf("offline rebuild: commit batch (%d docs): %w", len(batch), err)
 		}
-		for _, item := range batch {
-			if item.failed {
-				parseFailed++
-			} else {
-				parsedOK++
-			}
-		}
+		parsedOK += writtenOK
+		parseFailed += writtenFailed
 		batch = batch[:0]
 		if progress != nil {
 			progress(OfflineRebuildProgress{
@@ -892,6 +923,7 @@ func runOfflinePaperEmbedding(
 			return nil
 		}
 		nowMS := time.Now().UnixMilli()
+		batchInserted := 0
 		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
 			for i, it := range batch {
 				if i >= len(vecs) || len(vecs[i]) == 0 {
@@ -908,12 +940,14 @@ func runOfflinePaperEmbedding(
 				`, it.paperID, spec.ID, it.hash, enc, nowMS); txErr != nil {
 					return txErr
 				}
+				batchInserted++
 			}
 			return nil
 		}); err != nil {
 			return fmt.Errorf("offline rebuild: upsert paper_embeddings: %w", err)
 		}
-		embedded += len(batch)
+		embedded += batchInserted
+		skipped += len(batch) - batchInserted
 		batch = batch[:0]
 		if progress != nil {
 			progress(OfflineRebuildProgress{
@@ -940,14 +974,17 @@ func runOfflinePaperEmbedding(
 			skipped++
 			continue
 		}
-		if w.existingHash != "" && w.existingHash == in.Fingerprint {
+		// Use spec.DocumentInputHash so offline rebuild and online embed_sched
+		// compute identical paper_embeddings.input_hash values.
+		inputHash := spec.DocumentInputHash(in.Text)
+		if w.existingHash != "" && w.existingHash == inputHash {
 			skipped++
 			continue
 		}
 		batch = append(batch, readyItem{
 			paperID: w.paperID,
 			text:    in.Text,
-			hash:    in.Fingerprint,
+			hash:    inputHash,
 		})
 		if len(batch) >= offlineEmbedBatchSize {
 			if err := flushEmbed(); err != nil {

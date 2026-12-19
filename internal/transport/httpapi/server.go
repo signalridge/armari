@@ -739,17 +739,58 @@ func wantsJSONAttachment(accept string) bool {
 	if accept == "" {
 		return false
 	}
-	hasJSON := false
+	jsonQ := -1.0
+	imgQ := -1.0
+	anyQ := -1.0
 	for _, part := range strings.Split(accept, ",") {
-		media := strings.ToLower(strings.TrimSpace(strings.SplitN(part, ";", 2)[0]))
-		switch {
-		case media == "image/png" || media == "image/*" || media == "*/*":
-			return false
-		case media == "application/json":
-			hasJSON = true
+		segs := strings.Split(part, ";")
+		media := strings.ToLower(strings.TrimSpace(segs[0]))
+		if media == "" {
+			continue
+		}
+		q := 1.0
+		for _, param := range segs[1:] {
+			kv := strings.SplitN(strings.TrimSpace(param), "=", 2)
+			if len(kv) != 2 || !strings.EqualFold(strings.TrimSpace(kv[0]), "q") {
+				continue
+			}
+			v, err := strconv.ParseFloat(strings.TrimSpace(kv[1]), 64)
+			if err != nil || v < 0 || v > 1 {
+				q = 0
+			} else {
+				q = v
+			}
+			break
+		}
+		if q <= 0 {
+			continue
+		}
+		switch media {
+		case "application/json":
+			if q > jsonQ {
+				jsonQ = q
+			}
+		case "image/png", "image/*":
+			if q > imgQ {
+				imgQ = q
+			}
+		case "*/*":
+			if q > anyQ {
+				anyQ = q
+			}
 		}
 	}
-	return hasJSON
+	if jsonQ <= 0 {
+		return false
+	}
+	if imgQ >= jsonQ {
+		return false
+	}
+	// Specific application/json wins over lower-or-equal */* wildcard (RFC 9110).
+	if anyQ > jsonQ {
+		return false
+	}
+	return true
 }
 
 func mergeAttachmentIntoJSON(metaJSON []byte, mimeType string, data []byte) ([]byte, error) {

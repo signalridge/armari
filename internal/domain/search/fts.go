@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
@@ -41,13 +40,6 @@ func (s *Searcher) isSemanticEnabled(ctx context.Context) bool {
 		return b
 	}
 	return !strings.EqualFold(raw, "false") && raw != "0"
-}
-
-func escapeLikePattern(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, `%`, `\%`)
-	s = strings.ReplaceAll(s, `_`, `\_`)
-	return s
 }
 
 // searchPaperIdentifiers matches citation-key exact/prefix (with optional leading "@"),
@@ -372,6 +364,10 @@ func (s *Searcher) searchBodyFTS(ctx context.Context, matchExpr string, candidat
 					LEFT JOIN papers p ON p.id = d.paper_id
 					ORDER BY h.score ASC, p.added_at DESC, p.id ASC`, matchExpr, fetchLimit)
 			} else {
+				// Bounded fallback when trashed/private/multi-attachment rows exhaust
+				// inner over-fetch slots: filter visible rows first and bound the sort
+				// heap with LIMIT instead of sorting the full posting list.
+				fallbackLimit := max(limit*4, 400)
 				rows, err = db.QueryContext(ctx, `
 					WITH h AS MATERIALIZED (
 						SELECT rowid, rank AS score
@@ -383,7 +379,8 @@ func (s *Searcher) searchBodyFTS(ctx context.Context, matchExpr string, candidat
 					JOIN paper_docs d ON d.seq = h.rowid
 					JOIN papers p ON p.id = d.paper_id
 					WHERE d.status = 'ok' AND p.deleted_at IS NULL`+privClause+`
-					ORDER BY h.score ASC, p.added_at DESC, p.id ASC`, matchExpr)
+					ORDER BY h.score ASC, p.added_at DESC, p.id ASC
+					LIMIT ?`, matchExpr, fallbackLimit)
 			}
 			if err != nil {
 				return nil, fmt.Errorf("search: query paper_body_fts: %w", err)
@@ -716,10 +713,12 @@ func (s *Searcher) searchPaperVec(
 		return out, semAvail, degraded, nil
 	}
 
-	// AllPapers path (P1-1 + Minor 1): over-fetch and enforce SQL visibility
-	// (deleted_at IS NULL and ExcludePrivate), doubling fetchK if trashed/private
-	// entries consume slots so topKPerPath visible hits are still returned.
+	// AllPapers path: over-fetch and enforce SQL visibility (deleted_at IS NULL
+	// and ExcludePrivate), doubling fetchK if trashed/private entries consume
+	// slots so topKPerPath visible hits are still returned. Always retain lastOut
+	// so partial visible hits are never discarded when the retry budget expires.
 	fetchK := topKPerPath * 2
+	var lastOut []paperRankHit
 	for attempt := 0; attempt < 4; attempt++ {
 		vecHits, err := s.vindex.Search(qInt8, fetchK, nil)
 		if err != nil {
@@ -728,7 +727,7 @@ func (s *Searcher) searchPaperVec(
 			return nil, semAvail, degraded, nil
 		}
 		if len(vecHits) == 0 {
-			return nil, semAvail, degraded, nil
+			return lastOut, semAvail, degraded, nil
 		}
 		seqs := make([]int64, len(vecHits))
 		for i, vh := range vecHits {
@@ -751,91 +750,13 @@ func (s *Searcher) searchPaperVec(
 				}
 			}
 		}
+		lastOut = out
 		if len(vecHits) < fetchK {
 			return out, semAvail, degraded, nil
 		}
 		fetchK *= 2
 	}
-	return nil, semAvail, degraded, nil
-}
-
-// shouldSkipHighDFBodyFTS uses paper_body_vocab (fts5vocab 'row' mode) to skip
-// expensive full-body posting-list scans when every positive term in a large
-// corpus (>= minDocsForHighDFSkip) matches > 25% of all parsed documents (P1-2).
-func (s *Searcher) shouldSkipHighDFBodyFTS(ctx context.Context, pq parsedQuery) bool {
-	if pq.MatchExpr == "" || pq.HasNegation || len(pq.HighlightTerms) == 0 {
-		return false
-	}
-	// Only skip for plain single-word or conjunctive non-phrase terms; phrases
-	// and boolean OR/NOT rely on body positional/boolean matching.
-	var tokens []string
-	for _, ht := range pq.HighlightTerms {
-		if ht.Phrase {
-			return false
-		}
-		tok := strings.ToLower(strings.TrimSpace(ht.Text))
-		if tok == "" {
-			continue
-		}
-		// Multi-word highlight terms or CJK strings with spaces aren't single vocab entries.
-		if strings.ContainsAny(tok, " \t\r\n") {
-			return false
-		}
-		tokens = append(tokens, tok)
-	}
-	if len(tokens) == 0 {
-		return false
-	}
-
-	db := s.bodyDB
-	if db == nil {
-		db = s.db
-	}
-	docCount, err := s.countOKPaperDocs(ctx, db)
-	if err != nil || docCount < minDocsForHighDFSkip {
-		return false
-	}
-	threshold := int64(float64(docCount) * highDFSkipRatio)
-	for _, tok := range tokens {
-		var df int64
-		err := db.QueryRowContext(ctx, `SELECT COALESCE(doc, 0) FROM paper_body_vocab WHERE term = ?`, tok).Scan(&df)
-		if err != nil {
-			// Term absent from vocab (df=0) or vocab table unavailable -> do not skip.
-			return false
-		}
-		if df <= threshold {
-			return false
-		}
-	}
-	return true
-}
-
-// countOKPaperDocs returns COUNT(*) of status='ok' rows in paper_docs using
-// the partial covering index paper_docs_ok_seq. For large corpora
-// (>= minDocsForHighDFSkip) the count is cached briefly (2s) since it is only
-// used for the 25% high-DF broad-term heuristic; smaller corpora are never
-// cached so small libraries and unit tests always see exact counts.
-func (s *Searcher) countOKPaperDocs(ctx context.Context, db *sql.DB) (int64, error) {
-	now := time.Now()
-	s.okDocCountMu.RLock()
-	if !s.okDocCountExpires.IsZero() && now.Before(s.okDocCountExpires) {
-		n := s.okDocCount
-		s.okDocCountMu.RUnlock()
-		return n, nil
-	}
-	s.okDocCountMu.RUnlock()
-
-	var docCount int64
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docCount); err != nil {
-		return 0, err
-	}
-	if docCount >= minDocsForHighDFSkip {
-		s.okDocCountMu.Lock()
-		s.okDocCount = docCount
-		s.okDocCountExpires = now.Add(2 * time.Second)
-		s.okDocCountMu.Unlock()
-	}
-	return docCount, nil
+	return lastOut, semAvail, degraded, nil
 }
 
 type l1LegResult struct {
@@ -870,11 +791,6 @@ func (s *Searcher) runL1Parallel(
 		wg      sync.WaitGroup
 	)
 
-	skipBodyHighDF := false
-	if !disableKeyword && pq.MatchExpr != "" && candidates.AllPapers {
-		skipBodyHighDF = s.shouldSkipHighDFBodyFTS(ctx, pq)
-	}
-
 	// Leg 1: meta (identifier exact/prefix + weighted paper_fts).
 	if !disableKeyword && (pq.MatchExpr != "" || pq.UseFTSSQL || (pq.BareTermOnly && len(pq.IdentifierTerms) > 0)) {
 		wg.Add(1)
@@ -901,7 +817,7 @@ func (s *Searcher) runL1Parallel(
 	}
 
 	// Leg 2: body-AND on paper_body_fts (dedicated read conn 1).
-	if !disableKeyword && pq.MatchExpr != "" && !skipBodyHighDF {
+	if !disableKeyword && pq.MatchExpr != "" {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -910,9 +826,8 @@ func (s *Searcher) runL1Parallel(
 	}
 
 	// Leg 3: body-NEAR(150) on paper_body_fts (dedicated read conn 2), skipped
-	// cleanly when BuildNearQuery returns false (e.g. single term, CJK OR, NOT)
-	// or when all terms exceed the high-DF skip threshold.
-	if !disableKeyword && pq.FTSExpr != nil && !skipBodyHighDF {
+	// cleanly when BuildNearQuery returns false (e.g. single term, CJK OR, NOT).
+	if !disableKeyword && pq.FTSExpr != nil {
 		if nearExpr, ok := ftsindex.BuildNearQuery(pq.FTSExpr, defaultNearDistance); ok {
 			wg.Add(1)
 			go func() {

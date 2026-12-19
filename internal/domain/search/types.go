@@ -26,17 +26,7 @@ const (
 	rrfWeightMeta = 1.0
 	rrfWeightBody = 0.5
 	rrfWeightVec  = 0.7
-	rrfWeightL2   = 1.35
-
-	// qmd-style top-rank bonus rewarding #1 and top-3 consensus hits.
-	rrfTop1Bonus = 0.05
-	rrfTop3Bonus = 0.02
-
-	// High-DF broad-term body-FTS skip guard (P1-2): only activates once the
-	// library has at least minDocsForHighDFSkip parsed paper_docs so small
-	// corpora / unit-test databases never skip body search.
-	minDocsForHighDFSkip = 1000
-	highDFSkipRatio      = 0.25
+	rrfWeightL2   = 1.0
 
 	// topKPerPath is the number of top candidates taken from each L1 retrieval path.
 	topKPerPath = 200

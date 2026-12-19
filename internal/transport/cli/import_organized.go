@@ -25,7 +25,7 @@ func newLibrarySyncOrganizedCmd(opts Options, flags *GlobalFlags) *cobra.Command
 			if err := validateExplicitConfigFile(flags); err != nil {
 				return err
 			}
-			target, err := resolveOfflineLibraryTarget(c.Context(), opts, flags)
+			target, err := resolveOfflineLibraryTarget(c.Context(), opts, flags, flags.DryRun)
 			if err != nil {
 				return err
 			}

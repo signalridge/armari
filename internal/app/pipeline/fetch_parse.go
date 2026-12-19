@@ -508,9 +508,21 @@ func runParseWithParser[T river.JobArgs](
 		})
 	}
 
+	// Hold RLockLibraryRoot only while resolving paths and running local
+	// builtin parsing; release before external/cloud parser network calls so
+	// 35-minute cloud jobs never block library directory migration.
+	var unlockRoot func()
 	if d.DB != nil {
-		defer d.DB.RLockLibraryRoot()()
+		unlockRoot = d.DB.RLockLibraryRoot()
 	}
+	releaseRoot := func() {
+		if unlockRoot != nil {
+			unlockRoot()
+			unlockRoot = nil
+		}
+	}
+	defer releaseRoot()
+
 	libDir, err := d.Host.LibraryDir(ctx)
 	if err != nil {
 		return sched.PermanentError(err)
@@ -531,6 +543,9 @@ func runParseWithParser[T river.JobArgs](
 				return sched.TransientError(ctx.Err())
 			}
 		}
+	}
+	if parser.Name() != parse.BuiltinName {
+		releaseRoot()
 	}
 
 	var releasePool func()
@@ -645,7 +660,7 @@ func runParseWithParser[T river.JobArgs](
 	prep, prepErr := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, parser, res, parseErr, saveOpts)
 	if prepErr != nil {
 		persistFailedDoc(ctx, fmt.Sprintf("prepare parse outcome: %v", prepErr))
-		return WrapStageWriteErr(prepErr)
+		return sched.PermanentError(prepErr)
 	}
 
 	if parseErr != nil {

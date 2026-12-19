@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 )
@@ -61,6 +62,22 @@ func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, rep
 		existing.HasCoords = hc != 0
 		existing.HasTables = ht != 0
 		if !shouldReplace(existing, r) {
+			// If a newer version of the same parser (e.g. builtin 1.1.0 -> 2.0.0)
+			// failed or produced empty text on an existing ok row for the exact
+			// same SHA, preserve the working ok content/FTS untouched but record
+			// the attempted parser_version so 5-minute reconciliation does not loop forever.
+			if existing.AttachmentSHA256 == r.AttachmentSHA256 &&
+				existing.Status == StatusOK && r.Status != StatusOK &&
+				strings.EqualFold(existing.Parser, r.Parser) &&
+				existing.ParserVersion != r.ParserVersion {
+				if _, upErr := tx.ExecContext(ctx, `
+					UPDATE paper_docs
+					SET parser_version = ?, error = ?, updated_at = ?
+					WHERE seq = ?
+				`, r.ParserVersion, r.Error, r.UpdatedAt, existing.Seq); upErr != nil {
+					return 0, false, fmt.Errorf("paperdoc: record failed upgrade version %q: %w", r.AttachmentID, upErr)
+				}
+			}
 			return existing.Seq, false, nil
 		}
 	} else if !errors.Is(scanErr, sql.ErrNoRows) {
@@ -127,15 +144,6 @@ func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, rep
 		if err := ftsindex.DeletePaperBody(ctx, tx, outSeq); err != nil {
 			return 0, false, fmt.Errorf("paperdoc: delete paper_body_fts seq=%d: %w", outSeq, err)
 		}
-	}
-
-	// Bump paper_body_fts_gen so pagination cursors invalidate whenever new
-	// parsed body content enters or leaves the body FTS index (P2-18).
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO meta(key, value) VALUES ('paper_body_fts_gen', '1')
-		ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)
-	`); err != nil {
-		return 0, false, fmt.Errorf("paperdoc: bump paper_body_fts_gen: %w", err)
 	}
 
 	return outSeq, true, nil

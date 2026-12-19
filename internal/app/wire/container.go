@@ -543,6 +543,13 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	}
 
 	if !opts.ReadOnlyOnly {
+		// One-shot startup import of current non-builtin external DocJSONs
+		// captured by 0002_paper_index.sql before dropping parsed_docs (MF-4).
+		if resolvedLibDir, lErr := c.LibraryDir(ctx); lErr == nil && resolvedLibDir != "" {
+			if _, _, impErr := ImportLegacyExternalParses(ctx, db, resolvedLibDir, opts.Logger); impErr != nil && opts.Logger != nil {
+				opts.Logger.Warn("wire: legacy external parses import failed", "error", impErr)
+			}
+		}
 		svcMgr.OnStatusChange(func(prev, curr parse.ServiceStatus) {
 			if c.callbacks.OnServicesStatus != nil {
 				changed := toModelServiceStatus(curr)

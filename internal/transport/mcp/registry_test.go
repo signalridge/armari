@@ -907,7 +907,22 @@ func TestMCPBudgetAccountsForSentContentAndStructuredPayload(t *testing.T) {
 		t.Fatalf("dual CallToolResult wire size %d bytes exceeded budget.maxBytes %d", dualWire, maxBytes)
 	}
 	if len(seenDualMaxTokens) == 0 || seenDualMaxTokens[0] != 200 {
-		t.Fatalf("dual output should halve maxTokens (400 -> 200), op saw %v", seenDualMaxTokens)
+		t.Fatalf("dual output should halve maxTokens (400 -> 200) when budget.maxBytes is set, op saw %v", seenDualMaxTokens)
+	}
+
+	// 1b. Dual output WITHOUT budget.maxBytes MUST preserve full requested maxTokens (400 -> 400).
+	seenDualMaxTokens = nil
+	resDualNoBudget, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name: "budgeted_passages",
+		Arguments: map[string]any{
+			"maxTokens": 400,
+		},
+	})
+	if err != nil || resDualNoBudget.IsError {
+		t.Fatalf("budgeted_passages without budget failed: res=%+v err=%v", resDualNoBudget, err)
+	}
+	if len(seenDualMaxTokens) == 0 || seenDualMaxTokens[0] != 400 {
+		t.Fatalf("dual output without budget.maxBytes should preserve maxTokens (400), op saw %v", seenDualMaxTokens)
 	}
 
 	// 2. Text-only output (no OutputSchema) omits StructuredContent, preserves full maxTokens, and packs ~2x items.

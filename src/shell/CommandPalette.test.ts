@@ -7,7 +7,10 @@ import { passageBadgeLabel, renderCommandPalette, resetCmdkState } from "./Comma
 describe("passageBadgeLabel", () => {
   const page = (n: number) => `p. ${n}`;
   test("labels notes by kind instead of a page", () => {
-    expect(passageBadgeLabel({ kind: "note" }, "Notes", page, "Annotations")).toBe("Notes");
+    expect(passageBadgeLabel({ kind: "note" }, "Notes", page, "Annotations", "Abstract")).toBe("Notes");
+  });
+  test("labels abstracts by kind instead of a fake page", () => {
+    expect(passageBadgeLabel({ kind: "abstract" }, "Notes", page, "Annotations", "Abstract")).toBe("Abstract");
   });
   test("keeps section and page for PDF passages", () => {
     expect(passageBadgeLabel({ kind: "text", locator: { page: 4 } }, "Notes", page, "Annotations")).toBe("§ · p. 4");

@@ -132,3 +132,61 @@ func TestBuildTextAndOutline_SectionsTablesRefsAndFallback(t *testing.T) {
 		t.Fatalf("flat doc outline nodes = %+v, want 2 page nodes", flatBuilt.Outline.Nodes)
 	}
 }
+
+func TestBuildTextAndOutline_ReferencesDoNotSwallowAppendixOrBackMatter(t *testing.T) {
+	doc := &Document{
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		AttachmentSHA256: "sha-appx",
+		Pages:            []Page{{Index: 0, Label: "1"}, {Index: 1, Label: "2"}},
+		Blocks: []Block{
+			{ID: "h1", Type: BlockHeading, Level: 1, Text: "1 Intro", Spans: []Span{PageSpan(0)}},
+			{ID: "p1", Type: BlockParagraph, Text: "Intro body.", Spans: []Span{PageSpan(0)}},
+			{ID: "r1", Type: BlockReference, Text: "[1] Ref One 2024.", Spans: []Span{PageSpan(0)}},
+			{ID: "h2", Type: BlockHeading, Level: 2, Text: "A.1 Proof Details", Spans: []Span{PageSpan(1)}},
+			{ID: "p2", Type: BlockParagraph, Text: "Appendix theorem proof body.", Spans: []Span{PageSpan(1)}},
+		},
+	}
+	built := BuildTextAndOutline(doc)
+	var refsNode, appxNode *OutlineNode
+	for i := range built.Outline.Nodes {
+		n := &built.Outline.Nodes[i]
+		if n.Kind == OutlineKindRefs {
+			refsNode = n
+		}
+		if n.Title == "A.1 Proof Details" {
+			appxNode = n
+		}
+	}
+	if refsNode == nil || appxNode == nil {
+		t.Fatalf("expected both refs and appendix nodes, got %+v", built.Outline.Nodes)
+	}
+	if appxNode.Parent == refsNode.ID {
+		t.Fatalf("appendix heading (level=2) was parented under References (%+v)", appxNode)
+	}
+	if refsNode.Off+refsNode.Len > appxNode.Off {
+		t.Fatalf("References span [%d,%d) swallowed appendix at %d", refsNode.Off, refsNode.Off+refsNode.Len, appxNode.Off)
+	}
+
+	// Non-heading block immediately after References must also leave References.
+	doc2 := &Document{
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		AttachmentSHA256: "sha-bm",
+		Pages:            []Page{{Index: 0, Label: "1"}},
+		Blocks: []Block{
+			{ID: "h1", Type: BlockHeading, Level: 1, Text: "1 Intro", Spans: []Span{PageSpan(0)}},
+			{ID: "r1", Type: BlockReference, Text: "[1] Ref One.", Spans: []Span{PageSpan(0)}},
+			{ID: "p2", Type: BlockParagraph, Text: "Post-reference supplementary note.", Spans: []Span{PageSpan(0)}},
+		},
+	}
+	built2 := BuildTextAndOutline(doc2)
+	for _, n := range built2.Outline.Nodes {
+		if n.Kind == OutlineKindRefs {
+			refsSlice := built2.Text[n.Off : n.Off+n.Len]
+			if refsSlice != "[1] Ref One." {
+				t.Fatalf("References swallowed non-heading post-ref block: %q", refsSlice)
+			}
+		}
+	}
+}

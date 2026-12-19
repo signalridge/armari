@@ -120,7 +120,7 @@
   "settingsModelName": "Modell-ID",
   "settingsMcpWriteTools": "Schreibwerkzeuge (standardmäßig aus, einzeln aktivierbar)",
   "settingsMcpSnippets": "Client-Konfigurationsvorlagen",
-  "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers/read_paper enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
+  "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
   "settingsCopySnippet": "Konfiguration kopieren",
   "settingsBackupTitle": "Vollständige Sicherung",
   "settingsBackupIncludeLinked": "Verknüpfte Anhänge mitkopieren (werden bei Wiederherstellung verwaltet)",

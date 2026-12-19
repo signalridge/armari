@@ -1965,7 +1965,7 @@ func (msgs Messages) SettingsMcpSnippets() string {
 	return Catalog.Format(msgs.locale, "settingsMcpSnippets", nil)
 }
 
-// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers/read_paper contain your home username, and MCP clients may f…"
+// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read…"
 // in the language the app shows.
 //
 // UI label for settings mcpPrivacyWarning.
@@ -1973,7 +1973,7 @@ func SettingsMcpPrivacyWarning() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsMcpPrivacyWarning() })
 }
 
-// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers/read_paper contain your home username, and MCP clients may f…"
+// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read…"
 // in the language of msgs.
 //
 // UI label for settings mcpPrivacyWarning.

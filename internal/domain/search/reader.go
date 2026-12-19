@@ -307,20 +307,24 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 
 		lines := strings.Split(string(dec), "\n")
 		var selected []string
-		var firstRect *model.Rect
+		var selectedLineIdxs []int
 		for i, line := range lines {
-			p := 0
+			var p int
 			if i < len(layout) {
 				p = layout[i].Page
+			} else if len(layout) == 0 && maxPage <= 1 {
+				// Single-page doc without layout_z: lines belong to page 0.
+				p = 0
+			} else {
+				// Multi-page doc lacking layout mapping for this line: do not
+				// misattribute arbitrary lines to page 1.
+				continue
 			}
 			if !pageSet[p] {
 				continue
 			}
 			selected = append(selected, line)
-			if firstRect == nil && i < len(layout) && layout[i].Rect != nil {
-				r := *layout[i].Rect
-				firstRect = &r
-			}
+			selectedLineIdxs = append(selectedLineIdxs, i)
 		}
 		rawText = strings.Join(selected, "\n")
 		h := shortContentHash8(rawText)
@@ -334,20 +338,38 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 			res.Unchanged = true
 			return res, nil
 		}
-		var rects []model.Rect
-		if firstRect != nil {
-			rects = []model.Rect{*firstRect}
-		}
 		paged, tokens, truncated, nextCursor := paginateLinesByTokens(rawText, cursor, maxTokens)
 		res.Text = paged
 		res.Tokens = tokens
 		res.Truncated = truncated
 		res.NextCursor = nextCursor
+		locPage := minP
+		var rects []model.Rect
+		if cursor >= 0 && cursor < len(selectedLineIdxs) {
+			srcIdx := selectedLineIdxs[cursor]
+			if srcIdx >= 0 && srcIdx < len(layout) {
+				locPage = layout[srcIdx].Page
+				if layout[srcIdx].Rect != nil {
+					rects = []model.Rect{*layout[srcIdx].Rect}
+				} else {
+					for j := cursor + 1; j < len(selectedLineIdxs); j++ {
+						si := selectedLineIdxs[j]
+						if si >= len(layout) || layout[si].Page != locPage {
+							break
+						}
+						if layout[si].Rect != nil {
+							rects = []model.Rect{*layout[si].Rect}
+							break
+						}
+					}
+				}
+			}
+		}
 		res.Locator = &model.Locator{
 			AttachmentID: attID,
 			SHA256:       sha256Hex,
-			PageIndex:    minP,
-			PageLabel:    res.PageLabels[0],
+			PageIndex:    locPage,
+			PageLabel:    pageLabelFor(outline.Pages, locPage),
 			Rects:        rects,
 			Quote:        truncateRunes(paged, 200),
 		}
@@ -358,7 +380,8 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		if err != nil {
 			return nil, fmt.Errorf("search: decompress text_z seq=%d: %w", seq, err)
 		}
-		rawText = string(dec)
+		fullText = string(dec)
+		rawText = fullText
 		h := shortContentHash8(rawText)
 		res.Hash = h
 		firstPage = 0
@@ -385,8 +408,9 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		pageLabelFor(outline.Pages, lastPage),
 	}
 
-	// Resolve first line rect from layout_z if available, reusing fullText
-	// already decompressed above.
+	// Resolve locator page + rect for the exact first returned line (accounting
+	// for pagination cursor crossing page boundaries).
+	locPage := firstPage
 	var rects []model.Rect
 	if len(layoutZ) > 0 {
 		if layout, err := paperdoc.DecodeLayout(layoutZ); err == nil {
@@ -395,16 +419,19 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 				lineNum = strings.Count(fullText[:startOff], "\n")
 			}
 			lineNum += cursor
-			if lineNum >= 0 && lineNum < len(layout) && layout[lineNum].Rect != nil {
-				rects = []model.Rect{*layout[lineNum].Rect}
+			if lineNum >= 0 && lineNum < len(layout) {
+				locPage = layout[lineNum].Page
+				if layout[lineNum].Rect != nil {
+					rects = []model.Rect{*layout[lineNum].Rect}
+				}
 			}
 		}
 	}
 	res.Locator = &model.Locator{
 		AttachmentID: attID,
 		SHA256:       sha256Hex,
-		PageIndex:    firstPage,
-		PageLabel:    res.PageLabels[0],
+		PageIndex:    locPage,
+		PageLabel:    pageLabelFor(outline.Pages, locPage),
 		Rects:        rects,
 		Quote:        truncateRunes(paged, 200),
 	}

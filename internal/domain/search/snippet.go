@@ -32,6 +32,14 @@ func foldRunes(runes []rune) foldedText {
 			out.origIdx = append(out.origIdx, i)
 			continue
 		}
+		// CJK Unified Ideographs (U+4E00..U+9FFF) are strictly NFKC/NFD invariant
+		// with no case mappings or Mn combining decompositions; avoid per-rune
+		// heap allocations on Chinese/Japanese Kanji passages.
+		if r >= 0x4E00 && r <= 0x9FFF {
+			out.runes = append(out.runes, r)
+			out.origIdx = append(out.origIdx, i)
+			continue
+		}
 		// Apply NFKC then NFD so compatibility characters (ligatures, fullwidth)
 		// and precomposed accents normalize identically to FTS5 unicode61 remove_diacritics 2.
 		decomposed := norm.NFD.String(norm.NFKC.String(string(r)))

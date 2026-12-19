@@ -924,27 +924,36 @@ func evalOneMode(
 			byLang[langKey] = langAcc
 		}
 
+		if len(q.RelevantPapers) == 0 && len(q.ExpectedQuotes) == 0 {
+			continue
+		}
+		res, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{
+			Query:           q.Query,
+			Limit:           10,
+			DisableKeyword:  disableKeyword,
+			DisableSemantic: disableSemantic,
+		})
+		if err == nil && matchAny && len(res.Hits) == 0 {
+			if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
+				res, err = searcher.SearchPapers(ctx, search.PaperSearchRequest{
+					Query:           relaxed,
+					Limit:           10,
+					DisableKeyword:  disableKeyword,
+					DisableSemantic: disableSemantic,
+				})
+			}
+		}
+		if err != nil {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s: %w", modeName, q.ID, err)
+		}
+		if !disableSemantic && !res.SemanticAvailable {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s semantic search degraded: %s", modeName, q.ID, res.DegradedReason)
+		}
+		if !disableSemantic && strings.Contains(res.DegradedReason, "rerank") {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s reranker degraded: %s", modeName, q.ID, res.DegradedReason)
+		}
+
 		if len(q.RelevantPapers) > 0 {
-			res, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{
-				Query:           q.Query,
-				Limit:           10,
-				DisableKeyword:  disableKeyword,
-				DisableSemantic: disableSemantic,
-			})
-			if err == nil && matchAny && len(res.Hits) == 0 {
-				if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
-					res, err = searcher.SearchPapers(ctx, search.PaperSearchRequest{Query: relaxed, Limit: 10, DisableKeyword: disableKeyword, DisableSemantic: disableSemantic})
-				}
-			}
-			if err != nil {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s: %w", modeName, q.ID, err)
-			}
-			if !disableSemantic && !res.SemanticAvailable {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s semantic search degraded: %s", modeName, q.ID, res.DegradedReason)
-			}
-			if !disableSemantic && strings.Contains(res.DegradedReason, "rerank") {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s reranker degraded: %s", modeName, q.ID, res.DegradedReason)
-			}
 			retrieved := make([]string, len(res.Hits))
 			for i, h := range res.Hits {
 				retrieved[i] = h.PaperID
@@ -971,33 +980,8 @@ func evalOneMode(
 		}
 
 		if len(q.ExpectedQuotes) > 0 {
-			pres, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{
-				Query:           q.Query,
-				Limit:           10,
-				DisableKeyword:  disableKeyword,
-				DisableSemantic: disableSemantic,
-			})
-			if err == nil && matchAny && len(pres.Hits) == 0 {
-				if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
-					pres, err = searcher.SearchPapers(ctx, search.PaperSearchRequest{
-						Query:           relaxed,
-						Limit:           10,
-						DisableKeyword:  disableKeyword,
-						DisableSemantic: disableSemantic,
-					})
-				}
-			}
-			if err != nil {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s excerpt query %s: %w", modeName, q.ID, err)
-			}
-			if !disableSemantic && !pres.SemanticAvailable {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s excerpt query %s semantic search degraded: %s", modeName, q.ID, pres.DegradedReason)
-			}
-			if !disableSemantic && strings.Contains(pres.DegradedReason, "rerank") {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s excerpt query %s reranker degraded: %s", modeName, q.ID, pres.DegradedReason)
-			}
 			var passTexts []string
-			for _, h := range pres.Hits {
+			for _, h := range res.Hits {
 				for _, sn := range h.Snippets {
 					passTexts = append(passTexts, sn.Text)
 				}
@@ -1088,6 +1072,7 @@ func RunPerfBench(
 
 	cachedEmb := newCachedEmbedder(emb)
 	searcher, err := search.New(db, search.Options{
+		BodyReadDB:   db,
 		Embedder:     cachedEmb,
 		VectorIndex:  idx,
 		VectorSource: src,

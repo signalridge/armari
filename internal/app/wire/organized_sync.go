@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -18,10 +19,13 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/platform/errs"
+	"github.com/signalridge/armari/internal/platform/pathutil"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
@@ -188,12 +192,28 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 		return OrganizedSyncReport{}, err
 	}
 
-	db, err := store.Open(ctx, dbDir, store.Options{Exclusive: true})
-	if err != nil {
-		if errors.Is(err, store.ErrLockBusy) {
-			return OrganizedSyncReport{}, errs.Wrap(errs.CodeConflict, "library database is locked by another running Armari process", err)
+	// MF-1: DryRun MUST open strictly read-only without auto-migrating or
+	// mutating any database bytes.
+	var db *store.DB
+	if opts.DryRun {
+		db, err = store.OpenExisting(ctx, dbDir, store.Options{})
+		if err != nil {
+			if errors.Is(err, store.ErrSchemaMismatch) {
+				return OrganizedSyncReport{}, errs.Wrap(errs.CodeConflict, "library database requires schema upgrade before --dry-run preview (open library once or run without --dry-run)", err)
+			}
+			if errors.Is(err, store.ErrStoreNotFound) {
+				return OrganizedSyncReport{}, errs.Wrap(errs.CodeNotFound, "library database not found", err)
+			}
+			return OrganizedSyncReport{}, errs.Wrap(errs.CodeUnavailable, "open library database read-only", err)
 		}
-		return OrganizedSyncReport{}, errs.Wrap(errs.CodeUnavailable, "open library database", err)
+	} else {
+		db, err = store.Open(ctx, dbDir, store.Options{Exclusive: true})
+		if err != nil {
+			if errors.Is(err, store.ErrLockBusy) {
+				return OrganizedSyncReport{}, errs.Wrap(errs.CodeConflict, "library database is locked by another running Armari process", err)
+			}
+			return OrganizedSyncReport{}, errs.Wrap(errs.CodeUnavailable, "open library database", err)
+		}
 	}
 	defer func() { _ = db.Close() }()
 
@@ -227,22 +247,23 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 	}
 
 	type plannedWrite struct {
-		paperID       string
-		createPaper   bool
-		title         string
-		year          int
-		venue         string
-		doi           string
-		arxivID       string
-		citationKey   string
-		role          string
-		linkMode      string
-		storedPath    string
-		srcAbsPath    string
-		sha256        string
-		size          int64
-		mtime         int64
-		existingAttID string
+		paperID        string
+		createPaper    bool
+		title          string
+		year           int
+		venue          string
+		doi            string
+		arxivID        string
+		citationKey    string
+		role           string
+		linkMode       string
+		storedPath     string
+		oldManagedPath string
+		srcAbsPath     string
+		sha256         string
+		size           int64
+		mtime          int64
+		existingAttID  string
 	}
 
 	// Track planned writes within the active batch (or across the whole CSV in DryRun).
@@ -289,12 +310,22 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 		if opts.DryRun || len(plans) == 0 {
 			return nil
 		}
-		// Copy managed files confined inside os.Root before committing DB rows.
+		// MF-2: stage managed files to non-overwriting paths inside libRoot before
+		// committing SQLite. If the DB tx fails, remove only newly staged files so
+		// existing managed files and DB SHAs stay strictly consistent.
+		var copiedPaths []string
+		cleanupCopied := func() {
+			for _, rel := range copiedPaths {
+				_ = libRoot.Remove(filepath.FromSlash(rel))
+			}
+		}
 		for _, pl := range plans {
 			if pl.linkMode == "managed" {
 				if err := copyFileAtomicInRoot(pl.srcAbsPath, libRoot, pl.storedPath, pl.sha256); err != nil {
+					cleanupCopied()
 					return fmt.Errorf("organized sync: copy managed file %s: %w", pl.srcAbsPath, err)
 				}
+				copiedPaths = append(copiedPaths, pl.storedPath)
 			}
 		}
 
@@ -323,12 +354,20 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 					}
 				}
 				if pl.existingAttID != "" {
+					// MF-3A: reset stale page_count/has_text_layer and clear stale
+					// paper_docs + paper_body_fts atomically when SHA changes.
 					if _, err := tx.ExecContext(ctx, `
 						UPDATE attachments
-						SET link_mode = ?, path = ?, sha256 = ?, size = ?, mtime = ?, state = 'ok'
+						SET link_mode = ?, path = ?, sha256 = ?, size = ?, mtime = ?,
+						    page_count = CASE WHEN sha256 = ? THEN page_count ELSE NULL END,
+						    has_text_layer = CASE WHEN sha256 = ? THEN has_text_layer ELSE NULL END,
+						    state = 'ok'
 						WHERE id = ?
-					`, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, pl.existingAttID); err != nil {
+					`, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, pl.sha256, pl.sha256, pl.existingAttID); err != nil {
 						return fmt.Errorf("update attachment %s: %w", pl.existingAttID, err)
+					}
+					if err := parse.ClearStaleCurrentTx(ctx, tx, pl.existingAttID); err != nil {
+						return fmt.Errorf("clear stale paper_docs %s: %w", pl.existingAttID, err)
 					}
 				} else {
 					attUUID, uErr := uuid.NewV7()
@@ -347,7 +386,15 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			}
 			return nil
 		}); err != nil {
+			cleanupCopied()
 			return fmt.Errorf("organized sync: commit batch: %w", err)
+		}
+
+		// SQLite commit succeeded: remove superseded managed files whose paths moved.
+		for _, pl := range plans {
+			if pl.oldManagedPath != "" && pl.oldManagedPath != pl.storedPath {
+				_ = libRoot.Remove(filepath.FromSlash(pl.oldManagedPath))
+			}
 		}
 
 		// Reset batch-local planning maps; committed rows are now visible in SQLite & titleIdx.
@@ -410,8 +457,19 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 		}
 
 		storedPath := absPath
+		var paperDirRel, safeBase string
 		if linkMode == "managed" {
-			storedPath = filepath.ToSlash(filepath.Join(paperID, baseName))
+			var dirErr error
+			paperDirRel, dirErr = files.PaperDirRel(paperID)
+			if dirErr != nil {
+				rep.SkippedConflict++
+				continue
+			}
+			safeBase = files.SanitizeFilename(baseName, 0)
+			if safeBase == "" {
+				safeBase = "document.pdf"
+			}
+			storedPath = path.Join(paperDirRel, safeBase)
 		}
 
 		// Guard UNIQUE attachments_path across both persisted rows and current batch.
@@ -497,11 +555,25 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			rep.Matched++
 		}
 
+		oldManagedPath := ""
 		if existID != "" {
 			if existMode == linkMode && existPath == storedPath && existSHA == sha && existSize == size && existMt == mtime && existSt == "ok" {
 				plannedPathOwner[storedPath] = paperID
 				rep.Unchanged++
 				continue
+			}
+			// MF-2: when replacing an existing managed file with new content,
+			// write to a distinct SHA-suffixed filename in papers/<shard>/<paperID>/
+			// so a failed SQL commit never overwrites or corrupts the old PDF.
+			if linkMode == "managed" && existMode == "managed" && existPath != "" && existSHA != sha {
+				oldManagedPath = existPath
+				if storedPath == existPath {
+					ext := path.Ext(safeBase)
+					stem := strings.TrimSuffix(safeBase, ext)
+					suffix := "-" + sha[:min(8, len(sha))]
+					storedPath = path.Join(paperDirRel, pathutil.BuildBoundedFilename(stem, suffix, ext, files.MaxFilenameBytes))
+					pairKey = paperID + "\x00" + storedPath
+				}
 			}
 			rep.Updated++
 		} else {
@@ -519,22 +591,23 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 
 		planIdx := len(plans)
 		plans = append(plans, plannedWrite{
-			paperID:       paperID,
-			createPaper:   createPaper,
-			title:         row.title,
-			year:          row.year,
-			venue:         row.venue,
-			doi:           doiToWrite,
-			arxivID:       arxivToWrite,
-			citationKey:   row.citationKey,
-			role:          row.role,
-			linkMode:      linkMode,
-			storedPath:    storedPath,
-			srcAbsPath:    absPath,
-			sha256:        sha,
-			size:          size,
-			mtime:         mtime,
-			existingAttID: existID,
+			paperID:        paperID,
+			createPaper:    createPaper,
+			title:          row.title,
+			year:           row.year,
+			venue:          row.venue,
+			doi:            doiToWrite,
+			arxivID:        arxivToWrite,
+			citationKey:    row.citationKey,
+			role:           row.role,
+			linkMode:       linkMode,
+			storedPath:     storedPath,
+			oldManagedPath: oldManagedPath,
+			srcAbsPath:     absPath,
+			sha256:         sha,
+			size:           size,
+			mtime:          mtime,
+			existingAttID:  existID,
 		})
 		plannedPathOwner[storedPath] = paperID
 		plannedPairIdx[pairKey] = planIdx

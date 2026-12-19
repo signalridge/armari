@@ -334,3 +334,79 @@ func TestUpsertTx_DiscardsStaleSHA256Mismatch(t *testing.T) {
 		t.Fatalf("expected sha-current-new preserved, got %q err=%v", rec.AttachmentSHA256, err)
 	}
 }
+
+func TestUpsertTx_SameParserUpgradeFailurePreservesContentAndAdvancesVersion(t *testing.T) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, t.TempDir(), store.Options{})
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer db.Close()
+
+	const paperID = "01950000-0000-7000-8000-000000000711"
+	const attID = "01950000-0000-7000-8000-000000000712"
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO papers(id, seq, title, added_at, updated_at) VALUES (?, 1, 'Upgrade Regression Paper', 1000, 1000)`, paperID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at) VALUES (?, ?, 'main', 'managed', 'u.pdf', 'application/pdf', 'sha-u', 10, 1000, 1000)`, attID, paperID)
+		return err
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	// Seed a working builtin 1.1.0 parse.
+	oldDoc := &docjson.Document{
+		Parser:           "builtin",
+		ParserVersion:    "1.1.0",
+		ConfigHash:       "v1",
+		AttachmentSHA256: "sha-u",
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks:           []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: "working_v1_token_preserved", Spans: []docjson.Span{docjson.PageSpan(0)}}},
+	}
+	prepOld, err := PrepareFromDoc(paperID, attID, "sha-u", oldDoc, 2000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, err := UpsertTx(ctx, tx, prepOld)
+		if err != nil || !replaced {
+			t.Fatalf("initial v1.1.0 upsert: replaced=%v err=%v", replaced, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate builtin 2.0.0 failing on the same SHA: must preserve working text + FTS,
+	// while stamping parser_version='2.0.0' so reconciler stops re-enqueueing every tick.
+	failV2 := PrepareFailure(paperID, attID, "sha-u", "builtin", "2.0.0", "v2", StatusFailed, "wasm decode error", 0, 3000)
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, err := UpsertTx(ctx, tx, failV2)
+		if err != nil {
+			return err
+		}
+		if replaced {
+			t.Fatalf("expected replaced=false when newer parser version fails over working content")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	rec, err := GetByAttachment(ctx, db.Reader(), attID)
+	if err != nil {
+		t.Fatalf("GetByAttachment: %v", err)
+	}
+	if rec.Status != StatusOK || rec.ParserVersion != "2.0.0" || rec.Error == "" {
+		t.Fatalf("unexpected record after failed upgrade: status=%q version=%q error=%q", rec.Status, rec.ParserVersion, rec.Error)
+	}
+	txt, err := DecompressText(rec.TextZ)
+	if err != nil || txt != "working_v1_token_preserved" {
+		t.Fatalf("working v1 text lost: txt=%q err=%v", txt, err)
+	}
+	var ftsHits int
+	if err := db.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'working_v1_token_preserved'`).Scan(&ftsHits); err != nil || ftsHits != 1 {
+		t.Fatalf("working v1 FTS lost: hits=%d err=%v", ftsHits, err)
+	}
+}

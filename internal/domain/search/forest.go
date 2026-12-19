@@ -3,6 +3,8 @@ package search
 import (
 	"context"
 	"sort"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -16,6 +18,7 @@ type forestHitNode struct {
 	paperRRF   float64
 	paperAdded int64
 	bestBlock  scoredBlock
+	fallback   bool
 }
 
 // buildForest constructs the RIT-RAG cross-paper sub-forest directly from L2
@@ -42,49 +45,53 @@ func (s *Searcher) buildForest(
 	}
 
 	var allNodeHits []forestHitNode
-	for paperID, docs := range l2.docsByPaper {
-		if allowedPapers != nil && !allowedPapers[paperID] {
-			continue
-		}
-		paperRRF := fusedScoreByPaper[paperID]
-		paperAdded := addedAtByPaper[paperID]
-
-		for _, doc := range docs {
-			if len(doc.blocks) == 0 || len(doc.outline.Nodes) == 0 {
+	if !disableKeyword {
+		for paperID, docs := range l2.docsByPaper {
+			if allowedPapers != nil && !allowedPapers[paperID] {
 				continue
 			}
-			// Map each scored block to its innermost non-refs outline node and take max_b s(b).
-			bestByNode := make(map[string]forestHitNode)
-			for _, blk := range doc.blocks {
-				if blk.score <= 0 {
+			paperRRF := fusedScoreByPaper[paperID]
+			paperAdded := addedAtByPaper[paperID]
+
+			for _, doc := range docs {
+				if len(doc.blocks) == 0 || len(doc.outline.Nodes) == 0 {
 					continue
 				}
-				nd := findInnermostNode(doc.outline.Nodes, blk.byteOff)
-				if nd == nil || nd.Kind == docjson.OutlineKindRefs {
-					continue
-				}
-				cur, ok := bestByNode[nd.ID]
-				if !ok || blk.score > cur.score {
-					bestByNode[nd.ID] = forestHitNode{
-						paperID:    paperID,
-						doc:        doc,
-						node:       *nd,
-						score:      blk.score,
-						paperRRF:   paperRRF,
-						paperAdded: paperAdded,
-						bestBlock:  blk,
+				// Map each scored block to its innermost non-refs outline node and take max_b s(b).
+				bestByNode := make(map[string]forestHitNode)
+				for _, blk := range doc.blocks {
+					if blk.score <= 0 {
+						continue
+					}
+					nd := findInnermostNode(doc.outline.Nodes, blk.byteOff)
+					if nd == nil || nd.Kind == docjson.OutlineKindRefs {
+						continue
+					}
+					cur, ok := bestByNode[nd.ID]
+					if !ok || blk.score > cur.score {
+						bestByNode[nd.ID] = forestHitNode{
+							paperID:    paperID,
+							doc:        doc,
+							node:       *nd,
+							score:      blk.score,
+							paperRRF:   paperRRF,
+							paperAdded: paperAdded,
+							bestBlock:  blk,
+						}
 					}
 				}
-			}
-			for _, nh := range bestByNode {
-				allNodeHits = append(allNodeHits, nh)
+				for _, nh := range bestByNode {
+					allNodeHits = append(allNodeHits, nh)
+				}
 			}
 		}
 	}
 
-	// Pure-semantic forest fallback (§3.5): when DisableKeyword is true or semantic
+	// Pure-semantic forest fallback: when DisableKeyword is true or semantic
 	// hits have no lexical block overlap, surface each paper's lead Abstract/Introduction
 	// (or first non-refs) outline node ordered by fused RRF score so forest is never empty.
+	// Skipping the lexical block loop above when disableKeyword=true prevents mixing
+	// incomparable BM25 scores (2..12) with paper RRF scores (0.01..0.06).
 	if disableKeyword || (len(allNodeHits) == 0 && len(vecHitSet) > 0) {
 		hasLexNode := make(map[string]bool, len(allNodeHits))
 		for _, nh := range allNodeHits {
@@ -118,7 +125,25 @@ func (s *Searcher) buildForest(
 				if lead == nil {
 					continue
 				}
-				blk := scoredBlock{byteOff: lead.Off, byteLen: min(lead.Len, 400)}
+				off := clampInt(lead.Off, 0, len(doc.text))
+				end := clampInt(lead.Off+lead.Len, off, len(doc.text))
+				lineIdx := 0
+				if off > 0 {
+					lineIdx = strings.Count(doc.text[:off], "\n")
+				}
+				// Advance past a leading heading line when the section has body text
+				// so the fallback snippet and locator point at the lead body line.
+				snipOff := off
+				if nl := strings.IndexByte(doc.text[off:end], '\n'); nl >= 0 && off+nl+1 < end {
+					snipOff = off + nl + 1
+					lineIdx++
+				}
+				snipEnd := end
+				if nl := strings.IndexByte(doc.text[snipOff:end], '\n'); nl >= 0 {
+					snipEnd = snipOff + nl
+				}
+				byteLen := clampUTF8PrefixBytes(doc.text[snipOff:snipEnd], 400)
+				blk := scoredBlock{lineIdx: lineIdx, byteOff: snipOff, byteLen: byteLen}
 				allNodeHits = append(allNodeHits, forestHitNode{
 					paperID:    paperID,
 					doc:        doc,
@@ -127,6 +152,7 @@ func (s *Searcher) buildForest(
 					paperRRF:   paperRRF,
 					paperAdded: paperAdded,
 					bestBlock:  blk,
+					fallback:   true,
 				})
 				break
 			}
@@ -274,7 +300,7 @@ func (s *Searcher) buildForest(
 			if !included[nd.ID] {
 				continue
 			}
-			nh, isDirect := g.hitByNode[nd.ID]
+			nh, hasHit := g.hitByNode[nd.ID]
 			fn := ForestNode{
 				ID:     nd.ID,
 				Title:  nd.Title,
@@ -288,9 +314,9 @@ func (s *Searcher) buildForest(
 				},
 				Tokens:    nd.Tokens,
 				Hash:      nd.Hash,
-				DirectHit: isDirect,
+				DirectHit: hasHit && !nh.fallback,
 			}
-			if isDirect {
+			if hasHit {
 				fn.Score = nh.score
 				if idx < forestSnippetTopPapers && nd.ID == g.bestNodeID {
 					snip := s.buildBlockSnippet(g.bestDoc, nh.bestBlock, layoutsBySeq[g.bestDoc.seq], terms)
@@ -381,4 +407,20 @@ func truncateRunes(s string, maxRunes int) string {
 		return s
 	}
 	return string(rs[:maxRunes])
+}
+
+// clampUTF8PrefixBytes returns the largest byte length <= maxBytes that ends on
+// a valid UTF-8 rune boundary in s.
+func clampUTF8PrefixBytes(s string, maxBytes int) int {
+	if maxBytes <= 0 || len(s) == 0 {
+		return 0
+	}
+	if len(s) <= maxBytes {
+		return len(s)
+	}
+	n := maxBytes
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return n
 }

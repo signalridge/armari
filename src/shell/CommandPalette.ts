@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { getOpClient } from "../api/client";
 import type { FileRefView, LocatorView, PaperSearchHitView } from "../api/ops.gen";
 import { appStore, closeCmdk, navigate, openReader } from "./app";
-import { selectPaper, setSearchQuery } from "../features/library/state";
+import { selectPaper, setDetailTab, setSearchQuery } from "../features/library/state";
 import { badge, keycap } from "../ui/badge";
 import { dialog } from "../ui/dialog";
 import { icon, type IconName } from "../ui/icons";
@@ -33,16 +33,18 @@ function actionCategoryIcon(category: ActionCategory): IconName {
 
 
 /**
- * Badge text for a passage hit; notes have no page, so they are labelled by kind,
- * and annotation hits (highlighted quote or comment) are labelled as annotations.
+ * Badge text for a passage hit; notes and abstracts have no PDF page, so they
+ * are labelled by kind, and annotation hits carry both kind and page.
  */
 export function passageBadgeLabel(
   p: { kind?: string; section?: string; locator?: { page?: number } | null },
   notesLabel: string,
   pageLabel: (page: number) => string,
   annotationsLabel: string,
+  abstractLabel = "Abstract",
 ): string {
   if (p.kind === "note") return notesLabel;
+  if (p.kind === "abstract") return abstractLabel;
   if (p.kind === "annotation") return `${annotationsLabel} · ${pageLabel(p.locator?.page ?? 1)}`;
   return `${p.section || "§"} · ${pageLabel(p.locator?.page ?? 1)}`;
 }
@@ -136,16 +138,28 @@ function scheduleSearch(query: string, onRefresh: () => void): void {
     searchTimer = null;
     const start = performance.now();
     const client = getOpClient();
-    const [paperRes] = await Promise.allSettled([
-      client.paper.search({ query: trimmed, matchAny: state.matchAny || undefined, page: { limit: 5 } }),
-    ]);
-    if (seq !== searchSeq) return;
+    let allPapers: PaperSearchHitView[] = [];
+    let matchAnyTerms: string[] = [];
+    try {
+      const res = await client.paper.search({
+        query: trimmed,
+        matchAny: state.matchAny || undefined,
+        page: { limit: 5 },
+      });
+      if (seq !== searchSeq) return;
+      allPapers = res.data ?? [];
+      matchAnyTerms = res.matchAnyTerms ?? [];
+    } catch {
+      if (seq !== searchSeq) return;
+    }
     state.latencyMs = Math.max(1, Math.round(performance.now() - start));
-    const allPapers = paperRes.status === "fulfilled" ? paperRes.value.data ?? [] : [];
+    // Diversify passage hits across papers (round-robin: 1 per paper first, then backfill).
     const flatSnippets: CmdkSnippetHit[] = [];
-    for (const paper of allPapers) {
-      for (const sn of paper.snippets ?? []) {
-        if (flatSnippets.length >= 3) break;
+    for (let slot = 0; slot < 3 && flatSnippets.length < 3; slot++) {
+      let added = false;
+      for (const paper of allPapers) {
+        const sn = paper.snippets?.[slot];
+        if (!sn) continue;
         flatSnippets.push({
           hitId: sn.hitId || `${paper.paperId}:${sn.sectionId || flatSnippets.length}`,
           paperId: paper.paperId,
@@ -157,13 +171,14 @@ function scheduleSearch(query: string, onRefresh: () => void): void {
           file: sn.file ?? paper.file,
           locator: sn.locator,
         });
+        added = true;
+        if (flatSnippets.length >= 3) break;
       }
-      if (flatSnippets.length >= 3) break;
+      if (!added) break;
     }
     state.passages = flatSnippets;
     state.papers = allPapers.slice(0, 4);
-    state.matchAnyTerms =
-      (paperRes.status === "fulfilled" ? paperRes.value.matchAnyTerms : undefined) ?? [];
+    state.matchAnyTerms = matchAnyTerms;
     state.searching = false;
     state.activeIndex = 0;
     onRefresh();
@@ -210,7 +225,14 @@ export function renderCommandPalette(
         id: `pas:${p.hitId}`,
         run: () => {
           closeCmdk();
-          openReader(p.paperId, p.locator?.attachmentId || p.file?.attachmentId, p.locator?.page, p.locator ?? null);
+          const attId = p.locator?.attachmentId || p.file?.attachmentId;
+          if (p.kind === "note" || p.kind === "abstract" || !attId) {
+            selectPaper(p.paperId);
+            setDetailTab(p.kind === "note" ? "notes" : "info");
+            navigate({ name: "library" });
+            return;
+          }
+          openReader(p.paperId, attId, p.locator?.page, p.locator ?? null);
         },
       });
     }
@@ -332,7 +354,13 @@ export function renderCommandPalette(
               const cleanTitle = sanitizePaperText(p.title);
               const cleanText = sanitizePaperText(p.text);
               const windowed = windowSnippetAroundHit(p.text, p.highlights);
-              const badgeText = passageBadgeLabel(p, m.detailTabNotes(), (n) => m.listPageLabel(String(n)), m.detailTabAnnotations());
+              const badgeText = passageBadgeLabel(
+                p,
+                m.detailTabNotes(),
+                (n) => m.listPageLabel(String(n)),
+                m.detailTabAnnotations(),
+                m.abstractHeading(),
+              );
               return listItem({
                 id: `cmdk-passage-${myIdx}`,
                 role: "listitem",

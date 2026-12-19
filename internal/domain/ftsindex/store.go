@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 var errNilTx = errors.New("ftsindex: nil transaction")
@@ -26,6 +27,32 @@ type PaperBodyDoc struct {
 	Body     string
 }
 
+// indexBlockLines indexes each '\n'-delimited block independently via IndexText
+// so CJK gap joining stays confined within a single heading/paragraph/table row
+// and never synthesizes cross-block bigrams across block boundaries.
+func indexBlockLines(s string) string {
+	if s == "" {
+		return ""
+	}
+	if !strings.ContainsRune(s, '\n') {
+		return IndexText(s)
+	}
+	lines := strings.Split(s, "\n")
+	var b strings.Builder
+	b.Grow(len(s) * 2)
+	for _, line := range lines {
+		idx := IndexText(line)
+		if idx == "" {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(idx)
+	}
+	return b.String()
+}
+
 // InsertPaperBody indexes an attachment's headings and body into paper_body_fts
 // under rowid = docSeq.
 func InsertPaperBody(ctx context.Context, tx *sql.Tx, docSeq int64, doc PaperBodyDoc) error {
@@ -35,8 +62,8 @@ func InsertPaperBody(ctx context.Context, tx *sql.Tx, docSeq int64, doc PaperBod
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO paper_body_fts(rowid, headings, body) VALUES (?, ?, ?)`,
 		docSeq,
-		IndexText(doc.Headings),
-		IndexText(doc.Body),
+		indexBlockLines(doc.Headings),
+		indexBlockLines(doc.Body),
 	); err != nil {
 		return fmt.Errorf("ftsindex: insert paper body %d: %w", docSeq, err)
 	}

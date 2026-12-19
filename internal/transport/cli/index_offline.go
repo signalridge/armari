@@ -24,7 +24,7 @@ type offlineLibraryTarget struct {
 
 // resolveOfflineLibraryTarget refuses execution while a resident daemon is running
 // and resolves the target library's DB directory and attachment directory.
-func resolveOfflineLibraryTarget(ctx context.Context, opts Options, flags *GlobalFlags) (offlineLibraryTarget, error) {
+func resolveOfflineLibraryTarget(ctx context.Context, opts Options, flags *GlobalFlags, readOnly bool) (offlineLibraryTarget, error) {
 	dataDir := ResolveDataDir(flags)
 	if dataDir == "" {
 		return offlineLibraryTarget{}, errs.New(errs.CodeInvalidArgument, "data directory is required")
@@ -48,14 +48,22 @@ func resolveOfflineLibraryTarget(ctx context.Context, opts Options, flags *Globa
 	libDir := strings.TrimSpace(flags.LibraryDir)
 
 	devDBPath := filepath.Join(absData, device.DBFileName)
+	selector := strings.TrimSpace(flags.Library)
 	if _, statErr := os.Stat(devDBPath); statErr == nil {
-		dev, openErr := device.Open(ctx, absData, device.Options{AppVersion: strings.TrimSpace(opts.Version)})
+		var (
+			dev     *device.Store
+			openErr error
+		)
+		if readOnly {
+			dev, openErr = device.OpenExisting(ctx, absData, device.Options{AppVersion: strings.TrimSpace(opts.Version)})
+		} else {
+			dev, openErr = device.Open(ctx, absData, device.Options{AppVersion: strings.TrimSpace(opts.Version)})
+		}
 		if openErr != nil {
 			return offlineLibraryTarget{}, errs.Wrap(errs.CodeUnavailable, "open device database", openErr)
 		}
 		defer func() { _ = dev.Close() }()
 
-		selector := strings.TrimSpace(flags.Library)
 		var binding device.LibraryBinding
 		if selector != "" {
 			b, gErr := dev.GetLibrary(ctx, selector)
@@ -101,6 +109,8 @@ func resolveOfflineLibraryTarget(ctx context.Context, opts Options, flags *Globa
 				libDir = binding.AttachmentDir
 			}
 		}
+	} else if selector != "" {
+		return offlineLibraryTarget{}, errs.New(errs.CodeNotFound, fmt.Sprintf("library %q not found (no device registry in %s)", selector, absData))
 	}
 
 	if libDir == "" {
@@ -156,7 +166,7 @@ func attachIndexOfflineFlags(cmd *cobra.Command, opts Options, flags *GlobalFlag
 		if flags.DryRun {
 			return errs.New(errs.CodeUnsupported, "offline index rebuild does not support --dry-run")
 		}
-		target, err := resolveOfflineLibraryTarget(c.Context(), opts, flags)
+		target, err := resolveOfflineLibraryTarget(c.Context(), opts, flags, false)
 		if err != nil {
 			return err
 		}

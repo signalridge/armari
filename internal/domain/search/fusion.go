@@ -9,8 +9,7 @@ type weightedPaperList struct {
 }
 
 // fuseWeightedPaperRRF fuses ranked paper ID lists using weighted reciprocal
-// rank fusion with qmd-style top-rank bonuses (+0.05 for #1, +0.02 for #2-#3):
-// score(p) = sum_l w_l / (rrfK + rank_l(p)) + topRankBonus(p), where rank is 1-based.
+// rank fusion: score(p) = sum_l w_l / (rrfK + rank_l(p)), where rank is 1-based.
 // Duplicate paper IDs within a single list are counted once at their best rank.
 func fuseWeightedPaperRRF(lists ...weightedPaperList) (map[string]float64, []string) {
 	capHint := 0
@@ -18,7 +17,6 @@ func fuseWeightedPaperRRF(lists ...weightedPaperList) (map[string]float64, []str
 		capHint += len(l.ids)
 	}
 	scores := make(map[string]float64, capHint)
-	topRank := make(map[string]int, capHint)
 	order := make([]string, 0, capHint)
 
 	for _, l := range lists {
@@ -35,18 +33,8 @@ func fuseWeightedPaperRRF(lists ...weightedPaperList) (map[string]float64, []str
 			rank++
 			if _, ok := scores[id]; !ok {
 				order = append(order, id)
-				topRank[id] = rank
-			} else if rank < topRank[id] {
-				topRank[id] = rank
 			}
 			scores[id] += l.weight / (rrfK + float64(rank))
-		}
-	}
-	for id, best := range topRank {
-		if best == 1 {
-			scores[id] += rrfTop1Bonus
-		} else if best <= 3 {
-			scores[id] += rrfTop3Bonus
 		}
 	}
 	return scores, order
@@ -109,24 +97,4 @@ func mergeBodyRankHits(andHits, nearHits []paperRankHit) []string {
 		out[i] = it.id
 	}
 	return out
-}
-
-// fuseRRF fuses ranked int64 ID lists with unit-weight reciprocal rank fusion
-// 1/(rrfK+rank), returning scores and first-seen ID order.
-func fuseRRF(lists ...[]int64) (map[int64]float64, []int64) {
-	n := 0
-	for _, l := range lists {
-		n += len(l)
-	}
-	scores := make(map[int64]float64, n)
-	order := make([]int64, 0, n)
-	for _, l := range lists {
-		for i, id := range l {
-			if _, ok := scores[id]; !ok {
-				order = append(order, id)
-			}
-			scores[id] += 1.0 / (rrfK + float64(i+1))
-		}
-	}
-	return scores, order
 }

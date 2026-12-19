@@ -224,12 +224,11 @@ func populateRealPaperDocsFromV1Chunks(ctx context.Context, srcRO *sql.DB, dst *
 
 	const batchSize = 250
 	var (
-		cur      *rawAtt
-		batch    []*rawAtt
-		total    int
-		samples  []cachedPreparedTemplate
-		sampleMu sync.Mutex
-		nowMS    = time.Now().UnixMilli()
+		cur     *rawAtt
+		batch   []*rawAtt
+		total   int
+		samples []cachedPreparedTemplate
+		nowMS   = time.Now().UnixMilli()
 	)
 
 	commitBatch := func(items []*rawAtt) error {
@@ -311,8 +310,9 @@ func populateRealPaperDocsFromV1Chunks(ctx context.Context, srcRO *sql.DB, dst *
 					return err
 				}
 				total++
-				// Keep 500 diverse real prepared docs in RAM for 116k-scale expansion.
-				sampleMu.Lock()
+				// Keep 500 diverse real prepared docs in RAM for Phase B 116k-row
+				// template-expanded scale stress testing (note: Phase B validates
+				// SQLite/FTS/L2 scale latency, not 116k unique-PDF parse fidelity).
 				if len(samples) < 500 && total%60 == 1 {
 					samples = append(samples, cachedPreparedTemplate{
 						headings: p.HeadingsText,
@@ -320,7 +320,6 @@ func populateRealPaperDocsFromV1Chunks(ctx context.Context, srcRO *sql.DB, dst *
 						record:   p.Record,
 					})
 				}
-				sampleMu.Unlock()
 			}
 			return nil
 		})

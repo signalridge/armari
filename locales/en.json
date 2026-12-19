@@ -548,7 +548,7 @@
   "@settingsMcpSnippets": {
     "description": "UI label for settings mcpSnippets."
   },
-  "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers/read_paper contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
+  "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
   "@settingsMcpPrivacyWarning": {
     "description": "UI label for settings mcpPrivacyWarning."
   },

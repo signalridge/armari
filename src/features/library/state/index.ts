@@ -18,6 +18,7 @@ export {
   rejectPaperCandidates,
   resolveTagColor,
   selectPaper,
+  setDetailTab,
   setSearchQuery,
   setSelection,
   setSort,

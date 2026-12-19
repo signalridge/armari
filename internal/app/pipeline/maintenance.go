@@ -446,10 +446,19 @@ func (d Deps) runRebuildIndexStage(ctx context.Context, job *river.Job[RebuildIn
 			return err
 		}
 		if args.RebuildAllDerived {
-			if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
+			// Preserve paid external/cloud parser results (mineru, paddleocr, docling,
+			// grobid) matching offline --drop-derived (MF-4). Only clear builtin rows
+			// and only enqueue parse.builtin for attachments lacking a valid external parse.
+			var extCount int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE lower(parser) <> ?`, parse.BuiltinName).Scan(&extCount); err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs`); err != nil {
+			if extCount == 0 {
+				if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE lower(parser) = ?`, parse.BuiltinName); err != nil {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_embeddings`); err != nil {
@@ -458,7 +467,34 @@ func (d Deps) runRebuildIndexStage(ctx context.Context, job *river.Job[RebuildIn
 			if err := BumpMetaGenTx(ctx, tx, "paper_body_fts_gen"); err != nil {
 				return err
 			}
-			if err := d.enqueueDerivedRebuildsTx(ctx, tx, runTag, atts, paperIDs); err != nil {
+			preservedExt := make(map[string]bool)
+			if extCount > 0 {
+				erows, err := tx.QueryContext(ctx, `
+					SELECT d.attachment_id
+					FROM paper_docs d
+					JOIN attachments a ON a.id = d.attachment_id
+					WHERE d.status = 'ok'
+					  AND lower(d.parser) <> ?
+					  AND d.attachment_sha256 = a.sha256
+				`, parse.BuiltinName)
+				if err != nil {
+					return err
+				}
+				for erows.Next() {
+					var attID string
+					if err := erows.Scan(&attID); err != nil {
+						_ = erows.Close()
+						return err
+					}
+					preservedExt[attID] = true
+				}
+				if err := erows.Err(); err != nil {
+					_ = erows.Close()
+					return err
+				}
+				_ = erows.Close()
+			}
+			if err := d.enqueueDerivedRebuildsTx(ctx, tx, runTag, atts, paperIDs, preservedExt); err != nil {
 				return err
 			}
 			if _, err := d.DB.ConsumeRebuildFlagTx(ctx, tx, nil); err != nil {
@@ -561,7 +597,7 @@ func extractFTSFieldsFromStoredDoc(text string, outline docjson.Outline) (string
 			refSpans = append(refSpans, [2]int{n.Off, n.Off + n.Len})
 			continue
 		}
-		if n.Kind == docjson.OutlineKindSection && strings.TrimSpace(n.Title) != "" {
+		if n.Kind == docjson.OutlineKindSection && strings.TrimSpace(n.Title) != "" && n.Title != "Front Matter" {
 			headings = append(headings, n.Title)
 		}
 	}
@@ -594,7 +630,7 @@ func extractFTSFieldsFromStoredDoc(text string, outline docjson.Outline) (string
 	return strings.Join(headings, "\n"), strings.Join(bodyLines, "\n")
 }
 
-func (d Deps) enqueueDerivedRebuildsTx(ctx context.Context, tx *sql.Tx, runTag string, atts []rebuildAttItem, paperIDs []string) error {
+func (d Deps) enqueueDerivedRebuildsTx(ctx context.Context, tx *sql.Tx, runTag string, atts []rebuildAttItem, paperIDs []string, preservedExt map[string]bool) error {
 	if d.Sched == nil {
 		return nil
 	}
@@ -619,6 +655,9 @@ func (d Deps) enqueueDerivedRebuildsTx(ctx context.Context, tx *sql.Tx, runTag s
 			ResetPaperCancel: false,
 		}, nil); err != nil && !errors.Is(err, sched.ErrCanceled) {
 			return fmt.Errorf("rebuild enqueue identify %s: %w", a.attID, err)
+		}
+		if preservedExt[a.attID] {
+			continue
 		}
 		pArgs := ParseBuiltinJobArgs{
 			PaperID:          a.paperID,

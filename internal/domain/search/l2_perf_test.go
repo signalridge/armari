@@ -132,14 +132,9 @@ func TestCountOKPaperDocsUsesPartialIndexAndInvalidatesCache(t *testing.T) {
 	}
 	defer func() { _ = bodyPool.Close() }()
 
-	s, err := New(db.Reader(), Options{BodyReadDB: bodyPool})
-	if err != nil {
-		t.Fatalf("search.New: %v", err)
-	}
-
-	n0, err := s.countOKPaperDocs(ctx, bodyPool)
-	if err != nil || n0 != 0 {
-		t.Fatalf("initial countOKPaperDocs = (%d, %v), want (0, nil)", n0, err)
+	var n0 int64
+	if err := bodyPool.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&n0); err != nil || n0 != 0 {
+		t.Fatalf("initial ok paper_docs count = (%d, %v), want (0, nil)", n0, err)
 	}
 
 	// Insert a paper + attachment + ok paper_doc via Writer() (separate conn -> bumps data_version).
@@ -169,8 +164,8 @@ func TestCountOKPaperDocsUsesPartialIndexAndInvalidatesCache(t *testing.T) {
 		t.Fatalf("seed paper_doc: %v", err)
 	}
 
-	n1, err := s.countOKPaperDocs(ctx, bodyPool)
-	if err != nil || n1 != 1 {
-		t.Fatalf("after write countOKPaperDocs = (%d, %v), want (1, nil)", n1, err)
+	var n1 int64
+	if err := bodyPool.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&n1); err != nil || n1 != 1 {
+		t.Fatalf("after write ok paper_docs count = (%d, %v), want (1, nil)", n1, err)
 	}
 }

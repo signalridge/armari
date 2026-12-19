@@ -726,7 +726,7 @@ export interface Messages {
   /**
    * UI label for settings mcpPrivacyWarning.
    *
-   * `Privacy notice: absolute paths returned by search_papers/read_paper contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.`
+   * `Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.`
    */
   settingsMcpPrivacyWarning(): string;
   /**
@@ -12821,7 +12821,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "Model ID",
       "settingsMcpWriteTools": "Write Tools (all off by default, opt-in individually)",
       "settingsMcpSnippets": "Client Config Snippets",
-      "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers/read_paper contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
+      "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
       "settingsCopySnippet": "Copy Config",
       "settingsBackupTitle": "Full Backup",
       "settingsBackupIncludeLinked": "Copy linked attachments too (become managed on restore)",
@@ -14655,7 +14655,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "Modell-ID",
       "settingsMcpWriteTools": "Schreibwerkzeuge (standardmäßig aus, einzeln aktivierbar)",
       "settingsMcpSnippets": "Client-Konfigurationsvorlagen",
-      "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers/read_paper enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
+      "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
       "settingsCopySnippet": "Konfiguration kopieren",
       "settingsBackupTitle": "Vollständige Sicherung",
       "settingsBackupIncludeLinked": "Verknüpfte Anhänge mitkopieren (werden bei Wiederherstellung verwaltet)",
@@ -16489,7 +16489,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "モデル ID",
       "settingsMcpWriteTools": "書き込みツール（既定はすべてオフ、個別に有効化）",
       "settingsMcpSnippets": "クライアント設定スニペット",
-      "settingsMcpPrivacyWarning": "注意：search_papers / read_paper が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
+      "settingsMcpPrivacyWarning": "注意：search_papers が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
       "settingsCopySnippet": "設定をコピー",
       "settingsBackupTitle": "完全バックアップ",
       "settingsBackupIncludeLinked": "リンク添付ファイルもコピー（復元時に managed へ変換）",
@@ -18323,7 +18323,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "模型 ID",
       "settingsMcpWriteTools": "写入工具（默认全关，逐项开启）",
       "settingsMcpSnippets": "客户端配置片段（一键复制）",
-      "settingsMcpPrivacyWarning": "安全提示：search_papers 与 read_paper 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
+      "settingsMcpPrivacyWarning": "安全提示：search_papers 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
       "settingsCopySnippet": "复制配置",
       "settingsBackupTitle": "完整备份",
       "settingsBackupIncludeLinked": "一并复制 linked 附件（恢复后转为 managed）",
@@ -20157,7 +20157,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "模型 ID",
       "settingsMcpWriteTools": "寫入工具（預設全關，逐項啟用）",
       "settingsMcpSnippets": "用戶端設定片段",
-      "settingsMcpPrivacyWarning": "隱私提醒：search_papers 與 read_paper 回傳的絕對路徑包含您的使用者目錄名稱，且 MCP 用戶端可能會將讀取的內容轉送至其 LLM 供應商，此過程不受 armari 控制。",
+      "settingsMcpPrivacyWarning": "隱私提醒：search_papers 回傳的絕對路徑包含您的使用者目錄名稱，且 MCP 用戶端可能會將讀取的內容轉送至其 LLM 供應商，此過程不受 armari 控制。",
       "settingsCopySnippet": "複製設定",
       "settingsBackupTitle": "完整備份",
       "settingsBackupIncludeLinked": "一併複製 linked 附件（還原後轉為 managed）",

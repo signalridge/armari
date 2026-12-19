@@ -120,7 +120,7 @@
   "settingsModelName": "モデル ID",
   "settingsMcpWriteTools": "書き込みツール（既定はすべてオフ、個別に有効化）",
   "settingsMcpSnippets": "クライアント設定スニペット",
-  "settingsMcpPrivacyWarning": "注意：search_papers / read_paper が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
+  "settingsMcpPrivacyWarning": "注意：search_papers が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
   "settingsCopySnippet": "設定をコピー",
   "settingsBackupTitle": "完全バックアップ",
   "settingsBackupIncludeLinked": "リンク添付ファイルもコピー（復元時に managed へ変換）",

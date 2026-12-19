@@ -24,39 +24,6 @@ func (s *Searcher) syncVectorIndex(ctx context.Context, modelID string) error {
 	return loadable.EnsureLoaded(ctx, s.vsource, modelID)
 }
 
-func (s *Searcher) buildRelatedAllowBitmap(ctx context.Context, excludePaperID string, excludePrivate bool) (*vindex.Bitmap, error) {
-	excluded, err := hasExcludedPapers(ctx, s.db, excludePrivate)
-	if err != nil {
-		return nil, err
-	}
-	if !excluded {
-		return nil, nil
-	}
-
-	q := `SELECT seq FROM papers WHERE deleted_at IS NULL AND id <> ?`
-	if excludePrivate {
-		q += ` AND private = 0`
-	}
-	rows, err := s.db.QueryContext(ctx, q, excludePaperID)
-	if err != nil {
-		return nil, fmt.Errorf("search: query related candidate seqs: %w", err)
-	}
-	defer rows.Close()
-
-	bm := vindex.NewBitmap()
-	for rows.Next() {
-		var seq int64
-		if err := rows.Scan(&seq); err != nil {
-			return nil, fmt.Errorf("search: scan related candidate seq: %w", err)
-		}
-		bm.Add(seq)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("search: iterate related candidate seqs: %w", err)
-	}
-	return bm, nil
-}
-
 // loadPaperDocsForL2 batch-loads ok paper_docs rows for L2 scoring.
 // Deliberately omits layout_z so L2 only transfers outline_json and text_z.
 func (s *Searcher) loadPaperDocsForL2(ctx context.Context, paperIDs []string, excludePrivate bool) ([]rawPaperDoc, error) {
@@ -986,11 +953,7 @@ func (s *Searcher) paperEmbeddingVec(ctx context.Context, paperID, modelID strin
 	if len(raw) == 0 {
 		return nil, nil
 	}
-	vec := make([]int8, len(raw))
-	for i, b := range raw {
-		vec[i] = int8(b)
-	}
-	return vec, nil
+	return vindex.DecodeInt8(raw), nil
 }
 
 func (s *Searcher) loadCitationRelations(

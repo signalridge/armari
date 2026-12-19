@@ -32,7 +32,7 @@ export function resolveTagDotIndex(color: string | undefined, fallbackIdx = 0): 
   return ((Math.abs(fallbackIdx) % 6) + 1) as TagDotIndex;
 }
 
-function stripMarkdownSyntax(raw: string): string {
+export function stripMarkdownSyntax(raw: string): string {
   return sanitizePaperText(raw)
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

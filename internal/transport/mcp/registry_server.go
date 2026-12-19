@@ -436,19 +436,6 @@ func prepareMCPBudgetArgs(rawArgs []byte, hasBudget, hasMaxTokens, hasOutputSche
 	}
 
 	modified := false
-	if hasMaxTokens {
-		if reqMaxTokens, ok := parsePositiveJSONInt(argsMap["maxTokens"]); ok {
-			opTokens := reqMaxTokens
-			if hasOutputSchema {
-				opTokens = max(1, reqMaxTokens/2)
-			}
-			if opTokens != reqMaxTokens {
-				argsMap["maxTokens"] = opTokens
-				modified = true
-			}
-		}
-	}
-
 	if hasBudget {
 		if rawBudget, ok := argsMap["budget"].(map[string]any); ok && rawBudget != nil {
 			if reqMaxBytes, ok := parsePositiveJSONInt(rawBudget["maxBytes"]); ok {
@@ -460,6 +447,19 @@ func prepareMCPBudgetArgs(rawArgs []byte, hasBudget, hasMaxTokens, hasOutputSche
 				plan.budgetMap = budgetCopy
 				plan.reqMaxBytes = reqMaxBytes
 				plan.opMaxBytes = opMaxBytes
+				modified = true
+			}
+		}
+	}
+
+	// Only halve maxTokens on dual-output tools when the caller explicitly set
+	// budget.maxBytes; otherwise preserve requested maxTokens identically to
+	// CLI/HTTP so pagination cursors stay consistent across transports.
+	if hasMaxTokens && hasOutputSchema && plan.reqMaxBytes > 0 {
+		if reqMaxTokens, ok := parsePositiveJSONInt(argsMap["maxTokens"]); ok {
+			opTokens := max(1, reqMaxTokens/2)
+			if opTokens != reqMaxTokens {
+				argsMap["maxTokens"] = opTokens
 				modified = true
 			}
 		}

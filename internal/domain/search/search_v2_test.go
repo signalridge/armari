@@ -7,9 +7,11 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 )
 
@@ -1086,5 +1088,216 @@ func TestSearchV2_MultiQueryCircuitBreakerAndSemAvailMerge(t *testing.T) {
 	}
 	if !strings.Contains(resPartial.DegradedReason, "partial timeout") {
 		t.Fatalf("Minor 18: expected degraded reason preserved, got %q", resPartial.DegradedReason)
+	}
+}
+
+func TestSearchV2_NoHighDFMultiWordRecallCliffAt1000Docs(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Seed 1,000 parsed docs: 500 with "alpha" alone (df=50.5%), 495 with "beta"
+	// alone (df=50.0%), and 5 needles with BOTH "alpha" and "beta" only in body
+	// (neutral titles). Removing multi-word high-DF body skipping MUST keep R@10=1.0.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const totalDocs = 1000
+	needleSet := make(map[string]bool)
+	for i := 1; i <= totalDocs; i++ {
+		pid := fmt.Sprintf("p-df-%04d", i)
+		attID := fmt.Sprintf("att-df-%04d", i)
+		sha := fmt.Sprintf("sha-df-%04d", i)
+		var body string
+		switch {
+		case i <= 5:
+			body = "Deep experimental section combining alpha and beta together in one sentence."
+			needleSet[pid] = true
+		case i <= 505:
+			body = "Discussion mentioning alpha parameter exclusively."
+		default:
+			body = "Discussion mentioning beta parameter exclusively."
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, added_at, updated_at)
+			VALUES (?, ?, 'ok', 'article', 'Generic Study', ?, ?)
+		`, pid, i, i, i); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, state, added_at)
+			VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 10, 1, 1, 'ok', 1)
+		`, attID, pid, pid+".pdf", sha); err != nil {
+			t.Fatal(err)
+		}
+		tz, cErr := paperdoc.Compress([]byte(body))
+		if cErr != nil {
+			t.Fatal(cErr)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO paper_docs(seq, attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, page_count, text_chars, outline_json, text_z, updated_at)
+			VALUES (?, ?, ?, ?, 'builtin', '2.0.0', 'cfg', 'ok', 1, ?, '{}', ?, 1)
+		`, i, attID, pid, sha, len(body), tz); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO paper_body_fts(rowid, headings, body) VALUES (?, '', ?)
+		`, i, body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "alpha beta",
+		DisableSemantic: true,
+		Limit:           10,
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers at 1000 docs: %v", err)
+	}
+	found := 0
+	for _, h := range res.Hits {
+		if needleSet[h.PaperID] {
+			found++
+		}
+	}
+	if found != 5 {
+		t.Fatalf("high-DF multi-word recall cliff at 1000 docs: recalled %d/5 needles (hits=%d)", found, len(res.Hits))
+	}
+}
+
+func TestSearchV2_PureSemanticForestNoScoreMixingAndAccurateLocator(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/sem-forest#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	// Paper A: best semantic cosine match [1,0,0,0], zero lexical overlap, Abstract on page 1 with CJK text & rect.
+	insertPaper(t, db, seedPaper{id: "p-sem-best", seq: 1, title: "Semantic Leader", addedAt: 1000})
+	rectPage1 := model.Rect{72, 120, 500, 180}
+	longCJK := strings.Repeat("神经网络语音合成与残差量化表征", 35)
+	insertPaperDocBlocks(t, db, "p-sem-best", "att-sem-best", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "Cover Note", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Front cover preamble.", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockHeading, Level: 1, Text: "Abstract", Spans: []docjson.Span{{Page: 1}}},
+		{Type: docjson.BlockParagraph, Text: longCJK, Spans: []docjson.Span{{Page: 1, Rect: &rectPage1}}},
+	})
+	insertPaperEmbedding(t, db, "p-sem-best", modelID, []float32{1, 0, 0, 0})
+
+	// Paper B: weaker semantic match [0.6,0.8,0,0], happens to contain query words verbatim.
+	insertPaper(t, db, seedPaper{id: "p-sem-weak", seq: 2, title: "Weaker Semantic With Exact Words", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-sem-weak", "att-sem-weak", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "acoustic codec acoustic codec acoustic codec", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-sem-weak", modelID, []float32{0.6, 0.8, 0, 0})
+
+	emb := &fakeEmbedder{modelID: modelID, dim: 4, vectors: map[string][]float32{"acoustic codec": {1, 0, 0, 0}}}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "acoustic codec",
+		Mode:           search.SearchModeForest,
+		DisableKeyword: true,
+		Limit:          10,
+	})
+	if err != nil {
+		t.Fatalf("pure semantic forest: %v", err)
+	}
+	if len(res.Forest) != 2 {
+		t.Fatalf("expected 2 forest papers, got %d", len(res.Forest))
+	}
+	if res.Forest[0].PaperID != "p-sem-best" {
+		t.Fatalf("pure semantic forest mixed BM25 over RRF: got #1=%s (score=%v), want p-sem-best", res.Forest[0].PaperID, res.Forest[0].Score)
+	}
+	var leadNode *search.ForestNode
+	for i := range res.Forest[0].Nodes {
+		if res.Forest[0].Nodes[i].Title == "Abstract" {
+			leadNode = &res.Forest[0].Nodes[i]
+			break
+		}
+	}
+	if leadNode == nil || leadNode.Snippet == nil || leadNode.Snippet.Locator == nil {
+		t.Fatalf("expected Abstract fallback node with snippet+locator, got %+v", res.Forest[0].Nodes)
+	}
+	if leadNode.DirectHit {
+		t.Fatalf("fallback lead node must report DirectHit=false, got true")
+	}
+	if !utf8.ValidString(leadNode.Snippet.Text) {
+		t.Fatalf("fallback CJK snippet contains invalid UTF-8: %q", leadNode.Snippet.Text)
+	}
+	if leadNode.Snippet.Locator.PageIndex != 1 {
+		t.Fatalf("fallback locator page = %d, want 1", leadNode.Snippet.Locator.PageIndex)
+	}
+	if len(leadNode.Snippet.Locator.Rects) != 1 || leadNode.Snippet.Locator.Rects[0] != rectPage1 {
+		t.Fatalf("fallback locator rects = %+v, want [%+v]", leadNode.Snippet.Locator.Rects, rectPage1)
+	}
+}
+
+func TestSearchV2_GetContentCrossPageLocatorAlignment(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	insertPaper(t, db, seedPaper{id: "p-xpage", seq: 1, title: "Cross-Page Section Paper", addedAt: 1000})
+	rectP0 := model.Rect{50, 100, 500, 140}
+	rectP1 := model.Rect{50, 220, 500, 280}
+	longP0 := strings.Repeat("pagezero_word ", 40)
+	longP1 := strings.Repeat("pageone_word ", 40)
+	insertPaperDocBlocks(t, db, "p-xpage", "att-xpage", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Long Section", Spans: []docjson.Span{{Page: 0, Rect: &rectP0}}},
+		{Type: docjson.BlockParagraph, Text: longP0, Spans: []docjson.Span{{Page: 0, Rect: &rectP0}}},
+		{Type: docjson.BlockParagraph, Text: longP1, Spans: []docjson.Span{{Page: 1, Rect: &rectP1}}},
+	})
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outline, err := s.Outline(ctx, search.OutlineRequest{PaperID: "p-xpage"})
+	if err != nil || len(outline.Attachments) == 0 || len(outline.Attachments[0].Nodes) == 0 {
+		t.Fatalf("GetOutline: %+v err=%v", outline, err)
+	}
+	nodeID := outline.Attachments[0].Nodes[0].ID
+
+	// 1. Node mode pagination across page 0 -> page 1.
+	c1, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-xpage", NodeID: nodeID, MaxTokens: 80})
+	if err != nil || !c1.Truncated || c1.NextCursor == 0 {
+		t.Fatalf("Node page 1 expected truncated, got %+v err=%v", c1, err)
+	}
+	c2, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-xpage", NodeID: nodeID, MaxTokens: 80, Cursor: c1.NextCursor})
+	if err != nil {
+		t.Fatalf("Node page 2: %v", err)
+	}
+	if c2.Locator == nil || c2.Locator.PageIndex != 1 {
+		t.Fatalf("Node mode cross-page locator PageIndex = %+v, want 1", c2.Locator)
+	}
+	if len(c2.Locator.Rects) != 1 || c2.Locator.Rects[0] != rectP1 {
+		t.Fatalf("Node mode cross-page locator Rects = %+v, want [%+v]", c2.Locator.Rects, rectP1)
+	}
+
+	// 2. Pages mode ("1-2") pagination across page 0 -> page 1.
+	p1, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-xpage", Pages: "1-2", MaxTokens: 80})
+	if err != nil || !p1.Truncated || p1.NextCursor == 0 {
+		t.Fatalf("Pages slice 1 expected truncated, got %+v err=%v", p1, err)
+	}
+	p2, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-xpage", Pages: "1-2", MaxTokens: 80, Cursor: p1.NextCursor})
+	if err != nil {
+		t.Fatalf("Pages slice 2: %v", err)
+	}
+	if p2.Locator == nil || p2.Locator.PageIndex != 1 {
+		t.Fatalf("Pages mode cross-page locator PageIndex = %+v, want 1", p2.Locator)
+	}
+	if len(p2.Locator.Rects) != 1 || p2.Locator.Rects[0] != rectP1 {
+		t.Fatalf("Pages mode cross-page locator Rects = %+v, want [%+v]", p2.Locator.Rects, rectP1)
 	}
 }

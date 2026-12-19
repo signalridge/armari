@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/op"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 )
@@ -83,7 +84,7 @@ type PaperGetContentIn struct {
 	Format       string      `json:"format,omitzero" jsonschema:"Output format for tables: markdown (default) or csv"`
 	MaxTokens    int         `json:"maxTokens,omitzero" jsonschema:"Token budget per page (default 4000, max 32000)"`
 	Page         op.Page     `json:"page,omitzero" jsonschema:"Pagination cursor for long sections"`
-	Known        []string    `json:"known,omitzero" jsonschema:"Node/table/page 8-hex hashes already read by the caller (stateless dedupe)"`
+	Known        []string    `json:"known,omitzero" jsonschema:"Node/table/page 8-hex hashes already completely read by the caller (pass only hashes from non-truncated reads for stateless dedupe)"`
 	Budget       op.Budget   `json:"budget,omitzero" jsonschema:"Optional response byte budget"`
 }
 
@@ -388,6 +389,7 @@ func handlePaperGetContent(ctx context.Context, deps SearchDeps, caller op.Calle
 		packedLines, _, budgetTrunc, err := op.PackWithinBudget(lines, in.Budget.MaxBytes, func(prefix []string, trunc bool) (any, error) {
 			cp := out
 			cp.Text = strings.Join(prefix, "\n")
+			cp.Tokens = docjson.EstimateTokens(cp.Text)
 			cp.Truncated = out.Truncated || trunc
 			cp.Warnings = appendTruncated(nil, cp.Truncated)
 			if cp.Truncated {
@@ -407,6 +409,7 @@ func handlePaperGetContent(ctx context.Context, deps SearchDeps, caller op.Calle
 			return PaperGetContentOut{}, err
 		}
 		out.Text = strings.Join(packedLines, "\n")
+		out.Tokens = docjson.EstimateTokens(out.Text)
 		if budgetTrunc {
 			out.Truncated = true
 			res.NextCursor = cursor + len(packedLines)

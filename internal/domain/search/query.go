@@ -234,20 +234,6 @@ func buildPaperWhere(f query.Filter, paperIDs []string, excludePrivate bool) (st
 	return strings.Join(clauses, " AND "), args, nil
 }
 
-// hasExcludedPapers checks quickly whether any row in papers would be excluded
-// by deleted_at IS NOT NULL or (when excludePrivate) private = 1.
-func hasExcludedPapers(ctx context.Context, db *sql.DB, excludePrivate bool) (bool, error) {
-	q := `SELECT EXISTS (SELECT 1 FROM papers WHERE deleted_at IS NOT NULL)`
-	if excludePrivate {
-		q = `SELECT EXISTS (SELECT 1 FROM papers WHERE deleted_at IS NOT NULL OR private = 1)`
-	}
-	var exists int
-	if err := db.QueryRowContext(ctx, q).Scan(&exists); err != nil {
-		return false, fmt.Errorf("search: check excluded papers: %w", err)
-	}
-	return exists != 0, nil
-}
-
 func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []string, excludePrivate bool) (candidateSet, error) {
 	if paperIDs != nil && len(paperIDs) == 0 {
 		return candidateSet{}, nil

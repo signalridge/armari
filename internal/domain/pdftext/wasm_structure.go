@@ -606,6 +606,12 @@ func (d *inProcessDocument) extractLayoutPages(ctx context.Context, maxPages int
 		return nil, nil, fmt.Errorf("get page count: %w", err)
 	}
 	limit := int(int32(cntRes[0]))
+	if limit < 0 {
+		return nil, nil, fmt.Errorf("invalid page count %d", limit)
+	}
+	if limit == 0 {
+		return nil, nil, nil
+	}
 	if maxPages > 0 && maxPages < limit {
 		limit = maxPages
 	}
