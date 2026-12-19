@@ -2,6 +2,7 @@ package extract
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,8 +13,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/llm"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
@@ -35,12 +38,46 @@ func openTestService(t *testing.T) (*store.DB, *Service) {
 	return db, svc
 }
 
+func upsertTestPaperDoc(t *testing.T, db *store.DB, paperID, attID, sha, parser, version string, blocks []docjson.Block) {
+	t.Helper()
+	ctx := context.Background()
+	maxPage := 0
+	for _, b := range blocks {
+		for _, sp := range b.Spans {
+			if sp.Page > maxPage {
+				maxPage = sp.Page
+			}
+		}
+	}
+	pages := make([]docjson.Page, maxPage+1)
+	for i := range pages {
+		pages[i] = docjson.Page{Index: i, Width: 612, Height: 792}
+	}
+	doc := &docjson.Document{
+		Parser:           parser,
+		ParserVersion:    version,
+		ConfigHash:       "cfg-" + version,
+		AttachmentSHA256: sha,
+		Pages:            pages,
+		Blocks:           blocks,
+	}
+	prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha, doc, 1700000000000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc: %v", err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+		return err
+	}); err != nil {
+		t.Fatalf("UpsertTx: %v", err)
+	}
+}
+
 func seedTestPaperWithChunks(t *testing.T, db *store.DB, private bool) (paperID, attID, sha string) {
 	t.Helper()
 	ctx := context.Background()
 	paperID = uuid.Must(uuid.NewV7()).String()
 	attID = uuid.Must(uuid.NewV7()).String()
-	docID := uuid.Must(uuid.NewV7()).String()
 	sha = "a1b2c3d4e5f60123456789abcdef0123456789abcdef0123456789abcdef0123"
 	now := int64(1700000000000)
 
@@ -51,7 +88,7 @@ func seedTestPaperWithChunks(t *testing.T, db *store.DB, private bool) (paperID,
 
 	_, err := db.Writer().ExecContext(ctx, `
 		INSERT INTO papers (id, seq, status, type, title, abstract, private, added_at, updated_at)
-		VALUES (?, 1, 'ok', 'conference', 'SCARF: Self-Supervised Contrastive Learning', 'Abstract text.', ?, ?, ?)
+		VALUES (?, 1, 'ok', 'conference', 'SCARF: Self-Supervised Contrastive Learning', 'SCARF learns representations via contrastive learning on tabular data.', ?, ?, ?)
 	`, paperID, privInt, now, now)
 	if err != nil {
 		t.Fatalf("insert paper: %v", err)
@@ -65,31 +102,23 @@ func seedTestPaperWithChunks(t *testing.T, db *store.DB, private bool) (paperID,
 		t.Fatalf("insert attachment: %v", err)
 	}
 
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES (?, ?, ?, 'builtin', '1', 'cfg1', 'ok', 1, 'derived/x', ?)
-	`, docID, attID, sha, now)
-	if err != nil {
-		t.Fatalf("insert parsed_doc: %v", err)
-	}
-
-	// Abstract chunk (no attachment_id -> no PDF locator per spec.md §5.6).
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count)
-		VALUES (?, NULL, NULL, 'abstract', 'Abstract', 0, 'SCARF learns representations via contrastive learning on tabular data.', 15)
-	`, paperID)
-	if err != nil {
-		t.Fatalf("insert abstract chunk: %v", err)
-	}
-
-	rectsJSON := `[{"page":4,"rect":[72.0,410.0,540.0,468.0]}]`
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, rects, token_count)
-		VALUES (?, ?, ?, 'text', '4 Experiments', 1, 'On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP.', 4, 4, ?, 24)
-	`, paperID, attID, docID, rectsJSON)
-	if err != nil {
-		t.Fatalf("insert pdf chunk: %v", err)
-	}
+	upsertTestPaperDoc(t, db, paperID, attID, sha, "builtin", "2.0.0", []docjson.Block{
+		{
+			ID:          "h1",
+			Type:        docjson.BlockHeading,
+			Level:       1,
+			SectionPath: []string{"4 Experiments"},
+			Text:        "4 Experiments",
+			Spans:       []docjson.Span{docjson.RectSpan(4, model.Rect{72, 380, 300, 400})},
+		},
+		{
+			ID:          "p1",
+			Type:        docjson.BlockParagraph,
+			SectionPath: []string{"4 Experiments"},
+			Text:        "On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP.",
+			Spans:       []docjson.Span{docjson.RectSpan(4, model.Rect{72, 410, 540, 468})},
+		},
+	})
 
 	return paperID, attID, sha
 }
@@ -371,19 +400,43 @@ func TestResultMatchesQuoteNormalizationAndGuards(t *testing.T) {
 func TestLiveShapedExtractionSetsAndPersistsValueInQuote(t *testing.T) {
 	t.Parallel()
 	db, svc := openTestService(t)
-	paperID, attID, _ := seedTestPaperWithChunks(t, db, false)
+	paperID, attID, sha := seedTestPaperWithChunks(t, db, false)
 	ctx := context.Background()
 
-	// Append a real-paper-like chunk containing PDFium U+FFFE soft-hyphen markers
-	// plus overlapping sub-field facts and missing-metric guard.
-	if _, err := db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, kind, section_path, ordinal, text, page_start, page_end, rects, token_count)
-		VALUES (?, ?, 'text', 'Experiments', 99, ?, 5, 5, '[{"page":5,"rect":[72,120,540,320]}]', 120)
-	`, paperID, attID,
-		"On LitSearch, the best dense retrieval model, GritLM-7B, achieves an author\ufffewritten average recall@5 of 74.8%.\n"+
-			"On STS, cl-nagoya/sup-simcse-ja-base achieves 80.49% Spearman's rank correlation coefficient."); err != nil {
-		t.Fatalf("insert extra chunk: %v", err)
-	}
+	// Keep SCARF benchmark block and add real-paper-like block containing PDFium U+FFFE
+	// soft-hyphen markers plus overlapping sub-field facts and missing-metric guard.
+	upsertTestPaperDoc(t, db, paperID, attID, sha, "builtin", "2.0.1", []docjson.Block{
+		{
+			ID:          "h0",
+			Type:        docjson.BlockHeading,
+			Level:       1,
+			SectionPath: []string{"4 Experiments"},
+			Text:        "4 Experiments",
+			Spans:       []docjson.Span{docjson.RectSpan(4, model.Rect{72, 380, 300, 400})},
+		},
+		{
+			ID:          "p0",
+			Type:        docjson.BlockParagraph,
+			SectionPath: []string{"4 Experiments"},
+			Text:        "On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP.",
+			Spans:       []docjson.Span{docjson.RectSpan(4, model.Rect{72, 410, 540, 468})},
+		},
+		{
+			ID:          "h1",
+			Type:        docjson.BlockHeading,
+			Level:       1,
+			SectionPath: []string{"Experiments"},
+			Text:        "Experiments",
+			Spans:       []docjson.Span{docjson.RectSpan(5, model.Rect{72, 90, 300, 110})},
+		},
+		{
+			ID:          "p1",
+			Type:        docjson.BlockParagraph,
+			SectionPath: []string{"Experiments"},
+			Text:        "On LitSearch, the best dense retrieval model, GritLM-7B, achieves an author\ufffewritten average recall@5 of 74.8%. On STS, cl-nagoya/sup-simcse-ja-base achieves 80.49% Spearman's rank correlation coefficient.",
+			Spans:       []docjson.Span{docjson.RectSpan(5, model.Rect{72, 120, 540, 320})},
+		},
+	})
 
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -717,23 +770,13 @@ func TestRealPipelineTableRowsPunctuationRetryOrphansAndSchemaUpgrade(t *testing
 		t.Fatalf("EnsureBuiltinSchemas failed to upgrade existing v1 instructions")
 	}
 
-	if _, err := db.Writer().ExecContext(ctx, `DELETE FROM chunks WHERE paper_id = ?`, paperID); err != nil {
-		t.Fatal(err)
-	}
-	var docID string
-	if err := db.Reader().QueryRowContext(ctx, `SELECT id FROM parsed_docs WHERE attachment_id = ? LIMIT 1`, attID).Scan(&docID); err != nil {
-		t.Fatal(err)
-	}
 	litSearchTableChunk := "Table 2: Retrieval results on LitSearch (%).\nModel Broad R@20 Avg. Specific R@5\nBM25 39.9 50.0\nGritLM-7B 69.7 67.7 77.9 74.3 82.5 89.1 70.8 74.8"
-	simCSEChunk := "the average performance on three datasets: JSICK (test), JSTS (train), and JSTS (val).\nValues in the table represent the Spearman’s rank correlation coefficient multiplied by 100.\ncl-nagoya/sup-simcse-ja-large 81.91"
-	for ord, txt := range []string{litSearchTableChunk, simCSEChunk} {
-		if _, err := db.Writer().ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, token_count)
-			VALUES (?, ?, ?, 'text', '4 Experiments', ?, ?, 5, 5, 60)
-		`, paperID, attID, docID, ord, txt); err != nil {
-			t.Fatal(err)
-		}
-	}
+	simCSEChunk := "the average performance on three datasets: JSICK (test), JSTS (train), and JSTS (val). Values in the table represent the Spearman’s rank correlation coefficient multiplied by 100. cl-nagoya/sup-simcse-ja-large 81.91"
+	upsertTestPaperDoc(t, db, paperID, attID, "a1b2c3d4e5f60123456789abcdef0123456789abcdef0123456789abcdef0123", "builtin", "2.0.1", []docjson.Block{
+		{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"4 Experiments"}, Text: "4 Experiments", Spans: []docjson.Span{docjson.PageSpan(5)}},
+		{ID: "t1", Type: docjson.BlockTable, SectionPath: []string{"4 Experiments"}, Text: litSearchTableChunk, Markdown: litSearchTableChunk, Spans: []docjson.Span{docjson.PageSpan(5)}},
+		{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"4 Experiments"}, Text: simCSEChunk, Spans: []docjson.Span{docjson.PageSpan(5)}},
+	})
 
 	// Attempt 1 returns "،81.91" (leading Arabic comma glitch observed in live v2 run) -> must trigger retry.
 	// Attempt 2 returns clean "81.91", full table-plus-header quote (reaches value_in_quote),
@@ -1082,15 +1125,9 @@ func TestOpenCodeGoStrictNullsMultiSegmentAndSchemaRetry(t *testing.T) {
 	paperRetryID := "paper-ocg-retry"
 	if _, err := db.Writer().ExecContext(ctx, `
 		INSERT INTO papers (id, seq, title, abstract, type, private, added_at, updated_at)
-		VALUES (?, 10, 'MicroSDF', 'MicroSDF abstract.', 'article', 0, 1700000000000, 1700000000000)
+		VALUES (?, 10, 'MicroSDF', 'MicroSDF reconstructs reflective and diffuse surfaces with 94.2% PSNR on DTU.', 'article', 0, 1700000000000, 1700000000000)
 	`, paperRetryID); err != nil {
 		t.Fatalf("insert retry paper: %v", err)
-	}
-	if _, err := db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-		VALUES (?, 'abstract', 'Abstract', 0, 'MicroSDF reconstructs reflective and diffuse surfaces with 94.2% PSNR on DTU.', 30)
-	`, paperRetryID); err != nil {
-		t.Fatalf("insert retry chunk: %v", err)
 	}
 
 	var retryBodies []string
@@ -1184,28 +1221,23 @@ func TestOpenCodeGoStrictNullsMultiSegmentAndSchemaRetry(t *testing.T) {
 
 	// Part 2: Multi-segment OpenCode Go strict-mode response populates every PaperCard section.
 	paperMultiID := "paper-ocg-multi"
+	attMultiID := "att-ocg-multi"
 	if _, err := db.Writer().ExecContext(ctx, `
 		INSERT INTO papers (id, seq, title, abstract, type, private, added_at, updated_at)
-		VALUES (?, 11, 'MicroSDF Multi', 'Abstract.', 'article', 0, 1700000000000, 1700000000000)
+		VALUES (?, 11, 'MicroSDF Multi', 'MicroSDF reconstructs reflective and non-reflective surfaces cleanly.', 'article', 0, 1700000000000, 1700000000000)
 	`, paperMultiID); err != nil {
 		t.Fatalf("insert multi paper: %v", err)
 	}
-	multiChunks := []struct {
-		sec  string
-		text string
-	}{
-		{"Abstract", "MicroSDF reconstructs reflective and non-reflective surfaces cleanly."},
-		{"Method", "MicroSDF uses a microfacet-guided geometry model and dual-branch color blending."},
-		{"Experiments", "On DTU, MicroSDF achieves 31.4 dB PSNR despite slow per-scene optimization. Code: https://example.com/microsdf"},
+	if _, err := db.Writer().ExecContext(ctx, `
+		INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+		VALUES (?, ?, 'main', 'managed', 'multi.pdf', 'application/pdf', 'sha-multi', 100, 1700000000000, 'ok', 1700000000000)
+	`, attMultiID, paperMultiID); err != nil {
+		t.Fatalf("insert multi attachment: %v", err)
 	}
-	for i, ch := range multiChunks {
-		if _, err := db.Writer().ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (?, 'text', ?, ?, ?, 25)
-		`, paperMultiID, ch.sec, i, ch.text); err != nil {
-			t.Fatalf("insert multi chunk %d: %v", i, err)
-		}
-	}
+	upsertTestPaperDoc(t, db, paperMultiID, attMultiID, "sha-multi", "builtin", "2.0.0", []docjson.Block{
+		{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"Method"}, Text: "MicroSDF uses a microfacet-guided geometry model and dual-branch color blending for high-fidelity neural surface reconstruction across specular and diffuse scenes.", Spans: []docjson.Span{docjson.PageSpan(0)}},
+		{ID: "p2", Type: docjson.BlockParagraph, SectionPath: []string{"Experiments"}, Text: "On DTU, MicroSDF achieves 31.4 dB PSNR despite slow per-scene optimization across diverse benchmark lighting conditions and camera viewpoints. Code: https://example.com/microsdf", Spans: []docjson.Span{docjson.PageSpan(1)}},
+	})
 
 	var segCalls atomic.Int32
 	multiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1298,5 +1330,48 @@ func TestOpenCodeGoStrictNullsMultiSegmentAndSchemaRetry(t *testing.T) {
 		len(c.Results) != 1 || len(c.Limitations) != 1 || len(c.FutureWork) != 1 ||
 		c.CodeURL == "" || len(c.Keywords) != 2 {
 		t.Fatalf("expected all PaperCard sections populated across multi-segment strict response, got %+v", c)
+	}
+}
+
+func TestLoadPaperInputs_TitleAbstractFallbackWhenNoPaperDocs(t *testing.T) {
+	t.Parallel()
+	db, svc := openTestService(t)
+	ctx := context.Background()
+	now := int64(1700000000000)
+
+	// Paper A: no paper_docs and empty abstract (bare title only) -> stays empty (ErrNoFulltext / SkippedNoChunks).
+	const paperTitleOnly = "01950000-0000-7000-8000-00000000e101"
+	if _, err := db.Writer().ExecContext(ctx, `
+		INSERT INTO papers (id, seq, status, type, title, abstract, private, added_at, updated_at)
+		VALUES (?, 101, 'ok', 'conference', 'Bitwise Speech Codec with Residual Refinement', '', 0, ?, ?)
+	`, paperTitleOnly, now, now); err != nil {
+		t.Fatalf("insert title-only paper: %v", err)
+	}
+	chunks, _, _, err := svc.loadPaperInputs(ctx, paperTitleOnly)
+	if err != nil {
+		t.Fatalf("loadPaperInputs title-only: %v", err)
+	}
+	if len(chunks) != 0 {
+		t.Fatalf("expected 0 chunks for unparsed paper with empty abstract (SkippedNoChunks contract), got %+v", chunks)
+	}
+
+	// Paper B: no paper_docs, has both title and abstract -> both must be provided to extraction.
+	const paperTitleAbs = "01950000-0000-7000-8000-00000000e102"
+	if _, err := db.Writer().ExecContext(ctx, `
+		INSERT INTO papers (id, seq, status, type, title, abstract, private, added_at, updated_at)
+		VALUES (?, 102, 'ok', 'conference', 'Unified Spacetime Generation', 'We unify spatial and temporal autoregressive modeling.', 0, ?, ?)
+	`, paperTitleAbs, now, now); err != nil {
+		t.Fatalf("insert title+abstract paper: %v", err)
+	}
+	chunks2, _, _, err := svc.loadPaperInputs(ctx, paperTitleAbs)
+	if err != nil {
+		t.Fatalf("loadPaperInputs title+abstract: %v", err)
+	}
+	joined := ""
+	for _, ch := range chunks2 {
+		joined += ch.Text + "\n"
+	}
+	if !strings.Contains(joined, "Unified Spacetime Generation") || !strings.Contains(joined, "spatial and temporal") {
+		t.Fatalf("expected both title and abstract in fallback chunks when no paper_docs, got %+v", chunks2)
 	}
 }

@@ -100,9 +100,6 @@ func TestJobLaneOptsFollowsTheService(t *testing.T) {
 	if o := d.JobLaneOpts(KindParseGROBID); o != nil {
 		t.Fatalf("grobid is not enabled, want the default lane, got %+v", o)
 	}
-	if o := d.JobLaneOpts(KindChunk); o != nil {
-		t.Fatalf("chunk opts = %+v, want nil", o)
-	}
 	if o := (Deps{}).JobLaneOpts(KindParseLayout); o != nil {
 		t.Fatalf("no service manager: %+v", o)
 	}

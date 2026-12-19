@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/pipeline"
-	"github.com/signalridge/armari/internal/domain/chunk"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/privacy"
@@ -21,6 +21,8 @@ import (
 	"github.com/signalridge/armari/internal/platform/secret"
 )
 
+const maxEmbedOutlineHeadings = 32
+
 type servingEmbeddingConfig struct {
 	URL      string `json:"url"`
 	Provider string `json:"provider"`
@@ -28,6 +30,139 @@ type servingEmbeddingConfig struct {
 	Model    string `json:"model"`
 	Dim      int    `json:"dim,omitempty"`
 	ModelID  string `json:"model_id"`
+}
+
+// PaperEmbeddingInput holds the deterministic text and metadata used to compute
+// a single paper-level embedding in paper_embeddings.
+type PaperEmbeddingInput struct {
+	Seq          int64
+	Text         string
+	Fingerprint  string
+	MaxUpdatedAt int64
+	HasContent   bool
+}
+
+// FormatPaperEmbeddingText builds the canonical paper-level embedding input
+// from title, abstract, and level-1 section headings (Spec §5.1).
+func FormatPaperEmbeddingText(title, abstract string, headings []string) string {
+	parts := make([]string, 0, 2+len(headings))
+	if t := strings.TrimSpace(title); t != "" {
+		parts = append(parts, t)
+	}
+	if a := strings.TrimSpace(abstract); a != "" {
+		parts = append(parts, a)
+	}
+	seen := make(map[string]struct{}, len(headings))
+	added := 0
+	for _, h := range headings {
+		h = strings.TrimSpace(h)
+		if h == "" {
+			continue
+		}
+		key := strings.ToLower(h)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		parts = append(parts, h)
+		added++
+		if added >= maxEmbedOutlineHeadings {
+			break
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+func hashPaperEmbeddingText(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:])
+}
+
+func extractLevel1Headings(outlineJSON string) []string {
+	if strings.TrimSpace(outlineJSON) == "" || outlineJSON == "{}" {
+		return nil
+	}
+	var outline docjson.Outline
+	if err := json.Unmarshal([]byte(outlineJSON), &outline); err != nil {
+		return nil
+	}
+	var out []string
+	for _, n := range outline.Nodes {
+		if n.Level != 1 || n.Kind != docjson.OutlineKindSection {
+			continue
+		}
+		if t := strings.TrimSpace(n.Title); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// BuildPaperEmbeddingInput loads a paper's title, abstract, and level-1 outline
+// headings from paper_docs and produces the canonical text and SHA-256
+// fingerprint for paper_embeddings.
+func BuildPaperEmbeddingInput(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, paperID string) (PaperEmbeddingInput, error) {
+	var (
+		seq       int64
+		title     string
+		abstract  string
+		updatedAt int64
+	)
+	err := q.QueryRowContext(ctx, `
+		SELECT seq, COALESCE(title, ''), COALESCE(abstract, ''), updated_at
+		FROM papers
+		WHERE id = ? AND deleted_at IS NULL
+	`, paperID).Scan(&seq, &title, &abstract, &updatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return PaperEmbeddingInput{}, nil
+	}
+	if err != nil {
+		return PaperEmbeddingInput{}, fmt.Errorf("wire: read paper %s for embedding: %w", paperID, err)
+	}
+
+	maxUpdated := updatedAt
+	rows, err := q.QueryContext(ctx, `
+		SELECT pd.outline_json, pd.updated_at
+		FROM paper_docs pd
+		JOIN attachments a ON a.id = pd.attachment_id
+		WHERE pd.paper_id = ? AND pd.status = 'ok'
+		ORDER BY CASE a.role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END, pd.seq ASC
+	`, paperID)
+	if err != nil {
+		return PaperEmbeddingInput{}, fmt.Errorf("wire: read paper_docs outlines for %s: %w", paperID, err)
+	}
+	defer rows.Close()
+
+	var headings []string
+	for rows.Next() {
+		var outlineRaw string
+		var docUpdated int64
+		if err := rows.Scan(&outlineRaw, &docUpdated); err != nil {
+			return PaperEmbeddingInput{}, fmt.Errorf("wire: scan paper_doc outline for %s: %w", paperID, err)
+		}
+		if docUpdated > maxUpdated {
+			maxUpdated = docUpdated
+		}
+		headings = append(headings, extractLevel1Headings(outlineRaw)...)
+	}
+	if err := rows.Err(); err != nil {
+		return PaperEmbeddingInput{}, fmt.Errorf("wire: iterate paper_doc outlines for %s: %w", paperID, err)
+	}
+
+	text := FormatPaperEmbeddingText(title, abstract, headings)
+	if text == "" {
+		return PaperEmbeddingInput{Seq: seq, MaxUpdatedAt: maxUpdated}, nil
+	}
+	return PaperEmbeddingInput{
+		Seq:          seq,
+		Text:         text,
+		Fingerprint:  hashPaperEmbeddingText(text),
+		MaxUpdatedAt: maxUpdated,
+		HasContent:   true,
+	}, nil
 }
 
 func (c *Container) loadActiveEmbeddingModel(ctx context.Context) (embed.ModelSpec, bool, bool, error) {
@@ -60,7 +195,7 @@ func loadActiveEmbeddingModelWithQueryer(ctx context.Context, q interface {
 	spec.SupportsTruncation = trunc != 0
 
 	var hasVectors int
-	if err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM embeddings WHERE model_id = ?)`, spec.ID).Scan(&hasVectors); err != nil {
+	if err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM paper_embeddings WHERE model_id = ?)`, spec.ID).Scan(&hasVectors); err != nil {
 		return embed.ModelSpec{}, false, false, fmt.Errorf("wire: check vectors for model %q: %w", spec.ID, err)
 	}
 	return spec, true, hasVectors != 0, nil
@@ -172,92 +307,6 @@ func (c *Container) currentEmbedConfigGen(ctx context.Context, spec embed.ModelS
 	return hex.EncodeToString(h[:])
 }
 
-type chunkHashPair struct {
-	id          int64
-	contentHash string
-}
-
-func hashPaperFingerprint(paperTitle string, chunks []chunkHashPair) string {
-	h := sha256.New()
-	_, _ = h.Write([]byte(strings.TrimSpace(paperTitle)))
-	for _, c := range chunks {
-		_, _ = fmt.Fprintf(h, "|%d:%s", c.id, c.contentHash)
-	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-func computePaperInputFingerprint(ctx context.Context, q interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}, paperID string) (string, error) {
-	var title string
-	if err := q.QueryRowContext(ctx, `SELECT title FROM papers WHERE id = ?`, paperID).Scan(&title); err != nil {
-		return "", err
-	}
-	rows, err := q.QueryContext(ctx, `
-		SELECT c.id, COALESCE(c.content_hash, '')
-		FROM chunks c
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-		WHERE c.paper_id = ? AND (c.doc_id IS NULL OR pd.is_current = 1)
-		ORDER BY c.ordinal ASC, c.id ASC
-	`, paperID)
-	if err != nil {
-		return "", err
-	}
-	defer rows.Close()
-
-	var chunks []chunkHashPair
-	for rows.Next() {
-		var pair chunkHashPair
-		if err := rows.Scan(&pair.id, &pair.contentHash); err != nil {
-			return "", err
-		}
-		chunks = append(chunks, pair)
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
-	}
-	return hashPaperFingerprint(title, chunks), nil
-}
-
-type staleChunkDoc struct {
-	paperID      string
-	attachmentID string
-	docID        string
-}
-
-func (c *Container) staleChunkerDocsSQL(ctx context.Context) ([]staleChunkDoc, map[string]bool, error) {
-	rows, err := c.DB.Reader().QueryContext(ctx, `
-		SELECT DISTINCT c.paper_id, c.attachment_id, c.doc_id
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		JOIN parsed_docs pd ON pd.id = c.doc_id
-		WHERE p.deleted_at IS NULL
-		  AND c.doc_id IS NOT NULL
-		  AND pd.is_current = 1
-		  AND c.chunker_version <> ?
-	`, chunk.DefaultChunkerVersion)
-	if err != nil {
-		return nil, nil, fmt.Errorf("wire: query stale chunker docs: %w", err)
-	}
-	defer rows.Close()
-
-	var docs []staleChunkDoc
-	stalePapers := make(map[string]bool)
-	for rows.Next() {
-		var d staleChunkDoc
-		if err := rows.Scan(&d.paperID, &d.attachmentID, &d.docID); err != nil {
-			return nil, nil, fmt.Errorf("wire: scan stale chunker doc: %w", err)
-		}
-		docs = append(docs, d)
-		stalePapers[d.paperID] = true
-	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("wire: iterate stale chunker docs: %w", err)
-	}
-	return docs, stalePapers, nil
-}
-
 func (c *Container) currentEmbedURL() string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
@@ -285,11 +334,7 @@ func (c *Container) embedSkipsPrivatePapers(spec embed.ModelSpec, rawURL string)
 }
 
 func (c *Container) papersMissingEmbeddingsWithURL(ctx context.Context, spec embed.ModelSpec, rawURL string) ([]string, error) {
-	_, stalePapers, err := c.staleChunkerDocsSQL(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return c.papersMissingEmbeddingsSQLWithURL(ctx, spec, rawURL, stalePapers)
+	return c.papersMissingEmbeddingsSQLWithURL(ctx, spec, rawURL, nil)
 }
 
 func (c *Container) papersMissingEmbeddingsSQL(ctx context.Context, spec embed.ModelSpec, skipPapers map[string]bool) ([]string, error) {
@@ -303,8 +348,6 @@ func (c *Container) papersMissingEmbeddingsSQLWithURL(ctx context.Context, spec 
 		skipPrivate = 1
 	}
 
-	// One joined query lists the candidates with the fingerprint of their
-	// disposition for the current config generation (NULL when there is none).
 	rows, err := c.DB.Reader().QueryContext(ctx, `
 		SELECT cand.id, d.input_fingerprint
 		FROM (`+embedCandidatePapersSQL+`) cand
@@ -342,8 +385,6 @@ func (c *Container) papersMissingEmbeddingsSQLWithURL(ctx context.Context, spec 
 		return nil, fmt.Errorf("wire: iterate missing paper ids: %w", err)
 	}
 
-	// Fingerprints are computed only for papers whose disposition matches the
-	// config generation, from one chunk scan instead of a query per paper.
 	suppressed, err := c.fingerprintMatches(ctx, spec, configGen, fps)
 	if err != nil {
 		return nil, err
@@ -359,32 +400,30 @@ func (c *Container) papersMissingEmbeddingsSQLWithURL(ctx context.Context, spec 
 	return missing, nil
 }
 
-// embedCandidatePapersSQL selects the papers that have at least one chunk
-// lacking a current vector for the model bound to its single ? parameter.
-// papersMissingEmbeddingsSQL and anyEmbedWorkSQL share it so the idle check and
-// the enqueue path cannot drift apart.
+// embedCandidatePapersSQL selects non-deleted papers that have embeddable text
+// (title, abstract, or an ok paper_docs outline) and either lack a vector in
+// paper_embeddings for the model bound to ?1 or were updated after that vector
+// was written.
 const embedCandidatePapersSQL = `
 	SELECT p.id
 	FROM papers p
-	JOIN chunks c ON c.paper_id = p.id
-	LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-	LEFT JOIN embeddings e ON e.chunk_id = c.id AND e.model_id = ?
+	LEFT JOIN paper_embeddings pe ON pe.paper_id = p.id AND pe.model_id = ?
 	WHERE p.deleted_at IS NULL
 	  AND (? = 0 OR p.private = 0)
-	  AND (c.doc_id IS NULL OR pd.is_current = 1)
 	  AND (
-		  c.content_hash = ''
-		  OR e.chunk_id IS NULL
-		  OR e.content_hash <> c.content_hash
+		  TRIM(p.title) <> ''
+		  OR TRIM(COALESCE(p.abstract, '')) <> ''
+		  OR EXISTS (SELECT 1 FROM paper_docs pd WHERE pd.paper_id = p.id AND pd.status = 'ok')
+	  )
+	  AND (
+		  pe.paper_id IS NULL
+		  OR pe.input_hash = ''
+		  OR p.updated_at > pe.updated_at
+		  OR EXISTS (SELECT 1 FROM paper_docs pd WHERE pd.paper_id = p.id AND pd.status = 'ok' AND pd.updated_at > pe.updated_at)
 	  )`
 
 // anyEmbedWorkSQL reports whether papersMissingEmbeddingsSQL(spec, nil) would
-// return anything, without running a disposition and fingerprint query per
-// paper. One query lists the candidate papers with the fingerprint of their
-// disposition for the current config generation; a candidate without one is
-// work, and an idle library costs a single query that returns no rows. Only
-// when every candidate carries a disposition does one chunk scan verify, in
-// memory, that the recorded input fingerprints still match.
+// return any papers, running a single SQL scan on idle libraries.
 func (c *Container) anyEmbedWorkSQL(ctx context.Context, spec embed.ModelSpec) (bool, error) {
 	return c.anyEmbedWorkSQLWithURL(ctx, spec, c.currentEmbedURL())
 }
@@ -413,7 +452,7 @@ func (c *Container) anyEmbedWorkSQLWithURL(ctx context.Context, spec embed.Model
 		}
 		if !fp.Valid {
 			_ = rows.Close()
-			return true, nil // a candidate with no current disposition
+			return true, nil
 		}
 		fps[pid] = fp.String
 	}
@@ -426,10 +465,6 @@ func (c *Container) anyEmbedWorkSQLWithURL(ctx context.Context, spec embed.Model
 		return false, nil
 	}
 
-	// Every candidate has a disposition for this config; it only suppresses
-	// work while the paper's inputs are unchanged. Scanning the disposed
-	// papers' chunks (a superset of the candidates) avoids evaluating the
-	// candidate join again.
 	suppressed, err := c.fingerprintMatches(ctx, spec, configGen, fps)
 	if err != nil {
 		return false, err
@@ -437,10 +472,9 @@ func (c *Container) anyEmbedWorkSQLWithURL(ctx context.Context, spec embed.Model
 	return len(suppressed) < len(fps), nil
 }
 
-// fingerprintMatches scans the chunks of every paper holding a disposition for
-// spec at configGen once and reports which of the papers in want (paper id to
-// recorded input fingerprint) still have an unchanged input fingerprint. The
-// chunk filter mirrors computePaperInputFingerprint.
+// fingerprintMatches computes the paper-level input fingerprint for every paper
+// holding a disposition for spec at configGen and reports which entries in want
+// still match unchanged inputs.
 func (c *Container) fingerprintMatches(ctx context.Context, spec embed.ModelSpec, configGen string, want map[string]string) (map[string]bool, error) {
 	return c.fingerprintMatchesWithQueryer(ctx, c.DB.Reader(), spec, configGen, want)
 }
@@ -452,41 +486,53 @@ func (c *Container) fingerprintMatchesWithQueryer(ctx context.Context, q interfa
 	if len(want) == 0 {
 		return matched, nil
 	}
-	crows, err := q.QueryContext(ctx, `
-		SELECT p.id, p.title, c.id, COALESCE(c.content_hash, '')
+	rows, err := q.QueryContext(ctx, `
+		SELECT p.id, COALESCE(p.title, ''), COALESCE(p.abstract, ''), COALESCE(pd.outline_json, '')
 		FROM papers p
-		JOIN chunks c ON c.paper_id = p.id
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-		WHERE (c.doc_id IS NULL OR pd.is_current = 1)
-		  AND p.id IN (SELECT paper_id FROM sched_embed_dispositions WHERE model_id = ? AND config_gen = ?)
-		ORDER BY p.id, c.ordinal ASC, c.id ASC`, spec.ID, configGen)
+		LEFT JOIN paper_docs pd ON pd.paper_id = p.id AND pd.status = 'ok'
+		LEFT JOIN attachments a ON a.id = pd.attachment_id
+		WHERE p.id IN (SELECT paper_id FROM sched_embed_dispositions WHERE model_id = ? AND config_gen = ?)
+		ORDER BY p.id ASC,
+		         CASE a.role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END,
+		         COALESCE(pd.seq, 0) ASC
+	`, spec.ID, configGen)
 	if err != nil {
-		return nil, fmt.Errorf("wire: scan candidate chunks for %q: %w", spec.ID, err)
+		return nil, fmt.Errorf("wire: scan disposed paper inputs for %q: %w", spec.ID, err)
 	}
-	defer crows.Close()
+	defer rows.Close()
+
 	var (
-		curID, curTitle string
-		chunks          []chunkHashPair
+		curID       string
+		curTitle    string
+		curAbstract string
+		headings    []string
 	)
 	flush := func() {
-		if fp, ok := want[curID]; ok && hashPaperFingerprint(curTitle, chunks) == fp {
-			matched[curID] = true
+		if curID == "" {
+			return
+		}
+		if fp, ok := want[curID]; ok {
+			text := FormatPaperEmbeddingText(curTitle, curAbstract, headings)
+			if text != "" && hashPaperEmbeddingText(text) == fp {
+				matched[curID] = true
+			}
 		}
 	}
-	for crows.Next() {
-		var pid, title string
-		var pair chunkHashPair
-		if err := crows.Scan(&pid, &title, &pair.id, &pair.contentHash); err != nil {
-			return nil, fmt.Errorf("wire: scan candidate chunk: %w", err)
+	for rows.Next() {
+		var pid, title, abstract, outlineRaw string
+		if err := rows.Scan(&pid, &title, &abstract, &outlineRaw); err != nil {
+			return nil, fmt.Errorf("wire: scan disposed paper input: %w", err)
 		}
 		if pid != curID {
 			flush()
-			curID, curTitle, chunks = pid, title, chunks[:0]
+			curID, curTitle, curAbstract, headings = pid, title, abstract, headings[:0]
 		}
-		chunks = append(chunks, pair)
+		if outlineRaw != "" {
+			headings = append(headings, extractLevel1Headings(outlineRaw)...)
+		}
 	}
-	if err := crows.Err(); err != nil {
-		return nil, fmt.Errorf("wire: iterate candidate chunks: %w", err)
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("wire: iterate disposed paper inputs: %w", err)
 	}
 	flush()
 	return matched, nil
@@ -497,46 +543,26 @@ func (c *Container) enqueueMissingEmbedJobs(ctx context.Context, spec embed.Mode
 }
 
 func (c *Container) enqueueMissingEmbedJobsForClaimWithURL(ctx context.Context, parentJobID, parentClaimGen int64, spec embed.ModelSpec, rawURL string, priority int) error {
-	staleDocs, stalePapers, err := c.staleChunkerDocsSQL(ctx)
+	if c.DB != nil && !pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
+		return nil
+	}
+	missing, err := c.papersMissingEmbeddingsSQLWithURL(ctx, spec, rawURL, nil)
 	if err != nil {
 		return err
 	}
-	missing, err := c.papersMissingEmbeddingsSQLWithURL(ctx, spec, rawURL, stalePapers)
-	if err != nil {
-		return err
-	}
-	if len(staleDocs) == 0 && len(missing) == 0 {
+	if len(missing) == 0 {
 		return nil
 	}
 
 	riverPrio := resolveRiverEmbedPriority(priority, c.backgroundEmbedPriority())
 
-	err = c.DB.WithTx(ctx, func(tx *sql.Tx) error {
+	return c.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		if parentJobID > 0 && c.Sched != nil {
 			if err := c.Sched.FenceTx(ctx, tx, parentJobID, parentClaimGen, ""); err != nil {
 				return err
 			}
 		}
 		if c.Sched != nil {
-			for _, sd := range staleDocs {
-				cArgs := pipeline.ChunkJobArgs{
-					PaperID:        sd.paperID,
-					AttachmentID:   sd.attachmentID,
-					DocID:          sd.docID,
-					ChunkerVersion: chunk.DefaultChunkerVersion,
-				}
-				if _, err := c.Sched.InsertTx(ctx, tx, cArgs, sched.JobMeta{
-					PaperID:   sd.paperID,
-					DocKey:    cArgs.GetDocKey(),
-					DedupeKey: sched.DedupeKey(pipeline.KindChunk, sd.paperID, sd.docID, "rechunk-v"+chunk.DefaultChunkerVersion),
-					Priority:  riverPrio,
-				}, nil); err != nil {
-					if errors.Is(err, sched.ErrCanceled) {
-						continue
-					}
-					return fmt.Errorf("wire: enqueue rechunk for %s: %w", sd.paperID, err)
-				}
-			}
 			for _, pid := range missing {
 				if err := c.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{
 					PaperID: pid,
@@ -551,7 +577,6 @@ func (c *Container) enqueueMissingEmbedJobsForClaimWithURL(ctx context.Context, 
 		}
 		return nil
 	})
-	return err
 }
 
 func (c *Container) enqueueEmbedJobsForPapers(ctx context.Context, paperIDs []string, modelID string, priority int) error {
@@ -591,7 +616,7 @@ func (c *Container) applyResolvedSpecTx(ctx context.Context, tx *sql.Tx, rawURL 
 	if err := dbSettingSet(ctx, tx, KeyTargetEmbeddingModel, resolved.ID); err != nil {
 		return fmt.Errorf("wire: save target embedding model: %w", err)
 	}
-	if prev.ID != resolved.ID && c.Sched != nil {
+	if prev.ID != resolved.ID && c.Sched != nil && pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
 		missing, err := c.papersMissingEmbeddingsWithURL(ctx, resolved, rawURL)
 		if err == nil {
 			for _, pid := range missing {
@@ -643,16 +668,18 @@ func (c *Container) maybeCompleteModelSwitchTx(ctx context.Context, tx *sql.Tx, 
 	}
 	rows, err := tx.QueryContext(ctx, `
 		SELECT DISTINCT p.id, d.input_fingerprint
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-		LEFT JOIN embeddings e ON e.chunk_id = c.id AND e.model_id = ?
+		FROM papers p
+		LEFT JOIN paper_embeddings pe ON pe.paper_id = p.id AND pe.model_id = ?
 		LEFT JOIN sched_embed_dispositions d
 		  ON d.paper_id = p.id AND d.model_id = ? AND d.config_gen = ?
 		WHERE p.deleted_at IS NULL
 		  AND (? = 0 OR p.private = 0)
-		  AND (c.doc_id IS NULL OR pd.is_current = 1)
-		  AND e.chunk_id IS NULL
+		  AND (
+			  TRIM(p.title) <> ''
+			  OR TRIM(COALESCE(p.abstract, '')) <> ''
+			  OR EXISTS (SELECT 1 FROM paper_docs pd WHERE pd.paper_id = p.id AND pd.status = 'ok')
+		  )
+		  AND pe.paper_id IS NULL
 	`, spec.ID, spec.ID, configGen, skipPrivate)
 	if err != nil {
 		return false, err
@@ -720,7 +747,7 @@ func (c *Container) maybeCompleteModelSwitchTx(ctx context.Context, tx *sql.Tx, 
 }
 
 // embeddingIndexBuilding reports whether a re-embedding run for a new embedding model is in progress
-// (search then falls back to keyword-only) and how many chunks already have vectors, in percent.
+// (search then falls back to keyword-only) and how many papers already have vectors, in percent.
 func (c *Container) embeddingIndexBuilding(ctx context.Context) (bool, int) {
 	c.mu.RLock()
 	target := c.targetModelID
@@ -736,13 +763,15 @@ func (c *Container) embeddingProgressPercent(ctx context.Context, modelID string
 	if err := c.DB.Reader().QueryRowContext(ctx, `
 		SELECT
 			COUNT(*),
-			COALESCE(SUM(CASE WHEN e.chunk_id IS NOT NULL THEN 1 ELSE 0 END), 0)
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-		LEFT JOIN embeddings e ON e.chunk_id = c.id AND e.model_id = ?
+			COALESCE(SUM(CASE WHEN pe.paper_id IS NOT NULL THEN 1 ELSE 0 END), 0)
+		FROM papers p
+		LEFT JOIN paper_embeddings pe ON pe.paper_id = p.id AND pe.model_id = ?
 		WHERE p.deleted_at IS NULL
-		  AND (c.doc_id IS NULL OR pd.is_current = 1)
+		  AND (
+			  TRIM(p.title) <> ''
+			  OR TRIM(COALESCE(p.abstract, '')) <> ''
+			  OR EXISTS (SELECT 1 FROM paper_docs pd WHERE pd.paper_id = p.id AND pd.status = 'ok')
+		  )
 	`, modelID).Scan(&total, &done); err != nil || total <= 0 {
 		return 0
 	}

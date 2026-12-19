@@ -102,5 +102,6 @@ func addLibraryCommands(root *cobra.Command, opts Options, flags *GlobalFlags) {
 	}
 	initCmd.Flags().BoolVar(&allowNetworkFS, "allow-network-fs", false, "allow initializing SQLite data directory on NFS/SMB network filesystems")
 	libCmd.AddCommand(initCmd)
+	libCmd.AddCommand(newLibrarySyncOrganizedCmd(opts, flags))
 	root.AddCommand(libCmd)
 }

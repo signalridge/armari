@@ -73,7 +73,6 @@ func newTestSchedBackend(t *testing.T, db *store.DB, start bool, custom ...testS
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseBuiltinJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseGROBIDJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ParseLayoutJobArgs]) error { return nil })))
-	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.ChunkJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.EmbedJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.CheckFilesJobArgs]) error { return nil })))
 	mustReg(sched.Register(s, river.WorkFunc(func(context.Context, *river.Job[pipeline.TrashPurgeJobArgs]) error { return nil })))
@@ -340,6 +339,31 @@ func TestSettingAndServiceOps(t *testing.T) {
 	_ = json.Unmarshal(resLS.JSON, &lsOut)
 	if lsOut.Items["citekey_template"] != "{author}{year}-{title}" {
 		t.Fatalf("expected citekey_template returned, got %+v", lsOut)
+	}
+
+	// 4b. library-setting.set / get for indexing.semantic_enabled (boolean)
+	if _, err := reg.Invoke(ctx, owner, "library-setting.set", mustMarshal(t, ops.LibrarySettingSetIn{
+		IdempotentMeta: ops.IdempotentMeta{RequestID: "lib-set-sem-bad"},
+		Key:            "indexing.semantic_enabled",
+		Value:          "not-a-bool",
+	})); err == nil {
+		t.Fatalf("expected error for non-boolean indexing.semantic_enabled")
+	}
+	if _, err := reg.Invoke(ctx, owner, "library-setting.set", mustMarshal(t, ops.LibrarySettingSetIn{
+		IdempotentMeta: ops.IdempotentMeta{RequestID: "lib-set-sem-off"},
+		Key:            "indexing.semantic_enabled",
+		Value:          false,
+	})); err != nil {
+		t.Fatalf("library-setting.set indexing.semantic_enabled=false: %v", err)
+	}
+	resSem, err := reg.Invoke(ctx, owner, "library-setting.get", mustMarshal(t, ops.LibrarySettingGetIn{Key: "indexing.semantic_enabled"}))
+	if err != nil {
+		t.Fatalf("library-setting.get indexing.semantic_enabled: %v", err)
+	}
+	var semOut ops.LibrarySettingGetOut
+	_ = json.Unmarshal(resSem.JSON, &semOut)
+	if v, ok := semOut.Items["indexing.semantic_enabled"].(bool); !ok || v {
+		t.Fatalf("expected indexing.semantic_enabled=false, got %#v", semOut.Items)
 	}
 
 	// 5. service.list, service.probe, mcp-client.list

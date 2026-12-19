@@ -95,14 +95,13 @@ func TestKill9MidRunRecovery(t *testing.T) {
 	}
 
 	const numDocs = 80
-	const chunksPerDoc = 4
 
 	// Start child's own slow embed server so jobs stay visibly in 'running' state when killed.
 	// Note: child will print "INFLIGHT <done> <running>" once jobs are mid-flight.
 	const parentUnusedDelay = 12 * time.Millisecond
 	srv := startFastEmbedServer(t, parentUnusedDelay)
 
-	// Pre-seed papers and chunks in parent before launching worker child.
+	// Pre-seed papers in parent before launching worker child.
 	cSeed, err := wire.Open(ctx, nil, wire.ContainerOptions{
 		DataDir:    dataDir,
 		LibraryDir: libDir,
@@ -124,27 +123,18 @@ func TestKill9MidRunRecovery(t *testing.T) {
 	var modelID string
 	_ = cSeed.DB.Reader().QueryRowContext(ctx, `SELECT id FROM embedding_models WHERE active = 1`).Scan(&modelID)
 
-	var totalChunks int
 	for i := 0; i < numDocs; i++ {
 		p := model.Paper{
 			Status:      model.StatusOK,
 			Type:        "article",
 			Title:       fmt.Sprintf("Kill9 Recovery Paper %03d", i),
+			Abstract:    fmt.Sprintf("doc %d crash recovery text", i),
 			CitationKey: fmt.Sprintf("k2026p%03d", i),
 		}
 		if err := cSeed.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatal(err)
 		}
 		if err := cSeed.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			for j := 0; j < chunksPerDoc; j++ {
-				if _, err := tx.ExecContext(ctx, `
-					INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count)
-					VALUES (?, 'text', '1 Intro', ?, ?, 8)
-				`, p.ID, j, fmt.Sprintf("doc %d chunk %d crash recovery text", i, j)); err != nil {
-					return err
-				}
-				totalChunks++
-			}
 			return cSeed.EnqueueEmbedTx(ctx, tx, wire.EmbedJobArgs{PaperID: p.ID, ModelID: modelID}, sched.PriorityBackground)
 		}); err != nil {
 			t.Fatal(err)
@@ -251,14 +241,14 @@ func TestKill9MidRunRecovery(t *testing.T) {
 		time.Sleep(30 * time.Millisecond)
 	}
 
-	var embCount, distinctChunks int
-	if err := cRecovered.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*), COUNT(DISTINCT chunk_id) FROM embeddings`).Scan(&embCount, &distinctChunks); err != nil {
+	var embCount, distinctPapers int
+	if err := cRecovered.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*), COUNT(DISTINCT paper_id) FROM paper_embeddings`).Scan(&embCount, &distinctPapers); err != nil {
 		t.Fatal(err)
 	}
-	if embCount != totalChunks || distinctChunks != totalChunks {
-		t.Fatalf("post-recovery embeddings mismatch: count=%d distinct=%d want=%d", embCount, distinctChunks, totalChunks)
+	if embCount != numDocs || distinctPapers != numDocs {
+		t.Fatalf("post-recovery paper_embeddings mismatch: count=%d distinct=%d want=%d", embCount, distinctPapers, numDocs)
 	}
-	t.Logf("Post-recovery verified: %d/%d chunks embedded, 0 lost, 0 duplicated", embCount, totalChunks)
+	t.Logf("Post-recovery verified: %d/%d papers embedded, 0 lost, 0 duplicated", embCount, numDocs)
 }
 
 func runKill9Helper(t *testing.T) {
@@ -400,17 +390,17 @@ func TestLoadSchedRealPDFs(t *testing.T) {
 	}
 	importElapsed := time.Since(start)
 
-	// Wait for parse.builtin -> chunk -> embed (all on River sched) to complete for all 250 PDFs.
+	// Wait for parse.builtin -> embed (all on River sched) to complete for all 250 PDFs.
 	deadline := time.Now().Add(90 * time.Second)
 	for {
-		var chunkDone, embedDone int
-		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job WHERE kind = ? AND state = 'completed'`, model.JobChunk).Scan(&chunkDone)
+		var parseDone, embedDone int
+		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job WHERE kind = ? AND state = 'completed'`, model.JobParseBuiltin).Scan(&parseDone)
 		_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job WHERE kind = ? AND state = 'completed'`, model.JobEmbed).Scan(&embedDone)
-		if chunkDone == numDocs && embedDone == numDocs {
+		if parseDone == numDocs && embedDone == numDocs {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %d docs: chunkDone=%d embedDone=%d", numDocs, chunkDone, embedDone)
+			t.Fatalf("timed out waiting for %d docs: parseDone=%d embedDone=%d", numDocs, parseDone, embedDone)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -421,25 +411,24 @@ func TestLoadSchedRealPDFs(t *testing.T) {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
 
-	var chunkRows, embRows int
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks`).Scan(&chunkRows)
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings`).Scan(&embRows)
+	var docRows, embRows int
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docRows)
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings`).Scan(&embRows)
 
 	dbSize := fileSizeIfExists(filepath.Join(dataDir, "armari.db"))
 	walSize := fileSizeIfExists(filepath.Join(dataDir, "armari.db-wal"))
 
-	if chunkRows == 0 || embRows != chunkRows {
-		t.Fatalf("expected every chunk embedded: chunks=%d embeddings=%d", chunkRows, embRows)
+	if docRows != numDocs || embRows != numDocs {
+		t.Fatalf("expected every paper parsed & embedded: paper_docs=%d paper_embeddings=%d want=%d", docRows, embRows, numDocs)
 	}
 
 	t.Logf("LOAD TEST (%d real PDFs via sample_paper.pdf):", numDocs)
-	t.Logf("  import_time=%s, total_index_time=%s (%.2f docs/s, %.2f chunks/s)",
+	t.Logf("  import_time=%s, total_index_time=%s (%.2f docs/s)",
 		importElapsed.Round(time.Millisecond),
 		totalElapsed.Round(time.Millisecond),
 		float64(numDocs)/totalElapsed.Seconds(),
-		float64(chunkRows)/totalElapsed.Seconds(),
 	)
-	t.Logf("  chunks=%d, embeddings=%d, progress_batches=%d", chunkRows, embRows, eventBatches.Load())
+	t.Logf("  paper_docs=%d, paper_embeddings=%d, progress_batches=%d", docRows, embRows, eventBatches.Load())
 	t.Logf("  rss_start=%.2f MiB, rss_end=%.2f MiB, rss_peak=%.2f MiB, heap_alloc=%.2f MiB",
 		float64(startRSS)/(1<<20), float64(endRSS)/(1<<20), float64(peakRSS)/(1<<20), float64(mem.HeapAlloc)/(1<<20),
 	)
@@ -454,7 +443,6 @@ func TestLoadSchedEmbedOnly(t *testing.T) {
 	}
 
 	const numDocs = 300
-	const chunksPerDoc = 4
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
@@ -497,20 +485,13 @@ func TestLoadSchedEmbedOnly(t *testing.T) {
 			Status:      model.StatusOK,
 			Type:        "article",
 			Title:       fmt.Sprintf("Sched Load Paper %04d", i),
+			Abstract:    fmt.Sprintf("load doc %d embedding benchmark", i),
 			CitationKey: fmt.Sprintf("l2026s%04d", i),
 		}
 		if err := c.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatal(err)
 		}
 		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			for j := 0; j < chunksPerDoc; j++ {
-				if _, err := tx.ExecContext(ctx, `
-					INSERT INTO chunks(paper_id, kind, section_path, ordinal, text, token_count)
-					VALUES (?, 'text', '1 Intro', ?, ?, 8)
-				`, p.ID, j, fmt.Sprintf("load doc %d chunk %d embedding benchmark", i, j)); err != nil {
-					return err
-				}
-			}
 			return c.EnqueueEmbedTx(ctx, tx, wire.EmbedJobArgs{PaperID: p.ID, ModelID: modelID}, sched.PriorityBackground)
 		}); err != nil {
 			t.Fatal(err)
@@ -542,20 +523,18 @@ func TestLoadSchedEmbedOnly(t *testing.T) {
 	runtime.ReadMemStats(&mem)
 
 	var embRows int
-	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings`).Scan(&embRows)
-	wantRows := numDocs * chunksPerDoc
-	if embRows != wantRows {
-		t.Fatalf("embeddings = %d, want %d", embRows, wantRows)
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings`).Scan(&embRows)
+	if embRows != numDocs {
+		t.Fatalf("paper_embeddings = %d, want %d", embRows, numDocs)
 	}
 
 	dbSize := fileSizeIfExists(filepath.Join(dataDir, "armari.db"))
 	walSize := fileSizeIfExists(filepath.Join(dataDir, "armari.db-wal"))
 
-	t.Logf("LOAD TEST (300 docs / 1200 chunks, sched+River only):")
-	t.Logf("  elapsed=%s (%.2f docs/s, %.2f chunks/s)",
+	t.Logf("LOAD TEST (%d docs, sched+River only):", numDocs)
+	t.Logf("  elapsed=%s (%.2f docs/s)",
 		elapsed.Round(time.Millisecond),
 		float64(numDocs)/elapsed.Seconds(),
-		float64(wantRows)/elapsed.Seconds(),
 	)
 	t.Logf("  progress_batches=%d (coalesced from %d jobs)", eventBatches.Load(), numDocs)
 	t.Logf("  rss_start=%.2f MiB, rss_end=%.2f MiB, rss_peak=%.2f MiB, heap_alloc=%.2f MiB",

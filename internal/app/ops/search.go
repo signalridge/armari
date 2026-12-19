@@ -3,33 +3,33 @@ package ops
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
-	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/files"
+	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/domain/library"
-	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
 )
 
-// SearchBackend is the narrow interface required by search operations.
+// SearchBackend is the narrow interface required by search and structured reading operations.
 type SearchBackend interface {
 	SearchPapers(ctx context.Context, req search.PaperSearchRequest) (*search.PaperSearchResult, error)
-	SearchPassages(ctx context.Context, req search.PassageSearchRequest) (*search.PassageSearchResult, error)
 	FindRelated(ctx context.Context, req search.RelatedRequest) (*search.RelatedResult, error)
+	Outline(ctx context.Context, req search.OutlineRequest) (*search.OutlineResult, error)
+	GetContent(ctx context.Context, req search.ContentRequest) (*search.ContentResult, error)
+	Grep(ctx context.Context, req search.GrepRequest) (*search.GrepResult, error)
 }
 
-// SearchDeps holds dependencies for search and fulltext operations.
+// SearchDeps holds dependencies for search and structured reading operations.
 type SearchDeps struct {
 	Searcher     SearchBackend
+	PageRenderer pdftext.PageRenderer
 	DB           *store.DB
 	LibraryDir   string
 	LibraryDirFn func(context.Context) string
@@ -38,16 +38,17 @@ type SearchDeps struct {
 	IndexBuilding func(ctx context.Context) (building bool, percent int)
 }
 
-// searchWarnings turns the searcher's semantic status into the shared warnings (M-I-20): indexBuilding
-// while a new embedding model is still being indexed, semanticUnavailable for any other keyword-only
-// fallback or a skipped rerank stage (the detail carries the reason), and truncatedByBudget when the page was cut short.
 func (d SearchDeps) searchWarnings(ctx context.Context, semanticAvailable bool, reason string, truncated bool) []errs.Warning {
 	return appendTruncated(d.semanticWarnings(ctx, semanticAvailable, reason), truncated)
 }
 
-// semanticWarnings is searchWarnings without the truncation flag. Callers that pack a result under a
-// budget compute it once and add the flag per attempt, so the index-progress query runs once per search.
+// semanticWarnings converts searcher semantic status into M-I-20 warnings.
+// When per-library settings['indexing.semantic_enabled'] == false and no runtime
+// degradation reason was reported, no semanticUnavailable warning is emitted (Spec §5.4).
 func (d SearchDeps) semanticWarnings(ctx context.Context, semanticAvailable bool, reason string) []errs.Warning {
+	if !semanticAvailable && reason == "" && d.DB != nil && !pipeline.IsSemanticEnabled(ctx, d.DB.Reader()) {
+		return nil
+	}
 	var out []errs.Warning
 	if !semanticAvailable || reason != "" {
 		if !semanticAvailable && d.IndexBuilding != nil {
@@ -81,95 +82,103 @@ func (d SearchDeps) libraryDir(ctx context.Context) string {
 	return strings.TrimSpace(d.LibraryDir)
 }
 
-// SearchSnippetView is a highlighted search snippet returned when the caller has armari:content.
+// SearchSubQueryIn is one leg of a multi-query search request (Spec §5.3).
+type SearchSubQueryIn struct {
+	Type  string `json:"type" jsonschema:"Leg type: lex or vec"`
+	Query string `json:"query" jsonschema:"Query string for this leg"`
+}
+
+// AttachmentSummaryView summarizes one attachment belonging to a returned paper.
+type AttachmentSummaryView struct {
+	ID   string `json:"id"`
+	Role string `json:"role"`
+}
+
+// SearchSnippetView is a highlighted search excerpt returned when the caller has armari:content.
 type SearchSnippetView struct {
-	HitID      string       `json:"hitId,omitzero"`
-	ChunkID    int64        `json:"chunkId,omitzero"`
-	Kind       string       `json:"kind,omitzero"`
-	Section    string       `json:"section,omitzero"`
-	Text       string       `json:"text"`
-	Highlights [][2]int     `json:"highlights,omitzero"`
-	File       *FileRefView `json:"file,omitzero"`
-	Locator    *LocatorView `json:"locator,omitzero"`
-	OpenURL    string       `json:"openUrl,omitzero"`
+	HitID        string       `json:"hitId,omitzero"`
+	AttachmentID string       `json:"attachmentId,omitzero"`
+	SectionID    string       `json:"sectionId,omitzero"`
+	Kind         string       `json:"kind,omitzero"`
+	Section      string       `json:"section,omitzero"`
+	Text         string       `json:"text"`
+	Highlights   [][2]int     `json:"highlights,omitzero"`
+	File         *FileRefView `json:"file,omitzero"`
+	Locator      *LocatorView `json:"locator,omitzero"`
+	OpenURL      string       `json:"openUrl,omitzero"`
 }
 
 // PaperSearchHitView is a paper-level search hit.
 type PaperSearchHitView struct {
-	PaperID     string              `json:"paperId"`
-	CitationKey string              `json:"citationKey,omitzero"`
-	Title       string              `json:"title"`
-	Authors     []string            `json:"authors"`
-	Year        *int                `json:"year,omitzero"`
-	Venue       string              `json:"venue,omitzero"`
-	File        *FileRefView        `json:"file,omitzero"`
-	Snippets    []SearchSnippetView `json:"snippets,omitzero"`
-	Score       float64             `json:"score"`
+	PaperID       string                  `json:"paperId"`
+	CitationKey   string                  `json:"citationKey,omitzero"`
+	Title         string                  `json:"title"`
+	Authors       []string                `json:"authors"`
+	Year          *int                    `json:"year,omitzero"`
+	Venue         string                  `json:"venue,omitzero"`
+	Retracted     bool                    `json:"retracted,omitzero"`
+	CitationCount *int                    `json:"citationCount,omitzero"`
+	File          *FileRefView            `json:"file,omitzero"`
+	Attachments   []AttachmentSummaryView `json:"attachments,omitzero"`
+	Snippets      []SearchSnippetView     `json:"snippets,omitzero"`
+	Score         float64                 `json:"score"`
 	// MatchedTerms lists the query words this hit matched; set only for a match-any search.
 	MatchedTerms []string `json:"matchedTerms,omitzero"`
 }
 
+// ForestNodeView is one node in a RIT-RAG cross-paper sub-forest (mode="forest").
+type ForestNodeView struct {
+	ID         string             `json:"id"`
+	Title      string             `json:"title"`
+	Level      int                `json:"level"`
+	Parent     string             `json:"parent,omitzero"`
+	Kind       string             `json:"kind"`
+	Pages      [2]int             `json:"pages"` // 1-based inclusive
+	PageLabels [2]string          `json:"pageLabels,omitzero"`
+	Tokens     int                `json:"tokens"`
+	Hash       string             `json:"hash"`
+	Score      float64            `json:"score,omitzero"`
+	DirectHit  bool               `json:"directHit,omitzero"`
+	Snippet    *SearchSnippetView `json:"snippet,omitzero"`
+}
+
+// ForestPaperView groups matching and ancestor outline nodes for one paper in mode="forest".
+type ForestPaperView struct {
+	PaperID       string                  `json:"paperId"`
+	CitationKey   string                  `json:"citationKey,omitzero"`
+	Title         string                  `json:"title"`
+	Authors       []string                `json:"authors"`
+	Year          *int                    `json:"year,omitzero"`
+	Venue         string                  `json:"venue,omitzero"`
+	Retracted     bool                    `json:"retracted,omitzero"`
+	CitationCount *int                    `json:"citationCount,omitzero"`
+	AttachmentID  string                  `json:"attachmentId"`
+	Attachments   []AttachmentSummaryView `json:"attachments,omitzero"`
+	Score         float64                 `json:"score"`
+	Nodes         []ForestNodeView        `json:"nodes"`
+}
+
 // PaperSearchIn is the input for paper.search.
 type PaperSearchIn struct {
-	Query           string    `json:"query" jsonschema:"Search query string"`
-	Scope           op.Scope  `json:"scope,omitzero" jsonschema:"Optional paper scope filter"`
-	SmartFilterID   string    `json:"smartFilterId,omitzero" jsonschema:"Optional saved smart filter ID whose ancestor hierarchy queries are intersected"`
-	DisableSemantic bool      `json:"disableSemantic,omitzero" jsonschema:"Disable vector semantic retrieval"`
-	DisableKeyword  bool      `json:"disableKeyword,omitzero" jsonschema:"Disable FTS5 keyword retrieval"`
-	MatchAny        bool      `json:"matchAny,omitzero" jsonschema:"Match any word of a plain multi-word query instead of all; other queries are unchanged"`
-	Page            op.Page   `json:"page,omitzero" jsonschema:"Pagination controls"`
-	Budget          op.Budget `json:"budget,omitzero" jsonschema:"Optional response byte budget"`
+	Query           string             `json:"query,omitzero" jsonschema:"Search query string (mutually exclusive with searches)"`
+	Searches        []SearchSubQueryIn `json:"searches,omitzero" jsonschema:"Up to 4 parallel search legs ({type: lex|vec, query}), mutually exclusive with query"`
+	Mode            string             `json:"mode,omitzero" jsonschema:"Output mode: papers (default) or forest (RIT-RAG sub-forest; requires armari:content)"`
+	Scope           op.Scope           `json:"scope,omitzero" jsonschema:"Optional paper scope filter"`
+	SmartFilterID   string             `json:"smartFilterId,omitzero" jsonschema:"Optional saved smart filter ID whose ancestor hierarchy queries are intersected"`
+	Semantic        *bool              `json:"semantic,omitzero" jsonschema:"Explicitly enable or disable semantic vector search"`
+	DisableSemantic bool               `json:"disableSemantic,omitzero" jsonschema:"Disable vector semantic retrieval"`
+	DisableKeyword  bool               `json:"disableKeyword,omitzero" jsonschema:"Disable FTS5 keyword retrieval"`
+	MatchAny        bool               `json:"matchAny,omitzero" jsonschema:"Match any word of a plain multi-word query instead of all; other queries are unchanged"`
+	Page            op.Page            `json:"page,omitzero" jsonschema:"Pagination controls (limit <= 50)"`
+	Budget          op.Budget          `json:"budget,omitzero" jsonschema:"Optional response byte budget"`
 }
 
 // PaperSearchOut is the output for paper.search.
 type PaperSearchOut struct {
 	Data       []PaperSearchHitView `json:"data"`
+	Forest     []ForestPaperView    `json:"forest,omitzero"`
 	NextCursor string               `json:"nextCursor,omitzero"`
 	Total      int                  `json:"total"`
-	// Warnings carries semanticUnavailable, indexBuilding and truncatedByBudget (M-I-20).
-	Warnings []errs.Warning `json:"warnings,omitzero"`
-	// MatchAnyTerms is set when a plain multi-word query found nothing: the words a match-any rerun would use.
-	MatchAnyTerms []string `json:"matchAnyTerms,omitzero"`
-}
-
-// PassageSearchIn is the input for passage.search.
-type PassageSearchIn struct {
-	Query           string    `json:"query" jsonschema:"Natural language or keyword query"`
-	Scope           op.Scope  `json:"scope,omitzero" jsonschema:"Optional paper scope"`
-	SmartFilterID   string    `json:"smartFilterId,omitzero" jsonschema:"Optional saved smart filter ID whose ancestor hierarchy queries are intersected"`
-	MaxTokens       int       `json:"maxTokens,omitzero" jsonschema:"Optional token budget for combined passages"`
-	DisableSemantic bool      `json:"disableSemantic,omitzero" jsonschema:"Disable vector semantic retrieval"`
-	DisableKeyword  bool      `json:"disableKeyword,omitzero" jsonschema:"Disable FTS5 keyword retrieval"`
-	MatchAny        bool      `json:"matchAny,omitzero" jsonschema:"Match any word of a plain multi-word query instead of all; other queries are unchanged"`
-	Page            op.Page   `json:"page,omitzero" jsonschema:"Pagination controls"`
-	Budget          op.Budget `json:"budget,omitzero" jsonschema:"Optional response byte budget"`
-}
-
-// PassageHitView is a passage-level search hit (spec.md §9.2, M-I-22).
-type PassageHitView struct {
-	HitID       string       `json:"hitId"`
-	ChunkID     int64        `json:"chunkId"`
-	Kind        string       `json:"kind,omitzero"`
-	PaperID     string       `json:"paperId"`
-	CitationKey string       `json:"citationKey,omitzero"`
-	Title       string       `json:"title"`
-	Section     string       `json:"section,omitzero"`
-	Text        string       `json:"text"`
-	Highlights  [][2]int     `json:"highlights,omitzero"`
-	File        *FileRefView `json:"file,omitzero"`
-	Locator     *LocatorView `json:"locator,omitzero"`
-	OpenURL     string       `json:"openUrl,omitzero"`
-	Score       float64      `json:"score"`
-	// MatchedTerms lists the query words this passage contains; set only for a match-any search.
-	MatchedTerms []string `json:"matchedTerms,omitzero"`
-}
-
-// PassageSearchOut is the output for passage.search.
-type PassageSearchOut struct {
-	Data            []PassageHitView `json:"data"`
-	NextCursor      string           `json:"nextCursor,omitzero"`
-	TotalCandidates int              `json:"totalCandidates"`
-	TotalTokens     int              `json:"totalTokens"`
 	// Warnings carries semanticUnavailable, indexBuilding and truncatedByBudget (M-I-20).
 	Warnings []errs.Warning `json:"warnings,omitzero"`
 	// MatchAnyTerms is set when a plain multi-word query found nothing: the words a match-any rerun would use.
@@ -221,53 +230,11 @@ type SearchSuggestOut struct {
 	Items []SearchSuggestionView `json:"items"`
 }
 
-// FulltextGetIn is the input for fulltext.get.
-type FulltextGetIn struct {
-	Paper        op.Selector `json:"paper" jsonschema:"Paper selector"`
-	AttachmentID string      `json:"attachmentId,omitzero" jsonschema:"Optional attachment ID; defaults to primary PDF"`
-	Section      string      `json:"section,omitzero" jsonschema:"Section heading to read"`
-	Pages        string      `json:"pages,omitzero" jsonschema:"1-based page number or range (e.g. '3' or '1-5')"`
-	Page         op.Page     `json:"page,omitzero" jsonschema:"Pagination controls"`
-	Budget       op.Budget   `json:"budget,omitzero" jsonschema:"Optional response byte budget"`
-}
-
-// FulltextSectionView represents one entry in the paper section TOC.
-type FulltextSectionView struct {
-	Section   string `json:"section"`
-	PageStart int    `json:"pageStart"`
-	PageEnd   int    `json:"pageEnd"`
-}
-
-// FulltextBlockView is one parsed fulltext chunk with locator.
-type FulltextBlockView struct {
-	Section   string       `json:"section,omitzero"`
-	PageStart int          `json:"pageStart"`
-	PageEnd   int          `json:"pageEnd"`
-	Text      string       `json:"text"`
-	Locator   *LocatorView `json:"locator,omitzero"`
-	OpenURL   string       `json:"openUrl,omitzero"`
-}
-
-// FulltextGetOut is the output for fulltext.get.
-type FulltextGetOut struct {
-	PaperID     string                `json:"paperId"`
-	Title       string                `json:"title"`
-	File        *FileRefView          `json:"file,omitzero"`
-	Sections    []FulltextSectionView `json:"sections"`
-	Blocks      []FulltextBlockView   `json:"blocks,omitzero"`
-	TotalBlocks int                   `json:"totalBlocks"`
-	NextCursor  string                `json:"nextCursor,omitzero"`
-	HasMore     bool                  `json:"hasMore,omitzero"`
-	Truncated   bool                  `json:"truncated,omitzero"`
-	// Warnings carries truncatedByBudget when the budget cut the sections or blocks (spec 11.3).
-	Warnings []errs.Warning `json:"warnings,omitzero"`
-}
-
-// RegisterSearch registers search and fulltext operations on r.
+// RegisterSearch registers search and structured paper reading operations on r.
 func RegisterSearch(r *op.Registry, deps SearchDeps) error {
 	if err := op.Register(r, op.Spec{
 		Name:           "paper.search",
-		Description:    "Search papers using hybrid full-text and semantic retrieval.",
+		Description:    "Search papers with two-stage L1+L2 hybrid retrieval, highlighted excerpts, or cross-paper RIT-RAG sub-forest (mode=forest).",
 		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
 		MCPTool:        "search_papers",
 		Effect:         op.EffectRead,
@@ -279,21 +246,8 @@ func RegisterSearch(r *op.Registry, deps SearchDeps) error {
 	}
 
 	if err := op.Register(r, op.Spec{
-		Name:           "passage.search",
-		Description:    "Search full-text passages across papers with PDF locators.",
-		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
-		MCPTool:        "search_passages",
-		Effect:         op.EffectRead,
-		RequiredScopes: []op.AuthScope{op.ScopeRead, op.ScopeContent},
-	}, func(ctx context.Context, caller op.Caller, in PassageSearchIn) (PassageSearchOut, error) {
-		return handlePassageSearch(ctx, deps, caller, in)
-	}); err != nil {
-		return err
-	}
-
-	if err := op.Register(r, op.Spec{
 		Name:           "paper.related",
-		Description:    "Find papers related by vector similarity and citation links.",
+		Description:    "Find papers related by paper-level vector similarity and citation links.",
 		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
 		MCPTool:        "find_related",
 		Effect:         op.EffectRead,
@@ -316,16 +270,10 @@ func RegisterSearch(r *op.Registry, deps SearchDeps) error {
 		return err
 	}
 
-	return op.Register(r, op.Spec{
-		Name:           "fulltext.get",
-		Description:    "Read paper section table of contents or full-text blocks by section or page range.",
-		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
-		MCPTool:        "get_fulltext",
-		Effect:         op.EffectRead,
-		RequiredScopes: []op.AuthScope{op.ScopeRead, op.ScopeContent},
-	}, func(ctx context.Context, caller op.Caller, in FulltextGetIn) (FulltextGetOut, error) {
-		return handleFulltextGet(ctx, deps, caller, in)
-	})
+	if err := registerPaperReadOps(r, deps); err != nil {
+		return err
+	}
+	return registerPaperRenderOp(r, deps)
 }
 
 func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, in PaperSearchIn) (PaperSearchOut, error) {
@@ -335,15 +283,62 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	if in.Budget.MaxBytes < 0 {
 		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, "budget.maxBytes must be >= 0")
 	}
-	queryStr := strings.TrimSpace(in.Query)
-	if queryStr == "" {
-		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, "query is required; to list papers by filter without a query use paper.list (CLI: paper list --filter)")
+	mode := strings.ToLower(strings.TrimSpace(in.Mode))
+	if mode == "" {
+		mode = search.SearchModePapers
 	}
+	if mode != search.SearchModePapers && mode != search.SearchModeForest {
+		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("unsupported mode %q (use papers or forest)", in.Mode))
+	}
+	if mode == search.SearchModeForest && !caller.CanSeeContent() {
+		return PaperSearchOut{}, errs.New(errs.CodeInsufficientScope, `mode="forest" requires scope "armari:content"`)
+	}
+
+	queryStr := strings.TrimSpace(in.Query)
+	hasSearches := len(in.Searches) > 0
+	if queryStr == "" && !hasSearches {
+		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, "query or searches is required; to list papers by filter without a query use paper.list (CLI: paper list --filter)")
+	}
+	if queryStr != "" && hasSearches {
+		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, "query and searches are mutually exclusive")
+	}
+	if len(in.Searches) > search.MaxSubQueries {
+		return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("searches accepts at most %d legs", search.MaxSubQueries))
+	}
+
 	limit, err := in.Page.Normalize()
 	if err != nil {
 		return PaperSearchOut{}, err
 	}
-	queryStr, anyTerms := applyMatchAny(queryStr, in.MatchAny, in.DisableKeyword)
+	if limit > 50 {
+		limit = 50
+	}
+
+	disableSemantic := in.DisableSemantic
+	if in.Semantic != nil {
+		disableSemantic = !*in.Semantic
+	}
+
+	var anyTerms []string
+	if queryStr != "" {
+		queryStr, anyTerms = applyMatchAny(queryStr, in.MatchAny, in.DisableKeyword)
+	}
+
+	var subQueries []search.SubQuery
+	if hasSearches {
+		subQueries = make([]search.SubQuery, len(in.Searches))
+		for i, sq := range in.Searches {
+			t := strings.ToLower(strings.TrimSpace(sq.Type))
+			q := strings.TrimSpace(sq.Query)
+			if q == "" {
+				return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("searches[%d].query is required", i))
+			}
+			if t != search.SubQueryLex && t != search.SubQueryVec {
+				return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("searches[%d].type must be lex or vec", i))
+			}
+			subQueries[i] = search.SubQuery{Type: t, Query: q}
+		}
+	}
 
 	var scopedIDs []string
 	var extraQueries []string
@@ -367,6 +362,8 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	fp, err := hashOpInput(struct {
 		LibraryID          string
 		Query              string
+		Searches           []search.SubQuery
+		Mode               string
 		Scope              op.Scope
 		SmartFilterID      string
 		SmartFilterQueries []string
@@ -380,10 +377,12 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	}{
 		caller.LibraryID,
 		queryStr,
+		subQueries,
+		mode,
 		in.Scope,
 		sfID,
 		extraQueries,
-		in.DisableSemantic,
+		disableSemantic,
 		in.DisableKeyword,
 		!caller.CanSeePrivate(),
 		caller.CanExposePaths(),
@@ -406,6 +405,9 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		}
 		if empty {
 			out := PaperSearchOut{Data: []PaperSearchHitView{}}
+			if mode == search.SearchModeForest {
+				out.Forest = []ForestPaperView{}
+			}
 			if err := checkEmptyBudget(out, in.Budget.MaxBytes); err != nil {
 				return PaperSearchOut{}, err
 			}
@@ -416,24 +418,38 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 
 	res, err := deps.Searcher.SearchPapers(ctx, search.PaperSearchRequest{
 		Query:           queryStr,
+		Searches:        subQueries,
+		Mode:            mode,
 		PaperIDs:        scopedIDs,
 		Limit:           limit + 1,
 		Offset:          offset,
 		ExcludePrivate:  !caller.CanSeePrivate(),
-		DisableSemantic: in.DisableSemantic,
+		DisableSemantic: disableSemantic,
 		DisableKeyword:  in.DisableKeyword,
+		SkipContent:     !caller.CanSeeContent(),
+		AllowOrFallback: in.MatchAny,
 	})
 	if err != nil {
-		if errors.Is(err, search.ErrInvalidFilter) {
+		if errors.Is(err, search.ErrInvalidFilter) || errors.Is(err, search.ErrInvalidQuery) || errors.Is(err, search.ErrInvalidMode) {
 			return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, err.Error())
 		}
 		return PaperSearchOut{}, errs.Wrap(errs.CodeInternal, "search papers", err)
 	}
 
+	baseWarnings := deps.semanticWarnings(ctx, res.SemanticAvailable, res.DegradedReason)
+
+	if mode == search.SearchModeForest {
+		return packForestSearchOut(ctx, deps.DB, res, baseWarnings, caller, fp, offset, limit, in.Budget.MaxBytes)
+	}
+
 	filtered := res.Hits
+	detailsSlice := res.SnippetDetails
 	hasMore := len(filtered) > limit
 	if hasMore {
 		filtered = filtered[:limit]
+		if len(detailsSlice) > limit {
+			detailsSlice = detailsSlice[:limit]
+		}
 	}
 	if !caller.CanSeePrivate() && deps.DB != nil && deps.DB.Reader() != nil && len(filtered) > 0 {
 		ids := make([]string, len(filtered))
@@ -441,13 +457,20 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 			ids[i] = h.PaperID
 		}
 		if visible, ok := loadVisiblePaperIDs(ctx, deps.DB, ids, true); ok {
-			kept := filtered[:0]
-			for _, h := range filtered {
+			kept := make([]search.PaperHit, 0, len(filtered))
+			keptDetails := make([][]search.SnippetDetail, 0, len(filtered))
+			for i, h := range filtered {
 				if visible[h.PaperID] {
 					kept = append(kept, h)
+					if i < len(detailsSlice) {
+						keptDetails = append(keptDetails, detailsSlice[i])
+					} else {
+						keptDetails = append(keptDetails, nil)
+					}
 				}
 			}
 			filtered = kept
+			detailsSlice = keptDetails
 		}
 	}
 
@@ -457,20 +480,24 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		if authors == nil {
 			authors = []string{}
 		}
+		attSummaries := toAttachmentSummaries(h.Attachments)
 		view := PaperSearchHitView{
-			PaperID:     h.PaperID,
-			CitationKey: h.CitationKey,
-			Title:       h.Title,
-			Authors:     authors,
-			Year:        h.Year,
-			Venue:       h.Venue,
-			File:        sanitizeFileRefView(h.File, caller),
-			Score:       h.Score,
+			PaperID:       h.PaperID,
+			CitationKey:   h.CitationKey,
+			Title:         h.Title,
+			Authors:       authors,
+			Year:          h.Year,
+			Venue:         h.Venue,
+			Retracted:     h.Retracted,
+			CitationCount: h.CitationCount,
+			File:          sanitizeFileRefView(h.File, caller),
+			Attachments:   attSummaries,
+			Score:         h.Score,
 		}
 		if caller.CanSeeContent() && len(h.Snippets) > 0 {
 			var hitDetails []search.SnippetDetail
-			if hitIdx < len(res.SnippetDetails) {
-				hitDetails = res.SnippetDetails[hitIdx]
+			if hitIdx < len(detailsSlice) {
+				hitDetails = detailsSlice[hitIdx]
 			}
 			snippets := make([]SearchSnippetView, 0, len(h.Snippets))
 			for snIdx, sn := range h.Snippets {
@@ -482,12 +509,15 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 				}
 				if snIdx < len(hitDetails) {
 					det := hitDetails[snIdx]
-					if det.ChunkID > 0 {
-						snView.ChunkID = det.ChunkID
-						snView.HitID = fmt.Sprintf("chunk:%d", det.ChunkID)
-					}
+					snView.AttachmentID = det.AttachmentID
+					snView.SectionID = det.SectionID
 					snView.Kind = det.Kind
 					snView.Section = det.Section
+					if det.AttachmentID != "" && det.SectionID != "" {
+						snView.HitID = det.AttachmentID + ":" + det.SectionID
+					} else if det.Kind != "" {
+						snView.HitID = fmt.Sprintf("%s:%s:%d", h.PaperID, det.Kind, snIdx)
+					}
 					if det.File != nil {
 						snView.File = sanitizeFileRefView(det.File, caller)
 					}
@@ -508,15 +538,17 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		}
 	}
 
-	baseWarnings := deps.semanticWarnings(ctx, res.SemanticAvailable, res.DegradedReason)
-	// Computed before packing so the suggestion counts toward budget.maxBytes.
-	matchAnyTerms := offerMatchAny(in.Query, in.MatchAny, in.DisableKeyword, len(items), offset, func(relaxed string) bool {
-		probe, err := deps.Searcher.SearchPapers(ctx, search.PaperSearchRequest{
-			Query: relaxed, PaperIDs: scopedIDs, Limit: 1,
-			ExcludePrivate: !caller.CanSeePrivate(), DisableSemantic: true,
+	var matchAnyTerms []string
+	if queryStr != "" {
+		matchAnyTerms = offerMatchAny(in.Query, in.MatchAny, in.DisableKeyword, len(items), offset, func(relaxed string) bool {
+			probe, err := deps.Searcher.SearchPapers(ctx, search.PaperSearchRequest{
+				Query: relaxed, PaperIDs: scopedIDs, Limit: 1,
+				ExcludePrivate: !caller.CanSeePrivate(), DisableSemantic: true, SkipContent: true,
+			})
+			return err == nil && len(probe.Hits) > 0
 		})
-		return err == nil && len(probe.Hits) > 0
-	})
+	}
+
 	var packed []PaperSearchHitView
 	var truncated bool
 	var nextCursor string
@@ -532,16 +564,39 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 				}
 			}
 			return PaperSearchOut{
-				Data:       prefix,
-				NextCursor: cur,
-				Total:      total,
-				Warnings:   appendTruncated(slices.Clone(baseWarnings), trunc),
-
+				Data:          prefix,
+				NextCursor:    cur,
+				Total:         total,
+				Warnings:      appendTruncated(slices.Clone(baseWarnings), trunc),
 				MatchAnyTerms: matchAnyTerms,
 			}, nil
 		})
 		if err != nil {
-			return PaperSearchOut{}, err
+			// Minor 10: summary downgrade — strip paper snippets first before failing
+			// with BudgetTooSmall when inline tables/excerpts blow a tight budget.
+			stripped := stripPaperSnippets(items)
+			packed, _, truncated, err = op.PackWithinBudget(stripped, in.Budget.MaxBytes, func(prefix []PaperSearchHitView, trunc bool) (any, error) {
+				hm := hasMore || trunc
+				var cur string
+				if hm {
+					var cErr error
+					cur, cErr = encodeOffsetCursor("paper.search", fp, "relevance", offset+len(prefix))
+					if cErr != nil {
+						return nil, cErr
+					}
+				}
+				return PaperSearchOut{
+					Data:          prefix,
+					NextCursor:    cur,
+					Total:         total,
+					Warnings:      appendTruncated(slices.Clone(baseWarnings), true),
+					MatchAnyTerms: matchAnyTerms,
+				}, nil
+			})
+			if err != nil {
+				return PaperSearchOut{}, err
+			}
+			truncated = true
 		}
 		if truncated && len(packed) < len(items) {
 			hasMore = true
@@ -566,229 +621,191 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	}, nil
 }
 
-func handlePassageSearch(ctx context.Context, deps SearchDeps, caller op.Caller, in PassageSearchIn) (PassageSearchOut, error) {
-	if deps.Searcher == nil {
-		return PassageSearchOut{}, errs.New(errs.CodeUnavailable, "search backend is not configured")
+func packForestSearchOut(
+	ctx context.Context,
+	db *store.DB,
+	res *search.PaperSearchResult,
+	baseWarnings []errs.Warning,
+	caller op.Caller,
+	fp string,
+	offset, limit, maxBytes int,
+) (PaperSearchOut, error) {
+	forestRaw := res.Forest
+	hasMore := len(forestRaw) > limit
+	if hasMore {
+		forestRaw = forestRaw[:limit]
 	}
-	if in.Budget.MaxBytes < 0 {
-		return PassageSearchOut{}, errs.New(errs.CodeInvalidArgument, "budget.maxBytes must be >= 0")
-	}
-	queryStr := strings.TrimSpace(in.Query)
-	if queryStr == "" {
-		return PassageSearchOut{}, errs.New(errs.CodeInvalidArgument, "query is required")
-	}
-	limit, err := in.Page.Normalize()
-	if err != nil {
-		return PassageSearchOut{}, err
-	}
-	queryStr, anyTerms := applyMatchAny(queryStr, in.MatchAny, in.DisableKeyword)
-
-	var paperIDs []string
-	var filterStr string
-	var extraQueries []string
-	sfID := strings.TrimSpace(in.SmartFilterID)
-	if sfID != "" {
-		if deps.DB == nil || deps.DB.Reader() == nil {
-			return PassageSearchOut{}, errs.New(errs.CodeUnavailable, "library database is not configured")
+	if !caller.CanSeePrivate() && db != nil && db.Reader() != nil && len(forestRaw) > 0 {
+		ids := make([]string, len(forestRaw))
+		for i, fpItem := range forestRaw {
+			ids[i] = fpItem.PaperID
 		}
-		chain, err := library.ResolveSmartFilterChainQueriesTx(ctx, deps.DB.Reader(), sfID)
-		if err != nil {
-			return PassageSearchOut{}, mapDomainError(err)
-		}
-		extraQueries = chain
-	}
-
-	indexGen, err := readSearchIndexGen(ctx, deps.DB)
-	if err != nil {
-		return PassageSearchOut{}, err
-	}
-
-	fp, err := hashOpInput(struct {
-		LibraryID          string
-		Query              string
-		Scope              op.Scope
-		SmartFilterID      string
-		SmartFilterQueries []string
-		MaxTokens          int
-		DisableSemantic    bool
-		DisableKeyword     bool
-		ExcludePrivate     bool
-		ExposePaths        bool
-		PolicyRevision     uint64
-		IndexGen           string
-	}{
-		caller.LibraryID,
-		queryStr,
-		in.Scope,
-		sfID,
-		extraQueries,
-		in.MaxTokens,
-		in.DisableSemantic,
-		in.DisableKeyword,
-		!caller.CanSeePrivate(),
-		caller.CanExposePaths(),
-		caller.PolicyRevision,
-		indexGen,
-	})
-	if err != nil {
-		return PassageSearchOut{}, err
-	}
-
-	offset, err := decodeOffsetCursor(in.Page.Cursor, "passage.search", fp, "relevance")
-	if err != nil {
-		return PassageSearchOut{}, err
-	}
-	if len(extraQueries) > 0 {
-		ids, empty, err := resolveVisibleScopePaperIDsWithQueries(ctx, deps.DB, caller, in.Scope, false, false, 0, extraQueries...)
-		if err != nil {
-			return PassageSearchOut{}, err
-		}
-		if empty {
-			out := PassageSearchOut{Data: []PassageHitView{}}
-			if err := checkEmptyBudget(out, in.Budget.MaxBytes); err != nil {
-				return PassageSearchOut{}, err
-			}
-			return out, nil
-		}
-		paperIDs = ids
-	} else if !in.Scope.IsZero() {
-		kind, err := in.Scope.Validate(false)
-		if err != nil {
-			return PassageSearchOut{}, err
-		}
-		switch kind {
-		case op.ScopeEmpty:
-			out := PassageSearchOut{Data: []PassageHitView{}}
-			if err := checkEmptyBudget(out, in.Budget.MaxBytes); err != nil {
-				return PassageSearchOut{}, err
-			}
-			return out, nil
-		case op.ScopeAll:
-		case op.ScopeFilter:
-			filterStr = in.Scope.Filter
-		default:
-			ids, empty, err := resolveVisibleScopePaperIDs(ctx, deps.DB, caller, in.Scope, false, false, 0)
-			if err != nil {
-				return PassageSearchOut{}, err
-			}
-			if empty {
-				out := PassageSearchOut{Data: []PassageHitView{}}
-				if err := checkEmptyBudget(out, in.Budget.MaxBytes); err != nil {
-					return PassageSearchOut{}, err
+		if visible, ok := loadVisiblePaperIDs(ctx, db, ids, true); ok {
+			kept := make([]search.ForestPaper, 0, len(forestRaw))
+			for _, fpItem := range forestRaw {
+				if visible[fpItem.PaperID] {
+					kept = append(kept, fpItem)
 				}
-				return out, nil
 			}
-			paperIDs = ids
+			forestRaw = kept
 		}
 	}
 
-	res, err := deps.Searcher.SearchPassages(ctx, search.PassageSearchRequest{
-		Query:           queryStr,
-		PaperIDs:        paperIDs,
-		Filter:          filterStr,
-		MaxTokens:       in.MaxTokens,
-		Limit:           limit + 1,
-		Offset:          offset,
-		ExcludePrivate:  !caller.CanSeePrivate(),
-		DisableSemantic: in.DisableSemantic,
-		DisableKeyword:  in.DisableKeyword,
-	})
-	if err != nil {
-		if errors.Is(err, search.ErrInvalidFilter) {
-			return PassageSearchOut{}, errs.New(errs.CodeInvalidArgument, err.Error())
+	views := make([]ForestPaperView, 0, len(forestRaw))
+	for _, fpItem := range forestRaw {
+		authors := fpItem.Authors
+		if authors == nil {
+			authors = []string{}
 		}
-		return PassageSearchOut{}, errs.Wrap(errs.CodeInternal, "search passages", err)
-	}
-
-	hits := res.Hits
-	hasMore := len(hits) > limit || res.Truncated
-	if len(hits) > limit {
-		hits = hits[:limit]
-	}
-
-	citeKeys, visible, hasVis := loadVisiblePaperCitationKeys(ctx, deps.DB, hits, !caller.CanSeePrivate())
-	items := make([]PassageHitView, 0, len(hits))
-	for _, h := range hits {
-		if hasVis && !visible[h.PaperID] {
-			continue
+		nodes := make([]ForestNodeView, 0, len(fpItem.Nodes))
+		for _, nd := range fpItem.Nodes {
+			nv := ForestNodeView{
+				ID:         nd.ID,
+				Title:      nd.Title,
+				Level:      nd.Level,
+				Parent:     nd.Parent,
+				Kind:       nd.Kind,
+				Pages:      [2]int{nd.Pages[0] + 1, nd.Pages[1] + 1},
+				PageLabels: nd.PageLabels,
+				Tokens:     nd.Tokens,
+				Hash:       nd.Hash,
+				Score:      nd.Score,
+				DirectHit:  nd.DirectHit,
+			}
+			if nd.Snippet != nil {
+				nv.Snippet = &SearchSnippetView{
+					AttachmentID: fpItem.AttachmentID,
+					SectionID:    nd.ID,
+					Section:      nd.Title,
+					Text:         nd.Snippet.Text,
+					Highlights:   nd.Snippet.Highlights,
+					Locator:      toLocatorView(nd.Snippet.Locator),
+					OpenURL:      buildOpenURL(caller, nd.Snippet.Locator),
+				}
+			}
+			nodes = append(nodes, nv)
 		}
-		items = append(items, PassageHitView{
-			MatchedTerms: termsIn(anyTerms, h.Text),
-			HitID:        fmt.Sprintf("chunk:%d", h.ChunkID),
-			ChunkID:      h.ChunkID,
-			Kind:         h.Kind,
-			PaperID:      h.PaperID,
-			CitationKey:  citeKeys[h.PaperID],
-			Title:        h.Title,
-			Section:      h.Section,
-			Text:         h.Text,
-			Highlights:   h.Highlights,
-			File:         sanitizeFileRefView(h.File, caller),
-			Locator:      toLocatorView(h.Locator),
-			OpenURL:      buildOpenURL(caller, h.Locator),
-			Score:        h.Score,
+		views = append(views, ForestPaperView{
+			PaperID:       fpItem.PaperID,
+			CitationKey:   fpItem.CitationKey,
+			Title:         fpItem.Title,
+			Authors:       authors,
+			Year:          fpItem.Year,
+			Venue:         fpItem.Venue,
+			Retracted:     fpItem.Retracted,
+			CitationCount: fpItem.CitationCount,
+			AttachmentID:  fpItem.AttachmentID,
+			Attachments:   toAttachmentSummaries(fpItem.Attachments),
+			Score:         fpItem.Score,
+			Nodes:         nodes,
 		})
 	}
 
-	baseWarnings := deps.semanticWarnings(ctx, res.SemanticAvailable, res.DegradedReason)
-	// Computed before packing so the suggestion counts toward budget.maxBytes.
-	matchAnyTerms := offerMatchAny(in.Query, in.MatchAny, in.DisableKeyword, len(items), offset, func(relaxed string) bool {
-		probe, err := deps.Searcher.SearchPassages(ctx, search.PassageSearchRequest{
-			Query: relaxed, PaperIDs: paperIDs, Filter: filterStr, MaxTokens: in.MaxTokens, Limit: 1,
-			ExcludePrivate: !caller.CanSeePrivate(), DisableSemantic: true,
-		})
-		return err == nil && len(probe.Hits) > 0
-	})
-	var packed []PassageHitView
-	truncated := res.Truncated
-	if in.Budget.MaxBytes > 0 {
-		var budgetTrunc bool
-		packed, _, budgetTrunc, err = op.PackWithinBudget(items, in.Budget.MaxBytes, func(prefix []PassageHitView, trunc bool) (any, error) {
+	packed := views
+	truncated := false
+	if maxBytes > 0 {
+		var err error
+		packed, _, truncated, err = op.PackWithinBudget(views, maxBytes, func(prefix []ForestPaperView, trunc bool) (any, error) {
 			hm := hasMore || trunc
 			var cur string
 			if hm {
 				var cErr error
-				cur, cErr = encodeOffsetCursor("passage.search", fp, "relevance", offset+len(prefix))
+				cur, cErr = encodeOffsetCursor("paper.search", fp, "relevance", offset+len(prefix))
 				if cErr != nil {
 					return nil, cErr
 				}
 			}
-			return PassageSearchOut{
-				Data:            prefix,
-				NextCursor:      cur,
-				TotalCandidates: res.TotalCandidates,
-				TotalTokens:     res.TotalTokens,
-				Warnings:        appendTruncated(slices.Clone(baseWarnings), res.Truncated || trunc),
-				MatchAnyTerms:   matchAnyTerms,
+			return PaperSearchOut{
+				Data:       []PaperSearchHitView{},
+				Forest:     prefix,
+				NextCursor: cur,
+				Total:      res.Total,
+				Warnings:   appendTruncated(slices.Clone(baseWarnings), trunc),
 			}, nil
 		})
 		if err != nil {
-			return PassageSearchOut{}, err
+			// Summary downgrade: strip node snippets first before failing or dropping papers (Spec §5.3).
+			stripped := stripForestSnippets(views)
+			packed, _, truncated, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []ForestPaperView, trunc bool) (any, error) {
+				hm := hasMore || trunc
+				var cur string
+				if hm {
+					var cErr error
+					cur, cErr = encodeOffsetCursor("paper.search", fp, "relevance", offset+len(prefix))
+					if cErr != nil {
+						return nil, cErr
+					}
+				}
+				return PaperSearchOut{
+					Data:       []PaperSearchHitView{},
+					Forest:     prefix,
+					NextCursor: cur,
+					Total:      res.Total,
+					Warnings:   appendTruncated(slices.Clone(baseWarnings), true),
+				}, nil
+			})
+			if err != nil {
+				return PaperSearchOut{}, err
+			}
+			truncated = true
 		}
-		truncated = truncated || budgetTrunc
-		if budgetTrunc && len(packed) < len(items) {
+		if truncated && len(packed) < len(views) {
 			hasMore = true
 		}
-	} else {
-		packed = items
 	}
 
 	var nextCursor string
 	if hasMore {
-		nextCursor, err = encodeOffsetCursor("passage.search", fp, "relevance", offset+len(packed))
+		var err error
+		nextCursor, err = encodeOffsetCursor("paper.search", fp, "relevance", offset+len(packed))
 		if err != nil {
-			return PassageSearchOut{}, err
+			return PaperSearchOut{}, err
 		}
 	}
 
-	return PassageSearchOut{
-		Data:            packed,
-		NextCursor:      nextCursor,
-		TotalCandidates: res.TotalCandidates,
-		TotalTokens:     res.TotalTokens,
-		Warnings:        appendTruncated(baseWarnings, truncated),
-		MatchAnyTerms:   matchAnyTerms,
+	return PaperSearchOut{
+		Data:       []PaperSearchHitView{},
+		Forest:     packed,
+		NextCursor: nextCursor,
+		Total:      res.Total,
+		Warnings:   appendTruncated(baseWarnings, truncated),
 	}, nil
+}
+
+func stripPaperSnippets(in []PaperSearchHitView) []PaperSearchHitView {
+	out := make([]PaperSearchHitView, len(in))
+	for i, p := range in {
+		cp := p
+		cp.Snippets = nil
+		out[i] = cp
+	}
+	return out
+}
+
+func stripForestSnippets(in []ForestPaperView) []ForestPaperView {
+	out := make([]ForestPaperView, len(in))
+	for i, p := range in {
+		cp := p
+		nodes := make([]ForestNodeView, len(p.Nodes))
+		for j, n := range p.Nodes {
+			n.Snippet = nil
+			nodes[j] = n
+		}
+		cp.Nodes = nodes
+		out[i] = cp
+	}
+	return out
+}
+
+func toAttachmentSummaries(in []search.AttachmentSummary) []AttachmentSummaryView {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]AttachmentSummaryView, len(in))
+	for i, a := range in {
+		out[i] = AttachmentSummaryView{ID: a.ID, Role: a.Role}
+	}
+	return out
 }
 
 // applyMatchAny rewrites a plain multi-word query to its OR form when the caller asked for it and
@@ -804,8 +821,7 @@ func applyMatchAny(queryStr string, matchAny, disableKeyword bool) (string, []st
 }
 
 // offerMatchAny returns the words a match-any rerun would use when a plain multi-word keyword
-// query found nothing on its first page, so the UI can offer that rerun. The offer is made only
-// when the OR rewrite would itself find something (hasHits probes it).
+// query found nothing on its first page, so the UI can offer that rerun.
 func offerMatchAny(rawQuery string, alreadyAny, disableKeyword bool, hits, offset int, hasHits func(relaxed string) bool) []string {
 	if alreadyAny || disableKeyword || hits > 0 || offset > 0 {
 		return nil
@@ -816,20 +832,8 @@ func offerMatchAny(rawQuery string, alreadyAny, disableKeyword bool, hits, offse
 	return nil
 }
 
-// termsIn returns the terms that occur in text, ignoring case, in query order.
-func termsIn(terms []string, text string) []string {
-	var out []string
-	lower := strings.ToLower(text)
-	for _, t := range terms {
-		if strings.Contains(lower, strings.ToLower(t)) {
-			out = append(out, t)
-		}
-	}
-	return out
-}
-
 // matchedPaperTerms asks the keyword index, once per term and scoped to the shown hits, which
-// terms each paper matched (title, authors, abstract and full text all count).
+// terms each paper matched.
 func matchedPaperTerms(ctx context.Context, b SearchBackend, terms []string, hits []PaperSearchHitView, excludePrivate bool) map[string][]string {
 	out := make(map[string][]string, len(hits))
 	if len(hits) == 0 {
@@ -846,6 +850,7 @@ func matchedPaperTerms(ctx context.Context, b SearchBackend, terms []string, hit
 			Limit:           len(ids),
 			ExcludePrivate:  excludePrivate,
 			DisableSemantic: true,
+			SkipContent:     true,
 		})
 		if err != nil {
 			continue
@@ -1007,378 +1012,6 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 	return SearchSuggestOut{Items: items}, nil
 }
 
-func handleFulltextGet(ctx context.Context, deps SearchDeps, caller op.Caller, in FulltextGetIn) (FulltextGetOut, error) {
-	if deps.DB == nil || deps.DB.Reader() == nil {
-		return FulltextGetOut{}, errs.New(errs.CodeUnavailable, "database backend is not configured")
-	}
-	if in.Budget.MaxBytes < 0 {
-		return FulltextGetOut{}, errs.New(errs.CodeInvalidArgument, "budget.maxBytes must be >= 0")
-	}
-	paperID, err := resolveSingleVisiblePaperID(ctx, deps.DB, caller, in.Paper, false)
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	section := strings.TrimSpace(in.Section)
-	pages := strings.TrimSpace(in.Pages)
-	pageStartFilter, pageEndFilter, hasPages, err := parsePagesRange1Based(pages)
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	withBody := section != "" || hasPages || in.Page.Cursor != ""
-	limit, err := in.Page.Normalize()
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	fp, err := hashOpInput(struct {
-		LibraryID      string
-		PaperID        string
-		AttachmentID   string
-		Section        string
-		Pages          string
-		ExcludePrivate bool
-		ExposePaths    bool
-		PolicyRevision uint64
-	}{
-		caller.LibraryID,
-		paperID,
-		strings.TrimSpace(in.AttachmentID),
-		section,
-		pages,
-		!caller.CanSeePrivate(),
-		caller.CanExposePaths(),
-		caller.PolicyRevision,
-	})
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	offset, err := decodeOffsetCursor(in.Page.Cursor, "fulltext.get", fp, "ordinal")
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	type fulltextData struct {
-		Title    string
-		File     *model.FileRef
-		Sections []FulltextSectionView
-		Blocks   []FulltextBlockView
-	}
-
-	data, err := withReadTx(ctx, deps.DB.Reader(), func(tx *sql.Tx) (fulltextData, error) {
-		var out fulltextData
-		if err := tx.QueryRowContext(ctx, `SELECT title FROM papers WHERE id = ?`, paperID).Scan(&out.Title); err != nil {
-			return out, fmt.Errorf("load paper title: %w", err)
-		}
-		atts, err := loadAttachmentsMap(ctx, tx, []string{paperID})
-		if err != nil {
-			return out, err
-		}
-		att := pickPDFAttachment(atts[paperID], strings.TrimSpace(in.AttachmentID))
-		if att == nil {
-			out.Sections = []FulltextSectionView{}
-			return out, nil
-		}
-
-		libDir := deps.libraryDir(ctx)
-		if libDir != "" || att.LinkMode == model.LinkLinked {
-			if ref, refErr := files.BuildFileRef(*att, libDir); refErr == nil {
-				out.File = &ref
-			}
-		} else {
-			out.File = &model.FileRef{
-				AttachmentID: att.ID,
-				SHA256:       att.SHA256,
-				LinkMode:     att.LinkMode,
-				State:        att.State,
-				Size:         att.Size,
-				PageCount:    att.PageCount,
-			}
-		}
-
-		rows, err := tx.QueryContext(ctx, `
-			SELECT c.section_path, c.page_start, c.page_end, c.text, c.rects,
-			       COALESCE(NULLIF(pd.attachment_sha256, ''), ?)
-			FROM chunks c
-			JOIN parsed_docs pd ON pd.id = c.doc_id
-			WHERE c.attachment_id = ? AND pd.is_current = 1
-			  AND c.kind IN ('text','table','caption','equation')
-			ORDER BY c.ordinal ASC, c.id ASC
-		`, att.SHA256, att.ID)
-		if err != nil {
-			return out, fmt.Errorf("query fulltext chunks: %w", err)
-		}
-		defer rows.Close()
-
-		secIdx := make(map[string]int)
-		var sections []FulltextSectionView
-		var blocks []FulltextBlockView
-
-		for rows.Next() {
-			var sec, text, docSHA string
-			var ps, pe sql.NullInt64
-			var rectsRaw sql.NullString
-			if err := rows.Scan(&sec, &ps, &pe, &text, &rectsRaw, &docSHA); err != nil {
-				return out, fmt.Errorf("scan fulltext chunk: %w", err)
-			}
-			pageStart1 := 1
-			pageEnd1 := 1
-			pageIdx0 := 0
-			if ps.Valid {
-				pageIdx0 = int(ps.Int64)
-				pageStart1 = pageIdx0 + 1
-				pageEnd1 = pageStart1
-			}
-			if pe.Valid {
-				pageEnd1 = int(pe.Int64) + 1
-			}
-
-			if sec != "" {
-				if idx, ok := secIdx[sec]; ok {
-					if pageStart1 < sections[idx].PageStart {
-						sections[idx].PageStart = pageStart1
-					}
-					if pageEnd1 > sections[idx].PageEnd {
-						sections[idx].PageEnd = pageEnd1
-					}
-				} else {
-					secIdx[sec] = len(sections)
-					sections = append(sections, FulltextSectionView{
-						Section:   sec,
-						PageStart: pageStart1,
-						PageEnd:   pageEnd1,
-					})
-				}
-			}
-
-			if !withBody {
-				continue
-			}
-			if section != "" && !strings.EqualFold(strings.TrimSpace(sec), section) {
-				continue
-			}
-			if hasPages && (pageEnd1 < pageStartFilter || pageStart1 > pageEndFilter) {
-				continue
-			}
-
-			var rects []model.Rect
-			if rectsRaw.Valid && strings.TrimSpace(rectsRaw.String) != "" {
-				rects = parseChunkRectsForPage(rectsRaw.String, pageIdx0)
-			}
-			loc := &model.Locator{
-				AttachmentID: att.ID,
-				SHA256:       docSHA,
-				PageIndex:    pageIdx0,
-				Rects:        rects,
-				Quote:        truncateRunes(strings.TrimSpace(text), 240),
-			}
-			blocks = append(blocks, FulltextBlockView{
-				Section:   sec,
-				PageStart: pageStart1,
-				PageEnd:   pageEnd1,
-				Text:      text,
-				Locator:   toLocatorView(loc),
-				OpenURL:   buildOpenURL(caller, loc),
-			})
-		}
-		if err := rows.Err(); err != nil {
-			return out, fmt.Errorf("iterate fulltext chunks: %w", err)
-		}
-		sort.SliceStable(sections, func(i, j int) bool {
-			if sections[i].PageStart != sections[j].PageStart {
-				return sections[i].PageStart < sections[j].PageStart
-			}
-			return i < j
-		})
-		out.Sections = sections
-		out.Blocks = blocks
-		return out, nil
-	})
-	if err != nil {
-		return FulltextGetOut{}, err
-	}
-
-	sections := data.Sections
-	if sections == nil {
-		sections = []FulltextSectionView{}
-	}
-	fileView := sanitizeFileRefView(data.File, caller)
-	totalBlocks := len(data.Blocks)
-
-	if !withBody {
-		var packedSecs []FulltextSectionView
-		var truncSecs bool
-		if in.Budget.MaxBytes > 0 {
-			packedSecs, _, truncSecs, err = op.PackWithinBudget(sections, in.Budget.MaxBytes, func(prefix []FulltextSectionView, trunc bool) (any, error) {
-				return FulltextGetOut{
-					PaperID:     paperID,
-					Title:       data.Title,
-					File:        fileView,
-					Sections:    prefix,
-					TotalBlocks: 0,
-					Truncated:   trunc,
-					Warnings:    appendTruncated(nil, trunc),
-				}, nil
-			})
-			if err != nil {
-				return FulltextGetOut{}, err
-			}
-		} else {
-			packedSecs = sections
-		}
-		return FulltextGetOut{
-			PaperID:     paperID,
-			Title:       data.Title,
-			File:        fileView,
-			Sections:    packedSecs,
-			TotalBlocks: 0,
-			Truncated:   truncSecs,
-			Warnings:    appendTruncated(nil, truncSecs),
-		}, nil
-	}
-
-	var window []FulltextBlockView
-	if offset < totalBlocks {
-		window = data.Blocks[offset:]
-	}
-	hasMore := len(window) > limit
-	if hasMore {
-		window = window[:limit]
-	}
-
-	var packed []FulltextBlockView
-	var truncated bool
-	if in.Budget.MaxBytes > 0 {
-		packed, _, truncated, err = op.PackWithinBudget(window, in.Budget.MaxBytes, func(prefix []FulltextBlockView, trunc bool) (any, error) {
-			hm := hasMore || trunc
-			var cur string
-			if hm {
-				var cErr error
-				cur, cErr = encodeOffsetCursor("fulltext.get", fp, "ordinal", offset+len(prefix))
-				if cErr != nil {
-					return nil, cErr
-				}
-			}
-			return FulltextGetOut{
-				PaperID:     paperID,
-				Title:       data.Title,
-				File:        fileView,
-				Sections:    sections,
-				Blocks:      prefix,
-				TotalBlocks: totalBlocks,
-				NextCursor:  cur,
-				HasMore:     hm,
-				Truncated:   trunc,
-				Warnings:    appendTruncated(nil, trunc),
-			}, nil
-		})
-		if err != nil {
-			return FulltextGetOut{}, err
-		}
-		if truncated && len(packed) < len(window) {
-			hasMore = true
-		}
-	} else {
-		packed = window
-	}
-
-	var nextCursor string
-	if hasMore {
-		nextCursor, err = encodeOffsetCursor("fulltext.get", fp, "ordinal", offset+len(packed))
-		if err != nil {
-			return FulltextGetOut{}, err
-		}
-	}
-
-	return FulltextGetOut{
-		PaperID:     paperID,
-		Title:       data.Title,
-		File:        fileView,
-		Sections:    sections,
-		Blocks:      packed,
-		TotalBlocks: totalBlocks,
-		NextCursor:  nextCursor,
-		HasMore:     hasMore,
-		Truncated:   truncated,
-		Warnings:    appendTruncated(nil, truncated),
-	}, nil
-}
-
-func pickPDFAttachment(atts []model.Attachment, attID string) *model.Attachment {
-	if attID != "" {
-		for i := range atts {
-			if atts[i].ID == attID {
-				return &atts[i]
-			}
-		}
-		return nil
-	}
-	var fallback *model.Attachment
-	for i := range atts {
-		if atts[i].Role == "main" || strings.EqualFold(atts[i].ContentType, "application/pdf") {
-			if atts[i].Role == "main" {
-				return &atts[i]
-			}
-			if fallback == nil {
-				fallback = &atts[i]
-			}
-		}
-	}
-	if fallback != nil {
-		return fallback
-	}
-	if len(atts) > 0 {
-		return &atts[0]
-	}
-	return nil
-}
-
-func parsePagesRange1Based(raw string) (start int, end int, ok bool, err error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return 0, 0, false, nil
-	}
-	if strings.Contains(raw, "-") {
-		parts := strings.SplitN(raw, "-", 2)
-		s, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
-		e, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
-		if err1 != nil || err2 != nil || s < 1 || e < s {
-			return 0, 0, false, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("invalid pages range %q", raw))
-		}
-		return s, e, true, nil
-	}
-	p, convErr := strconv.Atoi(raw)
-	if convErr != nil || p < 1 {
-		return 0, 0, false, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("invalid pages value %q", raw))
-	}
-	return p, p, true, nil
-}
-
-func parseChunkRectsForPage(raw string, pageIdx int) []model.Rect {
-	var entries []struct {
-		Page int        `json:"page"`
-		Rect model.Rect `json:"rect"`
-	}
-	if err := json.Unmarshal([]byte(raw), &entries); err == nil && len(entries) > 0 {
-		var rects []model.Rect
-		for _, e := range entries {
-			if e.Page == pageIdx {
-				rects = append(rects, e.Rect)
-			}
-		}
-		if len(rects) > 0 {
-			return rects
-		}
-	}
-	var direct []model.Rect
-	if err := json.Unmarshal([]byte(raw), &direct); err == nil {
-		return direct
-	}
-	return nil
-}
-
 func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, excludePrivate bool) (map[string]bool, bool) {
 	if db == nil || db.Reader() == nil || len(paperIDs) == 0 {
 		return nil, false
@@ -1406,57 +1039,17 @@ func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, e
 	return visible, true
 }
 
-func loadVisiblePaperCitationKeys(ctx context.Context, db *store.DB, hits []model.PassageHit, excludePrivate bool) (map[string]string, map[string]bool, bool) {
-	out := make(map[string]string)
-	if db == nil || db.Reader() == nil || len(hits) == 0 {
-		return out, nil, false
-	}
-	seen := make(map[string]struct{}, len(hits))
-	ids := make([]string, 0, len(hits))
-	for _, h := range hits {
-		if _, ok := seen[h.PaperID]; ok {
-			continue
-		}
-		seen[h.PaperID] = struct{}{}
-		ids = append(ids, h.PaperID)
-	}
-	ph, args := library.InPlaceholders(ids)
-	privClause := ""
-	if excludePrivate {
-		privClause = " AND private = 0"
-	}
-	rows, err := db.Reader().QueryContext(ctx, `SELECT id, COALESCE(citation_key, '') FROM papers WHERE id IN (`+ph+`) AND deleted_at IS NULL`+privClause, args...)
-	if err != nil {
-		return out, nil, false
-	}
-	defer rows.Close()
-	visible := make(map[string]bool, len(ids))
-	for rows.Next() {
-		var id, key string
-		if rows.Scan(&id, &key) == nil {
-			visible[id] = true
-			if key != "" {
-				out[id] = key
-			}
-		}
-	}
-	if rows.Err() != nil {
-		return out, nil, false
-	}
-	return out, visible, true
-}
-
 func readSearchIndexGen(ctx context.Context, db *store.DB) (string, error) {
 	if db == nil || db.Reader() == nil {
 		return "", nil
 	}
 	gens := map[string]string{
-		"paper_fts_gen":  "0",
-		"chunk_fts_gen":  "0",
-		"embeddings_gen": "0",
+		"paper_fts_gen":      "0",
+		"paper_body_fts_gen": "0",
+		"embeddings_gen":     "0",
 	}
 	rows, err := db.Reader().QueryContext(ctx,
-		`SELECT key, value FROM meta WHERE key IN ('paper_fts_gen', 'chunk_fts_gen', 'embeddings_gen')`,
+		`SELECT key, value FROM meta WHERE key IN ('paper_fts_gen', 'paper_body_fts_gen', 'embeddings_gen')`,
 	)
 	if err != nil {
 		return "", errs.Wrap(errs.CodeInternal, "read search index generations", err)
@@ -1478,7 +1071,11 @@ func readSearchIndexGen(ctx context.Context, db *store.DB) (string, error) {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", errs.Wrap(errs.CodeInternal, "read active embedding model", err)
 	}
-	return gens["paper_fts_gen"] + ":" + gens["chunk_fts_gen"] + ":" + gens["embeddings_gen"] + ":" + activeModel, nil
+	semFlag := "0"
+	if pipeline.IsSemanticEnabled(ctx, db.Reader()) {
+		semFlag = "1"
+	}
+	return gens["paper_fts_gen"] + ":" + gens["paper_body_fts_gen"] + ":" + gens["embeddings_gen"] + ":" + activeModel + ":sem" + semFlag, nil
 }
 
 func checkEmptyBudget(out any, maxBytes int) error {

@@ -6,7 +6,6 @@ import {
   libraryStore,
   selectAllVisiblePapers,
   selectPaperRange,
-  setSearchGrouping,
   setSearchQuery,
   setSelection,
   togglePaperMultiSelect,
@@ -15,10 +14,9 @@ import {
 installLibraryTestReset();
 
 describe("library selection", () => {
-  test("smartFilter selection passes smartFilterId to paper.list and search ops so parent inheritance applies", async () => {
+  test("smartFilter selection passes smartFilterId to paper.list and paper.search so parent inheritance applies", async () => {
     const listReqs: Array<{ smartFilterId?: string; scope?: unknown }> = [];
     const paperSearchReqs: Array<{ smartFilterId?: string; scope?: unknown; query: string }> = [];
-    const passageSearchReqs: Array<{ smartFilterId?: string; scope?: unknown; query: string }> = [];
 
     setOpClientForTests(
       makeFakeOpClient({
@@ -27,17 +25,12 @@ describe("library selection", () => {
           return { data: [], total: 0 };
         },
         paperSearch: async (req) => {
-          paperSearchReqs.push({ smartFilterId: req.smartFilterId, scope: req.scope, query: req.query });
+          paperSearchReqs.push({ smartFilterId: req.smartFilterId, scope: req.scope, query: req.query ?? "" });
           return { data: [], total: 0 };
-        },
-        passageSearch: async (req) => {
-          passageSearchReqs.push({ smartFilterId: req.smartFilterId, scope: req.scope, query: req.query });
-          return { data: [], totalCandidates: 0, totalTokens: 0 };
         },
       }),
     );
 
-    setSearchGrouping("paper");
     setSelection({ kind: "smartFilter", filterId: "sf-child", name: "Recent AI", query: "year:>=2022" });
     await new Promise((r) => setTimeout(r, 10));
     expect(listReqs.length).toBe(1);
@@ -49,18 +42,11 @@ describe("library selection", () => {
     expect(paperSearchReqs.length).toBe(1);
     expect(paperSearchReqs[0]?.smartFilterId).toBe("sf-child");
     expect(paperSearchReqs[0]?.scope).toEqual({ all: true });
-
-    setSearchGrouping("passage");
-    await new Promise((r) => setTimeout(r, 10));
-    expect(passageSearchReqs.length).toBe(1);
-    expect(passageSearchReqs[0]?.smartFilterId).toBe("sf-child");
-    expect(passageSearchReqs[0]?.scope).toEqual({ all: true });
   });
 
   test("routes smartFilter to smartFilterId for list and search ops; reads mcpAdded count cleanly", async () => {
     const listCalls: Array<{ scope?: unknown; smartFilterId?: string }> = [];
     const searchCalls: Array<{ query: string; scope?: unknown; smartFilterId?: string }> = [];
-    const passageCalls: Array<{ query: string; scope?: unknown; smartFilterId?: string }> = [];
 
     setOpClientForTests(
       makeFakeOpClient({
@@ -76,12 +62,8 @@ describe("library selection", () => {
           return { data: [makePaperSummary("p1")], total: 1 };
         },
         paperSearch: async (input) => {
-          searchCalls.push({ query: input.query, scope: input.scope, smartFilterId: input.smartFilterId });
+          searchCalls.push({ query: input.query ?? "", scope: input.scope, smartFilterId: input.smartFilterId });
           return { data: [], total: 0 };
-        },
-        passageSearch: async (input) => {
-          passageCalls.push({ query: input.query, scope: input.scope, smartFilterId: input.smartFilterId });
-          return { data: [], totalCandidates: 0, totalTokens: 0 };
         },
       }),
     );
@@ -98,18 +80,9 @@ describe("library selection", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(listCalls.at(-1)).toEqual({ scope: { all: true }, smartFilterId: "sf-2" });
 
-    setSearchGrouping("paper");
     setSearchQuery("attention");
     await new Promise((r) => setTimeout(r, 10));
     expect(searchCalls.at(-1)).toEqual({
-      query: "attention",
-      scope: { all: true },
-      smartFilterId: "sf-2",
-    });
-
-    setSearchGrouping("passage");
-    await new Promise((r) => setTimeout(r, 10));
-    expect(passageCalls.at(-1)).toEqual({
       query: "attention",
       scope: { all: true },
       smartFilterId: "sf-2",

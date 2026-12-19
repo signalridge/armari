@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/google/uuid"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/llm"
 	"github.com/signalridge/armari/internal/domain/model"
 )
@@ -79,28 +79,13 @@ func TestSpec10_7_PersistenceAcrossReparseReextractRebuildAndExport(t *testing.T
 		t.Fatalf("ConfirmEvidence: %v", err)
 	}
 
-	// 3. Re-parse: mark old parsed_doc non-current, insert new parsed_doc + chunks.
-	newDocID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.Writer().ExecContext(ctx, `UPDATE parsed_docs SET is_current = 0 WHERE attachment_id = ?`, attID)
-	if err != nil {
-		t.Fatalf("clear is_current: %v", err)
-	}
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES (?, ?, ?, 'grobid', '0.8.0', 'cfg2', 'ok', 1, 'derived/y', 1700000001000)
-	`, newDocID, attID, sha)
-	if err != nil {
-		t.Fatalf("insert new parsed_doc: %v", err)
-	}
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, token_count)
-		VALUES (?, ?, ?, 'text', 'Experiments', 10, 'On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP (grobid v2).', 4, 4, 26)
-	`, paperID, attID, newDocID)
-	if err != nil {
-		t.Fatalf("insert new chunk: %v", err)
-	}
+	// 3. Re-parse with higher-priority grobid parser (replaces paper_docs row).
+	upsertTestPaperDoc(t, db, paperID, attID, sha, "grobid", "0.8.0", []docjson.Block{
+		{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"Experiments"}, Text: "Experiments", Spans: []docjson.Span{docjson.RectSpan(4, model.Rect{72, 380, 300, 400})}},
+		{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"Experiments"}, Text: "On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP (grobid v2).", Spans: []docjson.Span{docjson.RectSpan(4, model.Rect{72, 410, 540, 468})}},
+	})
 
-	// 4. Re-extract after re-parse (input_hash changed because chunks changed).
+	// 4. Re-extract after re-parse (input_hash changed because body_hash changed).
 	viewAfterReparse, err := svc.ExtractPaper(ctx, paperID, "", modelClient, ExtractOptions{})
 	if err != nil {
 		t.Fatalf("re-extract after reparse: %v", err)
@@ -112,14 +97,13 @@ func TestSpec10_7_PersistenceAcrossReparseReextractRebuildAndExport(t *testing.T
 		t.Fatalf("edit lost after re-parse/re-extract: %+v", viewAfterReparse.Card.Results)
 	}
 
-	// 5. Rebuild ALL derived data (delete extractions, chunks, parsed_docs) and re-ingest chunks + re-extract.
+	// 5. Rebuild ALL derived data (delete extractions and paper_docs) and re-ingest paper_docs + re-extract.
 	for _, stmt := range []string{
 		`DELETE FROM extractions WHERE paper_id = ?`,
-		`DELETE FROM chunks WHERE paper_id = ?`,
-		`DELETE FROM parsed_docs WHERE attachment_id = ?`,
+		`DELETE FROM paper_docs WHERE attachment_id = ?`,
 	} {
 		arg := paperID
-		if strings.Contains(stmt, "parsed_docs") {
+		if strings.Contains(stmt, "paper_docs") {
 			arg = attID
 		}
 		if _, err := db.Writer().ExecContext(ctx, stmt, arg); err != nil {
@@ -136,21 +120,10 @@ func TestSpec10_7_PersistenceAcrossReparseReextractRebuildAndExport(t *testing.T
 		t.Fatalf("unexpected midView after wipe: %+v", midView)
 	}
 
-	rebuiltDocID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES (?, ?, ?, 'grobid', '0.8.1', 'cfg3', 'ok', 1, 'derived/z', 1700000002000)
-	`, rebuiltDocID, attID, sha)
-	if err != nil {
-		t.Fatalf("reinsert parsed_doc: %v", err)
-	}
-	_, err = db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, token_count)
-		VALUES (?, ?, ?, 'text', 'Experiments', 0, 'On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP.', 4, 4, 24)
-	`, paperID, attID, rebuiltDocID)
-	if err != nil {
-		t.Fatalf("reinsert chunk: %v", err)
-	}
+	upsertTestPaperDoc(t, db, paperID, attID, sha, "grobid", "0.8.1", []docjson.Block{
+		{ID: "h1", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{"Experiments"}, Text: "Experiments", Spans: []docjson.Span{docjson.RectSpan(4, model.Rect{72, 380, 300, 400})}},
+		{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"Experiments"}, Text: "On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP.", Spans: []docjson.Span{docjson.RectSpan(4, model.Rect{72, 410, 540, 468})}},
+	})
 
 	rebuiltView, err := svc.ExtractPaper(ctx, paperID, "", modelClient, ExtractOptions{})
 	if err != nil {
@@ -446,17 +419,14 @@ func TestSchemaUpgradeOrphanEditsAndKeepDiscard(t *testing.T) {
 func TestLongPaperSegmentationMergesAndDeduplicatesByStableKey(t *testing.T) {
 	t.Parallel()
 	db, svc := openTestService(t)
-	paperID, _, _ := seedTestPaperWithChunks(t, db, false)
+	paperID, attID, sha := seedTestPaperWithChunks(t, db, false)
 	ctx := context.Background()
 
-	// Add a 3rd chunk so MaxInputTokens=30 forces 3 segments.
-	_, err := db.Writer().ExecContext(ctx, `
-		INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count)
-		VALUES (?, NULL, NULL, 'text', '5 Conclusion', 2, 'SCARF achieves 89.5% Accuracy on OpenML-CC18.', 20)
-	`, paperID)
-	if err != nil {
-		t.Fatalf("insert 3rd chunk: %v", err)
-	}
+	// Add a 3rd block so MaxInputTokens=30 forces 3 segments.
+	upsertTestPaperDoc(t, db, paperID, attID, sha, "builtin", "2.0.1", []docjson.Block{
+		{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"4 Experiments"}, Text: "On OpenML-CC18, SCARF achieves 89.5% Accuracy compared to 84.1% Accuracy for MLP across comprehensive tabular classification benchmarks.", Spans: []docjson.Span{docjson.RectSpan(4, model.Rect{72, 410, 540, 468})}},
+		{ID: "p2", Type: docjson.BlockParagraph, SectionPath: []string{"5 Conclusion"}, Text: "In conclusion, SCARF achieves 89.5% Accuracy on OpenML-CC18 with strong self-supervised representation transfer across diverse downstream tasks.", Spans: []docjson.Span{docjson.PageSpan(5)}},
+	})
 
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

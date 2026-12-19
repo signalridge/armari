@@ -1,8 +1,6 @@
 package search
 
 import (
-	"database/sql"
-	"fmt"
 	"sort"
 	"strings"
 	"unicode"
@@ -10,45 +8,8 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
-	"github.com/signalridge/armari/internal/domain/model"
 )
-
-func buildChunkLocator(
-	chunkID int64,
-	attachmentID sql.NullString,
-	sha256 string,
-	pageStart sql.NullInt64,
-	rawRects sql.NullString,
-	quote string,
-) (*model.Locator, error) {
-	if !attachmentID.Valid || attachmentID.String == "" {
-		return nil, nil
-	}
-	var entries []docjson.PageRect
-	if rawRects.Valid {
-		var err error
-		entries, err = docjson.ParseChunkRects(rawRects.String)
-		if err != nil {
-			return nil, fmt.Errorf("search: chunk %d: %w", chunkID, err)
-		}
-	}
-	var ps *int
-	if pageStart.Valid {
-		v := int(pageStart.Int64)
-		ps = &v
-	}
-	return docjson.BuildChunkLocator(docjson.ChunkLocatorOptions{
-		AttachmentID:     attachmentID.String,
-		SHA256:           sha256,
-		PageStart:        ps,
-		Rects:            entries,
-		Quote:            quote,
-		MaxQuoteRunes:    200,
-		FallbackAllRects: false,
-	}), nil
-}
 
 type foldedText struct {
 	runes   []rune
@@ -61,6 +22,24 @@ func foldRunes(runes []rune) foldedText {
 		origIdx: make([]int, 0, len(runes)),
 	}
 	for i, r := range runes {
+		// ASCII is closed under NFKC+NFD and contains no Mn combining marks;
+		// avoid 3 per-rune heap allocations on the dominant ASCII path.
+		if r < 128 {
+			if r >= 'A' && r <= 'Z' {
+				r += 'a' - 'A'
+			}
+			out.runes = append(out.runes, r)
+			out.origIdx = append(out.origIdx, i)
+			continue
+		}
+		// CJK Unified Ideographs (U+4E00..U+9FFF) are strictly NFKC/NFD invariant
+		// with no case mappings or Mn combining decompositions; avoid per-rune
+		// heap allocations on Chinese/Japanese Kanji passages.
+		if r >= 0x4E00 && r <= 0x9FFF {
+			out.runes = append(out.runes, r)
+			out.origIdx = append(out.origIdx, i)
+			continue
+		}
 		// Apply NFKC then NFD so compatibility characters (ligatures, fullwidth)
 		// and precomposed accents normalize identically to FTS5 unicode61 remove_diacritics 2.
 		decomposed := norm.NFD.String(norm.NFKC.String(string(r)))

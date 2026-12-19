@@ -234,32 +234,16 @@ func buildPaperWhere(f query.Filter, paperIDs []string, excludePrivate bool) (st
 	return strings.Join(clauses, " AND "), args, nil
 }
 
-// hasExcludedPapers checks quickly whether any row in papers would be excluded
-// by deleted_at IS NOT NULL or (when excludePrivate) private = 1.
-func hasExcludedPapers(ctx context.Context, db *sql.DB, excludePrivate bool) (bool, error) {
-	q := `SELECT EXISTS (SELECT 1 FROM papers WHERE deleted_at IS NOT NULL)`
-	if excludePrivate {
-		q = `SELECT EXISTS (SELECT 1 FROM papers WHERE deleted_at IS NOT NULL OR private = 1)`
-	}
-	var exists int
-	if err := db.QueryRowContext(ctx, q).Scan(&exists); err != nil {
-		return false, fmt.Errorf("search: check excluded papers: %w", err)
-	}
-	return exists != 0, nil
-}
-
 func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []string, excludePrivate bool) (candidateSet, error) {
 	if paperIDs != nil && len(paperIDs) == 0 {
 		return candidateSet{}, nil
 	}
+	// Only materialize candidate maps when the user actually supplied a metadata
+	// filter or explicit paperIDs scope (P1-1). Soft-deleted and private papers
+	// are filtered directly inside SQL queries and adaptive vector over-fetch, so
+	// a single trashed/private paper never loads 156k rows into Go memory.
 	if f.Empty() && paperIDs == nil {
-		excluded, err := hasExcludedPapers(ctx, db, excludePrivate)
-		if err != nil {
-			return candidateSet{}, err
-		}
-		if !excluded {
-			return candidateSet{AllPapers: true}, nil
-		}
+		return candidateSet{AllPapers: true}, nil
 	}
 
 	where, args, err := buildPaperWhere(f, paperIDs, excludePrivate)
@@ -267,7 +251,7 @@ func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []
 		return candidateSet{}, err
 	}
 
-	sqlStr := `SELECT papers.id, papers.seq, papers.added_at FROM papers WHERE ` + where
+	sqlStr := `SELECT papers.id, papers.seq, papers.added_at FROM papers WHERE ` + where + ` ORDER BY papers.added_at DESC, papers.id ASC`
 	rows, err := db.QueryContext(ctx, sqlStr, args...)
 	if err != nil {
 		return candidateSet{}, fmt.Errorf("search: query candidate papers: %w", err)

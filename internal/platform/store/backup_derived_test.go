@@ -61,13 +61,12 @@ func TestBackupClearsDerivedDataAndRestoreMarksRebuild(t *testing.T) {
 			{`INSERT INTO extraction_edits(paper_id, schema_id, path, op, value, schema_version, updated_at) VALUES (?, 'card', 'summary', 'set', '"user edited summary"', 1, 1000)`, []any{paperID}},
 			{`INSERT INTO settings(key, value) VALUES ('ui.theme', 'light')`, nil},
 			// §5.3 derived data
-			{`INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at) VALUES ('pd1', 'att-1', ?, 'pdftext', '1.0', 'h1', 'ok', 1, 'derived/missing-in-backup', 1000)`, []any{sha}},
+			{`INSERT INTO paper_docs(seq, attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at) VALUES (1, 'att-1', ?, ?, 'builtin', '2.0.0', 'h1', 'ok', '{}', X'00', 1000)`, []any{paperID, sha}},
+			{`INSERT INTO paper_body_fts(rowid, headings, body) VALUES (1, 'Intro', 'hello derived body')`, nil},
 			{`INSERT INTO refs(id, paper_id, ordinal, raw) VALUES ('r1', ?, 1, 'Ref 1')`, []any{paperID}},
-			{`INSERT INTO chunks(id, paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count) VALUES (1, ?, 'att-1', 'pd1', 'text', 'Intro', 0, 'hello derived chunk', 3)`, []any{paperID}},
-			{`INSERT INTO chunk_fts(rowid, text) VALUES (1, 'hello derived chunk')`, nil},
 			{`INSERT INTO paper_fts(rowid, title, creators, abstract, venue, tags, notes) VALUES (1, 'User Paper', 'Doe', '', '', 'ml', 'My important note')`, nil},
 			{`INSERT INTO embedding_models(id, provider, name, native_dim, dim, quantization, active) VALUES ('m1', 'ollama', 'nomic', 768, 768, 'float32', 1)`, nil},
-			{`INSERT INTO embeddings(chunk_id, model_id, input_hash, vec) VALUES (1, 'm1', 'ih1', X'01020304')`, nil},
+			{`INSERT INTO paper_embeddings(paper_id, model_id, input_hash, vec, updated_at) VALUES (?, 'm1', 'ih1', X'01020304', 1000)`, []any{paperID}},
 			{`INSERT INTO extractions(id, paper_id, schema_id, schema_version, model, input_hash, data, evidence, created_at) VALUES ('ex1', ?, 'card', 1, 'gpt', 'ih', '{}', '[]', 1000)`, []any{paperID}},
 			{`INSERT INTO remotes(id, kind, url, branch, options, enabled, revision, last_sync_at, last_sync_rev, created_at) VALUES ('r-other-machine', 'git', 'file:///x', 'main', '{}', 1, 1, 1000, 'rev-synced', 1000)`, nil},
 			{`INSERT INTO meta(key, value) VALUES ('sync:git_imported_rev:r-other-machine', 'rev-synced')`, nil},
@@ -94,8 +93,8 @@ func TestBackupClearsDerivedDataAndRestoreMarksRebuild(t *testing.T) {
 	}
 
 	derivedTables := []string{
-		"parsed_docs", "refs", "chunks", "chunk_fts", "paper_fts",
-		"embedding_models", "embeddings", "extractions", "sched_jobs", "cloud_parse_jobs",
+		"paper_docs", "paper_body_fts", "refs", "paper_fts",
+		"embedding_models", "paper_embeddings", "extractions", "sched_jobs", "cloud_parse_jobs",
 		"sync_materialization_journal",
 	}
 	checkTables := func(label string, qdb *sql.DB) {
@@ -278,9 +277,9 @@ func TestSpec132CrossProcessBackupAndRestore(t *testing.T) {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES ('pd-0', 'att-0', ?, 'pdftext', '1.0', 'cfg', 'ok', 1, 'derived/p0', 1000)
-		`, sha0); err != nil {
+			INSERT INTO paper_docs(attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at)
+			VALUES ('att-0', ?, ?, 'builtin', '2.0.0', 'cfg', 'ok', '{}', X'00', 1000)
+		`, p0, sha0); err != nil {
 			return err
 		}
 		return nil
@@ -444,11 +443,11 @@ func TestSpec132CrossProcessBackupAndRestore(t *testing.T) {
 		}
 
 		var pdCount int
-		if err := rdb.Reader().QueryRowContext(ctx, "SELECT count(*) FROM parsed_docs").Scan(&pdCount); err != nil {
-			t.Fatalf("count parsed_docs: %v", err)
+		if err := rdb.Reader().QueryRowContext(ctx, "SELECT count(*) FROM paper_docs").Scan(&pdCount); err != nil {
+			t.Fatalf("count paper_docs: %v", err)
 		}
 		if pdCount != 0 {
-			t.Fatalf("parsed_docs count = %d, want 0", pdCount)
+			t.Fatalf("paper_docs count = %d, want 0", pdCount)
 		}
 		var rebuild string
 		if err := rdb.Reader().QueryRowContext(ctx, "SELECT value FROM settings WHERE key = 'restore.needs_rebuild'").Scan(&rebuild); err != nil || rebuild != "1" {

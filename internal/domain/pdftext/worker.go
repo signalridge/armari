@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 // WorkerSubcommand is the hidden CLI subcommand used when re-executing a
@@ -50,20 +51,50 @@ func MainWorker(_ []string) int {
 }
 
 type workerRequest struct {
-	ID       uint64 `json:"id"`
-	Op       string `json:"op"`
-	Path     string `json:"path,omitempty"`
-	MaxPages int    `json:"maxPages,omitempty"`
+	ID       uint64         `json:"id"`
+	Op       string         `json:"op"`
+	Path     string         `json:"path,omitempty"`
+	MaxPages int            `json:"maxPages,omitempty"`
+	Render   *RenderOptions `json:"render,omitempty"`
 }
 
 type workerResponse struct {
-	ID        uint64            `json:"id"`
-	Error     string            `json:"error,omitempty"`
-	ErrNotFnd bool              `json:"errNotFound,omitempty"`
-	PageCount int               `json:"pageCount,omitempty"`
-	Metadata  *DocumentMetadata `json:"metadata,omitempty"`
-	Pages     []Page            `json:"pages,omitempty"`
-	Inspect   *InspectResult    `json:"inspect,omitempty"`
+	ID         uint64            `json:"id"`
+	Error      string            `json:"error,omitempty"`
+	ErrNotFnd  bool              `json:"errNotFound,omitempty"`
+	ErrCode    string            `json:"errCode,omitempty"`
+	WorkerDead bool              `json:"workerDead,omitempty"`
+	PageCount  int               `json:"pageCount,omitempty"`
+	Metadata   *DocumentMetadata `json:"metadata,omitempty"`
+	Pages      []Page            `json:"pages,omitempty"`
+	Inspect    *InspectResult    `json:"inspect,omitempty"`
+	Layout     *LayoutResult     `json:"layout,omitempty"`
+	Render     *RenderResult     `json:"render,omitempty"`
+}
+
+// maxWorkerWasmMemoryBytes caps linear WASM memory growth for a long-lived
+// worker child process (half of the 2 GiB WASM32 ceiling). Once exceeded, the
+// worker finishes its current response with WorkerDead=true and exits cleanly
+// so the pool respawns a fresh instance before subsequent PDFs hit WASM OOM.
+const maxWorkerWasmMemoryBytes uint32 = 1 << 30
+
+func isFatalWorkerError(errMsg string) bool {
+	if errMsg == "" {
+		return false
+	}
+	return strings.Contains(errMsg, "wasm error:") ||
+		strings.Contains(errMsg, "pdfium extractor is closed") ||
+		strings.Contains(errMsg, "pdfium wasm malloc(")
+}
+
+func shouldRecycleWorker(eng *inProcessPDFium, resp workerResponse) bool {
+	if eng == nil || !eng.isAlive() {
+		return true
+	}
+	if isFatalWorkerError(resp.Error) {
+		return true
+	}
+	return eng.memoryBytes() >= maxWorkerWasmMemoryBytes
 }
 
 // RunWorker reads newline-delimited JSON requests from r, executes them using an
@@ -101,8 +132,15 @@ func RunWorker(ctx context.Context, r io.Reader, w io.Writer) error {
 				}
 			} else {
 				resp := handleWorkerRequest(ctx, eng, req)
+				recycle := shouldRecycleWorker(eng, resp)
+				if recycle {
+					resp.WorkerDead = true
+				}
 				if eerr := enc.Encode(resp); eerr != nil {
 					return fmt.Errorf("write response: %w", eerr)
+				}
+				if recycle {
+					return nil
 				}
 			}
 		}
@@ -167,6 +205,24 @@ func handleWorkerRequest(
 		}
 		resp.Pages = pages
 		return resp
+	case "extract_layout_path":
+		res, err := eng.ExtractLayout(ctx, req.Path, req.MaxPages)
+		if err != nil {
+			return errorResponse(req.ID, err)
+		}
+		resp.Layout = &res
+		return resp
+	case "render_page_png":
+		if req.Render == nil {
+			resp.Error = "missing render options"
+			return resp
+		}
+		res, err := eng.RenderPagePNG(ctx, req.Path, *req.Render)
+		if err != nil {
+			return errorResponse(req.ID, err)
+		}
+		resp.Render = &res
+		return resp
 	default:
 		resp.Error = fmt.Sprintf("unknown worker op %q", req.Op)
 		return resp
@@ -174,10 +230,18 @@ func handleWorkerRequest(
 }
 
 func errorResponse(id uint64, err error) workerResponse {
+	code := ""
+	switch {
+	case errors.Is(err, ErrInvalidPage):
+		code = "invalid_page"
+	case errors.Is(err, ErrInvalidCrop):
+		code = "invalid_crop"
+	}
 	return workerResponse{
 		ID:        id,
 		Error:     err.Error(),
 		ErrNotFnd: errors.Is(err, os.ErrNotExist),
+		ErrCode:   code,
 	}
 }
 

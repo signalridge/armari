@@ -64,7 +64,7 @@ func TestServeRegistersPeriodicMaintenanceTasks(t *testing.T) {
 		}
 	})
 
-	want := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "trash_purge"}
+	want := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "reconcile_paper_docs", "trash_purge"}
 	var last []string
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {

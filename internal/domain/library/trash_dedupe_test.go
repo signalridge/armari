@@ -138,15 +138,19 @@ func TestTrashSoftDeleteRestoreAndPurge(t *testing.T) {
 		t.Fatalf("29-day purge should not delete p1: %+v, err=%v", earlyPurge, err)
 	}
 
-	// Add a chunk + chunk_fts entry for p1 to confirm purge cleans chunk_fts too.
+	// Add a paper_docs + paper_body_fts entry for p1 to confirm purge cascades and cleans paper_body_fts too.
 	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		var attID string
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM attachments WHERE paper_id = ? LIMIT 1`, p1.ID).Scan(&attID); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO chunks (id, paper_id, kind, section_path, ordinal, text, token_count) VALUES (77, ?, 'text', 'Intro', 0, 'residual chunk', 2)`,
-			p1.ID,
+			`INSERT INTO paper_docs (seq, attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at) VALUES (77, ?, ?, 'sha', 'builtin', '2.0.0', 'cfg', 'ok', '{}', X'00', 1000)`,
+			attID, p1.ID,
 		); err != nil {
 			return err
 		}
-		return ftsindex.InsertChunk(ctx, tx, 77, "residual chunk")
+		return ftsindex.InsertPaperBody(ctx, tx, 77, ftsindex.PaperBodyDoc{Headings: "Intro", Body: "residual body text"})
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -170,13 +174,13 @@ func TestTrashSoftDeleteRestoreAndPurge(t *testing.T) {
 	if _, err := os.Stat(linkedAbs); err != nil {
 		t.Fatalf("linked file was touched: %v", err)
 	}
-	// chunk_fts row cleaned.
-	var chunkHits int
-	if err := db.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunk_fts WHERE chunk_fts MATCH '"residual"'`).Scan(&chunkHits); err != nil {
+	// paper_body_fts row cleaned by cascade + trigger.
+	var bodyHits int
+	if err := db.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH '"residual"'`).Scan(&bodyHits); err != nil {
 		t.Fatal(err)
 	}
-	if chunkHits != 0 {
-		t.Fatalf("chunk_fts still has %d rows after purge", chunkHits)
+	if bodyHits != 0 {
+		t.Fatalf("paper_body_fts still has %d rows after purge", bodyHits)
 	}
 	// p2's suspected_duplicates referencing p1 was cleaned up.
 	p2After, err := lib.GetPaper(ctx, p2.ID)

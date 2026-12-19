@@ -19,7 +19,7 @@
     "src/features/library/view/OrgFolderDialogs.ts": 3,
     "src/features/library/view/OrgSmartFilterDialogs.ts": 6,
     "src/features/library/view/OrgTagDialogs.ts": 2,
-    "src/features/library/view/libraryRows.ts": 4,
+    "src/features/library/view/libraryRows.ts": 3,
     "src/features/library/view/MergeDialog.ts": 9,
     "src/features/import/view/MetadataCandidatesDialog.ts": 2,
     "src/features/cite/view/QuickPasteView.ts": 1,

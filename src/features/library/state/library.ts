@@ -43,7 +43,6 @@ export {
   selectPaper,
   selectPaperRange,
   setDetailTab,
-  setSearchGrouping,
   setSearchQuery,
   setSelection,
   setSort,

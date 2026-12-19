@@ -61,16 +61,29 @@ func TestSearchEmitsSemanticUnavailable(t *testing.T) {
 		t.Fatalf("indexBuilding without a re-embedding run: %v", warningCodes(out.Warnings))
 	}
 
-	res, err = reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{Query: "Transformer"}))
-	if err != nil {
-		t.Fatalf("passage.search: %v", err)
+	// When per-library indexing.semantic_enabled is false, paper.search must not emit semanticUnavailable.
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `
+		INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'false')
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value
+	`); err != nil {
+		t.Fatalf("disable indexing.semantic_enabled: %v", err)
 	}
-	var pout ops.PassageSearchOut
-	if err := json.Unmarshal(res.JSON, &pout); err != nil {
+	resNoSem, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{Query: "Transformer"}))
+	if err != nil {
+		t.Fatalf("paper.search semantic_enabled=false: %v", err)
+	}
+	var outNoSem ops.PaperSearchOut
+	if err := json.Unmarshal(resNoSem.JSON, &outNoSem); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := findWarning(pout.Warnings, errs.CodeSemanticUnavailable); !ok {
-		t.Fatalf("passage.search warnings = %v, want semanticUnavailable", warningCodes(pout.Warnings))
+	if _, ok := findWarning(outNoSem.Warnings, errs.CodeSemanticUnavailable); ok {
+		t.Fatalf("indexing.semantic_enabled=false must not emit semanticUnavailable: %v", warningCodes(outNoSem.Warnings))
+	}
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `
+		INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'true')
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value
+	`); err != nil {
+		t.Fatalf("restore indexing.semantic_enabled: %v", err)
 	}
 
 	res, err = reg.Invoke(ctx, owner, "paper.related", mustMarshal(t, ops.PaperRelatedIn{Paper: op.Selector{ID: seeded.Papers[0].Paper.ID}}))
@@ -191,9 +204,9 @@ func TestDiscoverSearchEmitsPartialResults(t *testing.T) {
 	}
 }
 
-// fulltext.get joins the spec 11.3 envelope: a budget that cuts the block page reports
-// truncatedByBudget in warnings, and an untruncated page carries none.
-func TestFulltextGetEmitsTruncatedByBudget(t *testing.T) {
+// paper.get-content joins the spec 11.3 envelope: a token/budget cap reports
+// truncatedByBudget in warnings when truncated, and an untruncated response carries none.
+func TestPaperGetContentEmitsTruncatedByBudget(t *testing.T) {
 	seeded := testkit.VisibilityFixture(t)
 	seedSearchFulltext(t, seeded)
 	reg := newSearchTestRegistry(t, seeded)
@@ -202,36 +215,35 @@ func TestFulltextGetEmitsTruncatedByBudget(t *testing.T) {
 	paperID := seeded.Papers[0].Paper.ID
 
 	var fullSize int
-	get := func(in ops.FulltextGetIn) ops.FulltextGetOut {
+	get := func(in ops.PaperGetContentIn) ops.PaperGetContentOut {
 		t.Helper()
-		res, err := reg.Invoke(ctx, owner, "fulltext.get", mustMarshal(t, in))
+		res, err := reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, in))
 		if err != nil {
-			t.Fatalf("fulltext.get: %v", err)
+			t.Fatalf("paper.get-content: %v", err)
 		}
 		fullSize = len(res.JSON)
-		var out ops.FulltextGetOut
+		var out ops.PaperGetContentOut
 		if err := json.Unmarshal(res.JSON, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out
 	}
 
-	full := get(ops.FulltextGetIn{Paper: op.Selector{ID: paperID}, Pages: "1-3"})
+	full := get(ops.PaperGetContentIn{Paper: op.Selector{ID: paperID}, Pages: "1-3"})
 	if len(full.Warnings) != 0 || full.Truncated {
-		t.Fatalf("untruncated fulltext.get warnings = %v truncated=%v, want none", warningCodes(full.Warnings), full.Truncated)
+		t.Fatalf("untruncated paper.get-content warnings = %v truncated=%v, want none", warningCodes(full.Warnings), full.Truncated)
 	}
 
-	cut := get(ops.FulltextGetIn{Paper: op.Selector{ID: paperID}, Pages: "1-3", Budget: op.Budget{MaxBytes: fullSize - 100}})
+	cut := get(ops.PaperGetContentIn{Paper: op.Selector{ID: paperID}, Pages: "1-3", Budget: op.Budget{MaxBytes: fullSize - 40}})
 	if !cut.Truncated {
-		t.Fatalf("a budget just under the full page did not truncate: %d blocks", len(cut.Blocks))
+		t.Fatalf("a budget just under the full page did not truncate: len=%d", len(cut.Text))
 	}
 	if _, ok := findWarning(cut.Warnings, errs.CodeTruncatedByBudget); !ok {
-		t.Fatalf("truncated fulltext.get warnings = %v, want truncatedByBudget", warningCodes(cut.Warnings))
+		t.Fatalf("truncated paper.get-content warnings = %v, want truncatedByBudget", warningCodes(cut.Warnings))
 	}
 }
 
-// The three list operations that used to lack the envelope warnings slot now declare it in the
-// published contract, like the other list and search operations (spec 11.3).
+// The list operations declare the envelope warnings slot in the published contract (spec 11.3).
 func TestListOpContractsDeclareWarnings(t *testing.T) {
 	raw, err := os.ReadFile("../../../contracts/ops.lock.json")
 	if err != nil {
@@ -248,7 +260,7 @@ func TestListOpContractsDeclareWarnings(t *testing.T) {
 	if err := json.Unmarshal(raw, &lock); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"fulltext.get": false, "sync-conflict.list": false, "extraction.list": false}
+	want := map[string]bool{"sync-conflict.list": false, "extraction.list": false}
 	for _, o := range lock.Operations {
 		if _, ok := want[o.Name]; !ok {
 			continue

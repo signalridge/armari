@@ -103,6 +103,8 @@ github.com/jackc/puddle/v2 v2.2.3 h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao
 github.com/jackc/puddle/v2 v2.2.3/go.mod h1:vriiEXHvEE654aYKXXjOvZM39qJ0q+azkZFrfEOc3H4=
 github.com/janpfeifer/go-benchmarks v0.1.1 h1:gLLy07/JrOKSnMWeUxSnjTdhkglgmrNR2IBDnR4kRqw=
 github.com/janpfeifer/go-benchmarks v0.1.1/go.mod h1:5AagXCOUzevvmYFQalcgoa4oWPyH1IkZNckolGWfiSM=
+github.com/klauspost/compress v1.21.0 h1:sGk6j2IOVftytfzKQhHFlCqk29knNsn5S4tp4k0vNGw=
+github.com/klauspost/compress v1.21.0/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/knights-analytics/hugot v0.9.1 h1:GsIqd3A4JFptdJgFebHn7P079CM3Cyv0EeahblOw774=
 github.com/knights-analytics/hugot v0.9.1/go.mod h1:9iDSUbYoDiFvKD3F+jofhLcYaNZXkyIE+mz+39uFR+o=
 github.com/knights-analytics/ortgenai v0.3.6 h1:6NUoM9zKE1GXznYSp4euvLuhKw5V9+8jMZb6cwW32vk=

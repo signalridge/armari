@@ -51,23 +51,6 @@ func openRemoteEmbedContainer(t *testing.T) (*Container, context.Context) {
 	return c, ctx
 }
 
-func addChunk(t *testing.T, ctx context.Context, c *Container, paperID, hash string) int64 {
-	t.Helper()
-	return addChunkAt(t, ctx, c, paperID, 0, hash)
-}
-
-func addChunkAt(t *testing.T, ctx context.Context, c *Container, paperID string, ordinal int, hash string) int64 {
-	t.Helper()
-	res, err := c.DB.Writer().ExecContext(ctx, `
-		INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-		VALUES(?, ?, 'abstract', 'Abstract', 'text', 2, ?)`, paperID, ordinal, hash)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, _ := res.LastInsertId()
-	return id
-}
-
 // The single-EXISTS idle check must answer exactly what the per-paper scan
 // (papersMissingEmbeddingsSQL) answers: missing, stale and complete vectors,
 // plus dispositions that do or do not still suppress a paper.
@@ -91,17 +74,31 @@ func TestAnyEmbedWorkMatchesPerPaperScan(t *testing.T) {
 			t.Fatalf("%s: anyEmbedWork=%v legacy=%v want=%v", step, got, legacy, want)
 		}
 	}
-	setVec := func(chunkID int64, hash string) {
+	var clockMS int64 = time.Now().UnixMilli() + 10_000
+	nextTS := func() int64 {
+		clockMS += 100
+		return clockMS
+	}
+	setVec := func(paperID, hash string) {
 		t.Helper()
+		ts := nextTS()
 		if _, err := c.DB.Writer().ExecContext(ctx, `
-			INSERT INTO embeddings(chunk_id, model_id, input_hash, content_hash, vec) VALUES(?, ?, 'i', ?, x'00')
-			ON CONFLICT(chunk_id, model_id) DO UPDATE SET content_hash = excluded.content_hash`, chunkID, spec.ID, hash); err != nil {
+			INSERT INTO paper_embeddings(paper_id, model_id, input_hash, vec, updated_at) VALUES(?, ?, ?, x'00000000', ?)
+			ON CONFLICT(paper_id, model_id) DO UPDATE SET input_hash = excluded.input_hash, updated_at = excluded.updated_at`,
+			paperID, spec.ID, hash, ts); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bumpTitle := func(paperID, newTitle string) {
+		t.Helper()
+		ts := nextTS()
+		if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE papers SET title = ?, updated_at = ? WHERE id = ?`, newTitle, ts, paperID); err != nil {
 			t.Fatal(err)
 		}
 	}
 	dispose := func(paperID, configGen string) {
 		t.Helper()
-		fp, err := computePaperInputFingerprint(ctx, c.DB.Reader(), paperID)
+		inp, err := BuildPaperEmbeddingInput(ctx, c.DB.Reader(), paperID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -109,7 +106,7 @@ func TestAnyEmbedWorkMatchesPerPaperScan(t *testing.T) {
 			INSERT INTO sched_embed_dispositions(paper_id, model_id, config_gen, input_fingerprint, error_class, updated_at)
 			VALUES(?, ?, ?, ?, 'permanent', 1)
 			ON CONFLICT(paper_id, model_id) DO UPDATE SET config_gen = excluded.config_gen, input_fingerprint = excluded.input_fingerprint`,
-			paperID, spec.ID, configGen, fp); err != nil {
+			paperID, spec.ID, configGen, inp.Fingerprint); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -120,33 +117,27 @@ func TestAnyEmbedWorkMatchesPerPaperScan(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &a); err != nil {
 		t.Fatal(err)
 	}
-	ca := addChunk(t, ctx, c, a.ID, "ha1")
 	check("missing vector", true)
 
-	setVec(ca, "ha1")
+	setVec(a.ID, "ha1")
 	check("complete vector", false)
 
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET content_hash = 'ha2' WHERE id = ?`, ca); err != nil {
-		t.Fatal(err)
-	}
+	bumpTitle(a.ID, "A updated")
 	check("stale vector", true)
-	setVec(ca, "ha2")
+	setVec(a.ID, "ha2")
 	check("refreshed vector", false)
 
 	b := model.Paper{Status: model.StatusOK, Type: "article", Title: "B"}
 	if err := c.Library.CreatePaper(ctx, &b); err != nil {
 		t.Fatal(err)
 	}
-	cb := addChunk(t, ctx, c, b.ID, "hb1")
 	check("second paper missing", true)
 
 	gen := c.currentEmbedConfigGen(ctx, spec)
 	dispose(b.ID, gen)
 	check("valid disposition suppresses", false)
 
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET content_hash = 'hb2' WHERE id = ?`, cb); err != nil {
-		t.Fatal(err)
-	}
+	bumpTitle(b.ID, "B updated")
 	check("disposition with changed input fingerprint", true)
 
 	dispose(b.ID, gen)
@@ -155,64 +146,32 @@ func TestAnyEmbedWorkMatchesPerPaperScan(t *testing.T) {
 	dispose(b.ID, "some-other-config-gen")
 	check("disposition from another config", true)
 	dispose(b.ID, gen)
-	check("single-chunk papers all settled", false)
+	check("single papers all settled", false)
 
-	// Several papers with several chunks each: the per-paper grouping of the
-	// chunk scan must compare each paper's own chunk list.
+	// Several papers: changing only the middle paper's title makes only its fingerprint stale.
 	var multi []model.Paper
-	var multiChunks [][]int64
 	for _, title := range []string{"M1", "M2", "M3"} {
 		p := model.Paper{Status: model.StatusOK, Type: "article", Title: title}
 		if err := c.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatal(err)
 		}
-		ids := []int64{
-			addChunkAt(t, ctx, c, p.ID, 0, title+"-a"),
-			addChunkAt(t, ctx, c, p.ID, 1, title+"-b"),
-			addChunkAt(t, ctx, c, p.ID, 2, title+"-c"),
-		}
 		multi = append(multi, p)
-		multiChunks = append(multiChunks, ids)
 	}
-	check("multi-chunk papers missing", true)
+	check("multi papers missing", true)
 	for _, p := range multi {
 		dispose(p.ID, gen)
 	}
-	check("multi-chunk papers all disposed", false)
-	// Only the middle paper's second chunk changes: its fingerprint is stale
-	// while its neighbours stay suppressed.
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET content_hash = 'changed' WHERE id = ?`, multiChunks[1][1]); err != nil {
-		t.Fatal(err)
-	}
-	check("middle multi-chunk paper stale", true)
+	check("multi papers all disposed", false)
+	bumpTitle(multi[1].ID, "M2 changed")
+	check("middle paper stale", true)
 	dispose(multi[1].ID, gen)
 	check("middle paper re-disposed", false)
-
-	// A chunk of a superseded parse (parsed_docs.is_current = 0) is never work.
-	old := model.Paper{Status: model.StatusOK, Type: "article", Title: "Superseded"}
-	if err := c.Library.CreatePaper(ctx, &old); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.DB.Writer().ExecContext(ctx, `
-		INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
-		VALUES ('att-old', ?, 'main', 'managed', 'old.pdf', 'application/pdf', 'sha', 1, 1, 'ok', 1);
-		INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		VALUES ('doc-old', 'att-old', 'sha', 'builtin', '1', 'cfg', 'ok', 0, 'a', 1)`, old.ID); err != nil {
-		t.Fatal(err)
-	}
-	chunkID := addChunk(t, ctx, c, old.ID, "hold")
-	check("chunk of current-less doc without doc link", true)
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET doc_id = 'doc-old' WHERE id = ?`, chunkID); err != nil {
-		t.Fatal(err)
-	}
-	check("chunk of is_current=0 doc ignored", false)
 
 	// A soft-deleted paper with missing vectors is never work.
 	gone := model.Paper{Status: model.StatusOK, Type: "article", Title: "Gone"}
 	if err := c.Library.CreatePaper(ctx, &gone); err != nil {
 		t.Fatal(err)
 	}
-	addChunk(t, ctx, c, gone.ID, "hg")
 	check("live paper without vectors", true)
 	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE papers SET deleted_at = 1 WHERE id = ?`, gone.ID); err != nil {
 		t.Fatal(err)
@@ -222,14 +181,13 @@ func TestAnyEmbedWorkMatchesPerPaperScan(t *testing.T) {
 
 // A remote embedder blocked by privacy would only produce no-op jobs, so the
 // idle check must skip it even though a paper lacks vectors; allowing the
-// endpoint flips the answer.
+// endpoint flips the answer, and disabling library semantic indexing suppresses it.
 func TestReconcileEmbedIdleCheckSkippedWhenPrivacyBlocksRemoteEmbedder(t *testing.T) {
 	c, ctx := openRemoteEmbedContainer(t)
 	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Needs vectors"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
-	addChunk(t, ctx, c, p.ID, "h1")
 
 	c.Privacy = privacy.NewManager(privacy.DefaultPolicy(privacy.ModeOffline))
 	if c.reconcileEmbedHasWork(ctx) {
@@ -244,10 +202,19 @@ func TestReconcileEmbedIdleCheckSkippedWhenPrivacyBlocksRemoteEmbedder(t *testin
 	if !c.reconcileEmbedHasWork(ctx) {
 		t.Fatal("allowed remote embedder with a paper missing vectors must report work")
 	}
+
+	if _, err := c.DB.Writer().ExecContext(ctx, `
+		INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'false')
+		ON CONFLICT(key) DO UPDATE SET value = 'false'
+	`); err != nil {
+		t.Fatal(err)
+	}
+	if c.reconcileEmbedHasWork(ctx) {
+		t.Fatal("reconcileEmbedHasWork must return false when indexing.semantic_enabled=false")
+	}
 }
 
-// With thousands of candidates the missing-paper scan must stay a handful of
-// queries (no per-paper disposition or fingerprint round trip).
+// With thousands of candidates the missing-paper scan must stay fast.
 func TestPapersMissingEmbeddingsManyCandidates(t *testing.T) {
 	c, ctx := openRemoteEmbedContainer(t)
 	spec := *c.embedSpec
@@ -262,23 +229,21 @@ func TestPapersMissingEmbeddingsManyCandidates(t *testing.T) {
 		if err := c.Library.CreatePaper(ctx, &p); err != nil {
 			t.Fatal(err)
 		}
-		addChunkAt(t, ctx, c, p.ID, 0, fmt.Sprintf("h%d-a", i))
-		addChunkAt(t, ctx, c, p.ID, 1, fmt.Sprintf("h%d-b", i))
 		ids = append(ids, p.ID)
 	}
 	// Every even paper carries a valid disposition; paper 0 then goes stale.
 	for i := 0; i < n; i += 2 {
-		fp, err := computePaperInputFingerprint(ctx, c.DB.Reader(), ids[i])
+		inp, err := BuildPaperEmbeddingInput(ctx, c.DB.Reader(), ids[i])
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := c.DB.Writer().ExecContext(ctx, `
 			INSERT INTO sched_embed_dispositions(paper_id, model_id, config_gen, input_fingerprint, error_class, updated_at)
-			VALUES(?, ?, ?, ?, 'permanent', 1)`, ids[i], spec.ID, gen, fp); err != nil {
+			VALUES(?, ?, ?, ?, 'permanent', 1)`, ids[i], spec.ID, gen, inp.Fingerprint); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET content_hash = 'changed' WHERE paper_id = ? AND ordinal = 1`, ids[0]); err != nil {
+	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE papers SET title = 'P0 changed', updated_at = updated_at + 1000 WHERE id = ?`, ids[0]); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()
@@ -365,12 +330,12 @@ func TestModelSwitchPromotesWithPrivatePapersAndDispositions(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &seedPaper); err != nil {
 		t.Fatal(err)
 	}
-	seedChunk := addChunk(t, ctx, c, seedPaper.ID, "hs1")
+	futureTS := time.Now().UnixMilli() + 60_000
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		if err := activateEmbeddingModelTx(ctx, tx, oldSpec); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO embeddings(chunk_id, model_id, input_hash, content_hash, vec) VALUES (?, ?, 'i', 'hs1', x'00')`, seedChunk, oldSpec.ID)
+		_, err := tx.ExecContext(ctx, `INSERT INTO paper_embeddings(paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, 'i', x'00000000', ?)`, seedPaper.ID, oldSpec.ID, futureTS)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -380,13 +345,11 @@ func TestModelSwitchPromotesWithPrivatePapersAndDispositions(t *testing.T) {
 	if err := c.Library.CreatePaper(ctx, &privPaper); err != nil {
 		t.Fatal(err)
 	}
-	addChunk(t, ctx, c, privPaper.ID, "hp1")
 
 	badPaper := model.Paper{Status: model.StatusOK, Type: "article", Title: "Bad Paper"}
 	if err := c.Library.CreatePaper(ctx, &badPaper); err != nil {
 		t.Fatal(err)
 	}
-	addChunk(t, ctx, c, badPaper.ID, "hb1")
 
 	// Allow remote non-loopback embedding endpoint.
 	if err := c.Device.UpdateLibraryNetworkMode(ctx, c.LibraryID, device.NetworkIdentifiersAndTitle); err != nil {
@@ -481,17 +444,17 @@ func TestModelSwitchPromotesWithPrivatePapersAndDispositions(t *testing.T) {
 			return err
 		}
 		// Copy seedPaper's embedding to newSpec2 and give badPaper a valid disposition for newSpec2 so only privPaper remains.
-		if _, err := tx.ExecContext(ctx, `INSERT INTO embeddings(chunk_id, model_id, input_hash, content_hash, vec) VALUES (?, ?, 'i', 'hs1', x'00')`, seedChunk, newSpec2.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO paper_embeddings(paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, 'i', x'00000000', ?)`, seedPaper.ID, newSpec2.ID, futureTS); err != nil {
 			return err
 		}
-		fp, err := computePaperInputFingerprint(ctx, tx, badPaper.ID)
+		inp, err := BuildPaperEmbeddingInput(ctx, tx, badPaper.ID)
 		if err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `
 			INSERT INTO sched_embed_dispositions(paper_id, model_id, config_gen, input_fingerprint, error_class, updated_at)
 			VALUES (?, ?, ?, ?, 'permanent', 1)
-		`, badPaper.ID, newSpec2.ID, c.currentEmbedConfigGen(ctx, newSpec2), fp)
+		`, badPaper.ID, newSpec2.ID, c.currentEmbedConfigGen(ctx, newSpec2), inp.Fingerprint)
 		return err
 	}); err != nil {
 		t.Fatal(err)

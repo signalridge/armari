@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -669,6 +670,54 @@ func (h *apiHandler) handleInvokeOp(w http.ResponseWriter, r *http.Request) {
 	if len(payload) == 0 {
 		payload = []byte("{}")
 	}
+
+	if res.Attachment != nil && len(res.Attachment.Data) > 0 {
+		mimeType := strings.TrimSpace(res.Attachment.MIME)
+		if mimeType == "" {
+			mimeType = "application/octet-stream"
+		}
+		if wantsJSONAttachment(r.Header.Get("Accept")) {
+			jsonOut, merr := mergeAttachmentIntoJSON(payload, mimeType, res.Attachment.Data)
+			if merr != nil {
+				h.writeOpError(w, r, errs.Wrap(errs.CodeInternal, "encode binary attachment JSON", merr))
+				return
+			}
+			if h.cfg.MaxResponseBytes > 0 && int64(len(jsonOut)) > h.cfg.MaxResponseBytes {
+				sizeErr := errs.New(errs.CodeRateLimited, "response payload exceeds remote size limit").WithDetail("retryAfter", 1)
+				if hasAuth {
+					h.recordAudit(r.Context(), authRes, opName, string(sizeErr.Code), time.Since(start), idemKey)
+				}
+				h.writeOpError(w, r, sizeErr)
+				return
+			}
+			if hasAuth {
+				h.recordAudit(r.Context(), authRes, opName, "ok", time.Since(start), idemKey)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write(jsonOut)
+			return
+		}
+		if h.cfg.MaxResponseBytes > 0 && int64(len(res.Attachment.Data)) > h.cfg.MaxResponseBytes {
+			sizeErr := errs.New(errs.CodeRateLimited, "response payload exceeds remote size limit").WithDetail("retryAfter", 1)
+			if hasAuth {
+				h.recordAudit(r.Context(), authRes, opName, string(sizeErr.Code), time.Since(start), idemKey)
+			}
+			h.writeOpError(w, r, sizeErr)
+			return
+		}
+		if hasAuth {
+			h.recordAudit(r.Context(), authRes, opName, "ok", time.Since(start), idemKey)
+		}
+		w.Header().Set("Content-Type", mimeType)
+		w.Header().Set("X-Armari-Meta-Json", base64.StdEncoding.EncodeToString(payload))
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.WriteHeader(status)
+		_, _ = w.Write(res.Attachment.Data)
+		return
+	}
+
 	if h.cfg.MaxResponseBytes > 0 && int64(len(payload)) > h.cfg.MaxResponseBytes {
 		sizeErr := errs.New(errs.CodeRateLimited, "response payload exceeds remote size limit").WithDetail("retryAfter", 1)
 		if hasAuth {
@@ -683,6 +732,75 @@ func (h *apiHandler) handleInvokeOp(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_, _ = w.Write(payload)
+}
+
+func wantsJSONAttachment(accept string) bool {
+	accept = strings.TrimSpace(accept)
+	if accept == "" {
+		return false
+	}
+	jsonQ := -1.0
+	imgQ := -1.0
+	anyQ := -1.0
+	for _, part := range strings.Split(accept, ",") {
+		segs := strings.Split(part, ";")
+		media := strings.ToLower(strings.TrimSpace(segs[0]))
+		if media == "" {
+			continue
+		}
+		q := 1.0
+		for _, param := range segs[1:] {
+			kv := strings.SplitN(strings.TrimSpace(param), "=", 2)
+			if len(kv) != 2 || !strings.EqualFold(strings.TrimSpace(kv[0]), "q") {
+				continue
+			}
+			v, err := strconv.ParseFloat(strings.TrimSpace(kv[1]), 64)
+			if err != nil || v < 0 || v > 1 {
+				q = 0
+			} else {
+				q = v
+			}
+			break
+		}
+		if q <= 0 {
+			continue
+		}
+		switch media {
+		case "application/json":
+			if q > jsonQ {
+				jsonQ = q
+			}
+		case "image/png", "image/*":
+			if q > imgQ {
+				imgQ = q
+			}
+		case "*/*":
+			if q > anyQ {
+				anyQ = q
+			}
+		}
+	}
+	if jsonQ <= 0 {
+		return false
+	}
+	if imgQ >= jsonQ {
+		return false
+	}
+	// Specific application/json wins over lower-or-equal */* wildcard (RFC 9110).
+	if anyQ > jsonQ {
+		return false
+	}
+	return true
+}
+
+func mergeAttachmentIntoJSON(metaJSON []byte, mimeType string, data []byte) ([]byte, error) {
+	var obj map[string]any
+	if err := json.Unmarshal(metaJSON, &obj); err != nil || obj == nil {
+		obj = make(map[string]any)
+	}
+	obj["mime"] = mimeType
+	obj["dataBase64"] = base64.StdEncoding.EncodeToString(data)
+	return json.Marshal(obj)
 }
 
 func extractRequestedLibrary(r *http.Request) (string, error) {

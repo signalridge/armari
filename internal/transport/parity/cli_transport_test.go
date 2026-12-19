@@ -3,6 +3,7 @@ package parity_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -51,15 +52,37 @@ func (h *parityHarness) invokeCLI(ctx context.Context, opName, inputJSON string,
 			exitCode: exitCode,
 		}
 	}
-	bodyJSON := canonicalJSON(h.t, stdout.Bytes())
+	rawOut := stdout.Bytes()
+	var binMIME string
+	var binData []byte
+	if entry, ok := h.reg.Get(opName); ok && entry.HasBinaryOutput() {
+		var obj map[string]any
+		if json.Unmarshal(rawOut, &obj) == nil && obj != nil {
+			if b64, ok := obj["dataBase64"].(string); ok && b64 != "" {
+				dec, decErr := base64.StdEncoding.DecodeString(b64)
+				if decErr != nil {
+					h.t.Fatalf("cli %s decode dataBase64: %v", opName, decErr)
+				}
+				binData = dec
+				binMIME, _ = obj["mime"].(string)
+				delete(obj, "dataBase64")
+				if cleaned, mErr := json.Marshal(obj); mErr == nil {
+					rawOut = cleaned
+				}
+			}
+		}
+	}
+	bodyJSON := canonicalJSON(h.t, rawOut)
 	if opName == "job.wait" {
 		bodyJSON = normalizeCLIJobWaitNDJSON(h.t, inputJSON, stdout.Bytes())
 	}
 	return transportOutcome{
-		surface:  "cli",
-		ok:       true,
-		bodyJSON: bodyJSON,
-		exitCode: 0,
+		surface:    "cli",
+		ok:         true,
+		bodyJSON:   bodyJSON,
+		binaryMIME: binMIME,
+		binaryData: binData,
+		exitCode:   0,
 	}
 }
 

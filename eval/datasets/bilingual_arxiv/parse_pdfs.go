@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/signalridge/armari/internal/app/eval/evalpaths"
-	"github.com/signalridge/armari/internal/domain/chunk"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/pdftext"
 )
@@ -119,28 +119,24 @@ func parseOne(parser parse.Parser, p manifestPaper, i, total int, pdfDir, outDir
 		return fmt.Errorf("parse %s: %w", p.ArXivID, parseErr)
 	}
 
-	items, err := chunk.SplitDocument(res.Doc, chunk.Options{})
-	if err != nil {
-		return fmt.Errorf("chunk %s: %w", p.ArXivID, err)
-	}
-
-	recs := make([]chunkRecord, 0, len(items))
-	for _, it := range items {
-		txt := strings.TrimSpace(strings.ToValidUTF8(it.Text, "\uFFFD"))
+	built := docjson.BuildTextAndOutline(res.Doc)
+	recs := make([]chunkRecord, 0, len(built.Outline.Nodes))
+	for _, nd := range built.Outline.Nodes {
+		if nd.Kind == docjson.OutlineKindRefs {
+			continue
+		}
+		if nd.Off < 0 || nd.Off+nd.Len > len(built.Text) {
+			continue
+		}
+		txt := strings.TrimSpace(strings.ToValidUTF8(built.Text[nd.Off:nd.Off+nd.Len], "\uFFFD"))
 		if txt == "" {
 			continue
 		}
-		ps, pe := 0, 0
-		if it.PageStart != nil {
-			ps = *it.PageStart
-		}
+		ps, pe := nd.Pages[0], nd.Pages[1]
 		if maxPages > 0 && ps >= maxPages {
 			continue
 		}
-		if it.PageEnd != nil {
-			pe = *it.PageEnd
-		}
-		sec := strings.TrimSpace(it.SectionPath)
+		sec := strings.TrimSpace(nd.Title)
 		if sec == "" {
 			sec = fmt.Sprintf("Page %d", ps+1)
 		}

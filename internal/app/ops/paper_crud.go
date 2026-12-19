@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -85,11 +84,6 @@ func handlePaperCreate(ctx context.Context, deps PaperDeps, caller op.Caller, in
 					}
 				}
 			}
-			if strings.TrimSpace(p.Abstract) != "" {
-				if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, p.ID, p.Abstract, chunk.Options{}); err != nil {
-					return "", errs.Wrap(errs.CodeInternal, "replace abstract chunks", err)
-				}
-			}
 			if err := enqueuePaperEmbedTx(ctx, common, tx, p.ID); err != nil {
 				return "", err
 			}
@@ -125,7 +119,6 @@ func handlePaperUpdate(ctx context.Context, deps PaperDeps, caller op.Caller, in
 	hashIn.RequestID = ""
 	hashIn.DryRun = false
 
-	var deletedChunkIDs []int64
 	var becamePrivate bool
 	return runProjectedWrite(ctx, common, caller, "paper.update", in.RequestID, hashIn,
 		func(tx *sql.Tx) (string, error) {
@@ -150,12 +143,6 @@ func handlePaperUpdate(ctx context.Context, deps PaperDeps, caller op.Caller, in
 				return "", mapDomainError(err)
 			}
 			becamePrivate = !rec.paper.Private && updated.Private
-			if in.Abstract.Set {
-				deletedChunkIDs, _ = collectChunkIDsWhereTx(ctx, tx, `paper_id = ? AND kind = ?`, updated.ID, chunk.KindAbstract)
-				if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, updated.ID, updated.Abstract, chunk.Options{}); err != nil {
-					return "", errs.Wrap(errs.CodeInternal, "replace abstract chunks", err)
-				}
-			}
 			if in.Title.Set || in.Abstract.Set || in.Creators.Set {
 				if err := enqueuePaperEmbedTx(ctx, common, tx, updated.ID); err != nil {
 					return "", err
@@ -170,7 +157,6 @@ func handlePaperUpdate(ctx context.Context, deps PaperDeps, caller op.Caller, in
 		},
 		func(ctx context.Context, paperID string, replayed bool) (PaperGetOut, error) {
 			if !replayed {
-				common.deleteVectors(deletedChunkIDs)
 				common.publishPaper(paperID)
 				if becamePrivate {
 					common.publishPaperHint()
@@ -735,7 +721,7 @@ func handlePaperPurge(ctx context.Context, deps PaperDeps, caller op.Caller, in 
 				}, nil
 			}
 			ph, idArgs := library.InPlaceholders(ids)
-			deletedChunkIDs, _ = collectChunkIDsWhereTx(ctx, tx, `paper_id IN (`+ph+`)`, idArgs...)
+			deletedChunkIDs, _ = collectPaperSeqsWhereTx(ctx, tx, `id IN (`+ph+`)`, idArgs...)
 			var publicCount int
 			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM papers WHERE private = 0 AND id IN (`+ph+`)`, idArgs...).Scan(&publicCount); err != nil {
 				return library.PurgeResult{}, errs.Wrap(errs.CodeInternal, "count public papers to purge", err)

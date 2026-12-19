@@ -42,8 +42,8 @@ func TestBuiltinParserSamplePDF(t *testing.T) {
 			if v, err := p.Version(ctx); err != nil || v == "" {
 				t.Errorf("Version() = (%q, %v)", v, err)
 			}
-			if p.Capabilities() != (Capabilities{}) {
-				t.Errorf("Capabilities() = %+v, want zero", p.Capabilities())
+			if p.Capabilities() != (Capabilities{HasSections: true, HasCoords: true, HasTables: true}) {
+				t.Errorf("Capabilities() = %+v, want HasSections/HasCoords/HasTables", p.Capabilities())
 			}
 
 			res, err := p.Parse(ctx, pdfPath)
@@ -64,17 +64,23 @@ func TestBuiltinParserSamplePDF(t *testing.T) {
 			if stats.Status != StatusOK || !stats.HasTextLayer {
 				t.Errorf("stats = %+v, want StatusOK and HasTextLayer=true", stats)
 			}
-			if stats.Capabilities.HasCoords || stats.Capabilities.HasSections || stats.Capabilities.HasTables || stats.Capabilities.HasEquations {
-				t.Errorf("unexpected capabilities for builtin: %+v", stats.Capabilities)
+			if tc.name == "pdfium" && !stats.Capabilities.HasCoords {
+				t.Errorf("pdfium builtin 2.0 expected HasCoords=true, got %+v", stats.Capabilities)
 			}
 
 			var allText strings.Builder
 			for _, b := range res.Doc.Blocks {
-				if b.Type != docjson.BlockParagraph {
-					t.Errorf("block %s type = %q, want paragraph", b.ID, b.Type)
-				}
-				if len(b.Spans) != 1 || b.Spans[0].Rect != nil {
-					t.Errorf("block %s spans = %+v, want single PageSpan without rect", b.ID, b.Spans)
+				if tc.name == "ledongthuc" {
+					if b.Type != docjson.BlockParagraph {
+						t.Errorf("block %s type = %q, want paragraph", b.ID, b.Type)
+					}
+					if len(b.Spans) != 1 || b.Spans[0].Rect != nil {
+						t.Errorf("block %s spans = %+v, want single PageSpan without rect", b.ID, b.Spans)
+					}
+				} else {
+					if len(b.Spans) != 1 || b.Spans[0].Rect == nil {
+						t.Errorf("pdfium block %s spans = %+v, want RectSpan with coordinates", b.ID, b.Spans)
+					}
 				}
 				allText.WriteString(b.Text)
 				allText.WriteByte('\n')

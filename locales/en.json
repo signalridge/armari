@@ -82,16 +82,6 @@
       }
     }
   },
-  "toolbarPassageCount": "{n, plural, =0 {0 passages} one {# passage} other {# passages}}",
-  "@toolbarPassageCount": {
-    "description": "Count of passage search hits in the list header.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "18"
-      }
-    }
-  },
   "toolbarHybridSearch": "Hybrid search · {ms, number, ::group-off} ms",
   "@toolbarHybridSearch": {
     "description": "Hybrid search latency indicator.",
@@ -105,18 +95,6 @@
   "toolbarLibraryView": "Library view",
   "@toolbarLibraryView": {
     "description": "UI label for toolbar libraryView."
-  },
-  "toolbarGroupAria": "Result grouping",
-  "@toolbarGroupAria": {
-    "description": "UI label for toolbar groupAria."
-  },
-  "toolbarByPaper": "By Paper",
-  "@toolbarByPaper": {
-    "description": "UI label for toolbar byPaper."
-  },
-  "toolbarByPassage": "By Passage",
-  "@toolbarByPassage": {
-    "description": "UI label for toolbar byPassage."
   },
   "toolbarViewAria": "View mode",
   "@toolbarViewAria": {
@@ -570,7 +548,7 @@
   "@settingsMcpSnippets": {
     "description": "UI label for settings mcpSnippets."
   },
-  "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers/search_passages contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
+  "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
   "@settingsMcpPrivacyWarning": {
     "description": "UI label for settings mcpPrivacyWarning."
   },
@@ -5929,11 +5907,11 @@
   "mcpTool_get_app_info": "Read App & Workspace Info",
   "mcpTool_get_comparison": "Compare Paper Extractions",
   "mcpTool_get_extraction": "Read Extraction Card",
-  "mcpTool_get_fulltext": "Read Full Text & Outline",
   "mcpTool_get_graph": "Read Citation Subgraph",
   "mcpTool_get_graph_context": "Read Citation Contexts",
   "mcpTool_get_job": "Read Job Status",
   "mcpTool_get_paper": "Read Paper Details",
+  "mcpTool_get_paper_outline": "Read Paper Outline & Tables",
   "mcpTool_get_privacy": "Read Privacy Policy",
   "mcpTool_get_subscription": "Read Subscription Details",
   "mcpTool_import_file": "Import Local PDF",
@@ -5954,16 +5932,18 @@
   "mcpTool_list_subscriptions": "List Subscriptions",
   "mcpTool_list_tags": "List Tags",
   "mcpTool_probe_services": "Probe Service Endpoints",
+  "mcpTool_read_paper": "Read Paper Sections & Pages",
   "mcpTool_rebuild_index": "Rebuild Search Index",
   "mcpTool_refresh_subscription": "Refresh Subscriptions",
   "mcpTool_regenerate_citation_key": "Regenerate Citation Key",
   "mcpTool_remove_from_collection": "Remove from Folder",
+  "mcpTool_render_paper_page": "Render PDF Page Image",
   "mcpTool_retry_job": "Retry Failed Job",
   "mcpTool_run_scrape": "Refresh Paper Metadata",
   "mcpTool_scrape_site": "Scrape Webpage Metadata",
   "mcpTool_search_discover": "Search Online Databases",
+  "mcpTool_search_in_paper": "Search Inside Papers",
   "mcpTool_search_papers": "Search Library Papers",
-  "mcpTool_search_passages": "Search Full-Text Passages",
   "mcpTool_search_scrape_metadata": "Search Metadata Candidates",
   "mcpTool_update_feed": "Mark Feed Read/Unread",
   "mcpTool_update_subscription": "Update Subscription",
@@ -5972,7 +5952,7 @@
   "detailReferencesEmpty": "No parsed bibliography entries or related papers yet.",
   "detailParsedRefsHeading": "Parsed Bibliography",
   "detailRelatedHeading": "Related Papers",
-  "settingsRebuildDerivedConfirmDesc": "Re-parse and regenerate full-text chunks, search indexes, and embeddings across the entire library. This may take several minutes.",
+  "settingsRebuildDerivedConfirmDesc": "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take several minutes.",
   "jobsConfigureServiceBtn": "Configure",
   "graphNoCachedEdgesHint": "No cached citation edges yet — enable unmatched references or expand online.",
   "settingsRerankTitle": "Reranking Service",
@@ -8231,5 +8211,13 @@
   "librarySwitchBlockedUnsavedNotesToast": "Resolve or save unsaved note drafts before switching libraries",
   "@librarySwitchBlockedUnsavedNotesToast": {
     "description": "Warning toast shown when switching libraries is blocked because unsaved or failed note drafts remain."
+  },
+  "settingsLibrarySemanticTitle": "Semantic Vector Index (This Library)",
+  "@settingsLibrarySemanticTitle": {
+    "description": "Toggle label for enabling or disabling per-library semantic vector indexing and search."
+  },
+  "settingsLibrarySemanticDesc": "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Turn off on very large archives to keep indexing strictly keyword-based.",
+  "@settingsLibrarySemanticDesc": {
+    "description": "Description for the per-library semantic vector indexing toggle."
   }
 }

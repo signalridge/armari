@@ -212,17 +212,17 @@ func (d Deps) runScrapeStage(ctx context.Context, job *river.Job[ScrapeJobArgs])
 			return fmt.Errorf("scrape: resolve duplicate draft %s: %w", args.PaperID, err)
 		}
 		dupNotifyIDs = notifyIDs
-		delta.AddRemoved(dupRes.DeletedChunkIDs...)
+		if dupRes.RemovedDraftSeq > 0 {
+			delta.AddRemoved(dupRes.RemovedDraftSeq)
+		}
 
-		if d.Sched != nil {
+		if d.Sched != nil && isSemanticEnabledTx(ctx, tx) {
 			if dupRes.AutoMerged {
-				if dupRes.MovedChunks > 0 {
-					if err := d.Host.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{
-						PaperID: dupRes.KeptPaperID,
-						ModelID: embedModelID,
-					}, embedPrio); err != nil && !errors.Is(err, sched.ErrCanceled) {
-						return fmt.Errorf("scrape: enqueue embed for kept paper %s: %w", dupRes.KeptPaperID, err)
-					}
+				if err := d.Host.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{
+					PaperID: dupRes.KeptPaperID,
+					ModelID: embedModelID,
+				}, embedPrio); err != nil && !errors.Is(err, sched.ErrCanceled) {
+					return fmt.Errorf("scrape: enqueue embed for kept paper %s: %w", dupRes.KeptPaperID, err)
 				}
 			} else if needsEmbed {
 				if err := d.Host.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{

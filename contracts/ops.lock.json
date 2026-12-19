@@ -96,7 +96,7 @@
     },
     {
       "name": "annotation.create",
-      "description": "Create an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Create an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -300,7 +300,7 @@
     },
     {
       "name": "annotation.delete",
-      "description": "Delete an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Delete an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -1225,7 +1225,7 @@
     },
     {
       "name": "annotation.update",
-      "description": "Update an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Update an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -9715,336 +9715,6 @@
       }
     },
     {
-      "name": "fulltext.get",
-      "description": "Read paper section table of contents or full-text blocks by section or page range.",
-      "effect": "read",
-      "surfaces": {
-        "cli": {
-          "mode": "on"
-        },
-        "mcp": {
-          "mode": "on"
-        },
-        "desktop": {
-          "mode": "on"
-        },
-        "http": {
-          "mode": "on"
-        }
-      },
-      "mcpTool": "get_fulltext",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "paper": {
-            "description": "Paper selector",
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "description": "Paper UUID",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "id"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "doi": {
-                    "type": "string",
-                    "description": "Paper DOI",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "doi"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "arxiv": {
-                    "type": "string",
-                    "description": "Paper arXiv identifier",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "arxiv"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "citationKey": {
-                    "type": "string",
-                    "description": "Paper BibTeX citation key",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "citationKey"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "sha256": {
-                    "type": "string",
-                    "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "sha256"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "attachmentId": {
-            "type": "string",
-            "description": "Optional attachment ID; defaults to primary PDF"
-          },
-          "section": {
-            "type": "string",
-            "description": "Section heading to read"
-          },
-          "pages": {
-            "type": "string",
-            "description": "1-based page number or range (e.g. '3' or '1-5')"
-          },
-          "page": {
-            "type": "object",
-            "properties": {
-              "limit": {
-                "type": "integer",
-                "description": "Page size (default 50, max 200)"
-              },
-              "cursor": {
-                "type": "string",
-                "description": "Opaque keyset pagination cursor"
-              }
-            },
-            "description": "Pagination controls",
-            "additionalProperties": false
-          },
-          "budget": {
-            "type": "object",
-            "properties": {
-              "maxBytes": {
-                "type": "integer",
-                "description": "Maximum serialized JSON response size in bytes"
-              }
-            },
-            "description": "Optional response byte budget",
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "paper"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "paperId": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "file": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "properties": {
-              "attachmentId": {
-                "type": "string"
-              },
-              "path": {
-                "type": "string"
-              },
-              "sha256": {
-                "type": "string"
-              },
-              "linkMode": {
-                "type": "string"
-              },
-              "state": {
-                "type": "string"
-              },
-              "size": {
-                "type": "integer"
-              },
-              "pageCount": {
-                "type": [
-                  "null",
-                  "integer"
-                ]
-              }
-            },
-            "required": [
-              "attachmentId"
-            ],
-            "additionalProperties": false
-          },
-          "sections": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "object",
-              "properties": {
-                "section": {
-                  "type": "string"
-                },
-                "pageStart": {
-                  "type": "integer"
-                },
-                "pageEnd": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "section",
-                "pageStart",
-                "pageEnd"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "blocks": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "object",
-              "properties": {
-                "section": {
-                  "type": "string"
-                },
-                "pageStart": {
-                  "type": "integer"
-                },
-                "pageEnd": {
-                  "type": "integer"
-                },
-                "text": {
-                  "type": "string"
-                },
-                "locator": {
-                  "type": [
-                    "null",
-                    "object"
-                  ],
-                  "properties": {
-                    "attachmentId": {
-                      "type": "string"
-                    },
-                    "sha256": {
-                      "type": "string"
-                    },
-                    "page": {
-                      "type": "integer"
-                    },
-                    "pageLabel": {
-                      "type": "string"
-                    },
-                    "rects": {
-                      "type": [
-                        "null",
-                        "array"
-                      ],
-                      "items": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 4,
-                        "maxItems": 4
-                      }
-                    },
-                    "quote": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "attachmentId",
-                    "page"
-                  ],
-                  "additionalProperties": false
-                },
-                "openUrl": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "pageStart",
-                "pageEnd",
-                "text"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "totalBlocks": {
-            "type": "integer"
-          },
-          "nextCursor": {
-            "type": "string"
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
-          "truncated": {
-            "type": "boolean"
-          },
-          "warnings": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "details": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "code"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "paperId",
-          "title",
-          "sections",
-          "totalBlocks"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
       "name": "graph.context",
       "description": "Read local references and cached citation contexts and intents for a visible paper (never accesses network).",
       "effect": "read",
@@ -17447,7 +17117,7 @@
     },
     {
       "name": "note.create",
-      "description": "Create a Markdown note on a paper and update FTS, chunks, and embed jobs in one transaction.",
+      "description": "Create a Markdown note on a paper and update the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -17600,7 +17270,7 @@
     },
     {
       "name": "note.delete",
-      "description": "Delete a Markdown note and synchronize FTS and note chunks in one transaction.",
+      "description": "Delete a Markdown note and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -18005,7 +17675,7 @@
     },
     {
       "name": "note.update",
-      "description": "Update a Markdown note with optimistic revision locking and chunk synchronization.",
+      "description": "Update a Markdown note with optimistic revision locking and paper search index synchronization.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -20639,6 +20309,595 @@
       }
     },
     {
+      "name": "paper.get-content",
+      "description": "Read lossless text for a section node, 1-based page range, or Markdown/CSV table with stateless known:[hash] deduplication.",
+      "effect": "read",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "on"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "on"
+        }
+      },
+      "mcpTool": "read_paper",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paper": {
+            "description": "Paper selector",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Paper UUID",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "doi": {
+                    "type": "string",
+                    "description": "Paper DOI",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "doi"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "arxiv": {
+                    "type": "string",
+                    "description": "Paper arXiv identifier",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "arxiv"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citationKey": {
+                    "type": "string",
+                    "description": "Paper BibTeX citation key",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "citationKey"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "attachmentId": {
+            "type": "string",
+            "description": "Optional attachment ID; defaults to main PDF"
+          },
+          "node": {
+            "type": "string",
+            "description": "Outline node ID (e.g. s0001); mutually exclusive with pages and table"
+          },
+          "pages": {
+            "type": "string",
+            "description": "1-based page range spec (e.g. '3-5,8'); mutually exclusive with node and table"
+          },
+          "table": {
+            "type": "string",
+            "description": "Outline table ID (e.g. t01); mutually exclusive with node and pages"
+          },
+          "format": {
+            "type": "string",
+            "description": "Output format for tables: markdown (default) or csv"
+          },
+          "maxTokens": {
+            "type": "integer",
+            "description": "Token budget per page (default 4000, max 32000)"
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Page size (default 50, max 200)"
+              },
+              "cursor": {
+                "type": "string",
+                "description": "Opaque keyset pagination cursor"
+              }
+            },
+            "description": "Pagination cursor for long sections",
+            "additionalProperties": false
+          },
+          "known": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Node/table/page 8-hex hashes already completely read by the caller (pass only hashes from non-truncated reads for stateless dedupe)"
+          },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "maxBytes": {
+                "type": "integer",
+                "description": "Maximum serialized JSON response size in bytes"
+              }
+            },
+            "description": "Optional response byte budget",
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "paper"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string"
+          },
+          "attachmentId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "unchanged": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "pageLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "locator": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "attachmentId": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "pageLabel": {
+                "type": "string"
+              },
+              "rects": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              },
+              "quote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "attachmentId",
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          "openUrl": {
+            "type": "string"
+          },
+          "hasGarbledPages": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "paperId",
+          "attachmentId",
+          "hash",
+          "tokens",
+          "pages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "paper.grep",
+      "description": "Run linear-time Go RE2 regex or literal search inside 1 to 20 papers, returning matching lines with PDF locators.",
+      "effect": "read",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "on"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "on"
+        }
+      },
+      "mcpTool": "search_in_paper",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "papers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Paper UUID",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "doi": {
+                      "type": "string",
+                      "description": "Paper DOI",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "doi"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "arxiv": {
+                      "type": "string",
+                      "description": "Paper arXiv identifier",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "arxiv"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "citationKey": {
+                      "type": "string",
+                      "description": "Paper BibTeX citation key",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "citationKey"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "sha256": {
+                      "type": "string",
+                      "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "sha256"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "1 to 20 paper selectors to search within"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Linear-time Go RE2 regular expression"
+          },
+          "query": {
+            "type": "string",
+            "description": "Literal substring to match when pattern is omitted"
+          },
+          "caseSensitive": {
+            "type": "boolean",
+            "description": "Enable case-sensitive matching"
+          },
+          "includeReferences": {
+            "type": "boolean",
+            "description": "Also search inside References sections"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum matching lines (default 50, max 200)"
+          },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "maxBytes": {
+                "type": "integer",
+                "description": "Maximum serialized JSON response size in bytes"
+              }
+            },
+            "description": "Optional response byte budget",
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "papers"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "paperId": {
+                  "type": "string"
+                },
+                "citationKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "attachmentId": {
+                  "type": "string"
+                },
+                "sectionId": {
+                  "type": "string"
+                },
+                "section": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "contextBefore": {
+                  "type": "string"
+                },
+                "contextAfter": {
+                  "type": "string"
+                },
+                "highlights": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "locator": {
+                  "type": [
+                    "null",
+                    "object"
+                  ],
+                  "properties": {
+                    "attachmentId": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageLabel": {
+                      "type": "string"
+                    },
+                    "rects": {
+                      "type": [
+                        "null",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 4,
+                        "maxItems": 4
+                      }
+                    },
+                    "quote": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "attachmentId",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                },
+                "openUrl": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "paperId",
+                "title",
+                "attachmentId",
+                "line",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "scannedPapers": {
+            "type": "integer"
+          },
+          "warnings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "matches",
+          "scannedPapers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "paper.list",
       "description": "List visible papers with scope filtering, SQL visibility filtering, and keyset cursor pagination.",
       "effect": "read",
@@ -21682,6 +21941,328 @@
       }
     },
     {
+      "name": "paper.outline",
+      "description": "Read a paper's uncompressed outline tree, table inventory, and printed page labels without decompressing full text.",
+      "effect": "read",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "on"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "on"
+        }
+      },
+      "mcpTool": "get_paper_outline",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paper": {
+            "description": "Paper selector (id, citationKey, doi, or arxiv)",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Paper UUID",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "doi": {
+                    "type": "string",
+                    "description": "Paper DOI",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "doi"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "arxiv": {
+                    "type": "string",
+                    "description": "Paper arXiv identifier",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "arxiv"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citationKey": {
+                    "type": "string",
+                    "description": "Paper BibTeX citation key",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "citationKey"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "attachmentId": {
+            "type": "string",
+            "description": "Optional attachment ID filter"
+          },
+          "maxDepth": {
+            "type": "integer",
+            "description": "Optional maximum outline heading depth (0 = all)"
+          },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "maxBytes": {
+                "type": "integer",
+                "description": "Maximum serialized JSON response size in bytes"
+              }
+            },
+            "description": "Optional response byte budget",
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "paper"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "citationKey": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "attachmentId": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "parser": {
+                  "type": "string"
+                },
+                "parserVersion": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "hasGarbledPages": {
+                  "type": "boolean"
+                },
+                "pageCount": {
+                  "type": "integer"
+                },
+                "pageLabels": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "page": {
+                        "type": "integer"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "garbled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "page",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "tables": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "page": {
+                        "type": "integer"
+                      },
+                      "caption": {
+                        "type": "string"
+                      },
+                      "rows": {
+                        "type": "integer"
+                      },
+                      "tokens": {
+                        "type": "integer"
+                      },
+                      "hash": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "page",
+                      "rows",
+                      "tokens",
+                      "hash"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "nodes": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "integer"
+                      },
+                      "parent": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "pages": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "tokens": {
+                        "type": "integer"
+                      },
+                      "hash": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "level",
+                      "kind",
+                      "pages",
+                      "tokens",
+                      "hash"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "attachmentId",
+                "role",
+                "status",
+                "pageCount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "paperId",
+          "title",
+          "attachments"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "paper.purge",
       "description": "Permanently purge trashed papers from SQLite and flush managed files under the purge lock.",
       "effect": "write",
@@ -22086,7 +22667,7 @@
     },
     {
       "name": "paper.related",
-      "description": "Find papers related by vector similarity and citation links.",
+      "description": "Find papers related by paper-level vector similarity and citation links.",
       "effect": "read",
       "surfaces": {
         "cli": {
@@ -22309,6 +22890,206 @@
         },
         "required": [
           "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "paper.render",
+      "description": "Render a single PDF page (or top-left crop) to PNG via the dedicated interactive PDFium worker.",
+      "effect": "read",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "on"
+        },
+        "desktop": {
+          "mode": "off",
+          "reason": "protocolOnly"
+        },
+        "http": {
+          "mode": "on"
+        }
+      },
+      "mcpTool": "render_paper_page",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paper": {
+            "description": "Paper selector (id, citationKey, doi, or arxiv)",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Paper UUID",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "doi": {
+                    "type": "string",
+                    "description": "Paper DOI",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "doi"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "arxiv": {
+                    "type": "string",
+                    "description": "Paper arXiv identifier",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "arxiv"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citationKey": {
+                    "type": "string",
+                    "description": "Paper BibTeX citation key",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "citationKey"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "attachmentId": {
+            "type": "string",
+            "description": "Optional PDF attachment ID; defaults to main PDF"
+          },
+          "page": {
+            "type": "integer",
+            "description": "1-based physical page number to render"
+          },
+          "maxEdge": {
+            "type": "integer",
+            "description": "Longest output edge in pixels (default 1568, max 2048)"
+          },
+          "crop": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "x1": {
+                "type": "number",
+                "description": "Left X coordinate in top-left PDF points"
+              },
+              "y1": {
+                "type": "number",
+                "description": "Top Y coordinate in top-left PDF points"
+              },
+              "x2": {
+                "type": "number",
+                "description": "Right X coordinate in top-left PDF points"
+              },
+              "y2": {
+                "type": "number",
+                "description": "Bottom Y coordinate in top-left PDF points"
+              }
+            },
+            "description": "Optional crop rectangle in top-left PDF point coordinates",
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "paper",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string"
+          },
+          "attachmentId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageLabel": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "pageWidth": {
+            "type": "number"
+          },
+          "pageHeight": {
+            "type": "number"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paperId",
+          "attachmentId",
+          "page",
+          "width",
+          "height",
+          "pageWidth",
+          "pageHeight",
+          "mime",
+          "bytes"
         ],
         "additionalProperties": false
       }
@@ -22969,7 +23750,7 @@
     },
     {
       "name": "paper.search",
-      "description": "Search papers using hybrid full-text and semantic retrieval.",
+      "description": "Search papers with two-stage L1+L2 hybrid retrieval, highlighted excerpts, or cross-paper RIT-RAG sub-forest (mode=forest).",
       "effect": "read",
       "surfaces": {
         "cli": {
@@ -22991,7 +23772,36 @@
         "properties": {
           "query": {
             "type": "string",
-            "description": "Search query string"
+            "description": "Search query string (mutually exclusive with searches)"
+          },
+          "searches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "Leg type: lex or vec"
+                },
+                "query": {
+                  "type": "string",
+                  "description": "Query string for this leg"
+                }
+              },
+              "required": [
+                "type",
+                "query"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Up to 4 parallel search legs ({type: lex|vec, query}), mutually exclusive with query"
+          },
+          "mode": {
+            "type": "string",
+            "description": "Output mode: papers (default) or forest (RIT-RAG sub-forest; requires armari:content)"
           },
           "scope": {
             "description": "Optional paper scope filter",
@@ -23074,6 +23884,13 @@
             "type": "string",
             "description": "Optional saved smart filter ID whose ancestor hierarchy queries are intersected"
           },
+          "semantic": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Explicitly enable or disable semantic vector search"
+          },
           "disableSemantic": {
             "type": "boolean",
             "description": "Disable vector semantic retrieval"
@@ -23098,7 +23915,7 @@
                 "description": "Opaque keyset pagination cursor"
               }
             },
-            "description": "Pagination controls",
+            "description": "Pagination controls (limit <= 50)",
             "additionalProperties": false
           },
           "budget": {
@@ -23113,9 +23930,6 @@
             "additionalProperties": false
           }
         },
-        "required": [
-          "query"
-        ],
         "additionalProperties": false
       },
       "outputSchema": {
@@ -23156,6 +23970,15 @@
                 "venue": {
                   "type": "string"
                 },
+                "retracted": {
+                  "type": "boolean"
+                },
+                "citationCount": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ]
+                },
                 "file": {
                   "type": [
                     "null",
@@ -23192,6 +24015,28 @@
                   ],
                   "additionalProperties": false
                 },
+                "attachments": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "snippets": {
                   "type": [
                     "null",
@@ -23203,8 +24048,11 @@
                       "hitId": {
                         "type": "string"
                       },
-                      "chunkId": {
-                        "type": "integer"
+                      "attachmentId": {
+                        "type": "string"
+                      },
+                      "sectionId": {
+                        "type": "string"
                       },
                       "kind": {
                         "type": "string"
@@ -23335,6 +24183,279 @@
                 "title",
                 "authors",
                 "score"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "forest": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "paperId": {
+                  "type": "string"
+                },
+                "citationKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "authors": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "year": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ]
+                },
+                "venue": {
+                  "type": "string"
+                },
+                "retracted": {
+                  "type": "boolean"
+                },
+                "citationCount": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ]
+                },
+                "attachmentId": {
+                  "type": "string"
+                },
+                "attachments": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "score": {
+                  "type": "number"
+                },
+                "nodes": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "integer"
+                      },
+                      "parent": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "pages": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "pageLabels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "tokens": {
+                        "type": "integer"
+                      },
+                      "hash": {
+                        "type": "string"
+                      },
+                      "score": {
+                        "type": "number"
+                      },
+                      "directHit": {
+                        "type": "boolean"
+                      },
+                      "snippet": {
+                        "type": [
+                          "null",
+                          "object"
+                        ],
+                        "properties": {
+                          "hitId": {
+                            "type": "string"
+                          },
+                          "attachmentId": {
+                            "type": "string"
+                          },
+                          "sectionId": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "section": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "highlights": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "file": {
+                            "type": [
+                              "null",
+                              "object"
+                            ],
+                            "properties": {
+                              "attachmentId": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              },
+                              "linkMode": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "type": "integer"
+                              },
+                              "pageCount": {
+                                "type": [
+                                  "null",
+                                  "integer"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "locator": {
+                            "type": [
+                              "null",
+                              "object"
+                            ],
+                            "properties": {
+                              "attachmentId": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              },
+                              "page": {
+                                "type": "integer"
+                              },
+                              "pageLabel": {
+                                "type": "string"
+                              },
+                              "rects": {
+                                "type": [
+                                  "null",
+                                  "array"
+                                ],
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 4,
+                                  "maxItems": 4
+                                }
+                              },
+                              "quote": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "page"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "openUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "level",
+                      "kind",
+                      "pages",
+                      "tokens",
+                      "hash"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "paperId",
+                "title",
+                "authors",
+                "attachmentId",
+                "score",
+                "nodes"
               ],
               "additionalProperties": false
             }
@@ -24054,364 +25175,6 @@
           "attachments",
           "notes",
           "hasFulltext"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "passage.search",
-      "description": "Search full-text passages across papers with PDF locators.",
-      "effect": "read",
-      "surfaces": {
-        "cli": {
-          "mode": "on"
-        },
-        "mcp": {
-          "mode": "on"
-        },
-        "desktop": {
-          "mode": "on"
-        },
-        "http": {
-          "mode": "on"
-        }
-      },
-      "mcpTool": "search_passages",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "query": {
-            "type": "string",
-            "description": "Natural language or keyword query"
-          },
-          "scope": {
-            "description": "Optional paper scope",
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "all": {
-                    "type": "boolean",
-                    "description": "Target all visible papers",
-                    "const": true
-                  }
-                },
-                "required": [
-                  "all"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "description": "Explicit list of paper IDs ([] means empty set)"
-                  }
-                },
-                "required": [
-                  "ids"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "collection": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "description": "Collection ID",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "id"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "recursive": {
-                    "type": "boolean",
-                    "description": "Include descendant collections"
-                  }
-                },
-                "required": [
-                  "collection"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "filter": {
-                    "type": "string",
-                    "description": "Library query filter string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "filter"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "smartFilterId": {
-            "type": "string",
-            "description": "Optional saved smart filter ID whose ancestor hierarchy queries are intersected"
-          },
-          "maxTokens": {
-            "type": "integer",
-            "description": "Optional token budget for combined passages"
-          },
-          "disableSemantic": {
-            "type": "boolean",
-            "description": "Disable vector semantic retrieval"
-          },
-          "disableKeyword": {
-            "type": "boolean",
-            "description": "Disable FTS5 keyword retrieval"
-          },
-          "matchAny": {
-            "type": "boolean",
-            "description": "Match any word of a plain multi-word query instead of all; other queries are unchanged"
-          },
-          "page": {
-            "type": "object",
-            "properties": {
-              "limit": {
-                "type": "integer",
-                "description": "Page size (default 50, max 200)"
-              },
-              "cursor": {
-                "type": "string",
-                "description": "Opaque keyset pagination cursor"
-              }
-            },
-            "description": "Pagination controls",
-            "additionalProperties": false
-          },
-          "budget": {
-            "type": "object",
-            "properties": {
-              "maxBytes": {
-                "type": "integer",
-                "description": "Maximum serialized JSON response size in bytes"
-              }
-            },
-            "description": "Optional response byte budget",
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "query"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "object",
-              "properties": {
-                "hitId": {
-                  "type": "string"
-                },
-                "chunkId": {
-                  "type": "integer"
-                },
-                "kind": {
-                  "type": "string"
-                },
-                "paperId": {
-                  "type": "string"
-                },
-                "citationKey": {
-                  "type": "string"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "section": {
-                  "type": "string"
-                },
-                "text": {
-                  "type": "string"
-                },
-                "highlights": {
-                  "type": [
-                    "null",
-                    "array"
-                  ],
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "file": {
-                  "type": [
-                    "null",
-                    "object"
-                  ],
-                  "properties": {
-                    "attachmentId": {
-                      "type": "string"
-                    },
-                    "path": {
-                      "type": "string"
-                    },
-                    "sha256": {
-                      "type": "string"
-                    },
-                    "linkMode": {
-                      "type": "string"
-                    },
-                    "state": {
-                      "type": "string"
-                    },
-                    "size": {
-                      "type": "integer"
-                    },
-                    "pageCount": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "attachmentId"
-                  ],
-                  "additionalProperties": false
-                },
-                "locator": {
-                  "type": [
-                    "null",
-                    "object"
-                  ],
-                  "properties": {
-                    "attachmentId": {
-                      "type": "string"
-                    },
-                    "sha256": {
-                      "type": "string"
-                    },
-                    "page": {
-                      "type": "integer"
-                    },
-                    "pageLabel": {
-                      "type": "string"
-                    },
-                    "rects": {
-                      "type": [
-                        "null",
-                        "array"
-                      ],
-                      "items": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 4,
-                        "maxItems": 4
-                      }
-                    },
-                    "quote": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "attachmentId",
-                    "page"
-                  ],
-                  "additionalProperties": false
-                },
-                "openUrl": {
-                  "type": "string"
-                },
-                "score": {
-                  "type": "number"
-                },
-                "matchedTerms": {
-                  "type": [
-                    "null",
-                    "array"
-                  ],
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "hitId",
-                "chunkId",
-                "paperId",
-                "title",
-                "text",
-                "score"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "nextCursor": {
-            "type": "string"
-          },
-          "totalCandidates": {
-            "type": "integer"
-          },
-          "totalTokens": {
-            "type": "integer"
-          },
-          "warnings": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "details": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "code"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "matchAnyTerms": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "data",
-          "totalCandidates",
-          "totalTokens"
         ],
         "additionalProperties": false
       }

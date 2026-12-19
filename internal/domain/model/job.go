@@ -8,7 +8,6 @@ const (
 	JobParseBuiltin = "parse.builtin"
 	JobParseGROBID  = "parse.grobid"
 	JobParseLayout  = "parse.layout"
-	JobChunk        = "chunk"
 	JobEmbed        = "embed"
 	JobExtract      = "extract"
 	JobCheckFiles   = "check_files"

@@ -204,18 +204,16 @@ func applyPaperConflictTx(ctx context.Context, tx *sql.Tx, paperID, field, rawJS
 			return nil, fmt.Errorf("decode deleted value: %w", err)
 		}
 		if s == "deleted" {
-			removedChunks, err := deleteChunksFTSOnlyTx(ctx, tx, `paper_id = ?`, paperID)
-			if err != nil {
-				return nil, err
-			}
 			var seq int64
+			var evicted []int64
 			if err := tx.QueryRowContext(ctx, `SELECT seq FROM papers WHERE id = ?`, paperID).Scan(&seq); err == nil {
+				evicted = append(evicted, seq)
 				if err := ftsindex.DeletePaper(ctx, tx, seq); err != nil {
 					return nil, err
 				}
 			}
-			_, err = tx.ExecContext(ctx, `DELETE FROM papers WHERE id = ?`, paperID)
-			return removedChunks, err
+			_, err := tx.ExecContext(ctx, `DELETE FROM papers WHERE id = ?`, paperID)
+			return evicted, err
 		}
 		return nil, nil
 	}
@@ -546,7 +544,6 @@ func applyNoteConflictTx(ctx context.Context, tx *sql.Tx, noteID, field, rawJSON
 		if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
 			return nil, err
 		}
-		return rebuildPaperNoteChunksTx(ctx, tx, paperID, enq)
 	}
 	return nil, nil
 }
@@ -577,9 +574,9 @@ func applyAnnotationConflictTx(ctx context.Context, tx *sql.Tx, annID, field, ra
 				if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, now, paperID); err != nil {
 					return nil, err
 				}
-			}
-			if oldAttID != "" {
-				return rebuildAttachmentAnnotationChunksTx(ctx, tx, oldAttID, paperID, enq)
+				if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
+					return nil, err
+				}
 			}
 		}
 		return nil, nil
@@ -635,16 +632,12 @@ func applyAnnotationConflictTx(ctx context.Context, tx *sql.Tx, annID, field, ra
 		if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, now, paperID); err != nil {
 			return nil, err
 		}
-	}
-	var removed []int64
-	for _, aid := range affectedAtts {
-		ids, err := rebuildAttachmentAnnotationChunksTx(ctx, tx, aid, paperID, enq)
-		if err != nil {
+		if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
 			return nil, err
 		}
-		removed = append(removed, ids...)
 	}
-	return removed, nil
+	_ = affectedAtts
+	return nil, nil
 }
 
 func applyCollectionConflictTx(ctx context.Context, tx *sql.Tx, colID, field, rawJSON string) error {
@@ -896,20 +889,19 @@ func resolveAttachmentDeletedTx(ctx context.Context, tx *sql.Tx, attID, rawJSON 
 	if err != nil {
 		return nil, nil, err
 	}
-	removedChunks, err := deleteChunksFTSOnlyTx(ctx, tx, `attachment_id = ?`, attID)
-	if err != nil {
-		return nil, nil, err
-	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = ?`, attID); err != nil {
 		return nil, nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, now, paperID); err != nil {
 		return nil, nil, err
 	}
-	if linkMode == model.LinkManaged && relPath != "" {
-		return []string{relPath}, removedChunks, nil
+	if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
+		return nil, nil, err
 	}
-	return nil, removedChunks, nil
+	if linkMode == model.LinkManaged && relPath != "" {
+		return []string{relPath}, nil, nil
+	}
+	return nil, nil, nil
 }
 
 func applyAttachmentConflictTx(ctx context.Context, tx *sql.Tx, attID, field, rawJSON string, now int64) error {
@@ -956,13 +948,7 @@ func resolveSuspectedDuplicateTx(ctx context.Context, tx *sql.Tx, dupAttID, kept
 	}
 
 	var cleanup []string
-	var removedChunks []int64
 	if choice == "kept" {
-		ids, err := deleteChunksFTSOnlyTx(ctx, tx, `attachment_id = ?`, dupAttID)
-		if err != nil {
-			return nil, nil, err
-		}
-		removedChunks = append(removedChunks, ids...)
 		if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = ?`, dupAttID); err != nil {
 			return nil, nil, err
 		}
@@ -972,7 +958,10 @@ func resolveSuspectedDuplicateTx(ctx context.Context, tx *sql.Tx, dupAttID, kept
 		if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, now, paperID); err != nil {
 			return nil, nil, err
 		}
-		return cleanup, removedChunks, nil
+		if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
+			return nil, nil, err
+		}
+		return cleanup, nil, nil
 	}
 
 	// choice == "discarded": keep dupAttID, remove the original attachment at keptPath.
@@ -992,11 +981,6 @@ func resolveSuspectedDuplicateTx(ctx context.Context, tx *sql.Tx, dupAttID, kept
 			return nil, nil, err
 		}
 		if err == nil {
-			ids, err := deleteChunksFTSOnlyTx(ctx, tx, `attachment_id = ?`, origID)
-			if err != nil {
-				return nil, nil, err
-			}
-			removedChunks = append(removedChunks, ids...)
 			if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = ?`, origID); err != nil {
 				return nil, nil, err
 			}
@@ -1013,7 +997,10 @@ func resolveSuspectedDuplicateTx(ctx context.Context, tx *sql.Tx, dupAttID, kept
 	if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, now, paperID); err != nil {
 		return nil, nil, err
 	}
-	return cleanup, removedChunks, nil
+	if err := RefreshPaperFTSTx(ctx, tx, paperID); err != nil {
+		return nil, nil, err
+	}
+	return cleanup, nil, nil
 }
 
 func applyExtractionEditConflictTx(ctx context.Context, tx *sql.Tx, entityID, field, rawJSON string, now int64) error {
@@ -1168,6 +1155,12 @@ func RefreshPaperFTSTx(ctx context.Context, tx *sql.Tx, paperID string) error {
 	if err := nRows.Err(); err != nil {
 		return err
 	}
+
+	annTexts, err := loadPaperAnnotationTextsTx(ctx, tx, paperID)
+	if err != nil {
+		return err
+	}
+	noteBodies = append(noteBodies, annTexts...)
 
 	return ftsindex.ReplacePaper(ctx, tx, seq, ftsindex.PaperDoc{
 		Title:    title,

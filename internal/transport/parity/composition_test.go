@@ -1031,10 +1031,21 @@ func smokeInputForCompositionRoot(t *testing.T, entry *op.Operation, fx composit
 		return must(map[string]any{"library": fx.libraryID})
 	case "library-setting.set":
 		return must(map[string]any{"key": "citekey_template", "value": "{author}-{year}", "dryRun": true})
-	case "paper.search", "passage.search":
+	case "paper.search":
 		return must(map[string]any{"query": "paper"})
-	case "paper.related", "fulltext.get", "scrape.search":
+	case "paper.related", "paper.outline", "scrape.search":
 		return must(map[string]any{"paper": map[string]any{"id": fx.paperID}})
+	case "paper.get-content":
+		return must(map[string]any{"paper": map[string]any{"id": fx.paperID}, "pages": "1"})
+	case "paper.grep":
+		return must(map[string]any{"papers": []map[string]any{{"id": fx.paperID}}, "query": "retrieval"})
+	case "paper.render":
+		return must(map[string]any{
+			"paper":        map[string]any{"id": fx.attachPaper},
+			"attachmentId": fx.realPDFAttID,
+			"page":         1,
+			"maxEdge":      512,
+		})
 	case "scrape.apply":
 		return must(map[string]any{"paper": map[string]any{"id": fx.paperID}, "source": "crossref", "title": "Smoke Title", "dryRun": true})
 	case "scrape.site":

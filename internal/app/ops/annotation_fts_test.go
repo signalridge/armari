@@ -12,12 +12,12 @@ import (
 	"github.com/signalridge/armari/internal/domain/search"
 )
 
-// annotationFTSRowids returns the chunk_fts rowids matching term, ordered.
+// annotationFTSRowids returns the paper_fts rowids matching term, ordered.
 func annotationFTSRowids(t *testing.T, db *sql.DB, term string) []int64 {
 	t.Helper()
-	rows, err := db.Query(`SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ? ORDER BY rowid`, term)
+	rows, err := db.Query(`SELECT rowid FROM paper_fts WHERE paper_fts MATCH ? ORDER BY rowid`, term)
 	if err != nil {
-		t.Fatalf("chunk_fts match %q: %v", term, err)
+		t.Fatalf("paper_fts match %q: %v", term, err)
 	}
 	defer func() { _ = rows.Close() }()
 	var ids []int64
@@ -31,12 +31,21 @@ func annotationFTSRowids(t *testing.T, db *sql.DB, term string) []int64 {
 	return ids
 }
 
-// annotationChunkIDs returns the ids of annotation chunks whose text contains term, ordered.
-func annotationChunkIDs(t *testing.T, db *sql.DB, term string) []int64 {
+// annotationPaperSeqs returns the papers.seq of non-deleted papers having an
+// annotation whose text or comment contains term, ordered.
+func annotationPaperSeqs(t *testing.T, db *sql.DB, term string) []int64 {
 	t.Helper()
-	rows, err := db.Query(`SELECT id FROM chunks WHERE kind = 'annotation' AND instr(text, ?) > 0 ORDER BY id`, term)
+	rows, err := db.Query(`
+		SELECT DISTINCT p.seq
+		FROM annotations an
+		JOIN attachments a ON a.id = an.attachment_id
+		JOIN papers p ON p.id = a.paper_id
+		WHERE p.deleted_at IS NULL
+		  AND (instr(an.text, ?) > 0 OR instr(an.comment, ?) > 0)
+		ORDER BY p.seq
+	`, term, term)
 	if err != nil {
-		t.Fatalf("annotation chunks: %v", err)
+		t.Fatalf("annotation paper seqs: %v", err)
 	}
 	defer func() { _ = rows.Close() }()
 	var ids []int64
@@ -50,9 +59,10 @@ func annotationChunkIDs(t *testing.T, db *sql.DB, term string) []int64 {
 	return ids
 }
 
-// TestAnnotationTextAndCommentSearchConsistency covers spec 5.5/7: annotation
-// quotes and comments are indexed in chunk_fts in the same transaction as the
-// annotation write, and follow update, delete, merge, trash/restore and purge.
+// TestAnnotationTextAndCommentSearchConsistency verifies that annotation quotes
+// and comments are indexed in paper_fts in the same transaction as the
+// annotation write, returned with exact jump locators by paper.search, and
+// stay consistent across update, delete, merge, trash/restore and purge.
 func TestAnnotationTextAndCommentSearchConsistency(t *testing.T) {
 	owner := localOwnerCaller()
 	h := newFullHarness(t, harnessOpts{})
@@ -91,30 +101,33 @@ func TestAnnotationTextAndCommentSearchConsistency(t *testing.T) {
 		}
 		return a
 	}
-	// annotationHits returns the paper ids of annotation-kind passage hits for q.
+	// annotationHits returns the paper ids of paper.search hits carrying an annotation snippet for q.
 	annotationHits := func(caller op.Caller, q string) []string {
-		out, serr := invokeOp[ops.PassageSearchOut](t, sreg, caller, "passage.search", ops.PassageSearchIn{Query: q, DisableSemantic: true})
+		out, serr := invokeOp[ops.PaperSearchOut](t, sreg, caller, "paper.search", ops.PaperSearchIn{Query: q, DisableSemantic: true})
 		if serr != nil {
-			t.Fatalf("passage.search %q: %v", q, serr)
+			t.Fatalf("paper.search %q: %v", q, serr)
 		}
 		var ids []string
 		for _, it := range out.Data {
-			if it.Kind == "annotation" {
-				if it.Locator == nil || it.Locator.Page != 2 || it.Locator.AttachmentID == "" {
-					t.Fatalf("annotation hit lacks reader locator: %+v", it)
+			for _, sn := range it.Snippets {
+				if sn.Kind == "annotation" {
+					if sn.Locator == nil || sn.Locator.Page != 2 || sn.Locator.AttachmentID == "" {
+						t.Fatalf("annotation snippet lacks reader locator: %+v", sn)
+					}
+					ids = append(ids, it.PaperID)
+					break
 				}
-				ids = append(ids, it.PaperID)
 			}
 		}
 		return ids
 	}
-	// assertConsistent checks that the FTS rows of term equal the annotation chunks containing it.
-	assertConsistent := func(step, term string, wantChunks int) {
+	// assertConsistent checks that the paper_fts rows for term equal the papers with matching annotations.
+	assertConsistent := func(step, term string, wantPapers int) {
 		t.Helper()
 		got := annotationFTSRowids(t, db, term)
-		want := annotationChunkIDs(t, db, term)
-		if len(want) != wantChunks || !slices.Equal(got, want) {
-			t.Fatalf("%s: chunk_fts rowids %v, annotation chunks %v (want %d)", step, got, want, wantChunks)
+		want := annotationPaperSeqs(t, db, term)
+		if len(want) != wantPapers || !slices.Equal(got, want) {
+			t.Fatalf("%s: paper_fts rowids %v, annotation papers %v (want %d)", step, got, want, wantPapers)
 		}
 	}
 
@@ -144,7 +157,7 @@ func TestAnnotationTextAndCommentSearchConsistency(t *testing.T) {
 		t.Fatalf("stale comment still searchable: %v", got)
 	}
 	if got := annotationHits(owner, "gamma"); !slices.Equal(got, []string{keepID}) {
-		t.Fatalf("updated comment search = %v", got)
+		t.Fatalf("updated comment search = %v, want [%s]", got, keepID)
 	}
 	assertConsistent("update", "zebrafish", 1)
 
@@ -207,7 +220,7 @@ func TestAnnotationTextAndCommentSearchConsistency(t *testing.T) {
 		t.Fatalf("paper.purge: %v", perr)
 	}
 	if ids := annotationFTSRowids(t, db, "axolotl"); len(ids) != 0 {
-		t.Fatalf("purge left chunk_fts rows %v", ids)
+		t.Fatalf("purge left paper_fts rows %v", ids)
 	}
 	assertConsistent("purge", "secretword", 1)
 }

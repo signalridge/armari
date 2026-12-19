@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -135,7 +134,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.create",
-		Description: "Create a Markdown note on a paper and update FTS, chunks, and embed jobs in one transaction.",
+		Description: "Create a Markdown note on a paper and update the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.LocalOnly(),
@@ -153,7 +152,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.update",
-		Description: "Update a Markdown note with optimistic revision locking and chunk synchronization.",
+		Description: "Update a Markdown note with optimistic revision locking and paper search index synchronization.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -170,7 +169,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.delete",
-		Description: "Delete a Markdown note and synchronize FTS and note chunks in one transaction.",
+		Description: "Delete a Markdown note and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -274,19 +273,11 @@ func handleNoteGet(ctx context.Context, deps NoteDeps, caller op.Caller, in Note
 	})
 }
 
-func syncPaperNotesChunksTx(ctx context.Context, common CommonDeps, tx *sql.Tx, paperID string) ([]int64, error) {
-	allNotes, err := library.ListNotesTx(ctx, tx, paperID)
-	if err != nil {
+func syncPaperNotesChunksTx(ctx context.Context, _ CommonDeps, tx *sql.Tx, paperID string) ([]int64, error) {
+	if err := library.SyncPaperFTSTx(ctx, tx, paperID); err != nil {
 		return nil, mapDomainError(err)
 	}
-	beforeIDs, _ := collectChunkIDsWhereTx(ctx, tx, `paper_id = ? AND kind = ?`, paperID, chunk.KindNote)
-	if _, err := chunk.ReplacePaperNotesTx(ctx, tx, paperID, allNotes, chunk.Options{}); err != nil {
-		return nil, errs.Wrap(errs.CodeInternal, "replace paper note chunks", err)
-	}
-	if err := enqueuePaperEmbedTx(ctx, common, tx, paperID); err != nil {
-		return nil, err
-	}
-	return beforeIDs, nil
+	return nil, nil
 }
 
 func handleNoteCreate(ctx context.Context, deps NoteDeps, caller op.Caller, in NoteCreateIn) (NoteItemView, error) {

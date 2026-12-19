@@ -251,10 +251,21 @@ func synthesizeOpInputForHarness(h *parityHarness, entry *op.Operation, samplePa
 		return mustJSON(map[string]any{"targetDir": filepath.Join(h.importDir, "skills")})
 	case "skill.install", "skill.uninstall":
 		return mustJSON(map[string]any{"targetDir": filepath.Join(h.importDir, "skills"), "dryRun": true})
-	case "paper.search", "passage.search":
+	case "paper.search":
 		return mustJSON(map[string]any{"query": "paper"})
-	case "paper.related", "fulltext.get", "scrape.search":
+	case "paper.related", "paper.outline", "scrape.search":
 		return mustJSON(map[string]any{"paper": map[string]any{"id": samplePaperID}})
+	case "paper.get-content":
+		return mustJSON(map[string]any{"paper": map[string]any{"id": samplePaperID}, "pages": "1"})
+	case "paper.grep":
+		return mustJSON(map[string]any{"papers": []map[string]any{{"id": samplePaperID}}, "query": "retrieval"})
+	case "paper.render":
+		return mustJSON(map[string]any{
+			"paper":        map[string]any{"id": h.sampleAttachID},
+			"attachmentId": h.sampleRealPDFAttID,
+			"page":         1,
+			"maxEdge":      512,
+		})
 	case "search.suggest":
 		return mustJSON(map[string]any{"prefix": "p"})
 	// Positive four-transport parity smoke cases:

@@ -12,6 +12,7 @@ require (
 	github.com/gomlx/go-huggingface v0.4.49
 	github.com/google/jsonschema-go v0.4.4
 	github.com/google/uuid v1.6.0
+	github.com/klauspost/compress v1.21.0
 	github.com/knights-analytics/hugot v0.9.1
 	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e
 	github.com/modelcontextprotocol/go-sdk v1.9.1

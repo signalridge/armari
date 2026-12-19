@@ -353,6 +353,20 @@ export interface AttachmentListOut {
   attachments: AttachmentView[];
 }
 
+export interface AttachmentOutlineView {
+  attachmentId: string;
+  role: string;
+  sha256?: string;
+  parser?: string;
+  parserVersion?: string;
+  status: string;
+  hasGarbledPages?: boolean;
+  pageCount: number;
+  pageLabels?: OutlinePageView[];
+  tables?: OutlineTableView[];
+  nodes?: OutlineNodeView[];
+}
+
 export interface AttachmentParseIn {
   requestId?: string;
   dryRun?: boolean;
@@ -394,6 +408,11 @@ export interface AttachmentShellIn {
 export interface AttachmentShellOut {
   attachmentId: string;
   executed: boolean;
+}
+
+export interface AttachmentSummaryView {
+  id: string;
+  role: string;
 }
 
 export interface AttachmentView {
@@ -1254,48 +1273,41 @@ export interface FileRefView {
   pageCount?: number | null;
 }
 
+export interface ForestNodeView {
+  id: string;
+  title: string;
+  level: number;
+  parent?: string;
+  kind: string;
+  pages: number[];
+  pageLabels?: string[];
+  tokens: number;
+  hash: string;
+  score?: number;
+  directHit?: boolean;
+  snippet?: SearchSnippetView | null;
+}
+
+export interface ForestPaperView {
+  paperId: string;
+  citationKey?: string;
+  title: string;
+  authors: string[];
+  year?: number | null;
+  venue?: string;
+  retracted?: boolean;
+  citationCount?: number | null;
+  attachmentId: string;
+  attachments?: AttachmentSummaryView[];
+  score: number;
+  nodes: ForestNodeView[];
+}
+
 export interface FormattedCitationItem {
   paperId: string;
   citationKey?: string;
   text: string;
   html: string;
-}
-
-export interface FulltextBlockView {
-  section?: string;
-  pageStart: number;
-  pageEnd: number;
-  text: string;
-  locator?: LocatorView | null;
-  openUrl?: string;
-}
-
-export interface FulltextGetIn {
-  paper: Selector;
-  attachmentId?: string;
-  section?: string;
-  pages?: string;
-  page?: Page;
-  budget?: Budget;
-}
-
-export interface FulltextGetOut {
-  paperId: string;
-  title: string;
-  file?: FileRefView | null;
-  sections: FulltextSectionView[];
-  blocks?: FulltextBlockView[];
-  totalBlocks: number;
-  nextCursor?: string;
-  hasMore?: boolean;
-  truncated?: boolean;
-  warnings?: Warning[];
-}
-
-export interface FulltextSectionView {
-  section: string;
-  pageStart: number;
-  pageEnd: number;
 }
 
 export interface GraphContextIn {
@@ -2214,6 +2226,32 @@ export interface OutboundApproval {
   revokedAt?: number | null;
 }
 
+export interface OutlineNodeView {
+  id: string;
+  title: string;
+  level: number;
+  parent?: string;
+  kind: string;
+  pages: number[];
+  tokens: number;
+  hash: string;
+}
+
+export interface OutlinePageView {
+  page: number;
+  label: string;
+  garbled?: boolean;
+}
+
+export interface OutlineTableView {
+  id: string;
+  page: number;
+  caption?: string;
+  rows: number;
+  tokens: number;
+  hash: string;
+}
+
 export interface Page {
   limit?: number;
   cursor?: string;
@@ -2331,6 +2369,41 @@ export interface PaperDuplicatesOut {
   items: DuplicateCandidateView[];
 }
 
+export interface PaperGetContentIn {
+  paper: Selector;
+  attachmentId?: string;
+  node?: string;
+  pages?: string;
+  table?: string;
+  format?: string;
+  maxTokens?: number;
+  page?: Page;
+  known?: string[];
+  budget?: Budget;
+}
+
+export interface PaperGetContentOut {
+  paperId: string;
+  attachmentId: string;
+  sha256?: string;
+  nodeId?: string;
+  tableId?: string;
+  title?: string;
+  hash: string;
+  unchanged?: boolean;
+  text?: string;
+  format?: string;
+  tokens: number;
+  pages: number[];
+  pageLabels?: string[];
+  locator?: LocatorView | null;
+  openUrl?: string;
+  hasGarbledPages?: boolean;
+  nextCursor?: string;
+  truncated?: boolean;
+  warnings?: Warning[];
+}
+
 export interface PaperGetIn {
   selector: Selector;
   includeTrash?: boolean;
@@ -2377,6 +2450,39 @@ export interface PaperGetOut {
   fieldSources?: Record<string, string>;
 }
 
+export interface PaperGrepIn {
+  papers: Selector[];
+  pattern?: string;
+  query?: string;
+  caseSensitive?: boolean;
+  includeReferences?: boolean;
+  limit?: number;
+  budget?: Budget;
+}
+
+export interface PaperGrepMatchView {
+  paperId: string;
+  citationKey?: string;
+  title: string;
+  attachmentId: string;
+  sectionId?: string;
+  section?: string;
+  line: number;
+  text: string;
+  contextBefore?: string;
+  contextAfter?: string;
+  highlights?: number[][];
+  locator?: LocatorView | null;
+  openUrl?: string;
+}
+
+export interface PaperGrepOut {
+  matches: PaperGrepMatchView[];
+  truncated?: boolean;
+  scannedPapers: number;
+  warnings?: Warning[];
+}
+
 export interface PaperListIn {
   scope?: Scope;
   smartFilterId?: string;
@@ -2405,6 +2511,22 @@ export interface PaperMergeOut {
   planToken?: string;
   changes?: DryRunChange[];
   conflicts?: MergeExtractionEditConflict[];
+}
+
+export interface PaperOutlineIn {
+  paper: Selector;
+  attachmentId?: string;
+  maxDepth?: number;
+  budget?: Budget;
+}
+
+export interface PaperOutlineOut {
+  paperId: string;
+  title: string;
+  citationKey?: string;
+  attachments: AttachmentOutlineView[];
+  truncated?: boolean;
+  warnings?: Warning[];
 }
 
 export interface PaperPurgeIn {
@@ -2446,6 +2568,28 @@ export interface PaperRelatedOut {
   warnings?: Warning[];
 }
 
+export interface PaperRenderIn {
+  paper: Selector;
+  attachmentId?: string;
+  page: number;
+  maxEdge?: number;
+  crop?: RenderCropIn | null;
+}
+
+export interface PaperRenderOut {
+  paperId: string;
+  attachmentId: string;
+  sha256?: string;
+  page: number;
+  pageLabel?: string;
+  width: number;
+  height: number;
+  pageWidth: number;
+  pageHeight: number;
+  mime: string;
+  bytes: number;
+}
+
 export interface PaperRestoreIn {
   requestId?: string;
   dryRun?: boolean;
@@ -2474,16 +2618,22 @@ export interface PaperSearchHitView {
   authors: string[];
   year?: number | null;
   venue?: string;
+  retracted?: boolean;
+  citationCount?: number | null;
   file?: FileRefView | null;
+  attachments?: AttachmentSummaryView[];
   snippets?: SearchSnippetView[];
   score: number;
   matchedTerms?: string[];
 }
 
 export interface PaperSearchIn {
-  query: string;
+  query?: string;
+  searches?: SearchSubQueryIn[];
+  mode?: string;
   scope?: Scope;
   smartFilterId?: string;
+  semantic?: boolean | null;
   disableSemantic?: boolean;
   disableKeyword?: boolean;
   matchAny?: boolean;
@@ -2493,6 +2643,7 @@ export interface PaperSearchIn {
 
 export interface PaperSearchOut {
   data: PaperSearchHitView[];
+  forest?: ForestPaperView[];
   nextCursor?: string;
   total: number;
   warnings?: Warning[];
@@ -2556,44 +2707,6 @@ export interface PaperUpdateIn {
   readStatus?: string | null;
   creators?: CreatorInput[] | null;
   extra?: Record<string, unknown> | null;
-}
-
-export interface PassageHitView {
-  hitId: string;
-  chunkId: number;
-  kind?: string;
-  paperId: string;
-  citationKey?: string;
-  title: string;
-  section?: string;
-  text: string;
-  highlights?: number[][];
-  file?: FileRefView | null;
-  locator?: LocatorView | null;
-  openUrl?: string;
-  score: number;
-  matchedTerms?: string[];
-}
-
-export interface PassageSearchIn {
-  query: string;
-  scope?: Scope;
-  smartFilterId?: string;
-  maxTokens?: number;
-  disableSemantic?: boolean;
-  disableKeyword?: boolean;
-  matchAny?: boolean;
-  page?: Page;
-  budget?: Budget;
-}
-
-export interface PassageSearchOut {
-  data: PassageHitView[];
-  nextCursor?: string;
-  totalCandidates: number;
-  totalTokens: number;
-  warnings?: Warning[];
-  matchAnyTerms?: string[];
 }
 
 export interface PasskeyBootstrapIn {
@@ -2743,6 +2856,13 @@ export interface RelatedPaperView {
   score: number;
   vectorScore?: number;
   citationRelation?: string;
+}
+
+export interface RenderCropIn {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 export interface RetractionView {
@@ -2922,7 +3042,8 @@ export interface ScrapeSourceInfo {
 
 export interface SearchSnippetView {
   hitId?: string;
-  chunkId?: number;
+  attachmentId?: string;
+  sectionId?: string;
   kind?: string;
   section?: string;
   text: string;
@@ -2930,6 +3051,11 @@ export interface SearchSnippetView {
   file?: FileRefView | null;
   locator?: LocatorView | null;
   openUrl?: string;
+}
+
+export interface SearchSubQueryIn {
+  type: string;
+  query: string;
 }
 
 export interface SearchSuggestIn {
@@ -3862,7 +3988,6 @@ export type OpName =
   | 'feed.add'
   | 'feed.list'
   | 'feed.update'
-  | 'fulltext.get'
   | 'graph.context'
   | 'graph.expand'
   | 'graph.get'
@@ -3917,15 +4042,18 @@ export type OpName =
   | 'paper.download-pdf'
   | 'paper.duplicates'
   | 'paper.get'
+  | 'paper.get-content'
+  | 'paper.grep'
   | 'paper.list'
   | 'paper.merge'
+  | 'paper.outline'
   | 'paper.purge'
   | 'paper.refresh'
   | 'paper.related'
+  | 'paper.render'
   | 'paper.restore'
   | 'paper.search'
   | 'paper.update'
-  | 'passage.search'
   | 'passkey.bootstrap'
   | 'passkey.list'
   | 'passkey.revoke'
@@ -4274,10 +4402,6 @@ export interface OpContracts {
     in: FeedUpdateIn;
     out: FeedUpdateOut;
   };
-  'fulltext.get': {
-    in: FulltextGetIn;
-    out: FulltextGetOut;
-  };
   'graph.context': {
     in: GraphContextIn;
     out: GraphContextOut;
@@ -4494,6 +4618,14 @@ export interface OpContracts {
     in: PaperGetIn;
     out: PaperGetOut;
   };
+  'paper.get-content': {
+    in: PaperGetContentIn;
+    out: PaperGetContentOut;
+  };
+  'paper.grep': {
+    in: PaperGrepIn;
+    out: PaperGrepOut;
+  };
   'paper.list': {
     in: PaperListIn;
     out: PageResultPaperSummaryView;
@@ -4501,6 +4633,10 @@ export interface OpContracts {
   'paper.merge': {
     in: PaperMergeIn;
     out: PaperMergeOut;
+  };
+  'paper.outline': {
+    in: PaperOutlineIn;
+    out: PaperOutlineOut;
   };
   'paper.purge': {
     in: PaperPurgeIn;
@@ -4514,6 +4650,10 @@ export interface OpContracts {
     in: PaperRelatedIn;
     out: PaperRelatedOut;
   };
+  'paper.render': {
+    in: PaperRenderIn;
+    out: PaperRenderOut;
+  };
   'paper.restore': {
     in: PaperRestoreIn;
     out: PaperRestoreOut;
@@ -4525,10 +4665,6 @@ export interface OpContracts {
   'paper.update': {
     in: WithRequiredRevision<PaperUpdateIn>;
     out: PaperGetOut;
-  };
-  'passage.search': {
-    in: PassageSearchIn;
-    out: PassageSearchOut;
   };
   'passkey.bootstrap': {
     in: PasskeyBootstrapIn;
@@ -5583,17 +5719,6 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'on' },
     },
   },
-  'fulltext.get': {
-    name: 'fulltext.get',
-    effect: 'read',
-    mcpTool: 'get_fulltext',
-    surfaces: {
-      cli: { mode: 'on' },
-      mcp: { mode: 'on' },
-      desktop: { mode: 'on' },
-      http: { mode: 'on' },
-    },
-  },
   'graph.context': {
     name: 'graph.context',
     effect: 'read',
@@ -6203,6 +6328,28 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'on' },
     },
   },
+  'paper.get-content': {
+    name: 'paper.get-content',
+    effect: 'read',
+    mcpTool: 'read_paper',
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'on' },
+      desktop: { mode: 'on' },
+      http: { mode: 'on' },
+    },
+  },
+  'paper.grep': {
+    name: 'paper.grep',
+    effect: 'read',
+    mcpTool: 'search_in_paper',
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'on' },
+      desktop: { mode: 'on' },
+      http: { mode: 'on' },
+    },
+  },
   'paper.list': {
     name: 'paper.list',
     effect: 'read',
@@ -6224,6 +6371,17 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       mcp: { mode: 'off', reason: 'notYet' },
       desktop: { mode: 'on' },
       http: { mode: 'localOnly' },
+    },
+  },
+  'paper.outline': {
+    name: 'paper.outline',
+    effect: 'read',
+    mcpTool: 'get_paper_outline',
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'on' },
+      desktop: { mode: 'on' },
+      http: { mode: 'on' },
     },
   },
   'paper.purge': {
@@ -6260,6 +6418,17 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'on' },
     },
   },
+  'paper.render': {
+    name: 'paper.render',
+    effect: 'read',
+    mcpTool: 'render_paper_page',
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'on' },
+      desktop: { mode: 'off', reason: 'protocolOnly' },
+      http: { mode: 'on' },
+    },
+  },
   'paper.restore': {
     name: 'paper.restore',
     effect: 'write',
@@ -6293,17 +6462,6 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       mcp: { mode: 'off', reason: 'notYet' },
       desktop: { mode: 'on' },
       http: { mode: 'localOnly' },
-    },
-  },
-  'passage.search': {
-    name: 'passage.search',
-    effect: 'read',
-    mcpTool: 'search_passages',
-    surfaces: {
-      cli: { mode: 'on' },
-      mcp: { mode: 'on' },
-      desktop: { mode: 'on' },
-      http: { mode: 'on' },
     },
   },
   'passkey.bootstrap': {
@@ -7196,9 +7354,6 @@ export interface OpClient {
     readonly list: (input: OpContracts['feed.list']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['feed.list']['out']>;
     readonly update: (input: OpContracts['feed.update']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['feed.update']['out']>;
   };
-  readonly fulltext: {
-    readonly get: (input: OpContracts['fulltext.get']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['fulltext.get']['out']>;
-  };
   readonly graph: {
     readonly context: (input: OpContracts['graph.context']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['graph.context']['out']>;
     readonly expand: (input: OpContracts['graph.expand']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['graph.expand']['out']>;
@@ -7284,17 +7439,18 @@ export interface OpClient {
     readonly downloadPdf: (input: OpContracts['paper.download-pdf']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.download-pdf']['out']>;
     readonly duplicates: (input: OpContracts['paper.duplicates']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.duplicates']['out']>;
     readonly get: (input: OpContracts['paper.get']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.get']['out']>;
+    readonly getContent: (input: OpContracts['paper.get-content']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.get-content']['out']>;
+    readonly grep: (input: OpContracts['paper.grep']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.grep']['out']>;
     readonly list: (input: OpContracts['paper.list']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.list']['out']>;
     readonly merge: (input: OpContracts['paper.merge']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.merge']['out']>;
+    readonly outline: (input: OpContracts['paper.outline']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.outline']['out']>;
     readonly purge: (input: OpContracts['paper.purge']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.purge']['out']>;
     readonly refresh: (input: OpContracts['paper.refresh']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.refresh']['out']>;
     readonly related: (input: OpContracts['paper.related']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.related']['out']>;
+    readonly render: (input: OpContracts['paper.render']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.render']['out']>;
     readonly restore: (input: OpContracts['paper.restore']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.restore']['out']>;
     readonly search: (input: OpContracts['paper.search']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.search']['out']>;
     readonly update: (input: OpContracts['paper.update']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.update']['out']>;
-  };
-  readonly passage: {
-    readonly search: (input: OpContracts['passage.search']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['passage.search']['out']>;
   };
   readonly passkey: {
     readonly bootstrap: (input: OpContracts['passkey.bootstrap']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['passkey.bootstrap']['out']>;
@@ -7507,9 +7663,6 @@ function attachOpNamespaces(invoke: OpClient['invoke'], subscribeEvents: OpClien
       list: (input, opts) => invoke('feed.list', input, opts),
       update: (input, opts) => invoke('feed.update', input, opts),
     },
-    fulltext: {
-      get: (input, opts) => invoke('fulltext.get', input, opts),
-    },
     graph: {
       context: (input, opts) => invoke('graph.context', input, opts),
       expand: (input, opts) => invoke('graph.expand', input, opts),
@@ -7595,17 +7748,18 @@ function attachOpNamespaces(invoke: OpClient['invoke'], subscribeEvents: OpClien
       downloadPdf: (input, opts) => invoke('paper.download-pdf', input, opts),
       duplicates: (input, opts) => invoke('paper.duplicates', input, opts),
       get: (input, opts) => invoke('paper.get', input, opts),
+      getContent: (input, opts) => invoke('paper.get-content', input, opts),
+      grep: (input, opts) => invoke('paper.grep', input, opts),
       list: (input, opts) => invoke('paper.list', input, opts),
       merge: (input, opts) => invoke('paper.merge', input, opts),
+      outline: (input, opts) => invoke('paper.outline', input, opts),
       purge: (input, opts) => invoke('paper.purge', input, opts),
       refresh: (input, opts) => invoke('paper.refresh', input, opts),
       related: (input, opts) => invoke('paper.related', input, opts),
+      render: (input, opts) => invoke('paper.render', input, opts),
       restore: (input, opts) => invoke('paper.restore', input, opts),
       search: (input, opts) => invoke('paper.search', input, opts),
       update: (input, opts) => invoke('paper.update', input, opts),
-    },
-    passage: {
-      search: (input, opts) => invoke('passage.search', input, opts),
     },
     passkey: {
       bootstrap: (input, opts) => invoke('passkey.bootstrap', input, opts),

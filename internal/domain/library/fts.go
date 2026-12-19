@@ -87,6 +87,71 @@ func bumpMetaGenTx(ctx context.Context, tx *sql.Tx, key string) error {
 	return err
 }
 
+// SyncPaperFTSTx refreshes the paper_fts row for paperID inside tx (deleting
+// it when the paper is in trash).
+func SyncPaperFTSTx(ctx context.Context, tx *sql.Tx, paperID string) error {
+	return syncPaperFTSTx(ctx, tx, paperID)
+}
+
+// BackfillAnnotatedPapersFTS performs the one-shot startup FTS backfill for
+// papers with existing annotations when 0002_paper_index.sql set
+// settings['index.annotations_fts_backfill_v2'] = 'true', then clears the flag.
+func (s *Store) BackfillAnnotatedPapersFTS(ctx context.Context) (int, error) {
+	var flag string
+	err := s.db.Reader().QueryRowContext(ctx,
+		`SELECT value FROM settings WHERE key = 'index.annotations_fts_backfill_v2'`,
+	).Scan(&flag)
+	if errors.Is(err, sql.ErrNoRows) || flag != "true" {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("library: check annotations fts backfill flag: %w", err)
+	}
+
+	synced := 0
+	if err := s.withTx(ctx, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT DISTINCT a.paper_id
+			FROM annotations an
+			JOIN attachments a ON a.id = an.attachment_id
+			JOIN papers p ON p.id = a.paper_id
+			WHERE p.deleted_at IS NULL
+		`)
+		if err != nil {
+			return fmt.Errorf("library: list annotated papers for fts backfill: %w", err)
+		}
+		var paperIDs []string
+		for rows.Next() {
+			var pid string
+			if err := rows.Scan(&pid); err != nil {
+				_ = rows.Close()
+				return fmt.Errorf("library: scan annotated paper id: %w", err)
+			}
+			paperIDs = append(paperIDs, pid)
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("library: iterate annotated paper ids: %w", err)
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		for _, pid := range paperIDs {
+			if err := syncPaperFTSTx(ctx, tx, pid); err != nil {
+				return err
+			}
+			synced++
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = 'index.annotations_fts_backfill_v2'`); err != nil {
+			return fmt.Errorf("library: clear annotations fts backfill flag: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+	return synced, nil
+}
+
 func syncPaperFTSTx(ctx context.Context, tx *sql.Tx, paperID string) error {
 	var seq int64
 	var title, abstract, venue, venueShort string
@@ -229,10 +294,40 @@ func loadPaperNotesFTSTx(ctx context.Context, tx *sql.Tx, paperID string) (strin
 		if err := rows.Scan(&body); err != nil {
 			return "", fmt.Errorf("library: scan fts note: %w", err)
 		}
-		parts = append(parts, body)
+		if strings.TrimSpace(body) != "" {
+			parts = append(parts, body)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return "", fmt.Errorf("library: iterate fts notes: %w", err)
+	}
+
+	annRows, err := tx.QueryContext(ctx, `
+		SELECT COALESCE(an.text, ''), COALESCE(an.comment, '')
+		FROM annotations an
+		JOIN attachments a ON a.id = an.attachment_id
+		WHERE a.paper_id = ?
+		ORDER BY an.page_index ASC, an.sort_index ASC, an.created_at ASC, an.id ASC
+	`, paperID)
+	if err != nil {
+		return "", fmt.Errorf("library: load fts annotations: %w", err)
+	}
+	defer annRows.Close()
+
+	for annRows.Next() {
+		var text, comment string
+		if err := annRows.Scan(&text, &comment); err != nil {
+			return "", fmt.Errorf("library: scan fts annotation: %w", err)
+		}
+		if strings.TrimSpace(text) != "" {
+			parts = append(parts, text)
+		}
+		if strings.TrimSpace(comment) != "" {
+			parts = append(parts, comment)
+		}
+	}
+	if err := annRows.Err(); err != nil {
+		return "", fmt.Errorf("library: iterate fts annotations: %w", err)
 	}
 	return strings.Join(parts, "\n"), nil
 }

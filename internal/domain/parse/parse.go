@@ -11,13 +11,13 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
-	"github.com/google/uuid"
-
 	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 )
 
 // DefaultMinTextChars is the minimum non-whitespace character count required
@@ -86,16 +86,13 @@ type ParsedDoc struct {
 	CreatedAt        int64
 }
 
-// ChunkJobEnqueuer enqueues a chunk job when the current parsed document changes.
-type ChunkJobEnqueuer interface {
-	EnqueueChunkJobTx(ctx context.Context, tx *sql.Tx, paperID, attachmentID, docID, docSHA256, parser, parserVersion, configHash string, nowMS int64) error
-}
-
 // SaveOptions configures PrepareOutcome and SavePreparedTx.
 type SaveOptions struct {
 	MinTextChars int
-	JobEnqueuer  ChunkJobEnqueuer
-	Now          func() time.Time
+	// OnIndexed, when non-nil, is called inside the SavePreparedTx transaction
+	// after an attachment's paper_docs row is replaced with status='ok'.
+	OnIndexed func(ctx context.Context, tx *sql.Tx, paperID, attachmentID string) error
+	Now       func() time.Time
 }
 
 // InspectDoc inspects doc after conversion to DocJSON and computes capability
@@ -346,17 +343,52 @@ func WriteArtifacts(libraryDir string, res *Result) (string, error) {
 	return relDir, nil
 }
 
-// PreparedOutcome holds artifact output computed outside any DB write transaction.
+// WriteRawArtifact writes only a paid/external parser's raw response (raw.<ext>)
+// into derived/<sha256>/<parser>-<version>-<confighash>/ when len(res.Raw) > 0.
+// Builtin parser outputs are never written to derived/.
+func WriteRawArtifact(libraryDir string, res *Result) (string, error) {
+	if strings.TrimSpace(libraryDir) == "" || res == nil || res.Doc == nil || len(res.Raw) == 0 {
+		return "", nil
+	}
+	if strings.EqualFold(res.Doc.Parser, BuiltinName) {
+		return "", nil
+	}
+	relDir, err := ArtifactRelDir(res.Doc.AttachmentSHA256, res.Doc.Parser, res.Doc.ParserVersion, res.Doc.ConfigHash)
+	if err != nil {
+		return "", err
+	}
+	ext := sanitizePathSegment(strings.TrimPrefix(res.RawExt, "."))
+	if ext == "" {
+		ext = "json"
+	}
+	targetDir := filepath.Join(libraryDir, filepath.FromSlash(relDir))
+	rawPath := filepath.Join(targetDir, "raw."+ext)
+	if _, err := os.Stat(rawPath); err == nil {
+		return relDir, nil
+	}
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return "", fmt.Errorf("parse: create raw artifact dir: %w", err)
+	}
+	if err := os.WriteFile(rawPath, res.Raw, 0o644); err != nil {
+		return "", fmt.Errorf("parse: write raw.%s: %w", ext, err)
+	}
+	return relDir, nil
+}
+
+// PreparedOutcome holds compressed paper_docs output computed outside any DB
+// write transaction.
 type PreparedOutcome struct {
 	AttachmentID string
 	Doc          ParsedDoc
+	PaperDoc     paperdoc.PreparedDoc
 	PageCount    *int
 	HasTextLayer *bool
 	NowMS        int64
 }
 
-// PrepareOutcome writes doc artifacts to libraryDir and prepares the ParsedDoc
-// row and attachment metadata updates outside any SQLite transaction.
+// PrepareOutcome compresses parsed DocJSON into a paperdoc.PreparedDoc (writing
+// raw.<ext> to derived/ only for paid/external parsers, never for builtin)
+// outside any SQLite transaction.
 func PrepareOutcome(
 	ctx context.Context,
 	libraryDir string,
@@ -387,8 +419,10 @@ func PrepareOutcome(
 	parserName := p.Name()
 	cfgHash := p.ConfigHash()
 
-	if attachmentSHA256 == "" && res != nil && res.Doc != nil {
-		attachmentSHA256 = res.Doc.AttachmentSHA256
+	// Prefer the actual parsed file SHA when present on res.Doc so an outdated
+	// caller-supplied DB SHA never masks an in-place file replacement (MF-3).
+	if res != nil && res.Doc != nil && strings.TrimSpace(res.Doc.AttachmentSHA256) != "" {
+		attachmentSHA256 = strings.TrimSpace(res.Doc.AttachmentSHA256)
 	}
 	if strings.TrimSpace(attachmentSHA256) == "" {
 		return PreparedOutcome{}, errors.New("parse: attachmentSHA256 is required")
@@ -404,9 +438,11 @@ func PrepareOutcome(
 
 	var pageCount *int
 	var hasTextLayer *bool
+	var pdoc paperdoc.PreparedDoc
 
 	if parseErr != nil {
 		docRow.Status = StatusFailed
+		pdoc = paperdoc.PrepareFailure("", attachmentID, attachmentSHA256, parserName, version, cfgHash, StatusFailed, parseErr.Error(), 0, nowMS)
 	} else {
 		if res == nil || res.Doc == nil {
 			return PreparedOutcome{}, errors.New("parse: nil result with nil parseErr")
@@ -423,11 +459,17 @@ func PrepareOutcome(
 		if res.Doc.AttachmentSHA256 == "" {
 			res.Doc.AttachmentSHA256 = attachmentSHA256
 		}
-
-		relDir, err := WriteArtifacts(libraryDir, res)
-		if err != nil {
-			return PreparedOutcome{}, err
+		if err := res.Doc.Validate(); err != nil {
+			return PreparedOutcome{}, fmt.Errorf("parse: validate DocJSON: %w", err)
 		}
+
+		// Persist raw output only for external/cloud parsers (never builtin).
+		if relDir, err := WriteRawArtifact(libraryDir, res); err != nil {
+			return PreparedOutcome{}, err
+		} else {
+			docRow.ArtifactDir = relDir
+		}
+
 		stats := InspectDoc(res.Doc, res.PagesOK, opts.MinTextChars)
 		docRow.Status = stats.Status
 		docRow.HasSections = stats.Capabilities.HasSections
@@ -436,12 +478,22 @@ func PrepareOutcome(
 		docRow.HasEquations = stats.Capabilities.HasEquations
 		docRow.TextChars = stats.TextChars
 		docRow.PagesOK = stats.PagesOK
-		docRow.ArtifactDir = relDir
+
+		if stats.Status == StatusOK {
+			// placeholder paperID populated in SavePreparedTx from attachments.paper_id
+			pdoc, err = paperdoc.PrepareFromDoc("pending", attachmentID, attachmentSHA256, res.Doc, nowMS)
+			if err != nil {
+				return PreparedOutcome{}, fmt.Errorf("parse: prepare paper_doc: %w", err)
+			}
+			pdoc.Record.PaperID = ""
+		} else {
+			pdoc = paperdoc.PrepareFailure("", attachmentID, attachmentSHA256, parserName, version, cfgHash, stats.Status, "", len(res.Doc.Pages), nowMS)
+		}
 
 		if n := len(res.Doc.Pages); n > 0 {
 			pageCount = &n
 		}
-		if parserName == "builtin" || stats.HasTextLayer {
+		if parserName == BuiltinName || stats.HasTextLayer {
 			htl := stats.HasTextLayer
 			hasTextLayer = &htl
 		}
@@ -450,14 +502,16 @@ func PrepareOutcome(
 	return PreparedOutcome{
 		AttachmentID: attachmentID,
 		Doc:          docRow,
+		PaperDoc:     pdoc,
 		PageCount:    pageCount,
 		HasTextLayer: hasTextLayer,
 		NowMS:        nowMS,
 	}, nil
 }
 
-// SavePreparedTx persists a PreparedOutcome into tx, switching is_current and
-// invoking opts.JobEnqueuer when the parsed document becomes current.
+// SavePreparedTx persists a PreparedOutcome into paper_docs and paper_body_fts
+// within tx, enforcing SelectBest parser priority and invoking opts.OnIndexed
+// when an ok parse replaces the stored document.
 func SavePreparedTx(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -472,195 +526,45 @@ func SavePreparedTx(
 		return ParsedDoc{}, false, fmt.Errorf("parse: lookup attachment %q: %w", prep.AttachmentID, err)
 	}
 
-	if prep.PageCount != nil || prep.HasTextLayer != nil {
+	pdoc := prep.PaperDoc
+	pdoc.Record.PaperID = paperID
+	seq, replaced, err := paperdoc.UpsertTx(ctx, tx, pdoc)
+	if err != nil {
+		return ParsedDoc{}, false, err
+	}
+
+	// Only update attachment page_count/has_text_layer after UpsertTx accepts
+	// the parse so rejected or stale-SHA outcomes never pollute attachment metadata.
+	if replaced && (prep.PageCount != nil || prep.HasTextLayer != nil) {
 		if err := updateAttachmentMetaTx(ctx, tx, prep.AttachmentID, prep.PageCount, prep.HasTextLayer); err != nil {
 			return ParsedDoc{}, false, err
 		}
 	}
 
 	docRow := prep.Doc
-	idObj, err := uuid.NewV7()
-	if err != nil {
-		return ParsedDoc{}, false, fmt.Errorf("parse: generate uuid: %w", err)
-	}
-	docRow.ID = idObj.String()
+	docRow.ID = strconv.FormatInt(seq, 10)
+	switched := replaced && pdoc.Record.Status == StatusOK
+	docRow.IsCurrent = switched
 
-	if err := upsertParsedDocTx(ctx, tx, &docRow); err != nil {
-		return ParsedDoc{}, false, err
-	}
-
-	switched, err := ReconcileCurrentTx(ctx, tx, paperID, prep.AttachmentID, opts.JobEnqueuer, prep.NowMS)
-	if err != nil {
-		return ParsedDoc{}, false, err
-	}
-
-	// Reload is_current in case ReconcileCurrentTx selected or kept this doc.
-	if err := tx.QueryRowContext(ctx, `SELECT is_current FROM parsed_docs WHERE id = ?`, docRow.ID).Scan(&docRow.IsCurrent); err != nil {
-		return ParsedDoc{}, false, fmt.Errorf("parse: read parsed_doc is_current: %w", err)
+	if switched && opts.OnIndexed != nil {
+		if err := opts.OnIndexed(ctx, tx, paperID, prep.AttachmentID); err != nil {
+			return ParsedDoc{}, false, fmt.Errorf("parse: on indexed callback: %w", err)
+		}
 	}
 	return docRow, switched, nil
 }
 
-// ReconcileCurrentTx selects the best status='ok' parsed_docs row for
-// attachmentID according to spec.md §8.3 and, if the current selection changes,
-// flips is_current and enqueues a chunk job within tx. Existing chunks and
-// embeddings remain intact until the chunk job replaces them so matching chunks
-// can reuse existing vectors by content/input hash (M-A-14b).
-func ReconcileCurrentTx(
-	ctx context.Context,
-	tx *sql.Tx,
-	paperID string,
-	attachmentID string,
-	enqueuer ChunkJobEnqueuer,
-	nowMS int64,
-) (bool, error) {
-	if tx == nil {
-		return false, errors.New("parse: nil transaction")
-	}
-
-	// A parse of different file content (after a relink or content change) is
-	// never current; drop the flag before selecting among the current content's parses.
-	if err := ClearStaleCurrentTx(ctx, tx, attachmentID); err != nil {
-		return false, err
-	}
-
-	rows, err := tx.QueryContext(ctx, `
-		SELECT id, attachment_id, attachment_sha256, parser, parser_version, config_hash,
-		       status, has_sections, has_coords, has_tables, has_equations,
-		       text_chars, pages_ok, is_current, artifact_dir, created_at
-		FROM parsed_docs
-		WHERE attachment_id = ? AND status = 'ok'
-		  AND attachment_sha256 = (SELECT sha256 FROM attachments WHERE id = ?)
-	`, attachmentID, attachmentID)
-	if err != nil {
-		return false, fmt.Errorf("parse: query parsed_docs: %w", err)
-	}
-	var candidates []ParsedDoc
-	var currentID string
-	for rows.Next() {
-		var d ParsedDoc
-		var hs, hc, ht, he, ic int
-		if err := rows.Scan(
-			&d.ID, &d.AttachmentID, &d.AttachmentSHA256, &d.Parser, &d.ParserVersion, &d.ConfigHash,
-			&d.Status, &hs, &hc, &ht, &he,
-			&d.TextChars, &d.PagesOK, &ic, &d.ArtifactDir, &d.CreatedAt,
-		); err != nil {
-			rows.Close()
-			return false, fmt.Errorf("parse: scan parsed_doc: %w", err)
-		}
-		d.HasSections = hs != 0
-		d.HasCoords = hc != 0
-		d.HasTables = ht != 0
-		d.HasEquations = he != 0
-		d.IsCurrent = ic != 0
-		if d.IsCurrent {
-			currentID = d.ID
-		}
-		candidates = append(candidates, d)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return false, fmt.Errorf("parse: iterate parsed_docs: %w", err)
-	}
-	rows.Close()
-
-	best, ok := SelectBest(candidates)
-	if !ok || best.ID == currentID {
-		return false, nil
-	}
-
-	if err := switchCurrentDocTx(ctx, tx, paperID, attachmentID, best, enqueuer, nowMS); err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-// ClearStaleCurrentTx clears is_current on attachmentID's parsed_docs whose
-// content hash differs from the attachment's current sha256.
+// ClearStaleCurrentTx deletes paper_docs rows for attachmentID whose
+// attachment_sha256 differs from the attachment's current sha256 (the AFTER
+// DELETE trigger cleans paper_body_fts automatically).
 func ClearStaleCurrentTx(ctx context.Context, tx *sql.Tx, attachmentID string) error {
 	if _, err := tx.ExecContext(ctx, `
-		UPDATE parsed_docs SET is_current = 0
-		WHERE attachment_id = ? AND is_current = 1
+		DELETE FROM paper_docs
+		WHERE attachment_id = ?
 		  AND attachment_sha256 <> (SELECT sha256 FROM attachments WHERE id = ?)
 	`, attachmentID, attachmentID); err != nil {
-		return fmt.Errorf("parse: clear stale current parsed_doc: %w", err)
+		return fmt.Errorf("parse: clear stale paper_docs: %w", err)
 	}
-	return nil
-}
-
-func switchCurrentDocTx(
-	ctx context.Context,
-	tx *sql.Tx,
-	paperID string,
-	attachmentID string,
-	target ParsedDoc,
-	enqueuer ChunkJobEnqueuer,
-	nowMS int64,
-) error {
-	// Clear existing is_current first to satisfy parsed_docs_current unique index.
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE parsed_docs SET is_current = 0 WHERE attachment_id = ? AND is_current = 1`,
-		attachmentID,
-	); err != nil {
-		return fmt.Errorf("parse: clear current parsed_doc: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE parsed_docs SET is_current = 1 WHERE id = ?`,
-		target.ID,
-	); err != nil {
-		return fmt.Errorf("parse: set current parsed_doc %q: %w", target.ID, err)
-	}
-
-	if nowMS <= 0 {
-		nowMS = time.Now().UnixMilli()
-	}
-	if enqueuer == nil {
-		return errors.New("parse: JobEnqueuer is required")
-	}
-	if err := enqueuer.EnqueueChunkJobTx(
-		ctx, tx, paperID, attachmentID, target.ID,
-		target.AttachmentSHA256, target.Parser, target.ParserVersion, target.ConfigHash, nowMS,
-	); err != nil {
-		return fmt.Errorf("parse: enqueue chunk job: %w", err)
-	}
-	return nil
-}
-
-func upsertParsedDocTx(ctx context.Context, tx *sql.Tx, d *ParsedDoc) error {
-	_, err := tx.ExecContext(ctx, `
-		INSERT INTO parsed_docs(
-			id, attachment_id, attachment_sha256, parser, parser_version, config_hash,
-			status, has_sections, has_coords, has_tables, has_equations,
-			text_chars, pages_ok, is_current, artifact_dir, created_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-		ON CONFLICT(attachment_id, attachment_sha256, parser, parser_version, config_hash) DO UPDATE SET
-			status = excluded.status,
-			has_sections = excluded.has_sections,
-			has_coords = excluded.has_coords,
-			has_tables = excluded.has_tables,
-			has_equations = excluded.has_equations,
-			text_chars = excluded.text_chars,
-			pages_ok = excluded.pages_ok,
-			artifact_dir = excluded.artifact_dir
-	`,
-		d.ID, d.AttachmentID, d.AttachmentSHA256, d.Parser, d.ParserVersion, d.ConfigHash,
-		d.Status, boolInt(d.HasSections), boolInt(d.HasCoords), boolInt(d.HasTables), boolInt(d.HasEquations),
-		d.TextChars, d.PagesOK, d.ArtifactDir, d.CreatedAt,
-	)
-	if err != nil {
-		return fmt.Errorf("parse: upsert parsed_doc: %w", err)
-	}
-
-	var existingID string
-	err = tx.QueryRowContext(ctx, `
-		SELECT id FROM parsed_docs
-		WHERE attachment_id = ? AND attachment_sha256 = ? AND parser = ? AND parser_version = ? AND config_hash = ?
-	`, d.AttachmentID, d.AttachmentSHA256, d.Parser, d.ParserVersion, d.ConfigHash).Scan(&existingID)
-	if err != nil {
-		return fmt.Errorf("parse: read parsed_doc id: %w", err)
-	}
-	d.ID = existingID
 	return nil
 }
 

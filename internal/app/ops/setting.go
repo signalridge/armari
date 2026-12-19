@@ -770,6 +770,12 @@ var allowedLibrarySettingKeys = map[string]func(any) error{
 		}
 		return nil
 	},
+	"indexing.semantic_enabled": func(v any) error {
+		if _, ok := v.(bool); !ok {
+			return errs.New(errs.CodeInvalidArgument, "indexing.semantic_enabled must be a boolean")
+		}
+		return nil
+	},
 }
 
 func handleLibrarySettingGet(ctx context.Context, deps SettingDeps, _ op.Caller, in LibrarySettingGetIn) (LibrarySettingGetOut, error) {

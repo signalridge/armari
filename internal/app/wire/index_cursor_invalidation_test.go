@@ -15,9 +15,11 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/wire"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/vindex"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/sched"
@@ -43,9 +45,10 @@ func assertStaleCursor(t *testing.T, label string, err error) {
 	}
 }
 
-func seedSearchablePapersAndChunks(t *testing.T, ctx context.Context, c *wire.Container, n int, term string) []string {
+func seedSearchablePapersAndDocs(t *testing.T, ctx context.Context, c *wire.Container, n int, term string) []string {
 	t.Helper()
 	ids := make([]string, 0, n)
+	now := time.Now().UnixMilli()
 	for i := range n {
 		p := model.Paper{
 			Status:      model.StatusOK,
@@ -58,28 +61,44 @@ func seedSearchablePapersAndChunks(t *testing.T, ctx context.Context, c *wire.Co
 			t.Fatalf("CreatePaper %d: %v", i, err)
 		}
 		ids = append(ids, p.ID)
+		attID := fmt.Sprintf("att-idx-%s-%d", term, i)
+		sha := fmt.Sprintf("sha-idx-%s-%050d", term, i)
 		text := fmt.Sprintf("%s retrieval passage content number %d", term, i)
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg1",
+			AttachmentSHA256: sha,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{{
+				ID:          "b1",
+				Type:        docjson.BlockParagraph,
+				SectionPath: []string{"1 Introduction"},
+				Text:        text,
+				Spans:       []docjson.Span{docjson.PageSpan(0)},
+			}},
+		}
+		prep, err := paperdoc.PrepareFromDoc(p.ID, attID, sha, doc, now)
+		if err != nil {
+			t.Fatalf("PrepareFromDoc %d: %v", i, err)
+		}
 		if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-			res, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-				VALUES (?, 0, 'abstract', 'Abstract', ?, 6, ?)
-			`, p.ID, text, fmt.Sprintf("chash-%d", i))
-			if err != nil {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+				VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 100, ?, 'ok', ?)
+			`, attID, p.ID, fmt.Sprintf("paper_%d.pdf", i), sha, now, now); err != nil {
 				return err
 			}
-			cid, err := res.LastInsertId()
-			if err != nil {
-				return err
-			}
-			return ftsindex.InsertChunk(ctx, tx, cid, text)
+			_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+			return err
 		}); err != nil {
-			t.Fatalf("seed chunk %d: %v", i, err)
+			t.Fatalf("seed paper_doc %d: %v", i, err)
 		}
 	}
 	return ids
 }
 
-func fetchCursors(t *testing.T, ctx context.Context, reg *op.Registry, caller op.Caller, query string) (listCur, paperCur, passageCur string) {
+func fetchCursors(t *testing.T, ctx context.Context, reg *op.Registry, caller op.Caller, query string) (listCur, paperCur string) {
 	t.Helper()
 	listOut := invokeTestOp[ops.PaperListIn, op.PageResult[ops.PaperSummaryView]](t, ctx, reg, caller, "paper.list", ops.PaperListIn{
 		Scope: op.Scope{Filter: query},
@@ -96,21 +115,13 @@ func fetchCursors(t *testing.T, ctx context.Context, reg *op.Registry, caller op
 	if paperOut.NextCursor == "" {
 		t.Fatalf("expected non-empty paper.search nextCursor, got %+v", paperOut)
 	}
-	passageOut := invokeTestOp[ops.PassageSearchIn, ops.PassageSearchOut](t, ctx, reg, caller, "passage.search", ops.PassageSearchIn{
-		Query:           query,
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1},
-	})
-	if passageOut.NextCursor == "" {
-		t.Fatalf("expected non-empty passage.search nextCursor, got %+v", passageOut)
-	}
-	return listOut.NextCursor, paperOut.NextCursor, passageOut.NextCursor
+	return listOut.NextCursor, paperOut.NextCursor
 }
 
 func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T) {
 	ctx := testContext(t)
 	c, _, _, wake := newTestContainer(t)
-	seedSearchablePapersAndChunks(t, ctx, c, 3, "QuantumCursor")
+	pids := seedSearchablePapersAndDocs(t, ctx, c, 3, "QuantumCursor")
 
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatalf("StartSched: %v", err)
@@ -118,7 +129,7 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 	reg, caller := newTestOpRegistry(t, ctx, c)
 
 	// 1. Direct RebuildPaperFTS must bump paper_fts_gen and invalidate paper.list + paper.search cursors.
-	listCur1, paperCur1, _ := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	listCur1, paperCur1 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
 	if err := c.Library.RebuildPaperFTS(ctx); err != nil {
 		t.Fatalf("RebuildPaperFTS: %v", err)
 	}
@@ -139,8 +150,9 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 	}))
 	assertStaleCursor(t, "paper.search after RebuildPaperFTS", err)
 
-	// 2. index.rebuild (AllDerived=false) runs runRebuildIndexStage, bumping paper_fts_gen & chunk_fts_gen.
-	listCur2, paperCur2, passageCur2 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	// 2. index.rebuild (AllDerived=false) runs runRebuildIndexStage, bumping paper_fts_gen & paper_body_fts_gen.
+	listCur2, paperCur2 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	bodyGenBefore := readMetaGen(t, ctx, c, "paper_body_fts_gen")
 	reb1 := invokeTestOp[ops.IndexRebuildIn, ops.IndexRebuildOut](t, ctx, reg, caller, "index.rebuild", ops.IndexRebuildIn{
 		IdempotentMeta: ops.IdempotentMeta{RequestID: "reb-fts-only"},
 		AllDerived:     false,
@@ -153,8 +165,8 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 	if got := readMetaGen(t, ctx, c, "paper_fts_gen"); got != "2" {
 		t.Fatalf("paper_fts_gen after index.rebuild(fts) = %q, want %q", got, "2")
 	}
-	if got := readMetaGen(t, ctx, c, "chunk_fts_gen"); got != "1" {
-		t.Fatalf("chunk_fts_gen after index.rebuild(fts) = %q, want %q", got, "1")
+	if got := readMetaGen(t, ctx, c, "paper_body_fts_gen"); got == bodyGenBefore || got == "" || got == "0" {
+		t.Fatalf("paper_body_fts_gen after index.rebuild(fts) = %q (before=%q), want incremented", got, bodyGenBefore)
 	}
 
 	_, err = reg.Invoke(ctx, caller, "paper.list", mustMarshalJSON(t, ops.PaperListIn{
@@ -170,15 +182,8 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 	}))
 	assertStaleCursor(t, "paper.search after index.rebuild(fts)", err)
 
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "QuantumCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCur2},
-	}))
-	assertStaleCursor(t, "passage.search after index.rebuild(fts)", err)
-
 	// 3. index.rebuild (AllDerived=true) also bumps embeddings_gen.
-	_, paperCur3, passageCur3 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	_, paperCur3 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
 	embGenBeforeAll := readMetaGen(t, ctx, c, "embeddings_gen")
 	reb2 := invokeTestOp[ops.IndexRebuildIn, ops.IndexRebuildOut](t, ctx, reg, caller, "index.rebuild", ops.IndexRebuildIn{
 		IdempotentMeta: ops.IdempotentMeta{RequestID: "reb-all-derived"},
@@ -198,15 +203,9 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 		Page:            op.Page{Limit: 1, Cursor: paperCur3},
 	}))
 	assertStaleCursor(t, "paper.search after index.rebuild(allDerived)", err)
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "QuantumCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCur3},
-	}))
-	assertStaleCursor(t, "passage.search after index.rebuild(allDerived)", err)
 
 	// 4. Builtin profile switch (fast -> quality) without prior vectors bumps embeddings_gen immediately.
-	_, paperCur4, passageCur4 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	_, paperCur4 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
 	prevEmbGen := readMetaGen(t, ctx, c, "embeddings_gen")
 
 	applyTestConfig(t, ctx, c, map[string]any{
@@ -224,12 +223,6 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 		Page:            op.Page{Limit: 1, Cursor: paperCur4},
 	}))
 	assertStaleCursor(t, "paper.search after builtin profile switch fast->quality", err)
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "QuantumCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCur4},
-	}))
-	assertStaleCursor(t, "passage.search after builtin profile switch fast->quality", err)
 
 	// 5. Builtin profile switch A -> B -> A when both models already have vectors must still bump
 	// embeddings_gen monotonically so pre-switch cursors from A cannot replay after returning to A.
@@ -249,39 +242,16 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 		`, fastSpec.ID, fastSpec.Provider, fastSpec.Name, fastSpec.NativeDim, fastSpec.Dim, fastSpec.Quantization, fastSpec.QueryInstruction); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT id, content_hash FROM chunks`)
-		if err != nil {
-			return err
-		}
-		type chunkInfo struct {
-			id   int64
-			hash string
-		}
-		var chunks []chunkInfo
-		for rows.Next() {
-			var ci chunkInfo
-			if err := rows.Scan(&ci.id, &ci.hash); err != nil {
-				rows.Close()
-				return err
-			}
-			chunks = append(chunks, ci)
-		}
-		rows.Close()
-		for _, ch := range chunks {
+		nowMS := time.Now().UnixMilli() + 1000
+		for _, pid := range pids {
 			qvec := make([]int8, 384)
 			qvec[0] = 127
-			if err := vindex.UpsertEmbedding(ctx, tx, ch.id, qualModelID, "ihq", qvec); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE embeddings SET content_hash = ? WHERE chunk_id = ? AND model_id = ?`, ch.hash, ch.id, qualModelID); err != nil {
+			if err := vindex.UpsertPaperEmbedding(ctx, tx, pid, qualModelID, "ihq", qvec, nowMS); err != nil {
 				return err
 			}
 			fvec := make([]int8, fastSpec.Dim)
 			fvec[0] = 127
-			if err := vindex.UpsertEmbedding(ctx, tx, ch.id, fastSpec.ID, "ihf", fvec); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE embeddings SET content_hash = ? WHERE chunk_id = ? AND model_id = ?`, ch.hash, ch.id, fastSpec.ID); err != nil {
+			if err := vindex.UpsertPaperEmbedding(ctx, tx, pid, fastSpec.ID, "ihf", fvec, nowMS); err != nil {
 				return err
 			}
 		}
@@ -290,7 +260,7 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 		t.Fatalf("seed vectors for fast+quality: %v", err)
 	}
 
-	_, paperCurQual, passageCurQual := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	_, paperCurQual := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
 	embGenBeforeRoundTrip := readMetaGen(t, ctx, c, "embeddings_gen")
 
 	applyTestConfig(t, ctx, c, map[string]any{"services.embedding.profile": "fast"})
@@ -311,12 +281,6 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 		Page:            op.Page{Limit: 1, Cursor: paperCurQual},
 	}))
 	assertStaleCursor(t, "paper.search after quality->fast->quality", err)
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "QuantumCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCurQual},
-	}))
-	assertStaleCursor(t, "passage.search after quality->fast->quality", err)
 	_ = wake
 }
 
@@ -362,7 +326,7 @@ func TestReembedAndDeferredModelSwitchInvalidateSearchCursors(t *testing.T) {
 		t.Fatalf("ReconfigureServices(embed-v1): %v", err)
 	}
 
-	pids := seedSearchablePapersAndChunks(t, ctx, c, 3, "ReembedCursor")
+	pids := seedSearchablePapersAndDocs(t, ctx, c, 3, "ReembedCursor")
 	if err := c.StartSched(ctx); err != nil {
 		t.Fatalf("StartSched: %v", err)
 	}
@@ -379,12 +343,13 @@ func TestReembedAndDeferredModelSwitchInvalidateSearchCursors(t *testing.T) {
 
 	// 1. Same-model re-embed after updating a paper's abstract/title must bump embeddings_gen
 	// and invalidate pre-reembed cursors.
-	_, paperCurReembed, passageCurReembed := fetchCursors(t, ctx, reg, caller, "ReembedCursor")
+	_, paperCurReembed := fetchCursors(t, ctx, reg, caller, "ReembedCursor")
 	genBeforeReembed := readMetaGen(t, ctx, c, "embeddings_gen")
 
 	vecVal.Store(2)
-	if _, err := c.DB.Writer().ExecContext(ctx, `UPDATE chunks SET text = 'ReembedCursor updated passage text', content_hash = 'updated-hash' WHERE paper_id = ?`, pids[0]); err != nil {
-		t.Fatalf("update chunk: %v", err)
+	updatedAbs := "ReembedCursor updated abstract text for vector refresh."
+	if _, err := c.Library.UpdatePaper(ctx, pids[0], library.PaperUpdate{Abstract: &updatedAbs}); err != nil {
+		t.Fatalf("UpdatePaper abstract: %v", err)
 	}
 	jReembed, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: pids[0]}, sched.PriorityInteractive, false)
 	if err != nil {
@@ -404,16 +369,10 @@ func TestReembedAndDeferredModelSwitchInvalidateSearchCursors(t *testing.T) {
 		Page:            op.Page{Limit: 1, Cursor: paperCurReembed},
 	}))
 	assertStaleCursor(t, "paper.search after same-model re-embed", err)
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "ReembedCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCurReembed},
-	}))
-	assertStaleCursor(t, "passage.search after same-model re-embed", err)
 
 	// 2. Deferred model switch (embed-v1 -> embed-v2 while embed-v1 has vectors):
 	// once migration completes and embed-v2 is promoted, pre-promotion cursors must be rejected.
-	_, paperCurSwitch, passageCurSwitch := fetchCursors(t, ctx, reg, caller, "ReembedCursor")
+	_, paperCurSwitch := fetchCursors(t, ctx, reg, caller, "ReembedCursor")
 	genBeforeSwitch := readMetaGen(t, ctx, c, "embeddings_gen")
 
 	applyTestConfig(t, ctx, c, map[string]any{
@@ -444,12 +403,6 @@ func TestReembedAndDeferredModelSwitchInvalidateSearchCursors(t *testing.T) {
 		Page:            op.Page{Limit: 1, Cursor: paperCurSwitch},
 	}))
 	assertStaleCursor(t, "paper.search after deferred model switch", err)
-	_, err = reg.Invoke(ctx, caller, "passage.search", mustMarshalJSON(t, ops.PassageSearchIn{
-		Query:           "ReembedCursor",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: passageCurSwitch},
-	}))
-	assertStaleCursor(t, "passage.search after deferred model switch", err)
 	_ = time.Millisecond
 }
 

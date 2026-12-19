@@ -245,6 +245,7 @@ func (c *Container) rebuildSearcher(ctx context.Context) error {
 	}
 	rrTopK := c.rerankTopK
 	vaultRoot := c.resolveModelsVaultRoot()
+	bodyReadDB := c.bodyReadDB
 	c.mu.RUnlock()
 
 	var modelID string
@@ -280,6 +281,7 @@ func (c *Container) rebuildSearcher(ctx context.Context) error {
 	}
 
 	s, err := search.New(c.DB.Reader(), search.Options{
+		BodyReadDB:         bodyReadDB,
 		Embedder:           emb,
 		Reranker:           rr,
 		RerankTopK:         rrTopK,

@@ -341,22 +341,6 @@ func (msgs Messages) ToolbarResultCount(n int) string {
 	return Catalog.Format(msgs.locale, "toolbarResultCount", map[string]any{"n": n})
 }
 
-// ToolbarPassageCount says "{n, plural, =0 {0 passages} one {# passage} other {# passages}}"
-// in the language the app shows.
-//
-// Count of passage search hits in the list header.
-func ToolbarPassageCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarPassageCount(n) })
-}
-
-// ToolbarPassageCount says "{n, plural, =0 {0 passages} one {# passage} other {# passages}}"
-// in the language of msgs.
-//
-// Count of passage search hits in the list header.
-func (msgs Messages) ToolbarPassageCount(n int) string {
-	return Catalog.Format(msgs.locale, "toolbarPassageCount", map[string]any{"n": n})
-}
-
 // ToolbarHybridSearch says "Hybrid search · {ms, number, ::group-off} ms"
 // in the language the app shows.
 //
@@ -387,54 +371,6 @@ func ToolbarLibraryView() string {
 // UI label for toolbar libraryView.
 func (msgs Messages) ToolbarLibraryView() string {
 	return Catalog.Format(msgs.locale, "toolbarLibraryView", nil)
-}
-
-// ToolbarGroupAria says "Result grouping"
-// in the language the app shows.
-//
-// UI label for toolbar groupAria.
-func ToolbarGroupAria() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarGroupAria() })
-}
-
-// ToolbarGroupAria says "Result grouping"
-// in the language of msgs.
-//
-// UI label for toolbar groupAria.
-func (msgs Messages) ToolbarGroupAria() string {
-	return Catalog.Format(msgs.locale, "toolbarGroupAria", nil)
-}
-
-// ToolbarByPaper says "By Paper"
-// in the language the app shows.
-//
-// UI label for toolbar byPaper.
-func ToolbarByPaper() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarByPaper() })
-}
-
-// ToolbarByPaper says "By Paper"
-// in the language of msgs.
-//
-// UI label for toolbar byPaper.
-func (msgs Messages) ToolbarByPaper() string {
-	return Catalog.Format(msgs.locale, "toolbarByPaper", nil)
-}
-
-// ToolbarByPassage says "By Passage"
-// in the language the app shows.
-//
-// UI label for toolbar byPassage.
-func ToolbarByPassage() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarByPassage() })
-}
-
-// ToolbarByPassage says "By Passage"
-// in the language of msgs.
-//
-// UI label for toolbar byPassage.
-func (msgs Messages) ToolbarByPassage() string {
-	return Catalog.Format(msgs.locale, "toolbarByPassage", nil)
 }
 
 // ToolbarViewAria says "View mode"
@@ -2029,7 +1965,7 @@ func (msgs Messages) SettingsMcpSnippets() string {
 	return Catalog.Format(msgs.locale, "settingsMcpSnippets", nil)
 }
 
-// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers/search_passages contain your home username, and MCP clients …"
+// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read…"
 // in the language the app shows.
 //
 // UI label for settings mcpPrivacyWarning.
@@ -2037,7 +1973,7 @@ func SettingsMcpPrivacyWarning() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsMcpPrivacyWarning() })
 }
 
-// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers/search_passages contain your home username, and MCP clients …"
+// SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read…"
 // in the language of msgs.
 //
 // UI label for settings mcpPrivacyWarning.
@@ -21055,18 +20991,6 @@ func (msgs Messages) McpToolGetExtraction() string {
 	return Catalog.Format(msgs.locale, "mcpTool_get_extraction", nil)
 }
 
-// McpToolGetFulltext says "Read Full Text & Outline"
-// in the language the app shows.
-func McpToolGetFulltext() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetFulltext() })
-}
-
-// McpToolGetFulltext says "Read Full Text & Outline"
-// in the language of msgs.
-func (msgs Messages) McpToolGetFulltext() string {
-	return Catalog.Format(msgs.locale, "mcpTool_get_fulltext", nil)
-}
-
 // McpToolGetGraph says "Read Citation Subgraph"
 // in the language the app shows.
 func McpToolGetGraph() string {
@@ -21113,6 +21037,18 @@ func McpToolGetPaper() string {
 // in the language of msgs.
 func (msgs Messages) McpToolGetPaper() string {
 	return Catalog.Format(msgs.locale, "mcpTool_get_paper", nil)
+}
+
+// McpToolGetPaperOutline says "Read Paper Outline & Tables"
+// in the language the app shows.
+func McpToolGetPaperOutline() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolGetPaperOutline() })
+}
+
+// McpToolGetPaperOutline says "Read Paper Outline & Tables"
+// in the language of msgs.
+func (msgs Messages) McpToolGetPaperOutline() string {
+	return Catalog.Format(msgs.locale, "mcpTool_get_paper_outline", nil)
 }
 
 // McpToolGetPrivacy says "Read Privacy Policy"
@@ -21355,6 +21291,18 @@ func (msgs Messages) McpToolProbeServices() string {
 	return Catalog.Format(msgs.locale, "mcpTool_probe_services", nil)
 }
 
+// McpToolReadPaper says "Read Paper Sections & Pages"
+// in the language the app shows.
+func McpToolReadPaper() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolReadPaper() })
+}
+
+// McpToolReadPaper says "Read Paper Sections & Pages"
+// in the language of msgs.
+func (msgs Messages) McpToolReadPaper() string {
+	return Catalog.Format(msgs.locale, "mcpTool_read_paper", nil)
+}
+
 // McpToolRebuildIndex says "Rebuild Search Index"
 // in the language the app shows.
 func McpToolRebuildIndex() string {
@@ -21401,6 +21349,18 @@ func McpToolRemoveFromCollection() string {
 // in the language of msgs.
 func (msgs Messages) McpToolRemoveFromCollection() string {
 	return Catalog.Format(msgs.locale, "mcpTool_remove_from_collection", nil)
+}
+
+// McpToolRenderPaperPage says "Render PDF Page Image"
+// in the language the app shows.
+func McpToolRenderPaperPage() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolRenderPaperPage() })
+}
+
+// McpToolRenderPaperPage says "Render PDF Page Image"
+// in the language of msgs.
+func (msgs Messages) McpToolRenderPaperPage() string {
+	return Catalog.Format(msgs.locale, "mcpTool_render_paper_page", nil)
 }
 
 // McpToolRetryJob says "Retry Failed Job"
@@ -21451,6 +21411,18 @@ func (msgs Messages) McpToolSearchDiscover() string {
 	return Catalog.Format(msgs.locale, "mcpTool_search_discover", nil)
 }
 
+// McpToolSearchInPaper says "Search Inside Papers"
+// in the language the app shows.
+func McpToolSearchInPaper() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolSearchInPaper() })
+}
+
+// McpToolSearchInPaper says "Search Inside Papers"
+// in the language of msgs.
+func (msgs Messages) McpToolSearchInPaper() string {
+	return Catalog.Format(msgs.locale, "mcpTool_search_in_paper", nil)
+}
+
 // McpToolSearchPapers says "Search Library Papers"
 // in the language the app shows.
 func McpToolSearchPapers() string {
@@ -21461,18 +21433,6 @@ func McpToolSearchPapers() string {
 // in the language of msgs.
 func (msgs Messages) McpToolSearchPapers() string {
 	return Catalog.Format(msgs.locale, "mcpTool_search_papers", nil)
-}
-
-// McpToolSearchPassages says "Search Full-Text Passages"
-// in the language the app shows.
-func McpToolSearchPassages() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolSearchPassages() })
-}
-
-// McpToolSearchPassages says "Search Full-Text Passages"
-// in the language of msgs.
-func (msgs Messages) McpToolSearchPassages() string {
-	return Catalog.Format(msgs.locale, "mcpTool_search_passages", nil)
 }
 
 // McpToolSearchScrapeMetadata says "Search Metadata Candidates"
@@ -21571,13 +21531,13 @@ func (msgs Messages) DetailRelatedHeading() string {
 	return Catalog.Format(msgs.locale, "detailRelatedHeading", nil)
 }
 
-// SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate full-text chunks, search indexes, and embeddings across the entire library. This may take sev…"
+// SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take…"
 // in the language the app shows.
 func SettingsRebuildDerivedConfirmDesc() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsRebuildDerivedConfirmDesc() })
 }
 
-// SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate full-text chunks, search indexes, and embeddings across the entire library. This may take sev…"
+// SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take…"
 // in the language of msgs.
 func (msgs Messages) SettingsRebuildDerivedConfirmDesc() string {
 	return Catalog.Format(msgs.locale, "settingsRebuildDerivedConfirmDesc", nil)
@@ -29329,4 +29289,38 @@ func LibrarySwitchBlockedUnsavedNotesToast() string {
 // or failed note drafts remain.
 func (msgs Messages) LibrarySwitchBlockedUnsavedNotesToast() string {
 	return Catalog.Format(msgs.locale, "librarySwitchBlockedUnsavedNotesToast", nil)
+}
+
+// SettingsLibrarySemanticTitle says "Semantic Vector Index (This Library)"
+// in the language the app shows.
+//
+// Toggle label for enabling or disabling per-library semantic vector
+// indexing and search.
+func SettingsLibrarySemanticTitle() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsLibrarySemanticTitle() })
+}
+
+// SettingsLibrarySemanticTitle says "Semantic Vector Index (This Library)"
+// in the language of msgs.
+//
+// Toggle label for enabling or disabling per-library semantic vector
+// indexing and search.
+func (msgs Messages) SettingsLibrarySemanticTitle() string {
+	return Catalog.Format(msgs.locale, "settingsLibrarySemanticTitle", nil)
+}
+
+// SettingsLibrarySemanticDesc says "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Tu…"
+// in the language the app shows.
+//
+// Description for the per-library semantic vector indexing toggle.
+func SettingsLibrarySemanticDesc() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsLibrarySemanticDesc() })
+}
+
+// SettingsLibrarySemanticDesc says "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Tu…"
+// in the language of msgs.
+//
+// Description for the per-library semantic vector indexing toggle.
+func (msgs Messages) SettingsLibrarySemanticDesc() string {
+	return Catalog.Format(msgs.locale, "settingsLibrarySemanticDesc", nil)
 }

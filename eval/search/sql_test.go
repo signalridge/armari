@@ -13,13 +13,14 @@ import (
 // Measure the tokenizer and FTS write in one transaction, independently of
 // PDF parsing, embedding and the rest of the synthetic import.
 func BenchmarkFTSImport(b *testing.B) {
-	for _, kind := range []string{"Paper", "Chunk"} {
+	for _, kind := range []string{"Paper", "PaperBody"} {
 		b.Run(kind, func(b *testing.B) {
 			db, err := store.Open(b.Context(), b.TempDir(), store.Options{})
 			check(b, err)
 			defer db.Close()
-			title, abstract, venue, tag, chunkText := searcheval.SamplePaperFields()
+			title, abstract, venue, tag, bodyText := searcheval.SamplePaperFields()
 			doc := ftsindex.PaperDoc{Title: title, Abstract: abstract, Venue: venue, Tags: tag, Creators: "Author0 Scholar0"}
+			bodyDoc := ftsindex.PaperBodyDoc{Headings: "1 Introduction\n2 Method", Body: bodyText}
 			var id int64
 			for b.Loop() {
 				check(b, db.WithTx(b.Context(), func(tx *sql.Tx) error {
@@ -29,7 +30,7 @@ func BenchmarkFTSImport(b *testing.B) {
 						if kind == "Paper" {
 							err = ftsindex.InsertPaper(b.Context(), tx, id, doc)
 						} else {
-							err = ftsindex.InsertChunk(b.Context(), tx, id, chunkText)
+							err = ftsindex.InsertPaperBody(b.Context(), tx, id, bodyDoc)
 						}
 						if err != nil {
 							return err
@@ -67,7 +68,7 @@ func BenchmarkPlans(b *testing.B) {
 		args               []any
 	}{
 		{"HasPDF", "SELECT COUNT(*) FROM papers WHERE deleted_at IS NULL AND rating>=4 AND EXISTS (SELECT 1 FROM attachments att WHERE att.paper_id=papers.id AND att.content_type='application/pdf')", "CREATE INDEX perf_attachment ON attachments(paper_id,content_type)", nil},
-		{"Centroid", "SELECT sum(length(e.vec)) FROM embeddings e JOIN chunks c ON c.id=e.chunk_id WHERE e.model_id=? AND c.paper_id=?", "CREATE INDEX perf_chunk ON chunks(paper_id)", []any{model, paper}},
+		{"PaperVec", "SELECT length(e.vec) FROM paper_embeddings e WHERE e.model_id=? AND e.paper_id=?", "", []any{model, paper}},
 		{"Recent", "SELECT COUNT(*) FROM (SELECT id FROM papers WHERE deleted_at IS NULL ORDER BY added_at DESC,seq DESC LIMIT 50)", "CREATE INDEX perf_order ON papers(added_at,seq) WHERE deleted_at IS NULL", nil},
 		{"FTS", "SELECT count(*) FROM paper_fts WHERE paper_fts MATCH 'tabular'", "", nil},
 	} {

@@ -14,7 +14,6 @@ import (
 
 	"github.com/signalridge/armari/internal/app/embedlife"
 	"github.com/signalridge/armari/internal/app/pipeline"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -116,6 +115,14 @@ func (c *Container) initScheduler(ctx context.Context, readOnly bool) (*sched.Sc
 		return nil, err
 	}
 	if !readOnly {
+		if c.DB != nil && c.DB.Writer() != nil {
+			if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
+				_, cErr := pipeline.CleanupRetiredJobsTx(ctx, tx)
+				return cErr
+			}); err != nil {
+				c.logger().Warn("wire: cleanup retired chunk jobs failed", "error", err)
+			}
+		}
 		s.Pool().SetLimit("scrape", 3)
 		s.Pool().SetLimit("fetch_pdf", 3)
 		s.Pool().SetLimit("openalex", 2)
@@ -173,8 +180,8 @@ func (c *Container) subscriptionScheduleHasWork(ctx context.Context) bool {
 	return false
 }
 
-// reconcileEmbedHasWork reports whether an embedder is configured and some
-// paper lacks current embeddings or has a stale chunker version.
+// reconcileEmbedHasWork reports whether semantic indexing is enabled, an
+// embedder is configured, and some paper lacks a current embedding.
 func (c *Container) reconcileEmbedHasWork(ctx context.Context) bool {
 	c.mu.RLock()
 	emb := c.embedder
@@ -184,11 +191,18 @@ func (c *Container) reconcileEmbedHasWork(ctx context.Context) bool {
 	if emb == nil || specPtr == nil || c.Sched == nil || c.DB == nil {
 		return false
 	}
+	if !pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
+		return false
+	}
 	spec := *specPtr
 	if targetID, ok, err := dbSettingGet[string](ctx, c.DB.Reader(), KeyTargetEmbeddingModel); err == nil && ok && strings.TrimSpace(targetID) != "" {
 		spec.ID = strings.TrimSpace(targetID)
 	}
-	if spec.Provider != "builtin" {
+	if spec.Provider == "builtin" {
+		if c.builtinEmbedModelMissing() {
+			return false
+		}
+	} else {
 		// Mirror the worker: a privacy-blocked remote embedder would only make a no-op job.
 		var u *url.URL
 		if strings.TrimSpace(rawURL) != "" {
@@ -202,14 +216,6 @@ func (c *Container) reconcileEmbedHasWork(ctx context.Context) bool {
 			return false
 		}
 	}
-	staleDocs, _, err := c.staleChunkerDocsSQL(ctx)
-	if err != nil {
-		return true
-	}
-	if len(staleDocs) > 0 {
-		return true
-	}
-	// No stale docs, so no paper is skipped for a rechunk.
 	work, err := c.anyEmbedWorkSQLWithURL(ctx, spec, rawURL)
 	if err != nil {
 		return true
@@ -367,6 +373,9 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 	if emb == nil || specPtr == nil {
 		return sched.SkipError("embedding service not configured")
 	}
+	if c.DB != nil && !pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
+		return sched.SkipError("semantic indexing disabled for library")
+	}
 	origSpec := *specPtr
 	spec := origSpec
 
@@ -409,48 +418,17 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 	}
 	reqCtx := privacy.WithRequestMeta(ctx, reqMeta)
 
-	type chunkRow struct {
-		id          int64
-		sectionPath string
-		text        string
-		contentHash string
-	}
-	rows, err := c.DB.Reader().QueryContext(ctx, `
-		SELECT c.id, c.section_path, c.text, COALESCE(c.content_hash, '')
-		FROM chunks c
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-		WHERE c.paper_id = ? AND (c.doc_id IS NULL OR pd.is_current = 1)
-		ORDER BY c.ordinal ASC, c.id ASC
-	`, paper.ID)
+	inp, err := BuildPaperEmbeddingInput(ctx, c.DB.Reader(), paper.ID)
 	if err != nil {
 		return sched.TransientError(err)
 	}
-	var allChunks []chunkRow
-	for rows.Next() {
-		var r chunkRow
-		if err := rows.Scan(&r.id, &r.sectionPath, &r.text, &r.contentHash); err != nil {
-			rows.Close()
-			return sched.TransientError(err)
-		}
-		allChunks = append(allChunks, r)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return sched.TransientError(err)
-	}
-	rows.Close()
-
-	if len(allChunks) == 0 {
+	if !inp.HasContent {
 		return nil
 	}
 
 	// Snapshot the submitted input fingerprint and config generation BEFORE any HTTP
 	// call so in-flight paper or credential edits remain distinguishable on failure.
-	fpPairs := make([]chunkHashPair, len(allChunks))
-	for i, ch := range allChunks {
-		fpPairs[i] = chunkHashPair{id: ch.id, contentHash: ch.contentHash}
-	}
-	submittedFP := hashPaperFingerprint(paper.Title, fpPairs)
+	submittedFP := inp.Fingerprint
 	submittedConfigGen := c.currentEmbedConfigGen(ctx, spec)
 
 	// Bind job priority onto reqCtx so privacyEmbedder acquires/releases
@@ -476,107 +454,42 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 		}
 	}
 
-	// Check existing input_hash values to reuse matching embeddings (spec.md §8.6).
-	existingHashes := make(map[int64]string, len(allChunks))
-	hrows, err := c.DB.Reader().QueryContext(ctx, `
-		SELECT e.chunk_id, e.input_hash
-		FROM embeddings e
-		JOIN chunks c ON c.id = e.chunk_id
-		WHERE c.paper_id = ? AND e.model_id = ?
-	`, paper.ID, spec.ID)
-	if err != nil {
-		return sched.TransientError(fmt.Errorf("embed: query existing hashes: %w", err))
-	}
-	for hrows.Next() {
-		var cid int64
-		var ih string
-		if err := hrows.Scan(&cid, &ih); err != nil {
-			hrows.Close()
-			return sched.TransientError(fmt.Errorf("embed: scan existing hash: %w", err))
-		}
-		existingHashes[cid] = ih
-	}
-	if err := hrows.Err(); err != nil {
-		hrows.Close()
-		return sched.TransientError(fmt.Errorf("embed: iterate existing hashes: %w", err))
-	}
-	hrows.Close()
+	ih := spec.DocumentInputHash(inp.Text)
 
-	type chunkSyncHash struct {
-		id          int64
-		contentHash string
-		inputHash   string
-	}
-	syncHashes := make([]chunkSyncHash, 0, len(allChunks))
-	type pendingItem struct {
-		id          int64
-		docText     string
-		inputHash   string
-		contentHash string
-	}
-	var pending []pendingItem
-	for _, ch := range allChunks {
-		formatted := embed.FormatChunkInput(paper.Title, ch.sectionPath, ch.text)
-		ih := spec.DocumentInputHash(formatted)
-		chash := chunk.ContentHash(paper.Title, ch.sectionPath, ch.text)
-		syncHashes = append(syncHashes, chunkSyncHash{id: ch.id, contentHash: chash, inputHash: ih})
-		if existingHashes[ch.id] == ih {
-			continue
-		}
-		pending = append(pending, pendingItem{
-			id:          ch.id,
-			docText:     formatted,
-			inputHash:   ih,
-			contentHash: chash,
-		})
+	var existingHash string
+	hasExisting := false
+	err = c.DB.Reader().QueryRowContext(ctx, `
+		SELECT input_hash
+		FROM paper_embeddings
+		WHERE paper_id = ? AND model_id = ?
+	`, paper.ID, spec.ID).Scan(&existingHash)
+	if err == nil {
+		hasExisting = true
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return sched.TransientError(fmt.Errorf("embed: query existing hash: %w", err))
 	}
 
-	type embeddedItem struct {
-		id          int64
-		inputHash   string
-		contentHash string
-		vec         []int8
-	}
-	var results []embeddedItem
-	if len(pending) > 0 {
-		results = make([]embeddedItem, 0, len(pending))
-		for start := 0; start < len(pending); start += sched.MaxEmbedBatchSize {
-			end := start + sched.MaxEmbedBatchSize
-			if end > len(pending) {
-				end = len(pending)
+	var qVec []int8
+	if !hasExisting || existingHash != ih {
+		vecs, embErr := emb.EmbedDocuments(reqCtx, []string{inp.Text})
+		if embErr != nil {
+			classified := c.classifySchedEmbedErr(spec.Provider, embErr)
+			c.maybeRecordTerminalDisposition(ctx, job, paper.ID, rawURL, spec, submittedConfigGen, submittedFP, classified)
+			if errors.Is(embErr, privacy.ErrPrivatePaper) {
+				c.tryCompleteModelSwitchAfterSkip(ctx, job, paper.ID, rawURL, spec)
 			}
-			batch := pending[start:end]
-			texts := make([]string, len(batch))
-			for i, item := range batch {
-				texts[i] = item.docText
-			}
-			vecs, embErr := emb.EmbedDocuments(reqCtx, texts)
-			if embErr != nil {
-				classified := c.classifySchedEmbedErr(spec.Provider, embErr)
-				c.maybeRecordTerminalDisposition(ctx, job, paper.ID, rawURL, spec, submittedConfigGen, submittedFP, classified)
-				if errors.Is(embErr, privacy.ErrPrivatePaper) {
-					c.tryCompleteModelSwitchAfterSkip(ctx, job, paper.ID, rawURL, spec)
-				}
-				return classified
-			}
-			if len(vecs) != len(batch) {
-				return sched.TransientError(fmt.Errorf("embed: expected %d vectors, got %d", len(batch), len(vecs)))
-			}
-			for i, vec := range vecs {
-				results = append(results, embeddedItem{
-					id:          batch[i].id,
-					inputHash:   batch[i].inputHash,
-					contentHash: batch[i].contentHash,
-					vec:         embed.QuantizeInt8(vec),
-				})
-			}
+			return classified
 		}
+		if len(vecs) != 1 {
+			return sched.TransientError(fmt.Errorf("embed: expected 1 vector, got %d", len(vecs)))
+		}
+		qVec = embed.QuantizeInt8(vecs[0])
 	}
 
-	// All DB mutations (model resolution, embedding upserts, hash sync, disposition
+	// All DB mutations (model resolution, paper embedding upsert, disposition
 	// clearing, target promotion, and River job completion) occur atomically inside
 	// a single fenced tx (M-A-17, M-A-18).
-	var titleChangedInFlight bool
+	var inputChangedInFlight bool
 	if err := sched.CompleteTx(ctx, c.Sched, job, paper.ID, func(tx *sql.Tx) error {
 		if err := ensureEmbeddingModelRowTx(ctx, tx, spec); err != nil {
 			return err
@@ -586,31 +499,26 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 				return err
 			}
 		}
-		for _, r := range results {
-			if err := vindex.UpsertEmbedding(ctx, tx, r.id, spec.ID, r.inputHash, r.vec); err != nil {
-				return fmt.Errorf("upsert embedding chunk %d: %w", r.id, err)
+		nowMS := time.Now().UnixMilli()
+		if inp.MaxUpdatedAt > nowMS {
+			nowMS = inp.MaxUpdatedAt
+		}
+		if len(qVec) > 0 {
+			if err := vindex.UpsertPaperEmbedding(ctx, tx, paper.ID, spec.ID, ih, qVec, nowMS); err != nil {
+				return fmt.Errorf("upsert paper embedding %s: %w", paper.ID, err)
 			}
+		} else if hasExisting {
 			if _, err := tx.ExecContext(ctx, `
-				UPDATE embeddings SET content_hash = ? WHERE chunk_id = ? AND model_id = ?
-			`, r.contentHash, r.id, spec.ID); err != nil {
-				return fmt.Errorf("set embedding content_hash chunk %d: %w", r.id, err)
+				UPDATE paper_embeddings
+				SET updated_at = ?
+				WHERE paper_id = ? AND model_id = ? AND updated_at < ?
+			`, nowMS, paper.ID, spec.ID, nowMS); err != nil {
+				return fmt.Errorf("touch paper embedding updated_at %s: %w", paper.ID, err)
 			}
 		}
-		var curTitle string
-		if err := tx.QueryRowContext(ctx, `SELECT title FROM papers WHERE id = ?`, paper.ID).Scan(&curTitle); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("check current paper title: %w", err)
-		}
-		if curTitle == paper.Title {
-			for _, sh := range syncHashes {
-				if _, err := tx.ExecContext(ctx, `UPDATE chunks SET content_hash = ? WHERE id = ? AND content_hash <> ?`, sh.contentHash, sh.id, sh.contentHash); err != nil {
-					return fmt.Errorf("sync chunk content_hash %d: %w", sh.id, err)
-				}
-				if _, err := tx.ExecContext(ctx, `UPDATE embeddings SET content_hash = ? WHERE chunk_id = ? AND model_id = ? AND content_hash <> ?`, sh.contentHash, sh.id, spec.ID, sh.contentHash); err != nil {
-					return fmt.Errorf("sync embedding content_hash %d: %w", sh.id, err)
-				}
-			}
-		} else if curTitle != "" {
-			titleChangedInFlight = true
+		curInp, curErr := BuildPaperEmbeddingInput(ctx, tx, paper.ID)
+		if curErr == nil && curInp.HasContent && curInp.Fingerprint != inp.Fingerprint {
+			inputChangedInFlight = true
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM sched_embed_dispositions WHERE paper_id = ? AND model_id = ?`, paper.ID, spec.ID); err != nil {
 			return fmt.Errorf("clear embed disposition: %w", err)
@@ -619,7 +527,7 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 		if err != nil {
 			return err
 		}
-		if !promoted && len(results) > 0 {
+		if !promoted && len(qVec) > 0 {
 			var isActive int
 			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM embedding_models WHERE id = ? AND active = 1)`, spec.ID).Scan(&isActive); err != nil {
 				return fmt.Errorf("check active embedding model %q: %w", spec.ID, err)
@@ -638,18 +546,16 @@ func (c *Container) runSchedEmbedStage(ctx context.Context, job *river.Job[Embed
 		return sched.TransientError(err)
 	}
 
-	var delta pipeline.VecDelta
-	for _, r := range results {
-		delta.AddUpsert(spec.ID, r.id, r.vec)
+	if len(qVec) > 0 {
+		var delta pipeline.VecDelta
+		delta.AddUpsert(spec.ID, inp.Seq, qVec)
+		delta.Apply(c.vecIndex)
 	}
-	delta.Apply(c.vecIndex)
 
-	if titleChangedInFlight {
+	if inputChangedInFlight {
 		_, _ = c.EnqueueEmbed(ctx, EmbedJobArgs{
-			PaperID:      paper.ID,
-			AttachmentID: job.Args.AttachmentID,
-			DocID:        job.Args.DocID,
-			ModelID:      spec.ID,
+			PaperID: paper.ID,
+			ModelID: spec.ID,
 		}, job.Priority, false)
 	}
 
@@ -789,13 +695,20 @@ func (c *Container) reconcileMissingEmbeddings(ctx context.Context, job *river.J
 	if emb == nil || specPtr == nil || c.Sched == nil {
 		return nil
 	}
+	if c.DB != nil && !pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
+		return nil
+	}
 	spec := *specPtr
 
 	if targetID, ok, err := dbSettingGet[string](ctx, c.DB.Reader(), KeyTargetEmbeddingModel); err == nil && ok && strings.TrimSpace(targetID) != "" {
 		spec.ID = strings.TrimSpace(targetID)
 	}
 
-	if spec.Provider != "builtin" {
+	if spec.Provider == "builtin" {
+		if c.builtinEmbedModelMissing() {
+			return nil
+		}
+	} else {
 		var u *url.URL
 		if strings.TrimSpace(rawURL) != "" {
 			var err error

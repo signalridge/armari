@@ -85,15 +85,6 @@ type Collection struct {
 	Count    int    `json:"count,omitempty"`
 }
 
-// Note is a Markdown note on a paper.
-type Note struct {
-	ID        string `json:"id"`
-	PaperID   string `json:"paperId"`
-	BodyMD    string `json:"bodyMd"`
-	CreatedAt int64  `json:"createdAt"`
-	UpdatedAt int64  `json:"updatedAt"`
-}
-
 // FormatCreatorName formats a creator's display name identically to the
 // frontend TypeScript formatter (src/ui/creators.ts):
 //   - If literal is non-empty after trimming, it is returned verbatim.

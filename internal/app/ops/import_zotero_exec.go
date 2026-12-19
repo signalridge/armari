@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/signalridge/armari/internal/app/pipeline"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/importer"
@@ -931,11 +930,6 @@ func persistPreparedZoteroItemTx(
 		}
 	}
 
-	if strings.TrimSpace(p.Abstract) != "" {
-		if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, paperID, p.Abstract, chunk.Options{}); err != nil {
-			return zoteroSingleItemOutcome{}, errs.Wrap(errs.CodeInternal, "sync zotero abstract chunks", err)
-		}
-	}
 	return outcome, nil
 }
 

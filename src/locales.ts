@@ -118,12 +118,6 @@ export interface Messages {
    */
   toolbarResultCount(n: number): string;
   /**
-   * Count of passage search hits in the list header.
-   *
-   * `{n, plural, =0 {0 passages} one {# passage} other {# passages}}`
-   */
-  toolbarPassageCount(n: number): string;
-  /**
    * Hybrid search latency indicator.
    *
    * `Hybrid search · {ms, number, ::group-off} ms`
@@ -135,24 +129,6 @@ export interface Messages {
    * `Library view`
    */
   toolbarLibraryView(): string;
-  /**
-   * UI label for toolbar groupAria.
-   *
-   * `Result grouping`
-   */
-  toolbarGroupAria(): string;
-  /**
-   * UI label for toolbar byPaper.
-   *
-   * `By Paper`
-   */
-  toolbarByPaper(): string;
-  /**
-   * UI label for toolbar byPassage.
-   *
-   * `By Passage`
-   */
-  toolbarByPassage(): string;
   /**
    * UI label for toolbar viewAria.
    *
@@ -750,7 +726,7 @@ export interface Messages {
   /**
    * UI label for settings mcpPrivacyWarning.
    *
-   * `Privacy notice: absolute paths returned by search_papers/search_passages contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.`
+   * `Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.`
    */
   settingsMcpPrivacyWarning(): string;
   /**
@@ -7818,10 +7794,6 @@ export interface Messages {
    */
   mcpTool_get_extraction(): string;
   /**
-   * `Read Full Text & Outline`
-   */
-  mcpTool_get_fulltext(): string;
-  /**
    * `Read Citation Subgraph`
    */
   mcpTool_get_graph(): string;
@@ -7837,6 +7809,10 @@ export interface Messages {
    * `Read Paper Details`
    */
   mcpTool_get_paper(): string;
+  /**
+   * `Read Paper Outline & Tables`
+   */
+  mcpTool_get_paper_outline(): string;
   /**
    * `Read Privacy Policy`
    */
@@ -7918,6 +7894,10 @@ export interface Messages {
    */
   mcpTool_probe_services(): string;
   /**
+   * `Read Paper Sections & Pages`
+   */
+  mcpTool_read_paper(): string;
+  /**
    * `Rebuild Search Index`
    */
   mcpTool_rebuild_index(): string;
@@ -7933,6 +7913,10 @@ export interface Messages {
    * `Remove from Folder`
    */
   mcpTool_remove_from_collection(): string;
+  /**
+   * `Render PDF Page Image`
+   */
+  mcpTool_render_paper_page(): string;
   /**
    * `Retry Failed Job`
    */
@@ -7950,13 +7934,13 @@ export interface Messages {
    */
   mcpTool_search_discover(): string;
   /**
+   * `Search Inside Papers`
+   */
+  mcpTool_search_in_paper(): string;
+  /**
    * `Search Library Papers`
    */
   mcpTool_search_papers(): string;
-  /**
-   * `Search Full-Text Passages`
-   */
-  mcpTool_search_passages(): string;
   /**
    * `Search Metadata Candidates`
    */
@@ -7990,7 +7974,7 @@ export interface Messages {
    */
   detailRelatedHeading(): string;
   /**
-   * `Re-parse and regenerate full-text chunks, search indexes, and embeddings across the entire library. This may take several minutes.`
+   * `Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take several minutes.`
    */
   settingsRebuildDerivedConfirmDesc(): string;
   /**
@@ -10857,6 +10841,18 @@ export interface Messages {
    * `Resolve or save unsaved note drafts before switching libraries`
    */
   librarySwitchBlockedUnsavedNotesToast(): string;
+  /**
+   * Toggle label for enabling or disabling per-library semantic vector indexing and search.
+   *
+   * `Semantic Vector Index (This Library)`
+   */
+  settingsLibrarySemanticTitle(): string;
+  /**
+   * Description for the per-library semantic vector indexing toggle.
+   *
+   * `Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Turn off on very large archives to keep indexing strictly keyword-based.`
+   */
+  settingsLibrarySemanticDesc(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -10889,12 +10885,8 @@ const catalog = createCatalog<Messages>({
     "toolbarRestore": [],
     "toolbarImport": [],
     "toolbarResultCount": ["n"],
-    "toolbarPassageCount": ["n"],
     "toolbarHybridSearch": ["ms"],
     "toolbarLibraryView": [],
-    "toolbarGroupAria": [],
-    "toolbarByPaper": [],
-    "toolbarByPassage": [],
     "toolbarViewAria": [],
     "listAria": [],
     "listPageLabel": ["page"],
@@ -12180,11 +12172,11 @@ const catalog = createCatalog<Messages>({
     "mcpTool_get_app_info": [],
     "mcpTool_get_comparison": [],
     "mcpTool_get_extraction": [],
-    "mcpTool_get_fulltext": [],
     "mcpTool_get_graph": [],
     "mcpTool_get_graph_context": [],
     "mcpTool_get_job": [],
     "mcpTool_get_paper": [],
+    "mcpTool_get_paper_outline": [],
     "mcpTool_get_privacy": [],
     "mcpTool_get_subscription": [],
     "mcpTool_import_file": [],
@@ -12205,16 +12197,18 @@ const catalog = createCatalog<Messages>({
     "mcpTool_list_subscriptions": [],
     "mcpTool_list_tags": [],
     "mcpTool_probe_services": [],
+    "mcpTool_read_paper": [],
     "mcpTool_rebuild_index": [],
     "mcpTool_refresh_subscription": [],
     "mcpTool_regenerate_citation_key": [],
     "mcpTool_remove_from_collection": [],
+    "mcpTool_render_paper_page": [],
     "mcpTool_retry_job": [],
     "mcpTool_run_scrape": [],
     "mcpTool_scrape_site": [],
     "mcpTool_search_discover": [],
+    "mcpTool_search_in_paper": [],
     "mcpTool_search_papers": [],
-    "mcpTool_search_passages": [],
     "mcpTool_search_scrape_metadata": [],
     "mcpTool_update_feed": [],
     "mcpTool_update_subscription": [],
@@ -12702,6 +12696,8 @@ const catalog = createCatalog<Messages>({
     "cardDatasetRoleEval": [],
     "cardDatasetRoleBoth": [],
     "librarySwitchBlockedUnsavedNotesToast": [],
+    "settingsLibrarySemanticTitle": [],
+    "settingsLibrarySemanticDesc": [],
   },
   messages: {
     "en": {
@@ -12724,12 +12720,8 @@ const catalog = createCatalog<Messages>({
       "toolbarRestore": "Restore from Trash",
       "toolbarImport": "Import",
       "toolbarResultCount": "{n, plural, =0 {0 papers} one {# paper} other {# papers}}",
-      "toolbarPassageCount": "{n, plural, =0 {0 passages} one {# passage} other {# passages}}",
       "toolbarHybridSearch": "Hybrid search · {ms, number, ::group-off} ms",
       "toolbarLibraryView": "Library view",
-      "toolbarGroupAria": "Result grouping",
-      "toolbarByPaper": "By Paper",
-      "toolbarByPassage": "By Passage",
       "toolbarViewAria": "View mode",
       "listAria": "Paper list",
       "listPageLabel": "p. {page}",
@@ -12829,7 +12821,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "Model ID",
       "settingsMcpWriteTools": "Write Tools (all off by default, opt-in individually)",
       "settingsMcpSnippets": "Client Config Snippets",
-      "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers/search_passages contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
+      "settingsMcpPrivacyWarning": "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read text to their LLM providers outside armari's control.",
       "settingsCopySnippet": "Copy Config",
       "settingsBackupTitle": "Full Backup",
       "settingsBackupIncludeLinked": "Copy linked attachments too (become managed on restore)",
@@ -14015,11 +14007,11 @@ const catalog = createCatalog<Messages>({
       "mcpTool_get_app_info": "Read App & Workspace Info",
       "mcpTool_get_comparison": "Compare Paper Extractions",
       "mcpTool_get_extraction": "Read Extraction Card",
-      "mcpTool_get_fulltext": "Read Full Text & Outline",
       "mcpTool_get_graph": "Read Citation Subgraph",
       "mcpTool_get_graph_context": "Read Citation Contexts",
       "mcpTool_get_job": "Read Job Status",
       "mcpTool_get_paper": "Read Paper Details",
+      "mcpTool_get_paper_outline": "Read Paper Outline & Tables",
       "mcpTool_get_privacy": "Read Privacy Policy",
       "mcpTool_get_subscription": "Read Subscription Details",
       "mcpTool_import_file": "Import Local PDF",
@@ -14040,16 +14032,18 @@ const catalog = createCatalog<Messages>({
       "mcpTool_list_subscriptions": "List Subscriptions",
       "mcpTool_list_tags": "List Tags",
       "mcpTool_probe_services": "Probe Service Endpoints",
+      "mcpTool_read_paper": "Read Paper Sections & Pages",
       "mcpTool_rebuild_index": "Rebuild Search Index",
       "mcpTool_refresh_subscription": "Refresh Subscriptions",
       "mcpTool_regenerate_citation_key": "Regenerate Citation Key",
       "mcpTool_remove_from_collection": "Remove from Folder",
+      "mcpTool_render_paper_page": "Render PDF Page Image",
       "mcpTool_retry_job": "Retry Failed Job",
       "mcpTool_run_scrape": "Refresh Paper Metadata",
       "mcpTool_scrape_site": "Scrape Webpage Metadata",
       "mcpTool_search_discover": "Search Online Databases",
+      "mcpTool_search_in_paper": "Search Inside Papers",
       "mcpTool_search_papers": "Search Library Papers",
-      "mcpTool_search_passages": "Search Full-Text Passages",
       "mcpTool_search_scrape_metadata": "Search Metadata Candidates",
       "mcpTool_update_feed": "Mark Feed Read/Unread",
       "mcpTool_update_subscription": "Update Subscription",
@@ -14058,7 +14052,7 @@ const catalog = createCatalog<Messages>({
       "detailReferencesEmpty": "No parsed bibliography entries or related papers yet.",
       "detailParsedRefsHeading": "Parsed Bibliography",
       "detailRelatedHeading": "Related Papers",
-      "settingsRebuildDerivedConfirmDesc": "Re-parse and regenerate full-text chunks, search indexes, and embeddings across the entire library. This may take several minutes.",
+      "settingsRebuildDerivedConfirmDesc": "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take several minutes.",
       "jobsConfigureServiceBtn": "Configure",
       "graphNoCachedEdgesHint": "No cached citation edges yet — enable unmatched references or expand online.",
       "settingsRerankTitle": "Reranking Service",
@@ -14537,6 +14531,8 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "Evaluation",
       "cardDatasetRoleBoth": "Train & Eval",
       "librarySwitchBlockedUnsavedNotesToast": "Resolve or save unsaved note drafts before switching libraries",
+      "settingsLibrarySemanticTitle": "Semantic Vector Index (This Library)",
+      "settingsLibrarySemanticDesc": "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Turn off on very large archives to keep indexing strictly keyword-based.",
     },
     "de": {
       "navAria": "Bibliotheksnavigation",
@@ -14558,12 +14554,8 @@ const catalog = createCatalog<Messages>({
       "toolbarRestore": "Aus Papierkorb wiederherstellen",
       "toolbarImport": "Importieren",
       "toolbarResultCount": "{n, plural, =0 {0 Paper} one {# Paper} other {# Paper}}",
-      "toolbarPassageCount": "{n, plural, =0 {0 Textstellen} one {# Textstelle} other {# Textstellen}}",
       "toolbarHybridSearch": "Hybride Suche · {ms, number, ::group-off} ms",
       "toolbarLibraryView": "Bibliotheksansicht",
-      "toolbarGroupAria": "Ergebnisgruppierung",
-      "toolbarByPaper": "Nach Paper",
-      "toolbarByPassage": "Nach Textstelle",
       "toolbarViewAria": "Ansichtsmodus",
       "listAria": "Paper-Liste",
       "listPageLabel": "S. {page}",
@@ -14663,7 +14655,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "Modell-ID",
       "settingsMcpWriteTools": "Schreibwerkzeuge (standardmäßig aus, einzeln aktivierbar)",
       "settingsMcpSnippets": "Client-Konfigurationsvorlagen",
-      "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers/search_passages enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
+      "settingsMcpPrivacyWarning": "Datenschutzhinweis: Absolute Pfade von search_papers enthalten Ihren Benutzernamen, und MCP-Clients können gelesene Texte außerhalb der Kontrolle von armari an ihre LLM-Anbieter weiterleiten.",
       "settingsCopySnippet": "Konfiguration kopieren",
       "settingsBackupTitle": "Vollständige Sicherung",
       "settingsBackupIncludeLinked": "Verknüpfte Anhänge mitkopieren (werden bei Wiederherstellung verwaltet)",
@@ -15849,11 +15841,11 @@ const catalog = createCatalog<Messages>({
       "mcpTool_get_app_info": "App- & Arbeitsbereichsinfo lesen",
       "mcpTool_get_comparison": "Extraktionen vergleichen",
       "mcpTool_get_extraction": "Extraktionskarte lesen",
-      "mcpTool_get_fulltext": "Volltext & Gliederung lesen",
       "mcpTool_get_graph": "Zitations-Teilgraph lesen",
       "mcpTool_get_graph_context": "Zitationskontexte lesen",
       "mcpTool_get_job": "Aufgabenstatus lesen",
       "mcpTool_get_paper": "Paper-Details lesen",
+      "mcpTool_get_paper_outline": "Gliederung & Tabellen lesen",
       "mcpTool_get_privacy": "Datenschutzeinstellungen lesen",
       "mcpTool_get_subscription": "Abonnementdetails lesen",
       "mcpTool_import_file": "Lokale PDF importieren",
@@ -15874,16 +15866,18 @@ const catalog = createCatalog<Messages>({
       "mcpTool_list_subscriptions": "Abonnements auflisten",
       "mcpTool_list_tags": "Tags auflisten",
       "mcpTool_probe_services": "Dienst-Endpunkte prüfen",
+      "mcpTool_read_paper": "Abschnitte & Seiten lesen",
       "mcpTool_rebuild_index": "Suchindex neu aufbauen",
       "mcpTool_refresh_subscription": "Abonnements aktualisieren",
       "mcpTool_regenerate_citation_key": "Zitierschlüssel neu erzeugen",
       "mcpTool_remove_from_collection": "Aus Ordner entfernen",
+      "mcpTool_render_paper_page": "PDF-Seite als Bild rendern",
       "mcpTool_retry_job": "Fehlgeschlagene Aufgabe wiederholen",
       "mcpTool_run_scrape": "Metadaten aktualisieren",
       "mcpTool_scrape_site": "Webseiten-Metadaten auslesen",
       "mcpTool_search_discover": "Online-Datenbanken durchsuchen",
+      "mcpTool_search_in_paper": "Innerhalb von Papern suchen",
       "mcpTool_search_papers": "Bibliothek durchsuchen",
-      "mcpTool_search_passages": "Volltextpassagen durchsuchen",
       "mcpTool_search_scrape_metadata": "Metadatenkandidaten suchen",
       "mcpTool_update_feed": "Feed gelesen/ungelesen markieren",
       "mcpTool_update_subscription": "Abonnement bearbeiten",
@@ -15892,7 +15886,7 @@ const catalog = createCatalog<Messages>({
       "detailReferencesEmpty": "Noch keine erkannten Literaturverweise oder verwandten Paper vorhanden.",
       "detailParsedRefsHeading": "Erkannte Referenzen",
       "detailRelatedHeading": "Verwandte Paper",
-      "settingsRebuildDerivedConfirmDesc": "Volltextabschnitte, Suchindizes und Embeddings für die gesamte Bibliothek neu erzeugen. Dies kann mehrere Minuten dauern.",
+      "settingsRebuildDerivedConfirmDesc": "Dokumentgliederungen, Volltextindizes und Embeddings für die gesamte Bibliothek neu erzeugen. Dies kann mehrere Minuten dauern.",
       "jobsConfigureServiceBtn": "Konfigurieren",
       "graphNoCachedEdgesHint": "Noch keine zwischengespeicherten Zitationskanten — nicht zugeordnete Referenzen aktivieren oder online erweitern.",
       "settingsRerankTitle": "Reranking-Dienst",
@@ -16371,6 +16365,8 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "Evaluation",
       "cardDatasetRoleBoth": "Training & Evaluation",
       "librarySwitchBlockedUnsavedNotesToast": "Bitte speichere oder verwerfe ungespeicherte Notizentwürfe vor dem Bibliothekswechsel",
+      "settingsLibrarySemanticTitle": "Semantischer Vektorindex (diese Bibliothek)",
+      "settingsLibrarySemanticDesc": "Berechnet einen Vektor pro Paper (Titel, Abstract und Hauptüberschriften) für die hybride semantische Suche in dieser Bibliothek. Bei sehr großen Archiven deaktivieren, um rein schlagwortbasiert zu suchen.",
     },
     "ja": {
       "navAria": "ライブラリナビゲーション",
@@ -16392,12 +16388,8 @@ const catalog = createCatalog<Messages>({
       "toolbarRestore": "ゴミ箱から戻す",
       "toolbarImport": "インポート",
       "toolbarResultCount": "{n, plural, other {# 件}}",
-      "toolbarPassageCount": "{n, plural, other {# 箇所}}",
       "toolbarHybridSearch": "ハイブリッド検索 · {ms, number, ::group-off} ms",
       "toolbarLibraryView": "表示ビュー",
-      "toolbarGroupAria": "検索結果の表示単位",
-      "toolbarByPaper": "論文ごと",
-      "toolbarByPassage": "段落ごと",
       "toolbarViewAria": "表示モード",
       "listAria": "論文リスト",
       "listPageLabel": "p. {page}",
@@ -16497,7 +16489,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "モデル ID",
       "settingsMcpWriteTools": "書き込みツール（既定はすべてオフ、個別に有効化）",
       "settingsMcpSnippets": "クライアント設定スニペット",
-      "settingsMcpPrivacyWarning": "注意：search_papers / search_passages が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
+      "settingsMcpPrivacyWarning": "注意：search_papers が返す絶対パスにはホームディレクトリ名が含まれます。また MCP クライアントが読み取った本文を外部モデルへ送信する動作は armari では制御できません。",
       "settingsCopySnippet": "設定をコピー",
       "settingsBackupTitle": "完全バックアップ",
       "settingsBackupIncludeLinked": "リンク添付ファイルもコピー（復元時に managed へ変換）",
@@ -17683,11 +17675,11 @@ const catalog = createCatalog<Messages>({
       "mcpTool_get_app_info": "アプリ・ワークスペース情報を取得",
       "mcpTool_get_comparison": "論文の抽出結果を比較",
       "mcpTool_get_extraction": "抽出カードを取得",
-      "mcpTool_get_fulltext": "本文と目次を取得",
       "mcpTool_get_graph": "引用サブグラフを取得",
       "mcpTool_get_graph_context": "引用コンテキストを取得",
       "mcpTool_get_job": "ジョブ状態を取得",
       "mcpTool_get_paper": "論文の詳細を取得",
+      "mcpTool_get_paper_outline": "論文の目次と表を取得",
       "mcpTool_get_privacy": "プライバシー設定を取得",
       "mcpTool_get_subscription": "サブスクリプション詳細を取得",
       "mcpTool_import_file": "ローカル PDF をインポート",
@@ -17708,16 +17700,18 @@ const catalog = createCatalog<Messages>({
       "mcpTool_list_subscriptions": "サブスクリプションを一覧表示",
       "mcpTool_list_tags": "タグを一覧表示",
       "mcpTool_probe_services": "サービス接続を診断",
+      "mcpTool_read_paper": "論文の節・ページを取得",
       "mcpTool_rebuild_index": "検索インデックスを再構築",
       "mcpTool_refresh_subscription": "サブスクリプションを更新",
       "mcpTool_regenerate_citation_key": "引用キーを再生成",
       "mcpTool_remove_from_collection": "フォルダから削除",
+      "mcpTool_render_paper_page": "PDF ページ画像をレンダリング",
       "mcpTool_retry_job": "失敗したジョブを再試行",
       "mcpTool_run_scrape": "メタデータを一括補完",
       "mcpTool_scrape_site": "Web ページからメタデータ取得",
       "mcpTool_search_discover": "オンライン学術 DB を検索",
+      "mcpTool_search_in_paper": "論文内テキストを検索",
       "mcpTool_search_papers": "ライブラリ内の論文を検索",
-      "mcpTool_search_passages": "本文パッセージを検索",
       "mcpTool_search_scrape_metadata": "メタデータ候補を検索",
       "mcpTool_update_feed": "フィードの既読・未読を更新",
       "mcpTool_update_subscription": "サブスクリプション設定を更新",
@@ -17726,7 +17720,7 @@ const catalog = createCatalog<Messages>({
       "detailReferencesEmpty": "解析済みの参考文献または関連論文はまだありません。",
       "detailParsedRefsHeading": "解析済みの参考文献",
       "detailRelatedHeading": "関連論文",
-      "settingsRebuildDerivedConfirmDesc": "ライブラリ全体の本文チャンク・検索インデックス・埋め込みを再生成します。完了まで数分かかる場合があります。",
+      "settingsRebuildDerivedConfirmDesc": "ライブラリ全体の文書目次・全文検索インデックス・埋め込みを再生成します。完了まで数分かかる場合があります。",
       "jobsConfigureServiceBtn": "設定する",
       "graphNoCachedEdgesHint": "キャッシュ済みの引用エッジがありません — 未照合の参考文献を有効にするか、オンラインで拡張してください。",
       "settingsRerankTitle": "リランキング（Rerank）サービス",
@@ -18205,6 +18199,8 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "評価",
       "cardDatasetRoleBoth": "学習・評価",
       "librarySwitchBlockedUnsavedNotesToast": "ライブラリを切り替える前に未保存のノート下書きを保存または対処してください",
+      "settingsLibrarySemanticTitle": "セマンティックベクトル検索（このライブラリ）",
+      "settingsLibrarySemanticDesc": "このライブラリのハイブリッド検索用に、論文ごとに1つのベクトル（タイトル・要旨・最上位見出し）を計算します。大規模アーカイブではオフにしてキーワード検索のみにできます。",
     },
     "zh-Hans": {
       "navAria": "文献库导航",
@@ -18226,12 +18222,8 @@ const catalog = createCatalog<Messages>({
       "toolbarRestore": "从回收站恢复",
       "toolbarImport": "导入",
       "toolbarResultCount": "{n, plural, other {# 篇}}",
-      "toolbarPassageCount": "{n, plural, other {# 条段落}}",
       "toolbarHybridSearch": "混合检索 · {ms, number, ::group-off} ms",
       "toolbarLibraryView": "当前视图",
-      "toolbarGroupAria": "结果形式",
-      "toolbarByPaper": "按论文",
-      "toolbarByPassage": "按段落",
       "toolbarViewAria": "视图",
       "listAria": "文献列表",
       "listPageLabel": "第 {page} 页",
@@ -18331,7 +18323,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "模型 ID",
       "settingsMcpWriteTools": "写入工具（默认全关，逐项开启）",
       "settingsMcpSnippets": "客户端配置片段（一键复制）",
-      "settingsMcpPrivacyWarning": "安全提示：search_papers 与 search_passages 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
+      "settingsMcpPrivacyWarning": "安全提示：search_papers 返回的绝对路径中包含用户主目录名；MCP 客户端可能把读到的文献正文发往其模型服务，这不受 armari 控制。",
       "settingsCopySnippet": "复制配置",
       "settingsBackupTitle": "完整备份",
       "settingsBackupIncludeLinked": "一并复制 linked 附件（恢复后转为 managed）",
@@ -19517,11 +19509,11 @@ const catalog = createCatalog<Messages>({
       "mcpTool_get_app_info": "读取应用与工作区信息",
       "mcpTool_get_comparison": "对比文献抽取结果",
       "mcpTool_get_extraction": "读取结构化卡片",
-      "mcpTool_get_fulltext": "读取全文与目录",
       "mcpTool_get_graph": "读取引文子图",
       "mcpTool_get_graph_context": "读取引文上下文",
       "mcpTool_get_job": "读取任务状态",
       "mcpTool_get_paper": "读取文献详情",
+      "mcpTool_get_paper_outline": "读取文献目录与表格",
       "mcpTool_get_privacy": "读取隐私策略",
       "mcpTool_get_subscription": "读取订阅详情",
       "mcpTool_import_file": "导入本地 PDF",
@@ -19542,16 +19534,18 @@ const catalog = createCatalog<Messages>({
       "mcpTool_list_subscriptions": "列出订阅",
       "mcpTool_list_tags": "列出标签",
       "mcpTool_probe_services": "探测服务端点",
+      "mcpTool_read_paper": "按章节或页码读取文献",
       "mcpTool_rebuild_index": "重建搜索索引",
       "mcpTool_refresh_subscription": "刷新订阅源",
       "mcpTool_regenerate_citation_key": "重新生成引用键",
       "mcpTool_remove_from_collection": "从文件夹移除",
+      "mcpTool_render_paper_page": "渲染 PDF 页面图像",
       "mcpTool_retry_job": "重试失败任务",
       "mcpTool_run_scrape": "批量补全元数据",
       "mcpTool_scrape_site": "抓取网页元数据",
       "mcpTool_search_discover": "检索在线学术库",
+      "mcpTool_search_in_paper": "文献内正文检索",
       "mcpTool_search_papers": "搜索馆藏文献",
-      "mcpTool_search_passages": "搜索全文段落",
       "mcpTool_search_scrape_metadata": "搜索元数据候选",
       "mcpTool_update_feed": "更新订阅已读状态",
       "mcpTool_update_subscription": "更新订阅设置",
@@ -19560,7 +19554,7 @@ const catalog = createCatalog<Messages>({
       "detailReferencesEmpty": "暂无已解析的参考文献或相关文献。",
       "detailParsedRefsHeading": "解析出的参考文献",
       "detailRelatedHeading": "相关文献",
-      "settingsRebuildDerivedConfirmDesc": "重新解析并生成全馆文献的全文分段、搜索索引与向量嵌入，可能需要数分钟。",
+      "settingsRebuildDerivedConfirmDesc": "重新解析并生成全馆文献的文档目录、全文索引与向量嵌入，可能需要数分钟。",
       "jobsConfigureServiceBtn": "前往配置",
       "graphNoCachedEdgesHint": "暂无已缓存的引用边 — 可开启含未匹配参考文献或联网扩展。",
       "settingsRerankTitle": "重排服务（Rerank）",
@@ -20039,6 +20033,8 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "评估",
       "cardDatasetRoleBoth": "训练与评估",
       "librarySwitchBlockedUnsavedNotesToast": "切换文库前请先保存或处理未保存的笔记草稿",
+      "settingsLibrarySemanticTitle": "语义向量索引（当前文献库）",
+      "settingsLibrarySemanticDesc": "为当前文献库的每篇文献生成一条论文级向量（标题、摘要与一级标题），用于混合语义检索。超大型文献库可关闭以保持纯关键词检索。",
     },
     "zh-Hant": {
       "navAria": "文獻庫導覽",
@@ -20060,12 +20056,8 @@ const catalog = createCatalog<Messages>({
       "toolbarRestore": "從垃圾桶還原",
       "toolbarImport": "匯入",
       "toolbarResultCount": "{n, plural, =0 {0 篇} other {# 篇}}",
-      "toolbarPassageCount": "{n, plural, =0 {0 段} other {# 條段落}}",
       "toolbarHybridSearch": "混合檢索 · {ms, number, ::group-off} ms",
       "toolbarLibraryView": "目前檢視",
-      "toolbarGroupAria": "結果分組",
-      "toolbarByPaper": "依論文",
-      "toolbarByPassage": "依段落",
       "toolbarViewAria": "檢視模式",
       "listAria": "文獻清單",
       "listPageLabel": "第 {page} 頁",
@@ -20165,7 +20157,7 @@ const catalog = createCatalog<Messages>({
       "settingsModelName": "模型 ID",
       "settingsMcpWriteTools": "寫入工具（預設全關，逐項啟用）",
       "settingsMcpSnippets": "用戶端設定片段",
-      "settingsMcpPrivacyWarning": "隱私提醒：search_papers 與 search_passages 回傳的絕對路徑包含您的使用者目錄名稱，且 MCP 用戶端可能會將讀取的內容轉送至其 LLM 供應商，此過程不受 armari 控制。",
+      "settingsMcpPrivacyWarning": "隱私提醒：search_papers 回傳的絕對路徑包含您的使用者目錄名稱，且 MCP 用戶端可能會將讀取的內容轉送至其 LLM 供應商，此過程不受 armari 控制。",
       "settingsCopySnippet": "複製設定",
       "settingsBackupTitle": "完整備份",
       "settingsBackupIncludeLinked": "一併複製 linked 附件（還原後轉為 managed）",
@@ -21351,11 +21343,11 @@ const catalog = createCatalog<Messages>({
       "mcpTool_get_app_info": "讀取應用與工作區資訊",
       "mcpTool_get_comparison": "對比文獻擷取結果",
       "mcpTool_get_extraction": "讀取結構化卡片",
-      "mcpTool_get_fulltext": "讀取全文與目錄",
       "mcpTool_get_graph": "讀取引文子圖",
       "mcpTool_get_graph_context": "讀取引文上下文",
       "mcpTool_get_job": "讀取任務狀態",
       "mcpTool_get_paper": "讀取文獻詳情",
+      "mcpTool_get_paper_outline": "讀取文獻目錄與表格",
       "mcpTool_get_privacy": "讀取隱私策略",
       "mcpTool_get_subscription": "讀取訂閱詳情",
       "mcpTool_import_file": "匯入本機 PDF",
@@ -21376,16 +21368,18 @@ const catalog = createCatalog<Messages>({
       "mcpTool_list_subscriptions": "列出訂閱",
       "mcpTool_list_tags": "列出標籤",
       "mcpTool_probe_services": "探測服務端點",
+      "mcpTool_read_paper": "依章節或頁碼讀取文獻",
       "mcpTool_rebuild_index": "重建搜尋索引",
       "mcpTool_refresh_subscription": "重新整理訂閱來源",
       "mcpTool_regenerate_citation_key": "重新產生引用鍵",
       "mcpTool_remove_from_collection": "從資料夾移除",
+      "mcpTool_render_paper_page": "渲染 PDF 頁面影像",
       "mcpTool_retry_job": "重試失敗任務",
       "mcpTool_run_scrape": "批次補全詮釋資料",
       "mcpTool_scrape_site": "擷取網頁詮釋資料",
       "mcpTool_search_discover": "檢索線上學術庫",
+      "mcpTool_search_in_paper": "文獻內正文檢索",
       "mcpTool_search_papers": "搜尋館藏文獻",
-      "mcpTool_search_passages": "搜尋全文段落",
       "mcpTool_search_scrape_metadata": "搜尋詮釋資料候選",
       "mcpTool_update_feed": "更新訂閱已讀狀態",
       "mcpTool_update_subscription": "更新訂閱設定",
@@ -21394,7 +21388,7 @@ const catalog = createCatalog<Messages>({
       "detailReferencesEmpty": "尚無已解析的參考文獻或相關文獻。",
       "detailParsedRefsHeading": "解析出的參考文獻",
       "detailRelatedHeading": "相關文獻",
-      "settingsRebuildDerivedConfirmDesc": "重新解析並產生全館文獻的全文分段、搜尋索引與向量嵌入，可能需要數分鐘。",
+      "settingsRebuildDerivedConfirmDesc": "重新解析並產生全館文獻的文件目錄、全文索引與向量嵌入，可能需要數分鐘。",
       "jobsConfigureServiceBtn": "前往設定",
       "graphNoCachedEdgesHint": "尚無已快取的引用邊 — 可開啟含未比對參考文獻或聯網擴展。",
       "settingsRerankTitle": "重排服務（Rerank）",
@@ -21873,6 +21867,8 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "評估",
       "cardDatasetRoleBoth": "訓練與評估",
       "librarySwitchBlockedUnsavedNotesToast": "切換文獻庫前請先儲存或處理未儲存的筆記草稿",
+      "settingsLibrarySemanticTitle": "語意向量索引（目前文獻庫）",
+      "settingsLibrarySemanticDesc": "為目前文獻庫的每篇文獻產生一條論文級向量（標題、摘要與一級標題），用於混合語意檢索。超大型文獻庫可關閉以維持純關鍵字檢索。",
     },
   },
 });

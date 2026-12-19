@@ -340,16 +340,15 @@ func buildExtractionBatchPlanTx(
 			plan.SkippedPrivate++
 			continue
 		}
-		chunks, err := loadPaperChunksForEstimateTx(ctx, tx, pid)
+		inputHash, calls, hasInput, err := estimatePaperExtractionTx(ctx, tx, pid, schemaID, schemaVer)
 		if err != nil {
 			return extractBatchPlan{}, err
 		}
-		if len(chunks) == 0 {
+		if !hasInput {
 			plan.SkippedNoChunks++
 			continue
 		}
 		if !force {
-			inputHash := extract.ComputeChunksInputHash(schemaID, schemaVer, chunks)
 			cached, err := hasCachedExtractionTx(ctx, tx, pid, schemaID, schemaVer, modelID, inputHash)
 			if err != nil {
 				return extractBatchPlan{}, err
@@ -359,7 +358,6 @@ func buildExtractionBatchPlanTx(
 				continue
 			}
 		}
-		calls := extract.EstimateSegmentCount(chunks, extract.DefaultMaxInputTokens)
 		plan.EstimatedLLMCalls += calls
 		plan.TargetIDs = append(plan.TargetIDs, pid)
 		plan.Changes = append(plan.Changes, op.DryRunChange{

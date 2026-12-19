@@ -14,8 +14,9 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/vindex"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/secret"
@@ -78,36 +79,51 @@ func setupSearchCursorHarness(t *testing.T, ctx context.Context) (*wire.Containe
 		}
 	}
 
-	// Seed chunks + FTS + embeddings for all 3 papers.
+	// Seed paper_docs + paper_body_fts + paper_embeddings for all 3 papers.
 	var modelID string
 	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT id FROM embedding_models WHERE active = 1 LIMIT 1`).Scan(&modelID); err != nil || modelID == "" {
 		t.Fatalf("expected active embedding model id in DB, got %q err=%v", modelID, err)
 	}
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		seedChunk := func(id int64, paperID, text string) error {
+		seedDoc := func(attID, paperID, text string) error {
+			sha := strings.Repeat("a", 64-len(attID)) + attID
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-				VALUES (?, ?, 'text', '1 Intro', 1, ?, 8)
-			`, id, paperID, text); err != nil {
+				INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, has_text_layer, state, added_at)
+				VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 100, 1000, 1, 1, 'ok', 1000)
+			`, attID, paperID, "papers/"+paperID+"/main.pdf", sha); err != nil {
 				return err
 			}
-			if err := ftsindex.InsertChunk(ctx, tx, id, text); err != nil {
+			doc := &docjson.Document{
+				Parser:           "test",
+				ParserVersion:    "1",
+				AttachmentSHA256: sha,
+				Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+				Blocks: []docjson.Block{
+					{ID: "h1", Type: docjson.BlockHeading, SectionPath: []string{"1 Intro"}, Text: "1 Intro"},
+					{ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Intro"}, Text: text},
+				},
+			}
+			prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha, doc, 1000)
+			if err != nil {
 				return err
 			}
-			return vindex.UpsertEmbedding(ctx, tx, id, modelID, "h", []int8{127, 0, 0, 0})
+			if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
+				return err
+			}
+			return vindex.UpsertPaperEmbedding(ctx, tx, paperID, modelID, "h-"+paperID, []int8{127, 0, 0, 0}, 1000)
 		}
-		if err := seedChunk(101, p1.ID, "Attention mechanisms in transformer survey benchmark."); err != nil {
+		if err := seedDoc("att-101", p1.ID, "Attention mechanisms in transformer survey benchmark."); err != nil {
 			return err
 		}
-		if err := seedChunk(102, p2.ID, "Contrast and contrastive visual representation learning."); err != nil {
+		if err := seedDoc("att-102", p2.ID, "Contrast and contrastive visual representation learning."); err != nil {
 			return err
 		}
-		if err := seedChunk(103, p3.ID, "Residual skip connections for tabular modeling."); err != nil {
+		if err := seedDoc("att-103", p3.ID, "Residual skip connections for tabular modeling."); err != nil {
 			return err
 		}
 		return nil
 	}); err != nil {
-		t.Fatalf("seed chunks: %v", err)
+		t.Fatalf("seed paper_docs: %v", err)
 	}
 
 	reg := op.NewRegistry()
@@ -239,7 +255,7 @@ func TestSearchOpsParenthesizedGroupingNegationAndIdentifierExclusions(t *testin
 				t.Fatalf("-(Tabular Contrastive) paper hits = %v, want %v", got, want)
 			}
 
-			// 5. OR with negation: Visual OR -Transformer -> p2 and p3 (excludes p1) in both paper.search and passage.search.
+			// 5. OR with negation: Visual OR -Transformer -> p2 and p3 (excludes p1).
 			res5, err := invokeOpsJSON[ops.PaperSearchIn, ops.PaperSearchOut](t, ctx, reg, caller, "paper.search", ops.PaperSearchIn{
 				Query:           "Visual OR -Transformer",
 				DisableSemantic: disableSem,
@@ -249,21 +265,6 @@ func TestSearchOpsParenthesizedGroupingNegationAndIdentifierExclusions(t *testin
 			}
 			if got, want := sortedPaperHitIDs(res5), wantSet(p2, p3); !equalStrings(got, want) {
 				t.Fatalf("Visual OR -Transformer paper hits = %v, want %v", got, want)
-			}
-			pass5, err := invokeOpsJSON[ops.PassageSearchIn, ops.PassageSearchOut](t, ctx, reg, caller, "passage.search", ops.PassageSearchIn{
-				Query:           "Visual OR -Transformer",
-				DisableSemantic: disableSem,
-			})
-			if err != nil {
-				t.Fatalf("passage.search Visual OR -Transformer: %v", err)
-			}
-			if len(pass5.Data) < 2 {
-				t.Fatalf("Visual OR -Transformer passage hits = %d, want >= 2", len(pass5.Data))
-			}
-			for _, h := range pass5.Data {
-				if h.PaperID == p1 {
-					t.Fatalf("Visual OR -Transformer leaked excluded paper p1 (%s) in passage.search", p1)
-				}
 			}
 
 			// 6. Parenthesized group OR negation: (Visual -Transformer) OR -Attention -> p2 and p3.
@@ -329,19 +330,6 @@ func TestSearchCursorInvalidatedWhenAncestorSmartFilterChanges(t *testing.T) {
 		t.Fatalf("expected nextCursor from page 1 of paper.search, got %+v", page1)
 	}
 
-	pPage1, err := invokeOpsJSON[ops.PassageSearchIn, ops.PassageSearchOut](t, ctx, reg, caller, "passage.search", ops.PassageSearchIn{
-		Query:           "-NonexistentToken",
-		SmartFilterID:   child.ID,
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1},
-	})
-	if err != nil {
-		t.Fatalf("passage.search page 1: %v", err)
-	}
-	if pPage1.NextCursor == "" {
-		t.Fatalf("expected nextCursor from page 1 of passage.search, got %+v", pPage1)
-	}
-
 	// Edit parent smart filter query.
 	rev := parent.Revision
 	if _, err := invokeOpsJSON[ops.SmartFilterUpdateIn, ops.SmartFilterView](t, ctx, reg, caller, "smart-filter.update", ops.SmartFilterUpdateIn{
@@ -365,14 +353,5 @@ func TestSearchCursorInvalidatedWhenAncestorSmartFilterChanges(t *testing.T) {
 		if !errors.As(err, &appErr) || !strings.EqualFold(string(appErr.Code), string(errs.CodeStaleCursor)) {
 			t.Fatalf("expected staleCursor on stale paper.search cursor, got %v", err)
 		}
-	}
-
-	if _, err := invokeOpsJSON[ops.PassageSearchIn, ops.PassageSearchOut](t, ctx, reg, caller, "passage.search", ops.PassageSearchIn{
-		Query:           "-NonexistentToken",
-		SmartFilterID:   child.ID,
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1, Cursor: pPage1.NextCursor},
-	}); err == nil {
-		t.Fatal("expected stale passage.search cursor to be rejected after ancestor smart filter edit")
 	}
 }

@@ -12,8 +12,10 @@ Use this skill when summarizing, comparing, or writing a literature review for a
 - `list_collections` — Locate the target folder ID, hierarchy, and visible paper count.
 - `list_papers` — Enumerate papers inside the folder using `scope: {"collection": {"id": "<collectionId>"}, "recursive": true}`.
 - `get_paper` — Read full metadata, identifiers, and abstracts for papers in the folder.
-- `search_passages` — Query specific themes, datasets, baselines, or evaluation metrics scoped to the folder's papers.
-- `get_fulltext` — Read paper sections (abstract, method, experiments, limitations) when passages need deeper context.
+- `search_papers` — Query specific themes, datasets, baselines, or evaluation metrics scoped to the folder's papers (`mode: "papers"` or `"forest"`).
+- `get_paper_outline` — Inspect section trees and table inventories before drilling into specific sections.
+- `read_paper` — Read targeted paper sections (abstract, method, experiments, limitations) or tables when excerpts need deeper context.
+- `search_in_paper` — Search exact terms or regex patterns across candidate papers inside the folder.
 - `list_annotations` — Incorporate the user's own highlights and margin comments for papers in the folder.
 - `list_notes` — Incorporate the user's existing Markdown notes.
 - `get_extraction` — Compare structured paper cards (tasks, datasets, metrics, findings) across the folder.
@@ -24,7 +26,7 @@ Use this skill when summarizing, comparing, or writing a literature review for a
 ## Review Workflow
 
 1. **Discover scope**: Call `list_collections` to find the target collection ID, then call `list_papers` with the collection scope. Handle pagination cursors (`nextCursor`) until all visible papers in the folder are listed.
-2. **Gather evidence**: For each paper, inspect abstracts (`get_paper`), structured cards (`get_extraction`), user notes/annotations (`list_notes`, `list_annotations`), and targeted passages (`search_passages` / `get_fulltext`).
+2. **Gather evidence**: For each paper, inspect abstracts (`get_paper`), structured cards (`get_extraction`), user notes/annotations (`list_notes`, `list_annotations`), and targeted sections (`search_papers` / `get_paper_outline` / `read_paper` / `search_in_paper`).
 3. **Synthesize structured output**:
    - Thematic grouping of the papers in the folder.
    - Methodological / empirical comparison table with explicit scope and gaps.

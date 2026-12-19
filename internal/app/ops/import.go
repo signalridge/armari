@@ -17,7 +17,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/ident"
@@ -1199,11 +1198,6 @@ func importBibBatch(
 				}
 				if p.ArXivID != "" {
 					seenArXiv[p.ArXivID] = append(seenArXiv[p.ArXivID], p.ID)
-				}
-				if strings.TrimSpace(p.Abstract) != "" {
-					if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, p.ID, p.Abstract, chunk.Options{}); err != nil {
-						return bibRef{}, errs.Wrap(errs.CodeInternal, "sync imported abstract chunks", err)
-					}
 				}
 				if err := enqueuePaperEmbedTx(ctx, deps.CommonDeps, tx, p.ID); err != nil {
 					return bibRef{}, err

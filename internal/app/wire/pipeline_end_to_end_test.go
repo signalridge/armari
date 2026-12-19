@@ -2,7 +2,6 @@ package wire_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -17,7 +16,6 @@ import (
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/scrape"
@@ -384,28 +382,13 @@ func TestFixPipeline_I6_LocalEmbeddingHybridSearchDesktopAndMCP(t *testing.T) {
 		t.Fatalf("ReconfigureEmbedding: %v", err)
 	}
 
-	// Create two papers: paperA has NO keyword "semantic" in title/chunk, only matches via vector dim 0!
-	pA := model.Paper{Status: model.StatusOK, Type: "article", Title: "Neural Retrieval Paper", CitationKey: "a2026neural"}
-	pB := model.Paper{Status: model.StatusOK, Type: "article", Title: "Unrelated Baseline", CitationKey: "b2026other"}
+	// Create two papers: paperA has NO keyword "semantic" in title/abstract, only matches via vector dim 0!
+	pA := model.Paper{Status: model.StatusOK, Type: "article", Title: "Neural Retrieval Paper", Abstract: "neural architecture discussion without query word", CitationKey: "a2026neural"}
+	pB := model.Paper{Status: model.StatusOK, Type: "article", Title: "Unrelated Baseline", Abstract: "other unrelated baseline text", CitationKey: "b2026other"}
 	if err := c.Library.CreatePaper(ctx, &pA); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Library.CreatePaper(ctx, &pB); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count) VALUES
-			(1001, ?, 'text', '1 Intro', 1, 'neural architecture discussion without query word', 8),
-			(1002, ?, 'text', '1 Intro', 1, 'other unrelated baseline text', 5)
-		`, pA.ID, pB.ID); err != nil {
-			return err
-		}
-		if err := ftsindex.InsertChunk(ctx, tx, 1001, "neural architecture discussion without query word"); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 1002, "other unrelated baseline text")
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -504,19 +487,8 @@ func TestFixPipeline_I7_OllamaDigestUnifiedWriteAndSearch(t *testing.T) {
 		t.Fatalf("ReconfigureEmbedding: %v", err)
 	}
 
-	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Quantum Digest Paper", CitationKey: "q2026digest"}
+	p := model.Paper{Status: model.StatusOK, Type: "article", Title: "Quantum Digest Paper", Abstract: "hilbert space entanglement proof", CitationKey: "q2026digest"}
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (2001, ?, 'text', '1 Intro', 1, 'hilbert space entanglement proof', 5)
-		`, p.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 2001, "hilbert space entanglement proof")
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -529,23 +501,24 @@ func TestFixPipeline_I7_OllamaDigestUnifiedWriteAndSearch(t *testing.T) {
 	waitJobStatus(t, ctx, c, wake, p.ID, model.JobEmbed, model.JobDone)
 
 	var storedModelID string
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT model_id FROM embeddings WHERE chunk_id = 2001`).Scan(&storedModelID); err != nil {
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT model_id FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&storedModelID); err != nil {
 		t.Fatalf("query stored model_id: %v", err)
 	}
 	if !strings.Contains(storedModelID, "digest_v1_aaa") {
-		t.Fatalf("I7 bug: stored embeddings.model_id = %q does not include resolved digest", storedModelID)
+		t.Fatalf("I7 bug: stored paper_embeddings.model_id = %q does not include resolved digest", storedModelID)
 	}
 
-	// Search must find p semantically ("quantum" is in paper title/query vector dim 0, not in chunk text).
-	res, err := c.SearcherInstance().SearchPassages(ctx, search.PassageSearchRequest{
-		Query: "quantum",
-		Limit: 10,
+	// Search must find p semantically ("quantum" aligns on dim 0).
+	res, err := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "quantum",
+		Limit:          10,
+		DisableKeyword: true,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.SemanticAvailable || len(res.Hits) == 0 || res.Hits[0].ChunkID != 2001 {
-		t.Fatalf("I7 bug: semantic search failed to match Ollama-embedded chunk: avail=%v reason=%q hits=%+v",
+	if !res.SemanticAvailable || len(res.Hits) == 0 || res.Hits[0].PaperID != p.ID {
+		t.Fatalf("I7 bug: semantic search failed to match Ollama-embedded paper: avail=%v reason=%q hits=%+v",
 			res.SemanticAvailable, res.DegradedReason, res.Hits)
 	}
 
@@ -557,18 +530,18 @@ func TestFixPipeline_I7_OllamaDigestUnifiedWriteAndSearch(t *testing.T) {
 	}
 	waitUntil(t, ctx, wake, "upgraded digest_v2_bbb embedding row", func() (bool, error) {
 		var countV2 int
-		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings WHERE chunk_id = 2001 AND model_id LIKE '%digest_v2_bbb%'`).Scan(&countV2); err != nil {
+		if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ? AND model_id LIKE '%digest_v2_bbb%'`, p.ID).Scan(&countV2); err != nil {
 			return false, err
 		}
 		return countV2 == 1, nil
 	})
 	// Verify v1 row was kept distinct and NOT overwritten/reused as v2.
 	var totalRows int
-	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM embeddings WHERE chunk_id = 2001`).Scan(&totalRows); err != nil {
+	if err := c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_embeddings WHERE paper_id = ?`, p.ID).Scan(&totalRows); err != nil {
 		t.Fatal(err)
 	}
 	if totalRows != 2 {
-		t.Fatalf("expected 2 distinct embedding rows (v1 + v2) for chunk 2001, got %d", totalRows)
+		t.Fatalf("expected 2 distinct paper_embedding rows (v1 + v2) for paper %s, got %d", p.ID, totalRows)
 	}
 }
 
@@ -636,19 +609,8 @@ func TestFixPipeline_I8_EmbeddingModelSwitchRecomputeAndDegradation(t *testing.T
 		t.Fatal(err)
 	}
 
-	p1 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Delta Paper", CitationKey: "d2026one"}
+	p1 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Delta Paper", Abstract: "obscure proof without keyword", CitationKey: "d2026one"}
 	if err := c.Library.CreatePaper(ctx, &p1); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (3001, ?, 'text', '1 Intro', 1, 'obscure proof without keyword', 5)
-		`, p1.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 3001, "obscure proof without keyword")
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -910,19 +872,8 @@ func TestFixPipeline_I20_EmbeddingErrorsRetryAndRecover(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	p1 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Retry Paper", CitationKey: "r2026one"}
+	p1 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Retry Paper", Abstract: "retryable embedding abstract", CitationKey: "r2026one"}
 	if err := c.Library.CreatePaper(ctx, &p1); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (4001, ?, 'text', '1 Intro', 1, 'retryable embedding chunk', 4)
-		`, p1.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 4001, "retryable embedding chunk")
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -955,19 +906,8 @@ func TestFixPipeline_I20_EmbeddingErrorsRetryAndRecover(t *testing.T) {
 
 	// Test 401 credential error -> must transition to failed with error_class=needs_user (NOT skipped!).
 	mode.Store(2)
-	p2 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Auth Error Paper", CitationKey: "a2026err"}
+	p2 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Auth Error Paper", Abstract: "auth failing abstract", CitationKey: "a2026err"}
 	if err := c.Library.CreatePaper(ctx, &p2); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(id, paper_id, kind, section_path, ordinal, text, token_count)
-			VALUES (4002, ?, 'text', '1 Intro', 1, 'auth failing chunk', 4)
-		`, p2.ID); err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, 4002, "auth failing chunk")
-	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p2.ID}, sched.PriorityInteractive, false); err != nil {

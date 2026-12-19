@@ -52,11 +52,13 @@ function collectControls(tpl: unknown, out: CapturedControl[] = []): CapturedCon
   const joined = maybe.strings.join(" ");
   if (joined.includes("<button") && joined.includes("@click=")) {
     const clickIdx = maybe.strings.findIndex((s) => s.includes("@click="));
+    const ariaIdx = maybe.strings.findIndex((s) => s.includes("aria-label="));
     const roleSwitch = joined.includes('role="switch"');
     const handler = clickIdx >= 0 ? maybe.values[clickIdx] : undefined;
+    const aria = ariaIdx >= 0 ? String(maybe.values[ariaIdx] ?? "") : "";
     if (typeof handler === "function") {
       if (roleSwitch) {
-        out.push({ kind: "toggle", label: joined, onToggle: handler as () => void });
+        out.push({ kind: "toggle", label: aria || joined, onToggle: handler as () => void });
       } else {
         const text = renderTemplateToText(tpl);
         out.push({ kind: "button", label: text.trim(), onClick: handler as () => void });
@@ -232,6 +234,13 @@ describe("SettingsParsersSection", () => {
           calls.push({ op: "secret.delete", input });
           secrets = [];
           return { slot: input.slot, deleted: true };
+        },
+      },
+      librarySetting: {
+        get: async () => ({ items: { "indexing.semantic_enabled": true } }),
+        set: async (input: { key: string; value: unknown }) => {
+          calls.push({ op: "library-setting.set", input });
+          return { key: input.key, value: input.value };
         },
       },
       model: {
@@ -505,6 +514,13 @@ describe("SettingsParsersSection", () => {
           return { slot: input.slot, deleted: true };
         },
       },
+      librarySetting: {
+        get: async () => ({ items: { "indexing.semantic_enabled": true } }),
+        set: async (input: { key: string; value: unknown }) => {
+          calls.push({ op: "library-setting.set", input });
+          return { key: input.key, value: input.value };
+        },
+      },
       model: {
         list: async () => ({
           models: [
@@ -620,11 +636,20 @@ describe("SettingsParsersSection", () => {
     // Close modal via Cancel, then verify toggling uninstalled reranker ALSO opens consent modal without setting.apply.
     const cancelModal = collectControls(renderParsersSection()).find((c) => c.kind === "button" && c.label.includes("Cancel"));
     cancelModal!.onClick?.();
-    const rerankToggle = collectControls(renderParsersSection()).find((c) => c.kind === "toggle");
+    const rerankToggle = collectControls(renderParsersSection()).find((c) => c.kind === "toggle" && c.label.includes("Cross-encoder reranking"));
     expect(rerankToggle).toBeDefined();
     rerankToggle!.onToggle?.();
     expect(calls.some((c) => c.op === "setting.apply")).toBe(false);
     expect(renderTemplateToText(renderParsersSection())).toContain("Confirm Model Download");
+
+    // Toggling per-library semantic index calls library-setting.set for indexing.semantic_enabled.
+    const cancelModal2 = collectControls(renderParsersSection()).find((c) => c.kind === "button" && c.label.includes("Cancel"));
+    cancelModal2!.onClick?.();
+    const semToggle = collectControls(renderParsersSection()).find((c) => c.kind === "toggle" && c.label.includes("Semantic Vector Index"));
+    expect(semToggle).toBeDefined();
+    semToggle!.onToggle?.();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.some((c) => c.op === "library-setting.set" && (c.input as { key: string; value: unknown }).key === "indexing.semantic_enabled" && (c.input as { value: unknown }).value === false)).toBe(true);
 
     // Clear Key on openai when llm_api_key fallback is configured deletes llm_api_key.
     const clearBtn = collectControls(renderParsersSection()).find((c) => c.kind === "button" && c.label.includes("Clear Key"));

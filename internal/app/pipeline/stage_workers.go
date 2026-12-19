@@ -57,7 +57,6 @@ func (st *Stages) Register(s *sched.Scheduler) error {
 		func() error { return sched.Register(s, newWorker(st.RunParseBuiltin)) },
 		func() error { return sched.Register(s, newWorker(st.RunParseGROBID)) },
 		func() error { return sched.Register(s, newWorkerWithTimeout(layoutJobTimeout, st.RunParseLayout)) },
-		func() error { return sched.Register(s, newWorker(st.RunChunk)) },
 		func() error { return sched.Register(s, newWorker(st.RunExtract)) },
 		func() error { return sched.Register(s, newWorker(st.RunCheckFiles)) },
 		func() error { return sched.Register(s, newWorker(st.RunTrashPurge)) },
@@ -104,11 +103,6 @@ func (st *Stages) RunParseGROBID(ctx context.Context, job *river.Job[ParseGROBID
 // RunParseLayout runs the layout (Docling/MinerU) parse stage.
 func (st *Stages) RunParseLayout(ctx context.Context, job *river.Job[ParseLayoutJobArgs]) error {
 	return st.deps().runParseLayoutStage(ctx, job)
-}
-
-// RunChunk runs the chunk stage.
-func (st *Stages) RunChunk(ctx context.Context, job *river.Job[ChunkJobArgs]) error {
-	return st.deps().runChunkStage(ctx, job)
 }
 
 // RunExtract runs the structured-extraction stage.

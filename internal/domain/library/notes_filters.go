@@ -8,19 +8,27 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/domain/library/query"
-	"github.com/signalridge/armari/internal/domain/model"
 )
 
+// Note is a Markdown note on a paper.
+type Note struct {
+	ID        string `json:"id"`
+	PaperID   string `json:"paperId"`
+	BodyMD    string `json:"bodyMd"`
+	CreatedAt int64  `json:"createdAt"`
+	UpdatedAt int64  `json:"updatedAt"`
+}
+
 // CreateNote creates a Markdown note on paperID and updates paper_fts in the same transaction.
-func (s *Store) CreateNote(ctx context.Context, paperID, bodyMD string) (model.Note, error) {
-	var created model.Note
+func (s *Store) CreateNote(ctx context.Context, paperID, bodyMD string) (Note, error) {
+	var created Note
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
 		var txErr error
 		created, txErr = CreateNoteTx(ctx, tx, s.nowMilli(), paperID, bodyMD)
 		return txErr
 	})
 	if err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
 
 	s.notifyPapersChanged(paperID)
@@ -29,14 +37,14 @@ func (s *Store) CreateNote(ctx context.Context, paperID, bodyMD string) (model.N
 
 // CreateNoteTx creates a Markdown note on paperID and updates paper_fts inside
 // an existing transaction.
-func CreateNoteTx(ctx context.Context, tx *sql.Tx, nowMilli int64, paperID, bodyMD string) (model.Note, error) {
+func CreateNoteTx(ctx context.Context, tx *sql.Tx, nowMilli int64, paperID, bodyMD string) (Note, error) {
 	return CreateNoteWithOriginTx(ctx, tx, nowMilli, paperID, bodyMD, "user")
 }
 
 // CreateNoteWithOriginTx creates a Markdown note while recording caller origin.
-func CreateNoteWithOriginTx(ctx context.Context, tx *sql.Tx, nowMilli int64, paperID, bodyMD, origin string) (model.Note, error) {
+func CreateNoteWithOriginTx(ctx context.Context, tx *sql.Tx, nowMilli int64, paperID, bodyMD, origin string) (Note, error) {
 	if paperID == "" {
-		return model.Note{}, fmt.Errorf("%w: paperID is required", ErrInvalidInput)
+		return Note{}, fmt.Errorf("%w: paperID is required", ErrInvalidInput)
 	}
 	origin = strings.TrimSpace(origin)
 	if origin == "" {
@@ -44,25 +52,25 @@ func CreateNoteWithOriginTx(ctx context.Context, tx *sql.Tx, nowMilli int64, pap
 	}
 	id, err := newID()
 	if err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
 
 	if err := ensurePaperExistsTx(ctx, tx, paperID); err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO notes (id, paper_id, body_md, origin, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
 		id, paperID, bodyMD, origin, nowMilli, nowMilli,
 	); err != nil {
-		return model.Note{}, fmt.Errorf("library: insert note: %w", err)
+		return Note{}, fmt.Errorf("library: insert note: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, nowMilli, paperID); err != nil {
-		return model.Note{}, fmt.Errorf("library: touch paper updated_at: %w", err)
+		return Note{}, fmt.Errorf("library: touch paper updated_at: %w", err)
 	}
 	if err := syncPaperFTSTx(ctx, tx, paperID); err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
-	return model.Note{
+	return Note{
 		ID:        id,
 		PaperID:   paperID,
 		BodyMD:    bodyMD,
@@ -72,32 +80,32 @@ func CreateNoteWithOriginTx(ctx context.Context, tx *sql.Tx, nowMilli int64, pap
 }
 
 // ListNotesTx returns all notes for paperID inside an active transaction ordered by creation time.
-func (s *Store) ListNotesTx(ctx context.Context, tx *sql.Tx, paperID string) ([]model.Note, error) {
+func (s *Store) ListNotesTx(ctx context.Context, tx *sql.Tx, paperID string) ([]Note, error) {
 	return listNotesWithQuery(ctx, tx, paperID)
 }
 
-func getNoteBy(ctx context.Context, q rowQueryer, id string) (model.Note, int64, error) {
-	var n model.Note
+func getNoteBy(ctx context.Context, q rowQueryer, id string) (Note, int64, error) {
+	var n Note
 	var rev int64
 	err := q.QueryRowContext(ctx,
 		`SELECT id, paper_id, body_md, created_at, updated_at, revision FROM notes WHERE id = ?`, id,
 	).Scan(&n.ID, &n.PaperID, &n.BodyMD, &n.CreatedAt, &n.UpdatedAt, &rev)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Note{}, 0, ErrNotFound
+		return Note{}, 0, ErrNotFound
 	}
 	if err != nil {
-		return model.Note{}, 0, fmt.Errorf("library: get note %s: %w", id, err)
+		return Note{}, 0, fmt.Errorf("library: get note %s: %w", id, err)
 	}
 	return n, rev, nil
 }
 
 // ListNotes returns all notes for paperID ordered by creation time.
-func (s *Store) ListNotes(ctx context.Context, paperID string) ([]model.Note, error) {
+func (s *Store) ListNotes(ctx context.Context, paperID string) ([]Note, error) {
 	return listNotesWithQuery(ctx, s.db.Reader(), paperID)
 }
 
 // ListNotesTx returns all notes for paperID inside an existing transaction.
-func ListNotesTx(ctx context.Context, tx *sql.Tx, paperID string) ([]model.Note, error) {
+func ListNotesTx(ctx context.Context, tx *sql.Tx, paperID string) ([]Note, error) {
 	return listNotesWithQuery(ctx, tx, paperID)
 }
 
@@ -105,7 +113,7 @@ type rowsQueryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-func listNotesWithQuery(ctx context.Context, q rowsQueryer, paperID string) ([]model.Note, error) {
+func listNotesWithQuery(ctx context.Context, q rowsQueryer, paperID string) ([]Note, error) {
 	rows, err := q.QueryContext(ctx,
 		`SELECT id, paper_id, body_md, created_at, updated_at FROM notes WHERE paper_id = ? ORDER BY created_at ASC, id ASC`,
 		paperID,
@@ -115,9 +123,9 @@ func listNotesWithQuery(ctx context.Context, q rowsQueryer, paperID string) ([]m
 	}
 	defer rows.Close()
 
-	var out []model.Note
+	var out []Note
 	for rows.Next() {
-		var n model.Note
+		var n Note
 		if err := rows.Scan(&n.ID, &n.PaperID, &n.BodyMD, &n.CreatedAt, &n.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("library: scan note: %w", err)
 		}
@@ -130,15 +138,15 @@ func listNotesWithQuery(ctx context.Context, q rowsQueryer, paperID string) ([]m
 }
 
 // UpdateNote updates a note's Markdown body and syncs paper_fts in the same transaction.
-func (s *Store) UpdateNote(ctx context.Context, id, bodyMD string) (model.Note, error) {
-	var updated model.Note
+func (s *Store) UpdateNote(ctx context.Context, id, bodyMD string) (Note, error) {
+	var updated Note
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
 		var txErr error
 		updated, txErr = UpdateNoteTx(ctx, tx, s.nowMilli(), id, bodyMD)
 		return txErr
 	})
 	if err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
 
 	s.notifyPapersChanged(updated.PaperID)
@@ -147,29 +155,29 @@ func (s *Store) UpdateNote(ctx context.Context, id, bodyMD string) (model.Note, 
 
 // UpdateNoteTx updates a note's Markdown body and syncs paper_fts inside an
 // existing transaction.
-func UpdateNoteTx(ctx context.Context, tx *sql.Tx, nowMilli int64, id, bodyMD string) (model.Note, error) {
+func UpdateNoteTx(ctx context.Context, tx *sql.Tx, nowMilli int64, id, bodyMD string) (Note, error) {
 	if id == "" {
-		return model.Note{}, fmt.Errorf("%w: note id is required", ErrInvalidInput)
+		return Note{}, fmt.Errorf("%w: note id is required", ErrInvalidInput)
 	}
 	var paperID string
 	err := tx.QueryRowContext(ctx, `SELECT paper_id FROM notes WHERE id = ?`, id).Scan(&paperID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Note{}, ErrNotFound
+		return Note{}, ErrNotFound
 	}
 	if err != nil {
-		return model.Note{}, fmt.Errorf("library: load note %s: %w", id, err)
+		return Note{}, fmt.Errorf("library: load note %s: %w", id, err)
 	}
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE notes SET body_md = ?, updated_at = ? WHERE id = ?`,
 		bodyMD, nowMilli, id,
 	); err != nil {
-		return model.Note{}, fmt.Errorf("library: update note %s: %w", id, err)
+		return Note{}, fmt.Errorf("library: update note %s: %w", id, err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE papers SET updated_at = ? WHERE id = ?`, nowMilli, paperID); err != nil {
-		return model.Note{}, fmt.Errorf("library: touch paper updated_at: %w", err)
+		return Note{}, fmt.Errorf("library: touch paper updated_at: %w", err)
 	}
 	if err := syncPaperFTSTx(ctx, tx, paperID); err != nil {
-		return model.Note{}, err
+		return Note{}, err
 	}
 	n, _, err := getNoteBy(ctx, tx, id)
 	return n, err

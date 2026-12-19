@@ -15,7 +15,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -718,14 +717,7 @@ func handleMetadataApply(ctx context.Context, deps MetadataDeps, cache *candidat
 			if err != nil {
 				return applyRef{}, mapDomainError(err)
 			}
-
-			if strings.TrimSpace(updated.Abstract) != "" || patch.Abstract != nil {
-				beforeIDs, _ := collectChunkIDsWhereTx(ctx, tx, `paper_id = ? AND kind = ?`, updated.ID, chunk.KindAbstract)
-				if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, updated.ID, updated.Abstract, chunk.Options{}); err != nil {
-					return applyRef{}, errs.Wrap(errs.CodeInternal, "replace abstract chunks", err)
-				}
-				removedAbstractIDs = beforeIDs
-			}
+			_ = removedAbstractIDs
 
 			var jobs []model.Job
 			if j, ok, err := deps.enqueueEmbedTx(ctx, tx, updated.ID); err != nil {

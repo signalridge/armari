@@ -94,9 +94,7 @@ function isLibraryEmptyState(): boolean {
   if (lib.loading) return false;
   const hasQuery = lib.query.trim().length > 0;
   if (hasQuery) {
-    return lib.searchGrouping === "passage"
-      ? lib.passageHits.length === 0
-      : lib.searchHits.length === 0;
+    return lib.searchHits.length === 0;
   }
   return lib.items.length === 0;
 }

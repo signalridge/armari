@@ -924,27 +924,36 @@ func evalOneMode(
 			byLang[langKey] = langAcc
 		}
 
+		if len(q.RelevantPapers) == 0 && len(q.ExpectedQuotes) == 0 {
+			continue
+		}
+		res, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{
+			Query:           q.Query,
+			Limit:           10,
+			DisableKeyword:  disableKeyword,
+			DisableSemantic: disableSemantic,
+		})
+		if err == nil && matchAny && len(res.Hits) == 0 {
+			if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
+				res, err = searcher.SearchPapers(ctx, search.PaperSearchRequest{
+					Query:           relaxed,
+					Limit:           10,
+					DisableKeyword:  disableKeyword,
+					DisableSemantic: disableSemantic,
+				})
+			}
+		}
+		if err != nil {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s: %w", modeName, q.ID, err)
+		}
+		if !disableSemantic && !res.SemanticAvailable {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s semantic search degraded: %s", modeName, q.ID, res.DegradedReason)
+		}
+		if !disableSemantic && strings.Contains(res.DegradedReason, "rerank") {
+			return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s query %s reranker degraded: %s", modeName, q.ID, res.DegradedReason)
+		}
+
 		if len(q.RelevantPapers) > 0 {
-			res, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{
-				Query:           q.Query,
-				Limit:           10,
-				DisableKeyword:  disableKeyword,
-				DisableSemantic: disableSemantic,
-			})
-			if err == nil && matchAny && len(res.Hits) == 0 {
-				if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
-					res, err = searcher.SearchPapers(ctx, search.PaperSearchRequest{Query: relaxed, Limit: 10, DisableKeyword: disableKeyword, DisableSemantic: disableSemantic})
-				}
-			}
-			if err != nil {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s: %w", modeName, q.ID, err)
-			}
-			if !disableSemantic && !res.SemanticAvailable {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s semantic search degraded: %s", modeName, q.ID, res.DegradedReason)
-			}
-			if !disableSemantic && strings.Contains(res.DegradedReason, "rerank") {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s paper query %s reranker degraded: %s", modeName, q.ID, res.DegradedReason)
-			}
 			retrieved := make([]string, len(res.Hits))
 			for i, h := range res.Hits {
 				retrieved[i] = h.PaperID
@@ -971,29 +980,11 @@ func evalOneMode(
 		}
 
 		if len(q.ExpectedQuotes) > 0 {
-			pres, err := searcher.SearchPassages(ctx, search.PassageSearchRequest{
-				Query:           q.Query,
-				Limit:           10,
-				DisableKeyword:  disableKeyword,
-				DisableSemantic: disableSemantic,
-			})
-			if err == nil && matchAny && len(pres.Hits) == 0 {
-				if relaxed, _, ok := search.MatchAnyQuery(q.Query); ok {
-					pres, err = searcher.SearchPassages(ctx, search.PassageSearchRequest{Query: relaxed, Limit: 10, DisableKeyword: disableKeyword, DisableSemantic: disableSemantic})
+			var passTexts []string
+			for _, h := range res.Hits {
+				for _, sn := range h.Snippets {
+					passTexts = append(passTexts, sn.Text)
 				}
-			}
-			if err != nil {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s passage query %s: %w", modeName, q.ID, err)
-			}
-			if !disableSemantic && !pres.SemanticAvailable {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s passage query %s semantic search degraded: %s", modeName, q.ID, pres.DegradedReason)
-			}
-			if !disableSemantic && strings.Contains(pres.DegradedReason, "rerank") {
-				return ModeMetrics{}, nil, nil, nil, fmt.Errorf("eval %s passage query %s reranker degraded: %s", modeName, q.ID, pres.DegradedReason)
-			}
-			passTexts := make([]string, len(pres.Hits))
-			for i, h := range pres.Hits {
-				passTexts[i] = h.Text
 			}
 			rec1, _ := PassageRecallAndMRR(passTexts, q.ExpectedQuotes, 1)
 			rec5, _ := PassageRecallAndMRR(passTexts, q.ExpectedQuotes, 5)
@@ -1056,14 +1047,14 @@ func RunPerfBench(
 		iterations = 40
 	}
 
-	var papers, fulltext, chunks int
+	var papers, fulltext, docCount int
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM papers WHERE deleted_at IS NULL`).Scan(&papers); err != nil {
 		return nil, err
 	}
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT paper_id) FROM attachments`).Scan(&fulltext); err != nil {
 		return nil, err
 	}
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks`).Scan(&chunks); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docCount); err != nil {
 		return nil, err
 	}
 
@@ -1075,12 +1066,13 @@ func RunPerfBench(
 		return nil, fmt.Errorf("load vector index: %w", err)
 	}
 	loadDur := time.Since(loadStart)
-	if chunks > 0 && idx.Len() == 0 {
-		return nil, fmt.Errorf("vector index loaded 0 vectors for model %q (chunks=%d)", emb.ModelID(), chunks)
+	if docCount > 0 && idx.Len() == 0 {
+		return nil, fmt.Errorf("vector index loaded 0 vectors for model %q (paper_docs=%d)", emb.ModelID(), docCount)
 	}
 
 	cachedEmb := newCachedEmbedder(emb)
 	searcher, err := search.New(db, search.Options{
+		BodyReadDB:   db,
 		Embedder:     cachedEmb,
 		VectorIndex:  idx,
 		VectorSource: src,
@@ -1166,12 +1158,12 @@ func RunPerfBench(
 		filtDurs = append(filtDurs, time.Since(t0))
 	}
 
-	// 5. Passage hybrid search with max_tokens=2000.
+	// 5. Forest + excerpt hybrid search.
 	passDurs := make([]time.Duration, 0, iterations)
 	for i := 0; i < iterations; i++ {
 		q := unfilteredQueries[i%len(unfilteredQueries)]
 		t0 := time.Now()
-		if _, err := searcher.SearchPassages(ctx, search.PassageSearchRequest{Query: q, MaxTokens: 2000}); err != nil {
+		if _, err := searcher.SearchPapers(ctx, search.PaperSearchRequest{Query: q, Mode: search.SearchModeForest, Limit: 10}); err != nil {
 			return nil, err
 		}
 		passDurs = append(passDurs, time.Since(t0))
@@ -1180,7 +1172,7 @@ func RunPerfBench(
 	rep := &PerfReport{
 		Papers:           papers,
 		FulltextPapers:   fulltext,
-		Chunks:           chunks,
+		Chunks:           docCount,
 		VectorLoadMS:     float64(loadDur.Microseconds()) / 1000.0,
 		MetadataFilter:   SummarizeLatencies(metaDurs),
 		MetadataHasPDF:   SummarizeLatencies(hasPDFDurs),
@@ -1191,7 +1183,7 @@ func RunPerfBench(
 
 	// 6. Optional Ollama end-to-end measurement (only recorded, no target).
 	if ollamaEmb != nil {
-		if chunks > 0 && idx.Dim() > 0 && ollamaEmb.Dim() != idx.Dim() {
+		if docCount > 0 && idx.Dim() > 0 && ollamaEmb.Dim() != idx.Dim() {
 			return nil, fmt.Errorf("ollama end-to-end dimension mismatch: embedder dim=%d, vector index dim=%d", ollamaEmb.Dim(), idx.Dim())
 		}
 		e2eIdx := vindex.VectorIndex(idx)
@@ -1219,7 +1211,7 @@ func RunPerfBench(
 			if err != nil {
 				return nil, err
 			}
-			if chunks > 0 && !res.SemanticAvailable {
+			if docCount > 0 && !res.SemanticAvailable {
 				return nil, fmt.Errorf("ollama end-to-end search degraded: %s", res.DegradedReason)
 			}
 			e2eDurs = append(e2eDurs, time.Since(t0))

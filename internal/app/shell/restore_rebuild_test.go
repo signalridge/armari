@@ -154,11 +154,11 @@ func TestI1RealRestoreTriggersDefaultSchedulerRebuildOnce(t *testing.T) {
 			Limit: 10,
 		})
 		if sErr == nil && len(hits.Hits) == 1 {
-			passages, pErr := c.SearcherInstance().SearchPassages(ctx, search.PassageSearchRequest{
+			absHits, pErr := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{
 				Query: "UniqueRestoreAbstractTokenABC",
 				Limit: 10,
 			})
-			if pErr == nil && len(passages.Hits) > 0 {
+			if pErr == nil && len(absHits.Hits) > 0 {
 				return
 			}
 		}

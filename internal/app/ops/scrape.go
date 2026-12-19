@@ -14,7 +14,6 @@ import (
 
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/pipeline"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/privacy"
@@ -1093,13 +1092,6 @@ func executeScrapeApplyPlanInTx(
 	}
 
 	var removedAbstractIDs []int64
-	if strings.TrimSpace(updated.Abstract) != "" || patch.Abstract != nil {
-		beforeIDs, _ := collectChunkIDsWhereTx(ctx, tx, `paper_id = ? AND kind = ?`, updated.ID, chunk.KindAbstract)
-		if _, err := chunk.ReplacePaperAbstractTx(ctx, tx, updated.ID, updated.Abstract, chunk.Options{}); err != nil {
-			return model.Paper{}, 0, nil, nil, errs.Wrap(errs.CodeInternal, "replace abstract chunks", err)
-		}
-		removedAbstractIDs = beforeIDs
-	}
 
 	var jobs []model.Job
 	if j, ok, err := deps.enqueueEmbedTx(ctx, tx, updated.ID); err != nil {

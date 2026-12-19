@@ -49,7 +49,7 @@ func (d DaemonInvoker) Invoke(ctx context.Context, caller op.Caller, name string
 	}
 	sort.Strings(scopes)
 
-	out, err := client.Invoke(ctx, daemon.Caller{
+	resp, err := client.InvokeRich(ctx, daemon.Caller{
 		Transport: string(caller.Transport),
 		LibraryID: caller.LibraryID,
 		Subject:   caller.Principal,
@@ -59,7 +59,14 @@ func (d DaemonInvoker) Invoke(ctx context.Context, caller op.Caller, name string
 	if err != nil {
 		return op.InvokeResult{}, err
 	}
-	return op.InvokeResult{JSON: out}, nil
+	res := op.InvokeResult{JSON: resp.JSON}
+	if len(resp.AttachmentData) > 0 {
+		res.Attachment = &op.Attachment{
+			MIME: resp.AttachmentMIME,
+			Data: resp.AttachmentData,
+		}
+	}
+	return res, nil
 }
 
 // StdioOptions configures the registry-driven `armari mcp` stdio thin client.

@@ -18,7 +18,6 @@ const (
 	KindParseBuiltin         = "parse.builtin"
 	KindParseGROBID          = "parse.grobid"
 	KindParseLayout          = "parse.layout"
-	KindChunk                = "chunk"
 	KindEmbed                = "embed"
 	KindExtract              = "extract"
 	KindCheckFiles           = "check_files"
@@ -240,45 +239,10 @@ func (a ParseLayoutJobArgs) InsertOpts() river.InsertOpts {
 	}
 }
 
-// ChunkJobArgs chunks a current parsed document and syncs FTS + embeddings (spec.md §8.1, §8.6).
-type ChunkJobArgs struct {
-	PaperID        string `json:"paperId" river:"unique"`
-	AttachmentID   string `json:"attachmentId,omitempty" river:"unique"`
-	DocID          string `json:"docId,omitempty" river:"unique"`
-	ChunkerVersion string `json:"chunkerVersion,omitempty" river:"unique"`
-	SkipEmbed      bool   `json:"skipEmbed,omitempty"`
-}
-
-// Kind implements river.JobArgs.
-func (ChunkJobArgs) Kind() string { return KindChunk }
-
-// GetPaperID implements PaperArgs.
-func (a ChunkJobArgs) GetPaperID() string { return a.PaperID }
-
-// GetDocKey implements PaperArgs.
-func (a ChunkJobArgs) GetDocKey() string {
-	return firstNonEmptyStr(a.PaperID, a.AttachmentID, a.DocID)
-}
-
-// InsertOpts provides default River insert options for chunk jobs.
-func (a ChunkJobArgs) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{
-		Queue:    sched.QueueParse,
-		Priority: sched.PriorityBackground,
-		Tags:     sched.PaperTags(a.PaperID),
-		UniqueOpts: river.UniqueOpts{
-			ByArgs:  true,
-			ByState: sched.ActiveUniqueStates,
-		},
-	}
-}
-
-// EmbedJobArgs is the River job payload for the embedding stage (spec.md §8.1, §9.4).
+// EmbedJobArgs is the River job payload for the paper-level embedding stage (Spec §5.1).
 type EmbedJobArgs struct {
-	PaperID      string `json:"paperId" river:"unique"`
-	AttachmentID string `json:"attachmentId,omitempty"`
-	DocID        string `json:"docId,omitempty"`
-	ModelID      string `json:"modelId,omitempty" river:"unique"`
+	PaperID string `json:"paperId" river:"unique"`
+	ModelID string `json:"modelId,omitempty" river:"unique"`
 }
 
 // Kind implements river.JobArgs.
@@ -839,16 +803,10 @@ func BuildJobArgs(in EnqueueInput) (river.JobArgs, sched.JobMeta, error) {
 			AttachmentSHA256: sha,
 			Parser:           first(common.Parser, "layout"),
 		}
-	case KindChunk:
-		args = ChunkJobArgs{
-			PaperID:      paperID,
-			AttachmentID: attID,
-		}
 	case KindEmbed:
 		args = EmbedJobArgs{
-			PaperID:      paperID,
-			AttachmentID: attID,
-			ModelID:      first(common.ModelCamel, common.ModelSnake),
+			PaperID: paperID,
+			ModelID: first(common.ModelCamel, common.ModelSnake),
 		}
 	case KindExtract:
 		runTag := common.RunTag

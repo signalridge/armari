@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/model"
 )
 
@@ -61,7 +60,6 @@ func (s *Store) ApplyEnrichmentTx(ctx context.Context, tx *sql.Tx, id string, so
 		return model.Paper{}, err
 	}
 
-	prevTitle := cur.Title
 	extra := cloneAnyMap(cur.Extra)
 	fs := cloneStringMap(cur.FieldSources)
 	isLocked := func(field string) bool {
@@ -307,11 +305,6 @@ func (s *Store) ApplyEnrichmentTx(ctx context.Context, tx *sql.Tx, id string, so
 	}
 	if ftsDirty && cur.DeletedAt == nil {
 		if err := syncPaperFTSTx(ctx, tx, cur.ID); err != nil {
-			return model.Paper{}, err
-		}
-	}
-	if cur.Title != prevTitle {
-		if err := chunk.UpdatePaperTitleContentHashesTx(ctx, tx, cur.ID, cur.Title); err != nil {
 			return model.Paper{}, err
 		}
 	}

@@ -7,7 +7,6 @@ export type SidebarSelection =
   | { kind: "smartFilter"; filterId: string; name: string; query: string };
 
 export type LibraryViewMode = "list" | "table";
-export type SearchGrouping = "paper" | "passage";
 export type DetailTab = "info" | "annotations" | "notes" | "card" | "refs";
 
 export type LibrarySortKey =

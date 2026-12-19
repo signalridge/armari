@@ -269,29 +269,40 @@ func initTestDB(t *testing.T) (dbPath string, writer *sql.DB, reader *sql.DB, pa
 	dbPath = filepath.Join(t.TempDir(), "armari.db")
 	writer = openTestSQLite(t, dbPath)
 
-	schemaSQL, err := migrations.FS.ReadFile("0001_init.sql")
-	if err != nil {
-		t.Fatalf("read migration: %v", err)
-	}
-	if _, err := writer.Exec(string(schemaSQL)); err != nil {
-		t.Fatalf("apply migration: %v", err)
+	for _, name := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		schemaSQL, err := migrations.FS.ReadFile(name)
+		if err != nil {
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		if _, err := writer.Exec(string(schemaSQL)); err != nil {
+			t.Fatalf("apply migration %s: %v", name, err)
+		}
 	}
 
 	reader = openTestSQLite(t, dbPath)
 
+	paperID = insertPaper(t, writer, 1, "Test Paper 1", false)
+	return dbPath, writer, reader, paperID
+}
+
+func insertPaper(t *testing.T, db *sql.DB, seq int64, title string, deleted bool) string {
+	t.Helper()
 	id, err := uuid.NewV7()
 	if err != nil {
 		t.Fatal(err)
 	}
-	paperID = id.String()
 	now := time.Now().UnixMilli()
-	if _, err := writer.Exec(
-		`INSERT INTO papers (id, seq, title, added_at, updated_at) VALUES (?, 1, 'Test Paper', ?, ?)`,
-		paperID, now, now,
-	); err != nil {
-		t.Fatalf("insert paper: %v", err)
+	var delAt any
+	if deleted {
+		delAt = now
 	}
-	return dbPath, writer, reader, paperID
+	if _, err := db.Exec(
+		`INSERT INTO papers (id, seq, title, added_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		id.String(), seq, title, now, now, delAt,
+	); err != nil {
+		t.Fatalf("insert paper seq=%d: %v", seq, err)
+	}
+	return id.String()
 }
 
 func insertModel(t *testing.T, db *sql.DB, modelID string, dim int) {
@@ -305,24 +316,7 @@ func insertModel(t *testing.T, db *sql.DB, modelID string, dim int) {
 	}
 }
 
-func insertChunk(t *testing.T, db *sql.DB, paperID string, ordinal int, text string) int64 {
-	t.Helper()
-	res, err := db.Exec(
-		`INSERT INTO chunks (paper_id, kind, section_path, ordinal, text, token_count)
-		 VALUES (?, 'text', 'Introduction', ?, ?, 10)`,
-		paperID, ordinal, text,
-	)
-	if err != nil {
-		t.Fatalf("insert chunk: %v", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return id
-}
-
-func upsertEmbeddingTx(t *testing.T, db *sql.DB, chunkID int64, modelID string, vec []int8) {
+func upsertEmbeddingTx(t *testing.T, db *sql.DB, paperID, modelID string, vec []int8) {
 	t.Helper()
 	tx, err := db.Begin()
 	if err != nil {
@@ -330,23 +324,7 @@ func upsertEmbeddingTx(t *testing.T, db *sql.DB, chunkID int64, modelID string, 
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if err := UpsertEmbedding(context.Background(), tx, chunkID, modelID, "hash", vec); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func deleteEmbeddingTx(t *testing.T, db *sql.DB, chunkID int64, modelID string) {
-	t.Helper()
-	tx, err := db.Begin()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if err := DeleteEmbedding(context.Background(), tx, chunkID, modelID); err != nil {
+	if err := UpsertPaperEmbedding(context.Background(), tx, paperID, modelID, "hash", vec, time.Now().UnixMilli()); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -359,27 +337,32 @@ type countingSource struct {
 	scans int
 }
 
-func (c *countingSource) ScanAll(ctx context.Context, modelID string, fn func(chunkID int64, vec []int8) error) error {
+func (c *countingSource) ScanAll(ctx context.Context, modelID string, fn func(paperSeq int64, vec []int8) error) error {
 	c.scans++
 	return c.inner.ScanAll(ctx, modelID, fn)
 }
 
 func TestFlatSQLiteEnsureLoadedAndInProcessMutations(t *testing.T) {
 	ctx := context.Background()
-	_, writer, reader, paperID := initTestDB(t)
+	_, writer, reader, p1 := initTestDB(t)
+	p2 := insertPaper(t, writer, 2, "Test Paper 2", false)
+	p3 := insertPaper(t, writer, 3, "Test Paper 3", false)
+	pDeleted := insertPaper(t, writer, 4, "Deleted Paper", true)
+	_ = p3
 
 	const modelA = "ollama/qwen3-embedding:0.6b#d=4"
 	const modelB = "ollama/other-model#d=4"
 	insertModel(t, writer, modelA, 4)
 	insertModel(t, writer, modelB, 4)
 
-	c1 := insertChunk(t, writer, paperID, 1, "chunk 1")
-	c2 := insertChunk(t, writer, paperID, 2, "chunk 2")
-	c3 := insertChunk(t, writer, paperID, 3, "chunk 3")
-
-	upsertEmbeddingTx(t, writer, c1, modelA, []int8{10, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, c2, modelA, []int8{5, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, c1, modelB, []int8{127, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p1, modelA, []int8{10, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p2, modelA, []int8{5, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, pDeleted, modelA, []int8{120, 0, 0, 0})
+	// Hard-deleting a paper cascades its paper_embeddings row via FK ON DELETE CASCADE.
+	if _, err := writer.Exec(`DELETE FROM papers WHERE id = ?`, pDeleted); err != nil {
+		t.Fatal(err)
+	}
+	upsertEmbeddingTx(t, writer, p1, modelB, []int8{127, 0, 0, 0})
 
 	src := &countingSource{inner: NewSQLSource(reader)}
 	idx := NewFlat(4)
@@ -390,7 +373,7 @@ func TestFlatSQLiteEnsureLoadedAndInProcessMutations(t *testing.T) {
 		t.Fatalf("initial load: len=%d model=%q scans=%d, want 2/%q/1", idx.Len(), idx.LoadedModel(), src.scans, modelA)
 	}
 
-	// Second EnsureLoaded for the same model must perform zero SQL scans (spec.md §9.3).
+	// Second EnsureLoaded for the same model must perform zero SQL scans.
 	if err := idx.EnsureLoaded(ctx, src, modelA); err != nil {
 		t.Fatalf("repeat EnsureLoaded: %v", err)
 	}
@@ -398,25 +381,25 @@ func TestFlatSQLiteEnsureLoadedAndInProcessMutations(t *testing.T) {
 		t.Fatalf("EnsureLoaded polled SQLite again: scans=%d, want 1", src.scans)
 	}
 
-	// Resident daemon updates the in-memory index directly on mutation.
-	if err := idx.UpsertForModel(modelA, c3, []int8{20, 0, 0, 0}); err != nil {
-		t.Fatalf("UpsertForModel c3: %v", err)
+	// Resident daemon updates the in-memory index directly by paper.seq on mutation.
+	if err := idx.UpsertForModel(modelA, 3, []int8{20, 0, 0, 0}); err != nil {
+		t.Fatalf("UpsertForModel seq=3: %v", err)
 	}
-	if err := idx.UpsertForModel(modelA, c2, []int8{30, 0, 0, 0}); err != nil {
-		t.Fatalf("UpsertForModel c2: %v", err)
+	if err := idx.UpsertForModel(modelA, 2, []int8{30, 0, 0, 0}); err != nil {
+		t.Fatalf("UpsertForModel seq=2: %v", err)
 	}
 	// Upsert for a non-loaded model is a no-op.
-	if err := idx.UpsertForModel(modelB, c1, []int8{100, 0, 0, 0}); err != nil {
+	if err := idx.UpsertForModel(modelB, 1, []int8{100, 0, 0, 0}); err != nil {
 		t.Fatalf("UpsertForModel other model: %v", err)
 	}
-	idx.DeleteBatch([]int64{c1})
+	idx.DeleteBatch([]int64{1})
 
 	hits, err := idx.Search([]int8{10, 0, 0, 0}, 10, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(hits) != 2 || hits[0].ID != c2 || hits[0].Score != 300 || hits[1].ID != c3 || hits[1].Score != 200 {
-		t.Fatalf("post-mutation hits = %+v, want [c2(300), c3(200)]", hits)
+	if len(hits) != 2 || hits[0].ID != 2 || hits[0].Score != 300 || hits[1].ID != 3 || hits[1].Score != 200 {
+		t.Fatalf("post-mutation hits = %+v, want [seq=2(300), seq=3(200)]", hits)
 	}
 
 	// Reset unloads the index so the next EnsureLoaded scans SQLite again.
@@ -432,94 +415,27 @@ func TestFlatSQLiteEnsureLoadedAndInProcessMutations(t *testing.T) {
 	}
 }
 
-func TestStoreCascadeDeleteHelpers(t *testing.T) {
+func TestStorePaperEmbeddingHelpers(t *testing.T) {
 	ctx := context.Background()
-	_, writer, reader, paperID := initTestDB(t)
+	_, writer, reader, p1 := initTestDB(t)
+	p2 := insertPaper(t, writer, 2, "Test Paper 2", false)
 
 	const modelA = "ollama/qwen3-embedding:0.6b#d=4"
 	const modelB = "ollama/other#d=4"
 	insertModel(t, writer, modelA, 4)
 	insertModel(t, writer, modelB, 4)
 
-	now := time.Now().UnixMilli()
-	attID, docID := "att-1", "doc-1"
-	if _, err := writer.Exec(
-		`INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
-		 VALUES (?, ?, 'main', 'managed', 'p/a.pdf', 'application/pdf', 'abc', 10, 10, 'ok', ?)`,
-		attID, paperID, now,
-	); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := writer.Exec(
-		`INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-		 VALUES (?, ?, 'abc', 'pdftext', '1', 'cfg', 'ok', 1, '/tmp/a', ?)`,
-		docID, attID, now,
-	); err != nil {
-		t.Fatal(err)
-	}
+	upsertEmbeddingTx(t, writer, p1, modelA, []int8{1, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p1, modelB, []int8{2, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p2, modelA, []int8{3, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p2, modelB, []int8{4, 0, 0, 0})
 
-	res, err := writer.Exec(
-		`INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count)
-		 VALUES (?, ?, ?, 'text', 'Intro', 1, 'doc chunk', 5)`,
-		paperID, attID, docID,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cDoc, _ := res.LastInsertId()
-
-	res, err = writer.Exec(
-		`INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count)
-		 VALUES (?, ?, NULL, 'annotation', '', 2, 'att chunk', 5)`,
-		paperID, attID,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cAtt, _ := res.LastInsertId()
-	cStandalone := insertChunk(t, writer, paperID, 3, "abstract chunk")
-
-	upsertEmbeddingTx(t, writer, cDoc, modelA, []int8{1, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, cAtt, modelA, []int8{2, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, cStandalone, modelA, []int8{3, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, cStandalone, modelB, []int8{4, 0, 0, 0})
-
-	// Delete by doc.
+	// Delete single (paper_id, model_id).
 	tx, err := writer.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := DeleteEmbeddingsByDoc(ctx, tx, docID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM parsed_docs WHERE id = ?`, docID); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-
-	// Delete remaining attachment chunk by attachment.
-	tx, err = writer.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := DeleteEmbeddingsByAttachment(ctx, tx, attID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = ?`, attID); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-
-	// Delete by chunk removes both modelA and modelB for cStandalone.
-	tx, err = writer.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := DeleteEmbeddingsByChunk(ctx, tx, cStandalone); err != nil {
+	if err := DeletePaperEmbedding(ctx, tx, p1, modelA); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -531,23 +447,23 @@ func TestStoreCascadeDeleteHelpers(t *testing.T) {
 	if err := idxA.Load(ctx, src, modelA); err != nil {
 		t.Fatal(err)
 	}
-	if idxA.Len() != 0 {
-		t.Fatalf("idxA.Len() = %d, want 0", idxA.Len())
+	if idxA.Len() != 1 {
+		t.Fatalf("idxA.Len() = %d, want 1", idxA.Len())
 	}
 
-	// Verify DeleteEmbeddingsByPaper, DeleteEmbeddingsByModel, and nil tx checks.
-	upsertEmbeddingTx(t, writer, cStandalone, modelB, []int8{5, 0, 0, 0})
+	// DeleteEmbeddingsByPaper removes remaining rows for p2.
 	tx, err = writer.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := DeleteEmbeddingsByPaper(ctx, tx, paperID); err != nil {
+	if err := DeleteEmbeddingsByPaper(ctx, tx, p2); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	upsertEmbeddingTx(t, writer, cStandalone, modelB, []int8{5, 0, 0, 0})
+
+	// DeleteEmbeddingsByModel removes remaining modelB rows.
 	tx, err = writer.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -558,40 +474,39 @@ func TestStoreCascadeDeleteHelpers(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
+
 	var rem int
-	if err := reader.QueryRowContext(ctx, `SELECT count(*) FROM embeddings`).Scan(&rem); err != nil {
+	if err := reader.QueryRowContext(ctx, `SELECT count(*) FROM paper_embeddings`).Scan(&rem); err != nil {
 		t.Fatal(err)
 	}
 	if rem != 0 {
-		t.Fatalf("remaining embeddings = %d, want 0", rem)
+		t.Fatalf("remaining paper_embeddings = %d, want 0", rem)
 	}
-	if err := UpsertEmbedding(ctx, nil, 1, modelA, "h", []int8{1, 0, 0, 0}); err == nil {
+	if err := UpsertPaperEmbedding(ctx, nil, p1, modelA, "h", []int8{1, 0, 0, 0}, 1); err == nil {
 		t.Fatal("expected error for nil tx")
 	}
-	if err := DeleteEmbedding(ctx, nil, 1, modelA); err == nil {
+	if err := DeletePaperEmbedding(ctx, nil, p1, modelA); err == nil {
 		t.Fatal("expected error for nil tx")
 	}
 }
 
 func TestFlatRebuildAndSwitchOnModelVersionAndDimChange(t *testing.T) {
 	ctx := context.Background()
-	_, writer, reader, paperID := initTestDB(t)
+	_, writer, reader, p1 := initTestDB(t)
+	p2 := insertPaper(t, writer, 2, "Test Paper 2", false)
 
 	const modelV1 = "ollama/qwen3-embedding:0.6b#d=4&q=int8&i=deadbeef1234&v=sha256%3A1111"
 	const modelV2 = "ollama/qwen3-embedding:0.6b#d=2&q=int8&i=deadbeef1234&v=sha256%3A2222"
 	insertModel(t, writer, modelV1, 4)
 	insertModel(t, writer, modelV2, 2)
 
-	c1 := insertChunk(t, writer, paperID, 1, "chunk 1")
-	c2 := insertChunk(t, writer, paperID, 2, "chunk 2")
+	// Old version vectors (dim=4): p1(seq=1) aligns with [1,0,0,0].
+	upsertEmbeddingTx(t, writer, p1, modelV1, []int8{100, 0, 0, 0})
+	upsertEmbeddingTx(t, writer, p2, modelV1, []int8{10, 0, 0, 0})
 
-	// Old version vectors (dim=4): c1 aligns with [1,0,0,0].
-	upsertEmbeddingTx(t, writer, c1, modelV1, []int8{100, 0, 0, 0})
-	upsertEmbeddingTx(t, writer, c2, modelV1, []int8{10, 0, 0, 0})
-
-	// New version vectors (dim=2): c2 aligns with [1,0] instead.
-	upsertEmbeddingTx(t, writer, c1, modelV2, []int8{5, 0})
-	upsertEmbeddingTx(t, writer, c2, modelV2, []int8{120, 0})
+	// New version vectors (dim=2): p2(seq=2) aligns with [1,0] instead.
+	upsertEmbeddingTx(t, writer, p1, modelV2, []int8{5, 0})
+	upsertEmbeddingTx(t, writer, p2, modelV2, []int8{120, 0})
 
 	src := NewSQLSource(reader)
 	idx := NewFlat(0)
@@ -602,8 +517,8 @@ func TestFlatRebuildAndSwitchOnModelVersionAndDimChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(hits) != 2 || hits[0].ID != c1 {
-		t.Fatalf("v1 top hit = %+v, want c1(%d) first", hits, c1)
+	if len(hits) != 2 || hits[0].ID != 1 {
+		t.Fatalf("v1 top hit = %+v, want seq=1 first", hits)
 	}
 
 	// Switching to v2 triggers full reload with new dimension and uses v2 vectors.
@@ -617,8 +532,8 @@ func TestFlatRebuildAndSwitchOnModelVersionAndDimChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(hits) != 2 || hits[0].ID != c2 || hits[0].Score != 1200 {
-		t.Fatalf("v2 hits = %+v, want c2(%d) with score 1200 first", hits, c2)
+	if len(hits) != 2 || hits[0].ID != 2 || hits[0].Score != 1200 {
+		t.Fatalf("v2 hits = %+v, want seq=2 with score 1200 first", hits)
 	}
 }
 

@@ -3,7 +3,6 @@ import type {
   CollectionView,
   PaperSearchHitView,
   PaperSummaryView,
-  PassageHitView,
   Scope,
   Warning,
 } from "../../../api/ops.gen";
@@ -168,9 +167,9 @@ export function resetLibraryForSwitch(): void {
   refreshQueued = false;
   queuedAllIds = false;
   queuedChangedIds.clear();
-  const { viewMode, searchGrouping, sort, columns } = libraryStore.get();
+  const { viewMode, sort, columns } = libraryStore.get();
   libraryStore.reset();
-  libraryStore.update((s) => ({ ...s, viewMode, searchGrouping, sort, columns }));
+  libraryStore.update((s) => ({ ...s, viewMode, sort, columns }));
   invalidateCardSummaries();
 }
 
@@ -337,9 +336,7 @@ export async function refreshLibraryOnEvent(changedIds?: string[]): Promise<void
 
       const cur = libraryStore.get();
       const loadedCount = cur.query.trim()
-        ? cur.searchGrouping === "passage"
-          ? cur.passageHits.length
-          : cur.searchHits.length
+        ? cur.searchHits.length
         : cur.items.length;
       const targetCount = Math.max(LIST_PAGE_LIMIT, loadedCount);
       invalidateCardSummaries(reloadAll ? undefined : Array.from(batchIds ?? []));
@@ -383,17 +380,6 @@ async function fetchSearchWindow(
   epoch: number,
 ): Promise<
   | {
-      kind: "passage";
-      passageHits: PassageHitView[];
-      nextCursor?: string;
-      hasMore: boolean;
-      total: number;
-      latencyMs: number;
-      warnings: Warning[];
-      matchAnyTerms?: string[];
-    }
-  | {
-      kind: "paper";
       searchHits: PaperSearchHitView[];
       nextCursor?: string;
       hasMore: boolean;
@@ -409,7 +395,7 @@ async function fetchSearchWindow(
   const { scope, smartFilterId } = buildScopeForSelection(cur.selection);
   const startMs = performance.now();
 
-  // Trash queries must restrict to deleted_at IS NOT NULL via paper.list rather than active-only paper/passage search.
+  // Trash queries must restrict to deleted_at IS NOT NULL via paper.list rather than active-only paper search.
   if (inTrash) {
     const collected: PaperSearchHitView[] = [];
     let cursor: string | undefined = undefined;
@@ -435,56 +421,12 @@ async function fetchSearchWindow(
     } while (collected.length < targetCount);
 
     return {
-      kind: "paper",
       searchHits: collected,
       nextCursor,
       hasMore: Boolean(nextCursor),
       total,
       latencyMs: Math.max(1, Math.round(performance.now() - startMs)),
       warnings: [],
-    };
-  }
-
-  if (cur.searchGrouping === "passage") {
-    const collected: PassageHitView[] = [];
-    let cursor: string | undefined = undefined;
-    let nextCursor: string | undefined = undefined;
-    let hasMore = false;
-    let total = 0;
-    let warnings: Warning[] = [];
-    let matchAnyTerms: string[] | undefined = undefined;
-
-    do {
-      const remaining = Math.max(LIST_PAGE_LIMIT, targetCount - collected.length);
-      const limit = Math.min(remaining, MAX_PAGE_LIMIT);
-      const res = await getOpClient().passage.search({
-        query: q,
-        scope,
-        smartFilterId,
-        matchAny: cur.searchMatchAny || undefined,
-        page: { limit, cursor },
-      });
-      if (epoch !== listEpoch) return null;
-      const chunk = res.data ?? [];
-      collected.push(...chunk);
-      nextCursor = res.nextCursor;
-      hasMore = Boolean(nextCursor);
-      total = res.totalCandidates ?? collected.length;
-      warnings = res.warnings ?? [];
-      matchAnyTerms = res.matchAnyTerms;
-      cursor = nextCursor;
-      if (chunk.length === 0 || !cursor || !hasMore) break;
-    } while (collected.length < targetCount);
-
-    return {
-      kind: "passage",
-      passageHits: collected,
-      nextCursor,
-      hasMore,
-      total,
-      latencyMs: Math.max(1, Math.round(performance.now() - startMs)),
-      warnings,
-      matchAnyTerms,
     };
   }
 
@@ -519,7 +461,6 @@ async function fetchSearchWindow(
   } while (collected.length < targetCount);
 
   return {
-    kind: "paper",
     searchHits: collected,
     nextCursor,
     hasMore,
@@ -566,39 +507,12 @@ export async function runSearch(
       const prevSel = latest.selectedPaperId;
       const keepPrev = Boolean(opts.preserveSelection && prevSel);
 
-      if (win.kind === "passage") {
-        const nextSel = keepPrev ? prevSel : win.passageHits[0]?.paperId ?? null;
-        const visibleSet = new Set(win.passageHits.map((h) => h.paperId));
-        const prunedMulti = latest.selectedPaperIds.filter((id) => visibleSet.has(id));
-        libraryStore.update((s) => ({
-          ...s,
-          passageHits: win.passageHits,
-          searchHits: [],
-          searchNextCursor: win.nextCursor,
-          searchHasMore: win.hasMore,
-          searchTotal: win.total,
-          searchLatencyMs: win.latencyMs,
-          searchWarnings: win.warnings,
-          searchMatchAnyTerms: win.matchAnyTerms ?? [],
-          loading: false,
-          loadingMore: false,
-          selectedPaperId: nextSel,
-          selectedPaperIds: prunedMulti,
-          multiSelectMode: prunedMulti.length > 0 && s.multiSelectMode,
-        }));
-        if (!opts.preserveSelection && nextSel) {
-          void loadPaperDetail(nextSel);
-        }
-        return;
-      }
-
       const nextSel = keepPrev ? prevSel : win.searchHits[0]?.paperId ?? null;
       const visibleSet = new Set(win.searchHits.map((h) => h.paperId));
       const prunedMulti = latest.selectedPaperIds.filter((id) => visibleSet.has(id));
       libraryStore.update((s) => ({
         ...s,
         searchHits: win.searchHits,
-        passageHits: [],
         searchNextCursor: win.nextCursor,
         searchHasMore: win.hasMore,
         searchTotal: win.total,
@@ -637,44 +551,11 @@ export async function runSearch(
       libraryStore.update((s) => ({
         ...s,
         searchHits: merged,
-        passageHits: [],
         searchNextCursor: res.nextCursor,
         searchHasMore: Boolean(res.nextCursor),
         searchTotal: res.total ?? merged.length,
         searchLatencyMs: elapsed,
         searchWarnings: [],
-        loading: false,
-        loadingMore: false,
-      }));
-      return;
-    }
-
-    if (cur.searchGrouping === "passage") {
-      const res = await getOpClient().passage.search({
-        query: q,
-        scope,
-        smartFilterId,
-        matchAny: cur.searchMatchAny || undefined,
-        page: {
-          limit: requestLimit,
-          cursor: startCursor,
-        },
-      });
-      const latest = libraryStore.get();
-      if (epoch !== listEpoch || latest.searchNextCursor !== startCursor) return;
-      const elapsed = Math.max(1, Math.round(performance.now() - startMs));
-      const incoming = res.data ?? [];
-      const merged = [...latest.passageHits, ...incoming];
-
-      libraryStore.update((s) => ({
-        ...s,
-        passageHits: merged,
-        searchHits: [],
-        searchNextCursor: res.nextCursor,
-        searchHasMore: Boolean(res.nextCursor),
-        searchTotal: res.totalCandidates ?? merged.length,
-        searchLatencyMs: elapsed,
-        searchWarnings: res.warnings ?? [],
         loading: false,
         loadingMore: false,
       }));
@@ -700,7 +581,6 @@ export async function runSearch(
     libraryStore.update((s) => ({
       ...s,
       searchHits: merged,
-      passageHits: [],
       searchNextCursor: res.nextCursor,
       searchHasMore: Boolean(res.nextCursor),
       searchTotal: res.total ?? merged.length,

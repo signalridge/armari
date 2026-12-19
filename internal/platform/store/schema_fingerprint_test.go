@@ -84,7 +84,11 @@ func TestNewDatabaseWritesFingerprintAndMergedSchema(t *testing.T) {
 		"sync_conflicts",
 		"pending_file_deletes",
 		"attachments_paper_type",
-		"chunks_paper",
+		"paper_docs_paper",
+		"paper_docs_ok_seq",
+		"paper_body_fts",
+		"paper_body_vocab",
+		"paper_embeddings",
 		"sched_jobs",
 		"sched_jobs_paper",
 		"sched_embed_dispositions",
@@ -399,12 +403,13 @@ func TestInspectSchemaReadsActiveWALWithoutImmutable(t *testing.T) {
 	defer db.Close()
 
 	dbPath := filepath.Join(dataDir, dbFileName)
-	wantFP := schemaFingerprint(defaultInitSQL(t))
+	wantFP := db.SchemaFingerprint()
+	wantVer := db.SchemaVersion()
 	state, err := inspectSchema(ctx, dbPath)
 	if err != nil {
 		t.Fatalf("inspectSchema with active DB: %v", err)
 	}
-	if !state.hasExisting || state.fingerprint != wantFP || state.version != 1 {
-		t.Fatalf("inspectSchema = %+v, want (hasExisting=true, version=1, fp=%q)", state, wantFP)
+	if !state.hasExisting || state.fingerprint != wantFP || state.version != wantVer {
+		t.Fatalf("inspectSchema = %+v, want (hasExisting=true, version=%d, fp=%q)", state, wantVer, wantFP)
 	}
 }

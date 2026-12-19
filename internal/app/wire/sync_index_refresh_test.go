@@ -14,14 +14,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/signalridge/armari/internal/app/pipeline"
-	"github.com/signalridge/armari/internal/domain/chunk"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	armsync "github.com/signalridge/armari/internal/domain/sync"
 	"github.com/signalridge/armari/internal/domain/vindex"
 )
 
-func seedLoadedVecIndex(t *testing.T, ctx context.Context, c *Container, chunkIDs []int64) {
+func seedLoadedVecIndex(t *testing.T, ctx context.Context, c *Container, paperIDs []string) {
 	t.Helper()
 	const modelID = "test-model-4d"
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
@@ -31,17 +31,14 @@ func seedLoadedVecIndex(t *testing.T, ctx context.Context, c *Container, chunkID
 		`, modelID); err != nil {
 			return err
 		}
-		for _, id := range chunkIDs {
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO embeddings (chunk_id, model_id, input_hash, content_hash, vec)
-				VALUES (?, ?, 'ih', 'ch', ?)
-			`, id, modelID, []byte{100, 0, 0, 0}); err != nil {
+		for _, pid := range paperIDs {
+			if err := vindex.UpsertPaperEmbedding(ctx, tx, pid, modelID, "ih-"+pid, []int8{100, 0, 0, 0}, time.Now().UnixMilli()); err != nil {
 				return err
 			}
 		}
 		return nil
 	}); err != nil {
-		t.Fatalf("seed embeddings: %v", err)
+		t.Fatalf("seed paper_embeddings: %v", err)
 	}
 	if err := c.vecIndex.Load(ctx, vindex.NewSQLSource(c.DB.Reader()), modelID); err != nil {
 		t.Fatalf("vecIndex.Load: %v", err)
@@ -53,9 +50,7 @@ func TestSyncEngine_ConflictResolutionEvictsVecIndex(t *testing.T) {
 	c, _, _ := openLocalTestContainer(t, nil)
 	now := time.Now().UnixMilli()
 	paperID := uuid.Must(uuid.NewV7()).String()
-	noteID := uuid.Must(uuid.NewV7()).String()
 
-	var noteChunkIDs []int64
 	var conflictID int64
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `
@@ -70,42 +65,22 @@ func TestSyncEngine_ConflictResolutionEvictsVecIndex(t *testing.T) {
 		`, paperID, now, now); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO notes (id, paper_id, body_md, origin, created_at, updated_at)
-			VALUES (?, ?, 'vectorized-note-to-delete', 'user', ?, ?)
-		`, noteID, paperID, now, now); err != nil {
-			return err
-		}
-		var err error
-		noteChunkIDs, err = chunk.ReplacePaperNotesTx(ctx, tx, paperID, []model.Note{{
-			ID:        noteID,
-			PaperID:   paperID,
-			BodyMD:    "vectorized-note-to-delete",
-			CreatedAt: now,
-			UpdatedAt: now,
-		}}, chunk.Options{})
-		if err != nil {
-			return err
-		}
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO sync_conflicts (remote_id, entity, entity_id, field, kept, discarded, discarded_from, created_at)
-			VALUES ('rem-vec', 'note', ?, 'deleted', '"modified"', '"deleted"', 'peer-dev', ?)
-		`, noteID, now)
+			VALUES ('rem-vec', 'paper', ?, 'deleted', '"modified"', '"deleted"', 'peer-dev', ?)
+		`, paperID, now)
 		if err != nil {
 			return err
 		}
 		conflictID, err = res.LastInsertId()
 		return err
 	}); err != nil {
-		t.Fatalf("seed note conflict: %v", err)
+		t.Fatalf("seed paper conflict: %v", err)
 	}
 
-	if len(noteChunkIDs) == 0 {
-		t.Fatal("expected at least one note chunk")
-	}
-	seedLoadedVecIndex(t, ctx, c, noteChunkIDs)
-	if c.vecIndex.Len() != len(noteChunkIDs) {
-		t.Fatalf("vecIndex.Len() = %d, want %d", c.vecIndex.Len(), len(noteChunkIDs))
+	seedLoadedVecIndex(t, ctx, c, []string{paperID})
+	if c.vecIndex.Len() != 1 {
+		t.Fatalf("vecIndex.Len() = %d, want 1", c.vecIndex.Len())
 	}
 
 	eng, err := c.SyncEngine(ctx)
@@ -117,11 +92,11 @@ func TestSyncEngine_ConflictResolutionEvictsVecIndex(t *testing.T) {
 	}
 
 	if c.vecIndex.Len() != 0 {
-		t.Fatalf("vecIndex.Len() after note conflict delete = %d, want 0", c.vecIndex.Len())
+		t.Fatalf("vecIndex.Len() after paper conflict delete = %d, want 0", c.vecIndex.Len())
 	}
 }
 
-func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *testing.T) {
+func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsPaperDoc(t *testing.T) {
 	ctx := context.Background()
 	c, _, _ := openLocalTestContainer(t, nil)
 	libDir, err := c.LibraryDir(ctx)
@@ -131,7 +106,6 @@ func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *t
 	now := time.Now().UnixMilli()
 	paperID := uuid.Must(uuid.NewV7()).String()
 	attID := uuid.Must(uuid.NewV7()).String()
-	parsedDocID := uuid.Must(uuid.NewV7()).String()
 
 	oldBytes := []byte("%PDF-1.4\nold-wire-pdf\n%%EOF\n")
 	newBytes := []byte("%PDF-1.4\nnew-wire-replacement-pdf\n%%EOF\n")
@@ -150,7 +124,6 @@ func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *t
 		t.Fatalf("write staged pdf: %v", err)
 	}
 
-	var derivedChunkID int64
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO papers (id, seq, status, type, title, abstract, venue, venue_short, rating, flagged, private, read_status, extra, field_sources, added_at, updated_at)
@@ -164,30 +137,24 @@ func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *t
 		`, attID, paperID, relPath, oldSHA, int64(len(oldBytes)), now, now); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-			VALUES (?, ?, ?, 'builtin', '1', 'cfg', 'ok', 1, 'art/old', ?)
-		`, parsedDocID, attID, oldSHA, now); err != nil {
-			return err
+		doc := &docjson.Document{
+			Parser:           "builtin",
+			ParserVersion:    "2.0.0",
+			ConfigHash:       "cfg",
+			AttachmentSHA256: oldSHA,
+			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "p1", Type: docjson.BlockParagraph, Text: "wire-obsolete-pdf-document text content long enough to index"},
+			},
 		}
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks (paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, token_count, chunker_version, content_hash)
-			VALUES (?, ?, ?, 'text', 'Body', 0, 'wire-obsolete-pdf-chunk', 4, 'v1', 'h1')
-		`, paperID, attID, parsedDocID)
-		if err != nil {
-			return err
+		prep, prepErr := paperdoc.PrepareFromDoc(paperID, attID, oldSHA, doc, now)
+		if prepErr != nil {
+			return prepErr
 		}
-		derivedChunkID, err = res.LastInsertId()
-		if err != nil {
-			return err
-		}
-		return ftsindex.InsertChunk(ctx, tx, derivedChunkID, "wire-obsolete-pdf-chunk")
+		_, _, err := paperdoc.UpsertTx(ctx, tx, prep)
+		return err
 	}); err != nil {
 		t.Fatalf("seed replacement fixture: %v", err)
-	}
-	seedLoadedVecIndex(t, ctx, c, []int64{derivedChunkID})
-	if c.vecIndex.Len() != 1 {
-		t.Fatalf("vecIndex.Len() before import = %d, want 1", c.vecIndex.Len())
 	}
 
 	snap := &armsync.SyncDirSnapshot{
@@ -222,9 +189,9 @@ func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *t
 		IncludePrivate:     true,
 		Enqueuer:           wireSyncEnqueuer{c: c},
 		StagedManagedFiles: map[string]string{relPath: stagedPath},
-		OnChunksEvicted: func(chunkIDs []int64) {
-			if c.vecIndex != nil && len(chunkIDs) > 0 {
-				c.vecIndex.DeleteBatch(chunkIDs)
+		OnChunksEvicted: func(paperSeqs []int64) {
+			if c.vecIndex != nil && len(paperSeqs) > 0 {
+				c.vecIndex.DeleteBatch(paperSeqs)
 			}
 		},
 	})
@@ -232,8 +199,11 @@ func TestWireSyncImport_ReplacedOKAttachmentEnqueuesNewSHAAndEvictsVecIndex(t *t
 		t.Fatalf("Import: %v", err)
 	}
 
-	if c.vecIndex.Len() != 0 {
-		t.Fatalf("vecIndex.Len() after ok->ok SHA replacement = %d, want 0", c.vecIndex.Len())
+	var docCount, ftsCount int
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ?`, attID).Scan(&docCount)
+	_ = c.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'obsolete'`).Scan(&ftsCount)
+	if docCount != 0 || ftsCount != 0 {
+		t.Fatalf("after ok->ok SHA replacement: paper_docs=%d fts=%d, want 0/0", docCount, ftsCount)
 	}
 
 	var argsJSON string

@@ -379,6 +379,7 @@ func (c *Container) BuildOpsDeps(ctx context.Context, opts OpsDepsOptions) (ops.
 		},
 		Search: ops.SearchDeps{
 			Searcher:      wireDynamicSearcher{c: c},
+			PageRenderer:  c.RenderPDFium,
 			DB:            c.DB,
 			LibraryDirFn:  libDirFn,
 			IndexBuilding: c.embeddingIndexBuilding,
@@ -474,20 +475,36 @@ func (s wireDynamicSearcher) SearchPapers(ctx context.Context, req search.PaperS
 	return inst.SearchPapers(ctx, req)
 }
 
-func (s wireDynamicSearcher) SearchPassages(ctx context.Context, req search.PassageSearchRequest) (*search.PassageSearchResult, error) {
-	inst := s.c.SearcherInstance()
-	if inst == nil {
-		return nil, errs.New(errs.CodeUnavailable, "searcher is not initialized")
-	}
-	return inst.SearchPassages(ctx, req)
-}
-
 func (s wireDynamicSearcher) FindRelated(ctx context.Context, req search.RelatedRequest) (*search.RelatedResult, error) {
 	inst := s.c.SearcherInstance()
 	if inst == nil {
 		return nil, errs.New(errs.CodeUnavailable, "searcher is not initialized")
 	}
 	return inst.FindRelated(ctx, req)
+}
+
+func (s wireDynamicSearcher) Outline(ctx context.Context, req search.OutlineRequest) (*search.OutlineResult, error) {
+	inst := s.c.SearcherInstance()
+	if inst == nil {
+		return nil, errs.New(errs.CodeUnavailable, "searcher is not initialized")
+	}
+	return inst.Outline(ctx, req)
+}
+
+func (s wireDynamicSearcher) GetContent(ctx context.Context, req search.ContentRequest) (*search.ContentResult, error) {
+	inst := s.c.SearcherInstance()
+	if inst == nil {
+		return nil, errs.New(errs.CodeUnavailable, "searcher is not initialized")
+	}
+	return inst.GetContent(ctx, req)
+}
+
+func (s wireDynamicSearcher) Grep(ctx context.Context, req search.GrepRequest) (*search.GrepResult, error) {
+	inst := s.c.SearcherInstance()
+	if inst == nil {
+		return nil, errs.New(errs.CodeUnavailable, "searcher is not initialized")
+	}
+	return inst.Grep(ctx, req)
 }
 
 type wireServiceProber struct {

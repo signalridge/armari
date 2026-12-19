@@ -433,6 +433,172 @@ func MatchExpr(expr Expr) string {
 	return s
 }
 
+// BuildNearQuery compiles a purely positive conjunction Expr into an FTS5
+// NEAR("op1" "op2" ..., distance) proximity query when at least two valid
+// quoted operands can be extracted without any nested OR/NOT operators.
+// Returns ("", false) when the query has fewer than 2 positive operands or
+// contains OR/NOT, allowing callers to skip the body-NEAR branch cleanly.
+func BuildNearQuery(expr Expr, distance int) (string, bool) {
+	if expr == nil {
+		return "", false
+	}
+	if distance <= 0 {
+		distance = 150
+	}
+	terms, ok := collectPurePositiveTerms(expr)
+	if !ok || len(terms) == 0 {
+		return "", false
+	}
+	// Require at least 2 distinct query terms (or non-phrase multi-token term
+	// with >= 2 operands) so a single quoted phrase with trailing CJK does not
+	// split into a redundant 2-operand NEAR query (Minor 17).
+	if len(terms) == 1 && terms[0].Phrase {
+		return "", false
+	}
+	var operands []string
+	termsWithOps := 0
+	for _, t := range terms {
+		ops := nearOperandsForTerm(t)
+		if len(ops) > 0 {
+			termsWithOps++
+			operands = append(operands, ops...)
+		}
+	}
+	if len(operands) < 2 || (len(terms) >= 2 && termsWithOps < 2) {
+		return "", false
+	}
+	if len(operands) > 12 {
+		operands = operands[:12]
+	}
+	return fmt.Sprintf("NEAR(%s, %d)", strings.Join(operands, " "), distance), true
+}
+
+// BuildOrQuery builds a relaxed FTS5 OR query across all positive terms of expr
+// (used as an L1 fallback when AND ∪ NEAR returns too few candidates).
+func BuildOrQuery(expr Expr) (string, bool) {
+	if expr == nil {
+		return "", false
+	}
+	terms, ok := collectPurePositiveTerms(expr)
+	if !ok || len(terms) == 0 {
+		return "", false
+	}
+	var parts []string
+	for _, t := range terms {
+		if s := formatPositiveTerm(t); s != "" {
+			parts = append(parts, s)
+		}
+	}
+	if len(parts) < 2 {
+		return "", false
+	}
+	return "(" + strings.Join(parts, " OR ") + ")", true
+}
+
+func collectPurePositiveTerms(expr Expr) ([]Term, bool) {
+	switch e := expr.(type) {
+	case nil:
+		return nil, true
+	case TermExpr:
+		if e.Term.Negated {
+			return nil, false
+		}
+		return []Term{e.Term}, true
+	case AndExpr:
+		l, ok := collectPurePositiveTerms(e.Left)
+		if !ok {
+			return nil, false
+		}
+		r, ok := collectPurePositiveTerms(e.Right)
+		if !ok {
+			return nil, false
+		}
+		return append(l, r...), true
+	default:
+		// OrExpr / NotExpr cannot be safely placed inside FTS5 NEAR(...).
+		return nil, false
+	}
+}
+
+func nearOperandsForTerm(t Term) []string {
+	s := norm.NFKC.String(t.Text)
+	if s == "" {
+		return nil
+	}
+	if t.Phrase {
+		fp := formatPhraseTerm(joinCJKGaps(s))
+		if fp == "" {
+			return nil
+		}
+		// formatPhraseTerm returns either `"..."` or `("..." "...")` for trailing CJK.
+		if strings.HasPrefix(fp, "(") && strings.HasSuffix(fp, ")") {
+			return splitQuotedOperands(fp[1 : len(fp)-1])
+		}
+		return []string{fp}
+	}
+
+	var ops []string
+	var cjkRun []rune
+	var nonCJK strings.Builder
+
+	flushCJK := func() {
+		if len(cjkRun) == 0 {
+			return
+		}
+		ops = append(ops, quoteFTS5(formatCJKBigrams(cjkRun)))
+		cjkRun = cjkRun[:0]
+	}
+	flushNonCJK := func() {
+		if nonCJK.Len() == 0 {
+			return
+		}
+		chunk := strings.TrimSpace(nonCJK.String())
+		nonCJK.Reset()
+		if !hasTokenChar(chunk) {
+			return
+		}
+		for _, field := range strings.Fields(chunk) {
+			if hasTokenChar(field) {
+				ops = append(ops, quoteFTS5(field))
+			}
+		}
+	}
+
+	for _, r := range s {
+		if IsCJK(r) {
+			flushNonCJK()
+			cjkRun = append(cjkRun, r)
+		} else {
+			flushCJK()
+			nonCJK.WriteRune(r)
+		}
+	}
+	flushCJK()
+	flushNonCJK()
+	return ops
+}
+
+func splitQuotedOperands(s string) []string {
+	var out []string
+	inQuote := false
+	start := -1
+	for i := 0; i < len(s); i++ {
+		if s[i] == '"' {
+			if !inQuote {
+				inQuote = true
+				start = i
+			} else if i+1 < len(s) && s[i+1] == '"' {
+				i++ // escaped quote inside FTS5 string literal
+			} else {
+				inQuote = false
+				out = append(out, s[start:i+1])
+				start = -1
+			}
+		}
+	}
+	return out
+}
+
 func compileExpr(expr Expr) compiledExpr {
 	switch e := expr.(type) {
 	case nil:

@@ -153,9 +153,9 @@ func runLockHelper(mode, dataDir string) int {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-				VALUES ('pd-proc2', 'att-proc2', ?, 'pdftext', '1.0', 'cfg1', 'ok', 1, 'derived/proc2', 3000)
-			`, sha); err != nil {
+				INSERT INTO paper_docs(attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at)
+				VALUES ('att-proc2', ?, ?, 'builtin', '2.0.0', 'cfg1', 'ok', '{}', X'00', 3000)
+			`, paperID, sha); err != nil {
 				return err
 			}
 			return nil
@@ -457,5 +457,50 @@ func TestWatchChangesDetectsOtherConnectionWrites(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for changes channel close")
+	}
+}
+
+func TestOpenExclusiveLockMutualExclusion(t *testing.T) {
+	ctx := context.Background()
+	dataDir := t.TempDir()
+
+	// 1. Open with Exclusive: true on an uninitialized dir: initializes DB AND keeps exclusive lock held.
+	exclDB, err := Open(ctx, dataDir, Options{Exclusive: true})
+	if err != nil {
+		t.Fatalf("Open(Exclusive=true) init: %v", err)
+	}
+	// Concurrent shared Open MUST fail with ErrLockBusy while exclusive DB is open.
+	if _, err := Open(ctx, dataDir, Options{}); !errors.Is(err, ErrLockBusy) {
+		_ = exclDB.Close()
+		t.Fatalf("shared Open while exclusive DB open: err=%v, want ErrLockBusy", err)
+	}
+	if err := exclDB.Close(); err != nil {
+		t.Fatalf("close exclusive DB: %v", err)
+	}
+
+	// 2. While a normal shared Open holds armari.lock, Open(Exclusive=true) MUST fail with ErrLockBusy.
+	sharedDB, err := Open(ctx, dataDir, Options{})
+	if err != nil {
+		t.Fatalf("shared Open: %v", err)
+	}
+	if _, err := Open(ctx, dataDir, Options{Exclusive: true}); !errors.Is(err, ErrLockBusy) {
+		_ = sharedDB.Close()
+		t.Fatalf("Open(Exclusive=true) while shared DB open: err=%v, want ErrLockBusy", err)
+	}
+	if err := sharedDB.Close(); err != nil {
+		t.Fatalf("close shared DB: %v", err)
+	}
+
+	// 3. Once shared DB closes, Open(Exclusive=true) succeeds and blocks subsequent opens until Close.
+	exclDB2, err := Open(ctx, dataDir, Options{Exclusive: true})
+	if err != nil {
+		t.Fatalf("Open(Exclusive=true) after shared close: %v", err)
+	}
+	if _, err := Open(ctx, dataDir, Options{Exclusive: true}); !errors.Is(err, ErrLockBusy) {
+		_ = exclDB2.Close()
+		t.Fatalf("second Open(Exclusive=true): err=%v, want ErrLockBusy", err)
+	}
+	if err := exclDB2.Close(); err != nil {
+		t.Fatalf("close exclDB2: %v", err)
 	}
 }

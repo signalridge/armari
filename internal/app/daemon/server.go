@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,6 +51,40 @@ type Caller struct {
 type Invoker interface {
 	Invoke(ctx context.Context, caller Caller, name string, input []byte) ([]byte, error)
 }
+
+// InvokeResponse holds the JSON metadata payload and optional out-of-band binary
+// attachment returned by RichInvoker across the local daemon IPC boundary.
+type InvokeResponse struct {
+	JSON           []byte
+	AttachmentMIME string
+	AttachmentData []byte
+}
+
+// RichInvoker extends Invoker for operations that may return binary attachments
+// alongside compact JSON metadata (such as paper.render PNG responses).
+type RichInvoker interface {
+	Invoker
+	InvokeRich(ctx context.Context, caller Caller, name string, input []byte) (InvokeResponse, error)
+}
+
+// RichInvokerFunc adapts a function returning InvokeResponse to both Invoker and RichInvoker.
+type RichInvokerFunc func(ctx context.Context, caller Caller, name string, input []byte) (InvokeResponse, error)
+
+// Invoke calls f and returns its JSON payload.
+func (f RichInvokerFunc) Invoke(ctx context.Context, caller Caller, name string, input []byte) ([]byte, error) {
+	resp, err := f(ctx, caller, name, input)
+	if err != nil {
+		return nil, err
+	}
+	return resp.JSON, nil
+}
+
+// InvokeRich calls f(ctx, caller, name, input).
+func (f RichInvokerFunc) InvokeRich(ctx context.Context, caller Caller, name string, input []byte) (InvokeResponse, error) {
+	return f(ctx, caller, name, input)
+}
+
+const headerAttachmentMetaJSON = "X-Armari-Meta-Json"
 
 // InvokerFunc is a function adapter implementing Invoker.
 type InvokerFunc func(ctx context.Context, caller Caller, name string, input []byte) ([]byte, error)
@@ -1058,6 +1093,33 @@ func (s *Server) handleInvokeOp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	caller := callerFromRequest(r)
+	if rich, ok := s.opts.Invoker.(RichInvoker); ok {
+		resp, err := rich.InvokeRich(r.Context(), caller, opName, body)
+		if err != nil {
+			writeErrResponse(w, err)
+			return
+		}
+		meta := resp.JSON
+		if len(meta) == 0 {
+			meta = []byte("{}")
+		}
+		if len(resp.AttachmentData) > 0 {
+			mimeType := strings.TrimSpace(resp.AttachmentMIME)
+			if mimeType == "" {
+				mimeType = "application/octet-stream"
+			}
+			w.Header().Set("Content-Type", mimeType)
+			w.Header().Set(headerAttachmentMetaJSON, base64.StdEncoding.EncodeToString(meta))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(resp.AttachmentData)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(meta)
+		return
+	}
+
 	out, err := s.opts.Invoker.Invoke(r.Context(), caller, opName, body)
 	if err != nil {
 		writeErrResponse(w, err)

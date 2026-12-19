@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/pdftext"
@@ -14,8 +16,8 @@ import (
 const (
 	// BuiltinName is the parser identifier for the in-process pure-Go extractor.
 	BuiltinName = "builtin"
-	// BuiltinVersion is the version string recorded in parsed_docs and derived paths.
-	BuiltinVersion = "1.1.0"
+	// BuiltinVersion is the version string recorded in paper_docs and derived paths.
+	BuiltinVersion = "2.0.0"
 )
 
 // BuiltinOption configures BuiltinParser.
@@ -68,10 +70,14 @@ func (p *BuiltinParser) ConfigHash() string {
 	return p.configHash
 }
 
-// Capabilities declares that builtin provides page-level text only (no sections,
-// coordinates, tables, or equations).
+// Capabilities declares that builtin 2.0 produces sections, bounding-box
+// coordinates, and structured tables using pure-Go PDFium WASM layout analysis.
 func (p *BuiltinParser) Capabilities() Capabilities {
-	return Capabilities{}
+	return Capabilities{
+		HasSections: true,
+		HasCoords:   true,
+		HasTables:   true,
+	}
 }
 
 // Available always returns true because the built-in parser runs in-process.
@@ -100,11 +106,46 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 		return nil, err
 	}
 
+	// Prefer rich PDFium layout extraction (words, bookmarks, rules, figures, StructTree)
+	// when supported by the backing extractor. On non-cancellation errors (e.g. 64 MiB
+	// worker response limit on very long books/theses), fall back cleanly to ExtractPages (P1-6).
+	if le, ok := p.ext.(pdftext.LayoutExtractor); ok {
+		layout, lerr := le.ExtractLayout(ctx, pdfPath, 0)
+		if lerr == nil {
+			if hasLayoutWords(layout.Pages) {
+				doc, pagesOK := buildV2Document(sha, p.configHash, layout)
+				return &Result{
+					Doc:     doc,
+					PagesOK: pagesOK,
+				}, nil
+			}
+			// Empty / scanned PDF or text-only pages without word boxes: fall through
+			// to page-text path using the already-extracted pages.
+			return p.buildPlainPagesResult(sha, layout.Pages), nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		slog.Warn("parse: builtin ExtractLayout failed, falling back to ExtractPages", "err", lerr)
+	}
+
 	pages, err := p.ext.ExtractPages(ctx, pdfPath, 0)
 	if err != nil {
 		return nil, fmt.Errorf("parse: builtin extract pages: %w", err)
 	}
+	return p.buildPlainPagesResult(sha, pages), nil
+}
 
+func hasLayoutWords(pages []pdftext.Page) bool {
+	for _, pg := range pages {
+		if len(pg.Words) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *BuiltinParser) buildPlainPagesResult(sha string, pages []pdftext.Page) *Result {
 	doc := &docjson.Document{
 		Parser:           BuiltinName,
 		ParserVersion:    BuiltinVersion,
@@ -130,11 +171,19 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 		if h < 0 {
 			h = 0
 		}
+		lbl := strings.TrimSpace(pg.Label)
+		if lbl == "" {
+			lbl = strconv.Itoa(pageIdx + 1)
+		}
+		if pg.Garbled {
+			doc.HasGarbledPages = true
+		}
 		doc.Pages = append(doc.Pages, docjson.Page{
-			Index:  pageIdx,
-			Label:  strconv.Itoa(pageIdx + 1),
-			Width:  w,
-			Height: h,
+			Index:   pageIdx,
+			Label:   lbl,
+			Width:   w,
+			Height:  h,
+			Garbled: pg.Garbled,
 		})
 
 		rawText := strings.TrimSpace(pg.Text)
@@ -146,7 +195,7 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 
 	// Text clean-up passes (see builtin_text.go): drop running headers and
 	// footers, rejoin words split by line-end hyphen markers, and mark the
-	// trailing reference list so the chunker leaves it out of body passages.
+	// trailing reference list so indexing leaves it out of body passages.
 	pageLines = stripRunningEdges(pageLines)
 	pageLines = repairLineBreakHyphens(pageLines)
 	refs := referenceMarks(pageLines)
@@ -190,7 +239,7 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 	return &Result{
 		Doc:     doc,
 		PagesOK: pagesOK,
-	}, nil
+	}
 }
 
 // HasTextLayer reports whether doc contains enough extracted text to indicate
@@ -266,28 +315,75 @@ func splitParagraphs(text string) []string {
 }
 
 func joinWrappedLines(lines []string) string {
+	return joinWrappedLinesWithVocab(lines, nil)
+}
+
+func joinWrappedLinesWithVocab(lines []string, vocab *hyphenVocab) string {
 	if len(lines) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	for i, line := range lines {
+	for i, rawLine := range lines {
+		line := stripControlChars(rawLine)
 		if i == 0 {
 			b.WriteString(line)
 			continue
 		}
-		prev := lines[i-1]
-		if strings.HasSuffix(prev, "-") && len(prev) > 1 && isASCIIAlpha(prev[len(prev)-2]) && len(line) > 0 && isASCIIAlpha(line[0]) {
-			// De-hyphenate wrapped ASCII words across line breaks.
-			cur := b.String()
-			b.Reset()
-			b.WriteString(cur[:len(cur)-1])
-			b.WriteString(line)
+		prev := strings.TrimRight(b.String(), " \t")
+		next := strings.TrimLeft(line, " \t")
+		if next == "" {
 			continue
 		}
+		if prev == "" {
+			b.Reset()
+			b.WriteString(next)
+			continue
+		}
+		lastPrev, lastSize := utf8.DecodeLastRuneInString(prev)
+		firstNext, _ := utf8.DecodeRuneInString(next)
+
+		// P1-5: join PDFium soft-hyphen line-end markers (U+FFFE, U+00AD, U+0002)
+		// directly with the next line so repairBreakMarkers can resolve the split word.
+		if isBreakMarker(lastPrev) {
+			b.Reset()
+			b.WriteString(prev)
+			b.WriteString(next)
+			continue
+		}
+		if lastPrev == '-' && len(prev) > lastSize && isASCIIAlpha(prev[len(prev)-lastSize-1]) && len(next) > 0 && isASCIIAlpha(next[0]) {
+			// De-hyphenate wrapped ASCII words across line breaks (using vocab if available).
+			if vocab != nil {
+				b.Reset()
+				b.WriteString(prev[:len(prev)-lastSize])
+				b.WriteRune(hyphenFFFE)
+				b.WriteString(next)
+			} else {
+				b.Reset()
+				b.WriteString(prev[:len(prev)-lastSize])
+				b.WriteString(next)
+			}
+			continue
+		}
+		// P2-21: join wrapped CJK lines without inserting a spurious ASCII space.
+		if isCJK(lastPrev) && isCJK(firstNext) {
+			b.Reset()
+			b.WriteString(prev)
+			b.WriteString(next)
+			continue
+		}
+		b.Reset()
+		b.WriteString(prev)
 		b.WriteByte(' ')
-		b.WriteString(line)
+		b.WriteString(next)
 	}
-	return strings.TrimSpace(b.String())
+	out := strings.TrimSpace(b.String())
+	if vocab != nil {
+		out = vocab.repairBreakMarkers(out)
+	} else {
+		var empty hyphenVocab
+		out = empty.repairBreakMarkers(out)
+	}
+	return strings.TrimSpace(out)
 }
 
 func isASCIIAlpha(c byte) bool {

@@ -5,6 +5,7 @@
 package parity_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"path/filepath"
@@ -110,6 +111,10 @@ func assertOutcomesAgree(t *testing.T, opName, caseName string, outcomes []trans
 			if tcNormalizedEqual := o.bodyJSON == ref.bodyJSON; !tcNormalizedEqual {
 				t.Fatalf("%s/%s JSON mismatch between %s and %s:\n%s: %s\n%s: %s",
 					opName, caseName, ref.surface, o.surface, ref.surface, ref.bodyJSON, o.surface, o.bodyJSON)
+			}
+			if o.binaryMIME != ref.binaryMIME || !bytes.Equal(o.binaryData, ref.binaryData) {
+				t.Fatalf("%s/%s binary attachment mismatch between %s (mime=%q len=%d) and %s (mime=%q len=%d)",
+					opName, caseName, ref.surface, ref.binaryMIME, len(ref.binaryData), o.surface, o.binaryMIME, len(o.binaryData))
 			}
 		} else {
 			if o.errCode != ref.errCode {

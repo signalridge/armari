@@ -168,6 +168,9 @@ func CreateAnnotationTx(ctx context.Context, tx *sql.Tx, nowMilli int64, in mode
 		rec.PageIndex, nullString(rec.PageLabel), string(rectsJSON), rec.SortIndex, rec.CreatedAt, rec.UpdatedAt); err != nil {
 		return model.Annotation{}, "", fmt.Errorf("library: insert annotation: %w", err)
 	}
+	if err := syncPaperFTSTx(ctx, tx, paperID); err != nil {
+		return model.Annotation{}, "", err
+	}
 	return rec, paperID, nil
 }
 
@@ -250,6 +253,9 @@ func PatchAnnotationTx(ctx context.Context, tx *sql.Tx, nowMilli int64, id strin
 		cur.PageIndex, nullString(cur.PageLabel), string(rectsJSON), cur.SortIndex, cur.UpdatedAt, cur.ID); err != nil {
 		return AnnotationRecord{}, "", fmt.Errorf("library: update annotation %q: %w", id, err)
 	}
+	if err := syncPaperFTSTx(ctx, tx, paperID); err != nil {
+		return AnnotationRecord{}, "", err
+	}
 	refreshed, err := GetAnnotationRecordQuery(ctx, tx, cur.ID)
 	if err != nil {
 		return AnnotationRecord{}, "", err
@@ -277,6 +283,9 @@ func DeleteAnnotationTx(ctx context.Context, tx *sql.Tx, id string) (attachmentI
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM annotations WHERE id = ?`, id); err != nil {
 		return "", "", fmt.Errorf("library: delete annotation %q: %w", id, err)
+	}
+	if err := syncPaperFTSTx(ctx, tx, paperID); err != nil {
+		return "", "", err
 	}
 	return attachmentID, paperID, nil
 }

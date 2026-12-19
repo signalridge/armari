@@ -63,7 +63,7 @@ func TestServeAndDesktopRegisterSamePeriodicTasks(t *testing.T) {
 		t.Fatalf("DesktopRuntime.Stop: %v", err)
 	}
 
-	wantTasks := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "trash_purge"}
+	wantTasks := []string{"check_files", "check_restore_rebuild", "probe_services", "purge_idempotency_receipts", "reconcile_paper_docs", "trash_purge"}
 	if !slices.Equal(desktopTasks, wantTasks) {
 		t.Fatalf("desktop periodic tasks = %v, want %v", desktopTasks, wantTasks)
 	}

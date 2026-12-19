@@ -3,88 +3,149 @@ package search
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/vindex"
 )
 
-type paperFTSHit struct {
+type paperRankHit struct {
 	paperID string
 	addedAt int64
-	bm25    float64
+	score   float64 // FTS5 bm25 (lower/more-negative is better) or vector score (higher is better)
 }
 
-func escapeLikePattern(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, `%`, `\%`)
-	s = strings.ReplaceAll(s, `_`, `\_`)
-	return s
+// isSemanticEnabled reports whether paper-level semantic search is enabled in
+// library settings (settings['indexing.semantic_enabled']). Defaults to true
+// when the key is absent so fresh/in-memory test DBs keep semantic search active.
+func (s *Searcher) isSemanticEnabled(ctx context.Context) bool {
+	var raw string
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'indexing.semantic_enabled'`).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || err != nil {
+		return true
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return true
+	}
+	var b bool
+	if err := json.Unmarshal([]byte(raw), &b); err == nil {
+		return b
+	}
+	return !strings.EqualFold(raw, "false") && raw != "0"
 }
 
 // searchPaperIdentifiers matches citation-key exact/prefix (with optional leading "@"),
-// exact DOI, and exact/versioned arXiv ID across the full library within candidates.
+// exact normalized DOI, and exact/versioned normalized arXiv ID across the library
+// using indexed lookups (P2-17), returning both ranked hits and exact-match paper IDs
+// for direct top-of-results pinning (P1-3).
 func (s *Searcher) searchPaperIdentifiers(
 	ctx context.Context,
 	terms []HighlightTerm,
 	candidates candidateSet,
 	excludePrivate bool,
 	limit int,
-) ([]paperFTSHit, error) {
+) (hits []paperRankHit, exactIDs []string, err error) {
 	if len(terms) != 1 || limit <= 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	raw := strings.TrimSpace(terms[0].Text)
 	if raw == "" {
-		return nil, nil
+		return nil, nil, nil
 	}
-	clean := strings.TrimPrefix(raw, "@")
-	clean = strings.TrimSpace(clean)
+	clean := strings.TrimSpace(strings.TrimPrefix(raw, "@"))
 	if clean == "" || len([]rune(clean)) < 2 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	lower := strings.ToLower(clean)
-	keyPrefix := escapeLikePattern(lower) + "%"
-	arxivVersionPrefix := escapeLikePattern(lower) + "v%"
+	normDOI, okDOI := ident.NormalizeDOI(clean)
+	if !okDOI || normDOI == "" {
+		normDOI = lower
+	}
+	normArXiv, arxivVer, okArXiv := ident.NormalizeArXiv(clean)
+	if !okArXiv || normArXiv == "" {
+		normArXiv = lower
+	}
+	normArXivVersioned := normArXiv
+	if arxivVer != "" {
+		normArXivVersioned = normArXiv + arxivVer
+	}
+	// Prefix range bounds for B-tree index scan on citation_key and arxiv_id.
+	keyRangeEnd := clean + "\uffff"
+	lowerKeyRangeEnd := lower + "\uffff"
+	arxivVStart := normArXiv + "v"
+	arxivVEnd := normArXiv + "v\uffff"
+
 	privClause := ""
 	if excludePrivate {
 		privClause = " AND p.private = 0"
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT p.id, p.added_at,
-			CASE
-				WHEN LOWER(COALESCE(p.citation_key, '')) = ?
-				  OR LOWER(COALESCE(p.doi, '')) = ?
-				  OR LOWER(COALESCE(p.arxiv_id, '')) = ? THEN 0
-				ELSE 1
-			END AS exact_rank
-		FROM papers p
-		WHERE p.deleted_at IS NULL`+privClause+`
-		  AND (
-			LOWER(COALESCE(p.citation_key, '')) LIKE ? ESCAPE '\'
-			OR LOWER(COALESCE(p.doi, '')) = ?
-			OR LOWER(COALESCE(p.arxiv_id, '')) = ?
-			OR LOWER(COALESCE(p.arxiv_id, '')) LIKE ? ESCAPE '\'
-		  )
-		ORDER BY exact_rank ASC, p.added_at DESC, p.id ASC`,
-		lower, lower, lower, keyPrefix, lower, lower, arxivVersionPrefix,
+	// Drive exact lookups from indexed columns (papers_citekey, papers_doi, papers_arxiv)
+	// via UNION ALL, keeping exact matches ranked 0 and prefix matches ranked 1.
+	rows, qErr := s.db.QueryContext(ctx, `
+		SELECT id, added_at, MIN(exact_rank) AS erank
+		FROM (
+			SELECT p.id, p.added_at, 0 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.citation_key IS NOT NULL
+			  AND (p.citation_key = ? OR p.citation_key = ?)
+			UNION ALL
+			SELECT p.id, p.added_at, 0 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.doi IS NOT NULL AND (p.doi = ? OR p.doi = ?)
+			UNION ALL
+			SELECT p.id, p.added_at, 0 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.arxiv_id IS NOT NULL AND (p.arxiv_id = ? OR p.arxiv_id = ? OR p.arxiv_id = ?)
+			UNION ALL
+			SELECT p.id, p.added_at, 1 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.citation_key IS NOT NULL AND p.citation_key >= ? AND p.citation_key < ?
+			UNION ALL
+			SELECT p.id, p.added_at, 1 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.citation_key IS NOT NULL AND p.citation_key >= ? AND p.citation_key < ?
+			UNION ALL
+			SELECT p.id, p.added_at, 1 AS exact_rank
+			FROM papers p
+			WHERE p.deleted_at IS NULL`+privClause+`
+			  AND p.arxiv_id IS NOT NULL AND p.arxiv_id >= ? AND p.arxiv_id < ?
+		)
+		GROUP BY id
+		ORDER BY erank ASC, added_at DESC, id ASC
+		LIMIT ?`,
+		clean, lower,
+		normDOI, clean,
+		normArXiv, normArXivVersioned, clean,
+		clean, keyRangeEnd,
+		lower, lowerKeyRangeEnd,
+		arxivVStart, arxivVEnd,
+		limit*2,
 	)
-	if err != nil {
-		return nil, fmt.Errorf("search: query paper identifiers: %w", err)
+	if qErr != nil {
+		return nil, nil, fmt.Errorf("search: query paper identifiers: %w", qErr)
 	}
 	defer rows.Close()
 
-	var hits []paperFTSHit
 	for rows.Next() {
 		var paperID string
 		var addedAt int64
 		var exactRank int
 		if err := rows.Scan(&paperID, &addedAt, &exactRank); err != nil {
-			return nil, fmt.Errorf("search: scan paper identifier: %w", err)
+			return nil, nil, fmt.Errorf("search: scan paper identifier: %w", err)
 		}
 		if !candidates.AllPapers {
 			if _, ok := candidates.ByID[paperID]; !ok {
@@ -92,29 +153,31 @@ func (s *Searcher) searchPaperIdentifiers(
 			}
 		}
 		score := -1000.0
-		if exactRank > 0 {
+		if exactRank == 0 {
+			exactIDs = append(exactIDs, paperID)
+		} else {
 			score = -500.0
 		}
-		hits = append(hits, paperFTSHit{
+		hits = append(hits, paperRankHit{
 			paperID: paperID,
 			addedAt: addedAt,
-			bm25:    score,
+			score:   score,
 		})
 		if len(hits) >= limit {
 			break
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("search: iterate paper identifiers: %w", err)
+		return nil, nil, fmt.Errorf("search: iterate paper identifiers: %w", err)
 	}
-	return hits, nil
+	return hits, exactIDs, nil
 }
 
-func mergePaperMetaHits(identHits, ftsHits []paperFTSHit, limit int) []paperFTSHit {
+func mergePaperMetaHits(identHits, ftsHits []paperRankHit, limit int) []paperRankHit {
 	if len(identHits) == 0 {
 		return ftsHits
 	}
-	out := make([]paperFTSHit, 0, min(len(identHits)+len(ftsHits), limit))
+	out := make([]paperRankHit, 0, min(len(identHits)+len(ftsHits), limit))
 	seen := make(map[string]bool, len(identHits)+len(ftsHits))
 	for _, h := range identHits {
 		if !seen[h.paperID] {
@@ -137,83 +200,288 @@ func mergePaperMetaHits(identHits, ftsHits []paperFTSHit, limit int) []paperFTSH
 	return out
 }
 
-func (s *Searcher) searchPaperFTS(ctx context.Context, matchExpr string, candidates candidateSet, excludePrivate bool, limit int) ([]paperFTSHit, error) {
-	if candidates.AllPapers {
-		privClause := ""
-		if excludePrivate {
-			privClause = " AND p.private = 0"
-		}
-		rows, err := s.db.QueryContext(ctx, `
-			SELECT p.id, p.added_at, bm25(paper_fts) AS score
-			FROM paper_fts
-			JOIN papers p ON p.seq = paper_fts.rowid
-			WHERE paper_fts MATCH ? AND p.deleted_at IS NULL`+privClause+`
-			ORDER BY score ASC, p.added_at DESC, p.id ASC
-			LIMIT ?`, matchExpr, limit)
-		if err != nil {
-			return nil, fmt.Errorf("search: query paper_fts: %w", err)
-		}
-		defer rows.Close()
-
-		var hits []paperFTSHit
-		for rows.Next() {
-			var h paperFTSHit
-			if err := rows.Scan(&h.paperID, &h.addedAt, &h.bm25); err != nil {
-				return nil, fmt.Errorf("search: scan paper_fts: %w", err)
-			}
-			hits = append(hits, h)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, fmt.Errorf("search: iterate paper_fts: %w", err)
-		}
-		return hits, nil
+// searchPaperFTS queries paper_fts with weighted BM25 (title:8, creators:4,
+// abstract:5, venue:2, tags:3, notes/annotations:3) inside a MATERIALIZED CTE
+// so SQLite always drives from the FTS5 index first and always enforces
+// deleted_at IS NULL and ExcludePrivate (Spec §5.3).
+func (s *Searcher) searchPaperFTS(ctx context.Context, matchExpr string, candidates candidateSet, excludePrivate bool, limit int) ([]paperRankHit, error) {
+	privClause := ""
+	if excludePrivate {
+		privClause = " AND p.private = 0"
 	}
 
-	// Filtered: scan paper_fts matches and filter against candidateSeq map in Go
-	// so complex filter subqueries are never re-evaluated per FTS match.
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT rowid, bm25(paper_fts) FROM paper_fts WHERE paper_fts MATCH ?`,
-		matchExpr,
-	)
+	if candidates.AllPapers {
+		// Inner ORDER BY + adaptive LIMIT avoids joining papers for tens of
+		// thousands of lower-ranked FTS hits on 156k-row corpora while still
+		// guaranteeing up to limit visible papers when trashed/private rows exist (P1-1).
+		fetchLimit := max(limit*2, 256)
+		for attempt := 0; attempt < 5; attempt++ {
+			var (
+				rows *sql.Rows
+				err  error
+			)
+			if attempt < 4 {
+				rows, err = s.db.QueryContext(ctx, `
+					WITH h AS MATERIALIZED (
+						SELECT rowid, bm25(paper_fts, 8.0, 4.0, 5.0, 2.0, 3.0, 3.0) AS score
+						FROM paper_fts
+						WHERE paper_fts MATCH ?
+						ORDER BY score ASC
+						LIMIT ?
+					)
+					SELECT h.rowid, COALESCE(p.id, ''), COALESCE(p.added_at, 0), h.score,
+					       CASE WHEN p.id IS NOT NULL AND p.deleted_at IS NULL`+privClause+` THEN 1 ELSE 0 END AS visible
+					FROM h
+					LEFT JOIN papers p ON p.seq = h.rowid
+					ORDER BY h.score ASC, p.added_at DESC, p.id ASC`, matchExpr, fetchLimit)
+			} else {
+				rows, err = s.db.QueryContext(ctx, `
+					WITH h AS MATERIALIZED (
+						SELECT rowid, bm25(paper_fts, 8.0, 4.0, 5.0, 2.0, 3.0, 3.0) AS score
+						FROM paper_fts
+						WHERE paper_fts MATCH ?
+					)
+					SELECT h.rowid, p.id, p.added_at, h.score, 1 AS visible
+					FROM h
+					JOIN papers p ON p.seq = h.rowid
+					WHERE p.deleted_at IS NULL`+privClause+`
+					ORDER BY h.score ASC, p.added_at DESC, p.id ASC
+					LIMIT ?`, matchExpr, limit)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("search: query paper_fts: %w", err)
+			}
+			hits := make([]paperRankHit, 0, min(limit, 64))
+			innerCount := 0
+			for rows.Next() {
+				var rowid int64
+				var h paperRankHit
+				var visible int
+				if err := rows.Scan(&rowid, &h.paperID, &h.addedAt, &h.score, &visible); err != nil {
+					rows.Close()
+					return nil, fmt.Errorf("search: scan paper_fts: %w", err)
+				}
+				innerCount++
+				if visible == 1 && len(hits) < limit {
+					hits = append(hits, h)
+				}
+			}
+			rerr := rows.Err()
+			rows.Close()
+			if rerr != nil {
+				return nil, fmt.Errorf("search: iterate paper_fts: %w", rerr)
+			}
+			if len(hits) >= limit || attempt == 4 || innerCount < fetchLimit {
+				return hits, nil
+			}
+			fetchLimit *= 2
+		}
+		return nil, nil
+	}
+
+	// Filtered: materialize FTS matches first, join papers for deleted/private
+	// safety, and filter against candidateSeq map in Go without inner LIMIT.
+	rows, err := s.db.QueryContext(ctx, `
+		WITH h AS MATERIALIZED (
+			SELECT rowid, bm25(paper_fts, 8.0, 4.0, 5.0, 2.0, 3.0, 3.0) AS score
+			FROM paper_fts
+			WHERE paper_fts MATCH ?
+		)
+		SELECT p.seq, p.id, p.added_at, h.score
+		FROM h
+		JOIN papers p ON p.seq = h.rowid
+		WHERE p.deleted_at IS NULL`+privClause, matchExpr)
 	if err != nil {
 		return nil, fmt.Errorf("search: query filtered paper_fts: %w", err)
 	}
 	defer rows.Close()
 
-	var hits []paperFTSHit
+	var hits []paperRankHit
 	for rows.Next() {
 		var seq int64
-		var score float64
-		if err := rows.Scan(&seq, &score); err != nil {
+		var h paperRankHit
+		if err := rows.Scan(&seq, &h.paperID, &h.addedAt, &h.score); err != nil {
 			return nil, fmt.Errorf("search: scan filtered paper_fts: %w", err)
 		}
-		cand, ok := candidates.BySeq[seq]
-		if !ok {
+		if _, ok := candidates.BySeq[seq]; !ok {
 			continue
 		}
-		hits = append(hits, paperFTSHit{
-			paperID: cand.ID,
-			addedAt: cand.AddedAt,
-			bm25:    score,
-		})
+		hits = append(hits, h)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("search: iterate filtered paper_fts: %w", err)
 	}
 
+	sortFTSHitsAsc(hits)
+	if len(hits) > limit {
+		hits = hits[:limit]
+	}
+	return hits, nil
+}
+
+// searchBodyFTS queries paper_body_fts (one row per PDF attachment) on s.bodyDB.
+// Per Opus Audit Fix #1 & Spec §5.3, it ALWAYS uses a MATERIALIZED CTE joined
+// with paper_docs + papers enforcing status='ok', deleted_at IS NULL, and
+// ExcludePrivate so trashed/private papers never occupy Top-200 slots or leak.
+func (s *Searcher) searchBodyFTS(ctx context.Context, matchExpr string, candidates candidateSet, excludePrivate bool, limit int) ([]paperRankHit, error) {
+	if matchExpr == "" || limit <= 0 {
+		return nil, nil
+	}
+	privClause := ""
+	if excludePrivate {
+		privClause = " AND p.private = 0"
+	}
+
+	db := s.bodyDB
+	if db == nil {
+		db = s.db
+	}
+
+	if candidates.AllPapers {
+		// Inner ORDER BY rank LIMIT over-fetch avoids per-row JOIN lookups into
+		// paper_docs + papers across all 116k posting-list matches (2-5x faster
+		// per 116k benchmark) while doubling when deleted/private/multi-attachment
+		// rows leave fewer than limit visible papers (P1-1).
+		fetchLimit := max(limit*2, 256)
+		for attempt := 0; attempt < 5; attempt++ {
+			var (
+				rows *sql.Rows
+				err  error
+			)
+			if attempt < 4 {
+				rows, err = db.QueryContext(ctx, `
+					WITH h AS MATERIALIZED (
+						SELECT rowid, rank AS score
+						FROM paper_body_fts
+						WHERE paper_body_fts MATCH ?
+						ORDER BY rank
+						LIMIT ?
+					)
+					SELECT h.rowid, COALESCE(p.id, ''), COALESCE(p.added_at, 0), h.score,
+					       CASE WHEN d.status = 'ok' AND p.id IS NOT NULL AND p.deleted_at IS NULL`+privClause+` THEN 1 ELSE 0 END AS visible
+					FROM h
+					LEFT JOIN paper_docs d ON d.seq = h.rowid
+					LEFT JOIN papers p ON p.id = d.paper_id
+					ORDER BY h.score ASC, p.added_at DESC, p.id ASC`, matchExpr, fetchLimit)
+			} else {
+				// Bounded fallback when trashed/private/multi-attachment rows exhaust
+				// inner over-fetch slots: filter visible rows first and bound the sort
+				// heap with LIMIT instead of sorting the full posting list.
+				fallbackLimit := max(limit*4, 400)
+				rows, err = db.QueryContext(ctx, `
+					WITH h AS MATERIALIZED (
+						SELECT rowid, rank AS score
+						FROM paper_body_fts
+						WHERE paper_body_fts MATCH ?
+					)
+					SELECT h.rowid, p.id, p.added_at, h.score, 1 AS visible
+					FROM h
+					JOIN paper_docs d ON d.seq = h.rowid
+					JOIN papers p ON p.id = d.paper_id
+					WHERE d.status = 'ok' AND p.deleted_at IS NULL`+privClause+`
+					ORDER BY h.score ASC, p.added_at DESC, p.id ASC
+					LIMIT ?`, matchExpr, fallbackLimit)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("search: query paper_body_fts: %w", err)
+			}
+			hits := make([]paperRankHit, 0, min(limit, 64))
+			seen := make(map[string]struct{}, limit)
+			innerCount := 0
+			for rows.Next() {
+				var rowid int64
+				var h paperRankHit
+				var visible int
+				if err := rows.Scan(&rowid, &h.paperID, &h.addedAt, &h.score, &visible); err != nil {
+					rows.Close()
+					return nil, fmt.Errorf("search: scan paper_body_fts: %w", err)
+				}
+				innerCount++
+				if visible != 1 || h.paperID == "" {
+					continue
+				}
+				if _, dup := seen[h.paperID]; dup {
+					continue
+				}
+				seen[h.paperID] = struct{}{}
+				hits = append(hits, h)
+				if len(hits) >= limit && attempt == 4 {
+					break
+				}
+			}
+			rerr := rows.Err()
+			rows.Close()
+			if rerr != nil {
+				return nil, fmt.Errorf("search: iterate paper_body_fts: %w", rerr)
+			}
+			if len(hits) > limit {
+				hits = hits[:limit]
+			}
+			if len(hits) >= limit || attempt == 4 || innerCount < fetchLimit {
+				return hits, nil
+			}
+			fetchLimit *= 2
+		}
+		return nil, nil
+	}
+
+	// Filtered: materialize FTS hits, join paper_docs + papers without inner LIMIT,
+	// filter against candidates.BySeq, and keep best attachment score per paper.
+	rows, err := db.QueryContext(ctx, `
+		WITH h AS MATERIALIZED (
+			SELECT rowid, rank AS score
+			FROM paper_body_fts
+			WHERE paper_body_fts MATCH ?
+		)
+		SELECT p.seq, p.id, p.added_at, h.score
+		FROM h
+		JOIN paper_docs d ON d.seq = h.rowid
+		JOIN papers p ON p.id = d.paper_id
+		WHERE d.status = 'ok' AND p.deleted_at IS NULL`+privClause, matchExpr)
+	if err != nil {
+		return nil, fmt.Errorf("search: query filtered paper_body_fts: %w", err)
+	}
+	defer rows.Close()
+
+	bestByPaper := make(map[string]paperRankHit)
+	for rows.Next() {
+		var seq int64
+		var h paperRankHit
+		if err := rows.Scan(&seq, &h.paperID, &h.addedAt, &h.score); err != nil {
+			return nil, fmt.Errorf("search: scan filtered paper_body_fts: %w", err)
+		}
+		if _, ok := candidates.BySeq[seq]; !ok {
+			continue
+		}
+		if cur, exists := bestByPaper[h.paperID]; !exists || h.score < cur.score {
+			bestByPaper[h.paperID] = h
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("search: iterate filtered paper_body_fts: %w", err)
+	}
+
+	hits := make([]paperRankHit, 0, len(bestByPaper))
+	for _, h := range bestByPaper {
+		hits = append(hits, h)
+	}
+	sortFTSHitsAsc(hits)
+	if len(hits) > limit {
+		hits = hits[:limit]
+	}
+	return hits, nil
+}
+
+func sortFTSHitsAsc(hits []paperRankHit) {
 	sort.Slice(hits, func(i, j int) bool {
-		if hits[i].bm25 != hits[j].bm25 {
-			return hits[i].bm25 < hits[j].bm25
+		if hits[i].score != hits[j].score {
+			return hits[i].score < hits[j].score
 		}
 		if hits[i].addedAt != hits[j].addedAt {
 			return hits[i].addedAt > hits[j].addedAt
 		}
 		return hits[i].paperID < hits[j].paperID
 	})
-	if len(hits) > limit {
-		hits = hits[:limit]
-	}
-	return hits, nil
 }
 
 func compilePaperCombinedFTSSQL(expr ftsindex.Expr) (string, []any, error) {
@@ -230,7 +498,7 @@ func compilePaperCombinedFTSSQL(expr ftsindex.Expr) (string, []any, error) {
 		if err != nil || m == "" {
 			return "", nil, nil
 		}
-		clause := `(p.seq IN (SELECT rowid FROM paper_fts WHERE paper_fts MATCH ?) OR EXISTS (SELECT 1 FROM chunks c WHERE c.paper_id = p.id AND c.id IN (SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ?)))`
+		clause := `(p.seq IN (SELECT rowid FROM paper_fts WHERE paper_fts MATCH ?) OR EXISTS (SELECT 1 FROM paper_docs d WHERE d.paper_id = p.id AND d.status = 'ok' AND d.seq IN (SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ?)))`
 		if e.Term.Negated {
 			clause = "NOT " + clause
 		}
@@ -278,7 +546,7 @@ func compilePaperCombinedFTSSQL(expr ftsindex.Expr) (string, []any, error) {
 	}
 }
 
-func (s *Searcher) searchPaperFTSSQL(ctx context.Context, expr ftsindex.Expr, candidates candidateSet, excludePrivate bool, limit int) ([]paperFTSHit, error) {
+func (s *Searcher) searchPaperFTSSQL(ctx context.Context, expr ftsindex.Expr, candidates candidateSet, excludePrivate bool, limit int) ([]paperRankHit, error) {
 	where, args, err := compilePaperCombinedFTSSQL(expr)
 	if err != nil || where == "" {
 		return nil, err
@@ -298,9 +566,9 @@ func (s *Searcher) searchPaperFTSSQL(ctx context.Context, expr ftsindex.Expr, ca
 	}
 	defer rows.Close()
 
-	var hits []paperFTSHit
+	var hits []paperRankHit
 	for rows.Next() {
-		var h paperFTSHit
+		var h paperRankHit
 		if err := rows.Scan(&h.paperID, &h.addedAt); err != nil {
 			return nil, fmt.Errorf("search: scan paper_fts fallback SQL: %w", err)
 		}
@@ -322,6 +590,9 @@ func (s *Searcher) searchPaperFTSSQL(ctx context.Context, expr ftsindex.Expr, ca
 
 func (s *Searcher) filterPaperIDsByCombinedFTSSQL(ctx context.Context, paperIDs []string, expr ftsindex.Expr, excludePrivate bool) (map[string]bool, error) {
 	allowed := make(map[string]bool, len(paperIDs))
+	if len(paperIDs) == 0 {
+		return allowed, nil
+	}
 	where, ftsArgs, err := compilePaperCombinedFTSSQL(expr)
 	if err != nil {
 		return nil, err
@@ -333,520 +604,283 @@ func (s *Searcher) filterPaperIDsByCombinedFTSSQL(ctx context.Context, paperIDs 
 	if excludePrivate {
 		privClause = " AND p.private = 0"
 	}
-	ph := make([]string, len(paperIDs))
-	args := make([]any, 0, len(paperIDs)+len(ftsArgs))
-	for i, id := range paperIDs {
-		ph[i] = "?"
-		args = append(args, id)
+	const batchSize = 400
+	for start := 0; start < len(paperIDs); start += batchSize {
+		end := min(start+batchSize, len(paperIDs))
+		part := paperIDs[start:end]
+		ph := strings.Repeat("?,", len(part)-1) + "?"
+		args := make([]any, 0, len(part)+len(ftsArgs))
+		for _, id := range part {
+			args = append(args, id)
+		}
+		args = append(args, ftsArgs...)
+		rows, err := s.db.QueryContext(ctx,
+			`SELECT p.id FROM papers p WHERE p.id IN (`+ph+`) AND p.deleted_at IS NULL`+privClause+` AND (`+where+`)`,
+			args...,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("search: filter papers by FTS boolean predicate: %w", err)
+		}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("search: scan filtered paper id: %w", err)
+			}
+			allowed[id] = true
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		rows.Close()
 	}
-	args = append(args, ftsArgs...)
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id FROM papers p WHERE p.id IN (`+strings.Join(ph, ",")+`) AND p.deleted_at IS NULL`+privClause+` AND (`+where+`)`,
-		args...,
-	)
+	return allowed, nil
+}
+
+// buildPaperAllowBitmap builds a paper_seq allow bitmap in O(N) with zero SQL queries.
+func buildPaperAllowBitmap(candidates candidateSet) *vindex.Bitmap {
+	if candidates.AllPapers {
+		return nil
+	}
+	bm := vindex.NewBitmap()
+	for _, p := range candidates.Papers {
+		bm.Add(p.Seq)
+	}
+	return bm
+}
+
+// searchPaperVec runs paper-level semantic search against paper_embeddings
+// keyed by papers.seq.
+func (s *Searcher) searchPaperVec(
+	ctx context.Context,
+	semanticText string,
+	candidates candidateSet,
+	excludePrivate bool,
+	disableSemantic bool,
+	semanticEnabled bool,
+) ([]paperRankHit, bool, string, error) {
+	semAvail, degraded := s.initialSemanticStatus(ctx, disableSemantic, semanticEnabled)
+	if disableSemantic || !semanticEnabled || s.embedder == nil || strings.TrimSpace(semanticText) == "" {
+		return nil, semAvail, degraded, nil
+	}
+
+	qVec, err := s.embedder.EmbedQuery(ctx, semanticText)
 	if err != nil {
-		return nil, fmt.Errorf("search: filter papers by FTS boolean predicate: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("search: scan filtered paper id: %w", err)
+		if ctx.Err() != nil {
+			return nil, false, "", ctx.Err()
 		}
-		allowed[id] = true
+		semAvail = false
+		degraded = fmt.Sprintf("embedding 服务不可用，已退化为关键词检索: %v", err)
+		if s.semanticStatusFn != nil {
+			if _, reason := s.semanticStatusFn(ctx, true); reason != "" {
+				degraded = reason
+			}
+		}
+		return nil, semAvail, degraded, nil
 	}
-	return allowed, rows.Err()
+
+	if err := s.syncVectorIndex(ctx, s.embedder.ModelID()); err != nil {
+		if ctx.Err() != nil {
+			return nil, false, "", ctx.Err()
+		}
+		semAvail = false
+		degraded = fmt.Sprintf("向量索引加载失败，已退化为关键词检索: %v", err)
+		return nil, semAvail, degraded, nil
+	}
+
+	allow := buildPaperAllowBitmap(candidates)
+	qInt8 := embed.QuantizeInt8(qVec)
+
+	// Filtered path: bitmap already encodes exact visibility & user filter.
+	if !candidates.AllPapers {
+		vecHits, err := s.vindex.Search(qInt8, topKPerPath, allow)
+		if err != nil {
+			semAvail = false
+			degraded = fmt.Sprintf("向量检索失败，已退化为关键词检索: %v", err)
+			return nil, semAvail, degraded, nil
+		}
+		out := make([]paperRankHit, 0, len(vecHits))
+		for _, vh := range vecHits {
+			if c, ok := candidates.BySeq[vh.ID]; ok {
+				out = append(out, paperRankHit{
+					paperID: c.ID,
+					addedAt: c.AddedAt,
+					score:   vh.Score,
+				})
+			}
+		}
+		return out, semAvail, degraded, nil
+	}
+
+	// AllPapers path: over-fetch and enforce SQL visibility (deleted_at IS NULL
+	// and ExcludePrivate), doubling fetchK if trashed/private entries consume
+	// slots so topKPerPath visible hits are still returned. Always retain lastOut
+	// so partial visible hits are never discarded when the retry budget expires.
+	fetchK := topKPerPath * 2
+	var lastOut []paperRankHit
+	for attempt := 0; attempt < 4; attempt++ {
+		vecHits, err := s.vindex.Search(qInt8, fetchK, nil)
+		if err != nil {
+			semAvail = false
+			degraded = fmt.Sprintf("向量检索失败，已退化为关键词检索: %v", err)
+			return nil, semAvail, degraded, nil
+		}
+		if len(vecHits) == 0 {
+			return lastOut, semAvail, degraded, nil
+		}
+		seqs := make([]int64, len(vecHits))
+		for i, vh := range vecHits {
+			seqs[i] = vh.ID
+		}
+		bySeq, err := s.lookupPapersBySeq(ctx, seqs, excludePrivate)
+		if err != nil {
+			return nil, false, "", err
+		}
+		out := make([]paperRankHit, 0, min(len(vecHits), topKPerPath))
+		for _, vh := range vecHits {
+			if info, ok := bySeq[vh.ID]; ok {
+				out = append(out, paperRankHit{
+					paperID: info.ID,
+					addedAt: info.AddedAt,
+					score:   vh.Score,
+				})
+				if len(out) >= topKPerPath {
+					return out, semAvail, degraded, nil
+				}
+			}
+		}
+		lastOut = out
+		if len(vecHits) < fetchK {
+			return out, semAvail, degraded, nil
+		}
+		fetchK *= 2
+	}
+	return lastOut, semAvail, degraded, nil
 }
 
-func (s *Searcher) searchChunkFTSSQL(ctx context.Context, expr ftsindex.Expr, allow *vindex.Bitmap, excludePrivate bool, limit int) ([]int64, error) {
-	where, args, err := ftsindex.CompileSQL(expr, "chunk_fts", "c.id")
-	if err != nil || where == "" {
-		return nil, err
-	}
-	privClause := ""
-	if excludePrivate {
-		privClause = " AND p.private = 0"
-	}
-	querySQL := `
-		SELECT c.id
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		WHERE p.deleted_at IS NULL` + privClause + ` AND (` + where + `)
-		ORDER BY p.added_at DESC, c.ordinal ASC, c.id ASC`
-	if allow == nil {
-		querySQL += ` LIMIT ?`
-		args = append(args, limit)
-	}
-	rows, err := s.db.QueryContext(ctx, querySQL, args...)
-	if err != nil {
-		return nil, fmt.Errorf("search: query chunk_fts fallback SQL: %w", err)
-	}
-	defer rows.Close()
-
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("search: scan chunk_fts fallback SQL: %w", err)
-		}
-		if allow != nil && !allow.Contains(id) {
-			continue
-		}
-		ids = append(ids, id)
-		if len(ids) >= limit {
-			break
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("search: iterate chunk_fts fallback SQL: %w", err)
-	}
-	return ids, nil
+type l1LegResult struct {
+	exactIdentIDs []string
+	metaHits      []paperRankHit
+	bodyANDHits   []paperRankHit
+	bodyNEARHits  []paperRankHit
+	vecHits       []paperRankHit
+	semAvail      bool
+	degraded      string
 }
 
-func (s *Searcher) filterChunkIDsByFTSSQL(ctx context.Context, chunkIDs []int64, expr ftsindex.Expr, excludePrivate bool) ([]int64, error) {
-	where, ftsArgs, err := ftsindex.CompileSQL(expr, "chunk_fts", "c.id")
-	if err != nil || where == "" {
-		return chunkIDs, err
-	}
-	privClause := ""
-	if excludePrivate {
-		privClause = " AND p.private = 0"
-	}
-	ph := make([]string, len(chunkIDs))
-	args := make([]any, 0, len(chunkIDs)+len(ftsArgs))
-	for i, id := range chunkIDs {
-		ph[i] = "?"
-		args = append(args, id)
-	}
-	args = append(args, ftsArgs...)
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT c.id FROM chunks c JOIN papers p ON p.id = c.paper_id WHERE c.id IN (`+strings.Join(ph, ",")+`) AND p.deleted_at IS NULL`+privClause+` AND (`+where+`)`,
-		args...,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("search: filter semantic chunks by FTS predicate: %w", err)
-	}
-	defer rows.Close()
-	allowed := make(map[int64]bool, len(chunkIDs))
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("search: scan filtered semantic chunk id: %w", err)
-		}
-		allowed[id] = true
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	out := make([]int64, 0, len(allowed))
-	for _, id := range chunkIDs {
-		if allowed[id] {
-			out = append(out, id)
-		}
-	}
-	return out, nil
-}
-
-type fusedPassage struct {
-	chunkID       int64
-	paperID       string
-	paperTitle    string
-	paperPrivate  bool
-	addedAt       int64
-	ordinal       int
-	kind          string
-	sectionPath   string
-	text          string
-	tokenCount    int
-	pageStart     sql.NullInt64
-	rects         sql.NullString
-	attachmentID  sql.NullString
-	locatorSHA256 string
-	score         float64
-}
-
-func (s *Searcher) retrievePassages(
+// runL1Parallel executes the four L1 recall legs (meta, body-AND, body-NEAR, vec)
+// in parallel goroutines (Spec §5.3).
+func (s *Searcher) runL1Parallel(
 	ctx context.Context,
 	pq parsedQuery,
 	candidates candidateSet,
 	excludePrivate bool,
 	disableKeyword bool,
 	disableSemantic bool,
-) ([]fusedPassage, bool, string, error) {
-	var allowBitmap *vindex.Bitmap
-	if !candidates.AllPapers {
-		var err error
-		allowBitmap, err = s.buildAllowBitmap(ctx, candidates)
-		if err != nil {
-			return nil, false, "", err
-		}
-		if allowBitmap.IsEmpty() {
-			semAvail, degraded := s.initialSemanticStatus(ctx, disableSemantic)
-			return nil, semAvail, degraded, nil
-		}
-	}
-
-	// 1. Keyword chunk path.
-	var kwChunkIDs []int64
-	if !disableKeyword {
-		var err error
-		if pq.MatchExpr != "" {
-			kwChunkIDs, err = s.searchChunkFTS(ctx, pq.MatchExpr, allowBitmap, topKPerPath)
-		} else if pq.UseFTSSQL {
-			kwChunkIDs, err = s.searchChunkFTSSQL(ctx, pq.FTSExpr, allowBitmap, excludePrivate, topKPerPath)
-		}
-		if err != nil {
-			return nil, false, "", err
-		}
-	}
-
-	// 2. Semantic chunk path.
-	semAvail, degraded := s.initialSemanticStatus(ctx, disableSemantic)
-	var vecChunkIDs []int64
-	if !disableSemantic && s.embedder != nil && pq.SemanticText != "" {
-		qVec, err := s.embedder.EmbedQuery(ctx, pq.SemanticText)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil, false, "", ctx.Err()
-			}
-			semAvail = false
-			degraded = fmt.Sprintf("embedding 服务不可用，已退化为关键词检索: %v", err)
-			if s.semanticStatusFn != nil {
-				if _, reason := s.semanticStatusFn(ctx, true); reason != "" {
-					degraded = reason
-				}
-			}
-		} else {
-			if err := s.syncVectorIndex(ctx, s.embedder.ModelID()); err != nil {
-				if ctx.Err() != nil {
-					return nil, false, "", ctx.Err()
-				}
-				semAvail = false
-				degraded = fmt.Sprintf("向量索引加载失败，已退化为关键词检索: %v", err)
-			} else {
-				qInt8 := embed.QuantizeInt8(qVec)
-				hits, err := s.vindex.Search(qInt8, topKPerPath, allowBitmap)
-				if err != nil {
-					semAvail = false
-					degraded = fmt.Sprintf("向量检索失败，已退化为关键词检索: %v", err)
-				} else {
-					vecChunkIDs = make([]int64, len(hits))
-					for i, h := range hits {
-						vecChunkIDs[i] = h.ID
-					}
-					if pq.HasNegation && pq.FTSExpr != nil && len(vecChunkIDs) > 0 {
-						filtered, ferr := s.filterChunkIDsByFTSSQL(ctx, vecChunkIDs, pq.FTSExpr, excludePrivate)
-						if ferr != nil {
-							return nil, false, "", ferr
-						}
-						vecChunkIDs = filtered
-					}
-				}
-			}
-		}
-	}
-
-	if len(kwChunkIDs) == 0 && len(vecChunkIDs) == 0 {
-		return nil, semAvail, degraded, nil
-	}
-
-	// 3. RRF fusion of chunk IDs .
-	scores, allIDs := fuseRRF(kwChunkIDs, vecChunkIDs)
-
-	hydrated, err := s.loadChunks(ctx, allIDs, candidates, excludePrivate)
-	if err != nil {
-		return nil, false, "", err
-	}
-	for i := range hydrated {
-		hydrated[i].score = scores[hydrated[i].chunkID]
-	}
-
-	sort.Slice(hydrated, func(i, j int) bool {
-		if hydrated[i].score != hydrated[j].score {
-			return hydrated[i].score > hydrated[j].score
-		}
-		if hydrated[i].addedAt != hydrated[j].addedAt {
-			return hydrated[i].addedAt > hydrated[j].addedAt
-		}
-		if hydrated[i].ordinal != hydrated[j].ordinal {
-			return hydrated[i].ordinal < hydrated[j].ordinal
-		}
-		return hydrated[i].chunkID < hydrated[j].chunkID
-	})
-
-	if s.reranker != nil && !disableSemantic && pq.SemanticText != "" && len(hydrated) > 1 {
-		var rErr error
-		degraded, rErr = s.applyRerank(ctx, pq.SemanticText, hydrated, degraded)
-		if rErr != nil {
-			return nil, false, "", rErr
-		}
-	}
-
-	return hydrated, semAvail, degraded, nil
-}
-
-// applyRerank reorders up to the top-K (default 10, cap 30) RRF-fused candidate
-// passages using the configured built-in or remote cross-encoder reranker (spec.md §9.2).
-// Reranker relevance scores are NEVER mixed with RRF fusion scores: each passage
-// retains its fused score and slice order is the authoritative post-rerank order.
-func (s *Searcher) applyRerank(ctx context.Context, query string, hydrated []fusedPassage, degraded string) (string, error) {
-	k := clampRerankTopK(s.rerankTopK)
-	if k > len(hydrated) {
-		k = len(hydrated)
-	}
-	if k <= 1 {
-		return degraded, nil
-	}
-
-	// Never send private paper passages to a non-loopback (remote) reranker (spec.md §13.3).
-	if loc, ok := s.reranker.(LocalityReporter); ok && !loc.IsLoopback() {
-		for i := 0; i < k; i++ {
-			if hydrated[i].paperPrivate {
-				return degraded, nil
-			}
-		}
-	}
-
-	docs := make([]string, k)
-	for i := 0; i < k; i++ {
-		docs[i] = embed.FormatChunkInput(hydrated[i].paperTitle, hydrated[i].sectionPath, hydrated[i].text)
-	}
-	rScores, err := s.reranker.Rerank(ctx, query, docs)
-	if err != nil {
-		if ctx != nil && ctx.Err() != nil {
-			return degraded, ctx.Err()
-		}
-		if degraded == "" {
-			degraded = fmt.Sprintf("rerank 服务不可用，已回退为混合检索排序: %v", err)
-		}
-		// Fail open on runtime reranker errors so search still returns RRF-fused candidates.
-		return degraded, nil
-	}
-	if len(rScores) != k {
-		return degraded, nil
-	}
-
-	type rerankEntry struct {
-		origIdx int
-		score   float64
-		passage fusedPassage
-	}
-	entries := make([]rerankEntry, k)
-	for i := 0; i < k; i++ {
-		entries[i] = rerankEntry{
-			origIdx: i,
-			score:   rScores[i],
-			passage: hydrated[i],
-		}
-	}
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].score != entries[j].score {
-			return entries[i].score > entries[j].score
-		}
-		return entries[i].origIdx < entries[j].origIdx
-	})
-
-	for rank, entry := range entries {
-		hydrated[rank] = entry.passage
-	}
-	return degraded, nil
-}
-
-type rawFTSChunk struct {
-	id   int64
-	bm25 float64
-}
-
-func (s *Searcher) searchChunkFTS(ctx context.Context, matchExpr string, allow *vindex.Bitmap, limit int) ([]int64, error) {
-	if allow == nil {
-		// Unfiltered: fetch slightly past limit to check exact BM25 ties cleanly,
-		// or fast-path LIMIT when no tie at cutoff.
-		rows, err := s.db.QueryContext(ctx, `
-			SELECT rowid, bm25(chunk_fts) AS score
-			FROM chunk_fts
-			WHERE chunk_fts MATCH ?
-			ORDER BY score ASC, rowid ASC
-			LIMIT ?`, matchExpr, limit+64)
-		if err != nil {
-			return nil, fmt.Errorf("search: query chunk_fts: %w", err)
-		}
-		defer rows.Close()
-
-		var raw []rawFTSChunk
-		for rows.Next() {
-			var r rawFTSChunk
-			if err := rows.Scan(&r.id, &r.bm25); err != nil {
-				return nil, fmt.Errorf("search: scan chunk_fts: %w", err)
-			}
-			raw = append(raw, r)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, fmt.Errorf("search: iterate chunk_fts: %w", err)
-		}
-		return s.resolveChunkFTSTies(ctx, raw, limit)
-	}
-
-	// Filtered: stream (rowid, bm25) from FTS5 without SQL sort or join,
-	// filter against allow bitmap, and keep top-k in a bounded heap.
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT rowid, bm25(chunk_fts) FROM chunk_fts WHERE chunk_fts MATCH ?`,
-		matchExpr,
+	semanticEnabled bool,
+	allowOrFallback bool,
+	minBodyCount int,
+) (l1LegResult, error) {
+	var (
+		res     l1LegResult
+		metaErr error
+		andErr  error
+		nearErr error
+		vecErr  error
+		wg      sync.WaitGroup
 	)
-	if err != nil {
-		return nil, fmt.Errorf("search: query filtered chunk_fts: %w", err)
-	}
-	defer rows.Close()
 
-	h := make(ftsMinHeap, 0, limit)
-	for rows.Next() {
-		var id int64
-		var score float64
-		if err := rows.Scan(&id, &score); err != nil {
-			return nil, fmt.Errorf("search: scan filtered chunk_fts: %w", err)
-		}
-		if !allow.Contains(id) {
-			continue
-		}
-		h.pushTopK(rawFTSChunk{id: id, bm25: score}, limit)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("search: iterate filtered chunk_fts: %w", err)
-	}
-
-	raw := h.drainAsc()
-	return s.resolveChunkFTSTies(ctx, raw, limit)
-}
-
-// resolveChunkFTSTies trims raw to limit, using deterministic (added_at DESC, ordinal ASC, id ASC)
-// only if multiple chunks share the exact cutoff BM25 score.
-func (s *Searcher) resolveChunkFTSTies(ctx context.Context, raw []rawFTSChunk, limit int) ([]int64, error) {
-	if len(raw) == 0 {
-		return nil, nil
-	}
-	if len(raw) <= limit {
-		// Still check if ties exist among returned items? No, within top limit all items are included
-		// and exact rank order among tied BM25 items should also be deterministic.
-	}
-
-	// Check if there are any equal adjacent BM25 scores; if not, avoid extra SQL lookup.
-	hasTies := false
-	for i := 1; i < len(raw); i++ {
-		if raw[i].bm25 == raw[i-1].bm25 {
-			hasTies = true
-			break
-		}
-	}
-	if !hasTies {
-		n := min(len(raw), limit)
-		out := make([]int64, n)
-		for i := 0; i < n; i++ {
-			out[i] = raw[i].id
-		}
-		return out, nil
-	}
-
-	// Hydrate (added_at, ordinal) for deterministic tie breaking.
-	ids := make([]int64, len(raw))
-	for i, r := range raw {
-		ids[i] = r.id
-	}
-	orderMeta, err := s.loadChunkSortMeta(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-
-	sort.Slice(raw, func(i, j int) bool {
-		if raw[i].bm25 != raw[j].bm25 {
-			return raw[i].bm25 < raw[j].bm25
-		}
-		mi, oki := orderMeta[raw[i].id]
-		mj, okj := orderMeta[raw[j].id]
-		if oki && okj {
-			if mi.addedAt != mj.addedAt {
-				return mi.addedAt > mj.addedAt
+	// Leg 1: meta (identifier exact/prefix + weighted paper_fts).
+	if !disableKeyword && (pq.MatchExpr != "" || pq.UseFTSSQL || (pq.BareTermOnly && len(pq.IdentifierTerms) > 0)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			var identHits []paperRankHit
+			if pq.BareTermOnly {
+				identHits, res.exactIdentIDs, metaErr = s.searchPaperIdentifiers(ctx, pq.IdentifierTerms, candidates, excludePrivate, topKPerPath)
+				if metaErr != nil {
+					return
+				}
 			}
-			if mi.ordinal != mj.ordinal {
-				return mi.ordinal < mj.ordinal
+			var ftsHits []paperRankHit
+			if pq.MatchExpr != "" {
+				ftsHits, metaErr = s.searchPaperFTS(ctx, pq.MatchExpr, candidates, excludePrivate, topKPerPath)
+			} else if pq.UseFTSSQL {
+				ftsHits, metaErr = s.searchPaperFTSSQL(ctx, pq.FTSExpr, candidates, excludePrivate, topKPerPath)
+			}
+			if metaErr != nil {
+				return
+			}
+			res.metaHits = mergePaperMetaHits(identHits, ftsHits, topKPerPath)
+		}()
+	}
+
+	// Leg 2: body-AND on paper_body_fts (dedicated read conn 1).
+	if !disableKeyword && pq.MatchExpr != "" {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			res.bodyANDHits, andErr = s.searchBodyFTS(ctx, pq.MatchExpr, candidates, excludePrivate, topKPerPath)
+		}()
+	}
+
+	// Leg 3: body-NEAR(150) on paper_body_fts (dedicated read conn 2), skipped
+	// cleanly when BuildNearQuery returns false (e.g. single term, CJK OR, NOT).
+	if !disableKeyword && pq.FTSExpr != nil {
+		if nearExpr, ok := ftsindex.BuildNearQuery(pq.FTSExpr, defaultNearDistance); ok {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				res.bodyNEARHits, nearErr = s.searchBodyFTS(ctx, nearExpr, candidates, excludePrivate, topKPerPath)
+			}()
+		}
+	}
+
+	// Leg 4: paper-level vector search (optional).
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		res.vecHits, res.semAvail, res.degraded, vecErr = s.searchPaperVec(
+			ctx, pq.SemanticText, candidates, excludePrivate, disableSemantic, semanticEnabled,
+		)
+	}()
+
+	wg.Wait()
+
+	for _, err := range []error{metaErr, andErr, nearErr, vecErr} {
+		if err != nil {
+			return l1LegResult{}, err
+		}
+	}
+
+	// Optional relaxed OR fallback when AND ∪ NEAR returns fewer than minBodyCount papers.
+	if allowOrFallback && !disableKeyword && pq.FTSExpr != nil {
+		seen := make(map[string]struct{}, len(res.bodyANDHits)+len(res.bodyNEARHits))
+		for _, h := range res.bodyANDHits {
+			seen[h.paperID] = struct{}{}
+		}
+		for _, h := range res.bodyNEARHits {
+			seen[h.paperID] = struct{}{}
+		}
+		if len(seen) < minBodyCount {
+			if orExpr, ok := ftsindex.BuildOrQuery(pq.FTSExpr); ok {
+				orHits, err := s.searchBodyFTS(ctx, orExpr, candidates, excludePrivate, topKPerPath)
+				if err != nil {
+					return l1LegResult{}, err
+				}
+				for _, h := range orHits {
+					if _, dup := seen[h.paperID]; !dup {
+						seen[h.paperID] = struct{}{}
+						res.bodyANDHits = append(res.bodyANDHits, h)
+						if len(res.bodyANDHits) >= topKPerPath {
+							break
+						}
+					}
+				}
 			}
 		}
-		return raw[i].id < raw[j].id
-	})
+	}
 
-	n := min(len(raw), limit)
-	out := make([]int64, n)
-	for i := 0; i < n; i++ {
-		out[i] = raw[i].id
-	}
-	return out, nil
-}
-
-// ftsMinHeap keeps the k best (smallest/most-negative bm25) items, with the worst
-// item (largest bm25, or larger ID on ties) at index 0.
-type ftsMinHeap []rawFTSChunk
-
-func ftsWorse(a, b rawFTSChunk) bool {
-	return a.bm25 > b.bm25 || (a.bm25 == b.bm25 && a.id > b.id)
-}
-
-func (h *ftsMinHeap) pushTopK(item rawFTSChunk, k int) {
-	if k <= 0 {
-		return
-	}
-	if len(*h) < k {
-		*h = append(*h, item)
-		h.siftUp(len(*h) - 1)
-		return
-	}
-	if ftsWorse((*h)[0], item) {
-		(*h)[0] = item
-		h.siftDown(0)
-	}
-}
-
-func (h ftsMinHeap) siftUp(i int) {
-	for i > 0 {
-		p := (i - 1) / 2
-		if !ftsWorse(h[i], h[p]) {
-			break
-		}
-		h[i], h[p] = h[p], h[i]
-		i = p
-	}
-}
-
-func (h ftsMinHeap) siftDown(i int) {
-	n := len(h)
-	for {
-		left := 2*i + 1
-		if left >= n {
-			break
-		}
-		worst := left
-		if right := left + 1; right < n && ftsWorse(h[right], h[left]) {
-			worst = right
-		}
-		if !ftsWorse(h[worst], h[i]) {
-			break
-		}
-		h[i], h[worst] = h[worst], h[i]
-		i = worst
-	}
-}
-
-func (h ftsMinHeap) drainAsc() []rawFTSChunk {
-	n := len(h)
-	if n == 0 {
-		return nil
-	}
-	out := make([]rawFTSChunk, n)
-	for i := n - 1; i >= 0; i-- {
-		out[i] = h[0]
-		last := len(h) - 1
-		h[0] = h[last]
-		h = h[:last]
-		if len(h) > 0 {
-			h.siftDown(0)
-		}
-	}
-	return out
+	return res, nil
 }

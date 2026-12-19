@@ -18,6 +18,7 @@ import (
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/privacy"
 	"github.com/signalridge/armari/internal/domain/scrape"
@@ -259,11 +260,11 @@ func (d Deps) ensureAttachmentParseJobsTx(ctx context.Context, tx *sql.Tx, paper
 	var hasOK int
 	if err := tx.QueryRowContext(ctx, `
 		SELECT EXISTS(
-			SELECT 1 FROM parsed_docs
-			WHERE attachment_id = ? AND parser = 'builtin' AND status = 'ok'
+			SELECT 1 FROM paper_docs
+			WHERE attachment_id = ? AND status = 'ok'
 		)
 	`, attID).Scan(&hasOK); err != nil {
-		return fmt.Errorf("check existing parse.builtin: %w", err)
+		return fmt.Errorf("check existing paper_docs: %w", err)
 	}
 	if hasOK == 0 {
 		parseArgs := ParseBuiltinJobArgs{
@@ -482,15 +483,53 @@ func runParseWithParser[T river.JobArgs](
 		att = a
 	}
 
-	if d.DB != nil {
-		defer d.DB.RLockLibraryRoot()()
+	// Helper for P1-9: persist a StatusFailed paper_docs row inside a fenced
+	// transaction so permanent path/timeout/validation errors stop the 5m
+	// reconcile loop from re-enqueuing the same broken PDF forever.
+	persistFailedDoc := func(saveCtx context.Context, reason string) {
+		if att == nil || att.SHA256 == "" || d.Sched == nil || parser == nil {
+			return
+		}
+		ver := ""
+		if v, vErr := parser.Version(saveCtx); vErr == nil {
+			ver = v
+		}
+		if ver == "" && parser.Name() == parse.BuiltinName {
+			ver = parse.BuiltinVersion
+		}
+		failedPrep := paperdoc.PrepareFailure(
+			att.PaperID, att.ID, att.SHA256,
+			parser.Name(), ver, parser.ConfigHash(),
+			paperdoc.StatusFailed, reason, 0, time.Now().UnixMilli(),
+		)
+		_ = RunFencedPaperTx(saveCtx, d.Sched, att.PaperID, func(tx *sql.Tx) error {
+			_, _, uErr := paperdoc.UpsertTx(saveCtx, tx, failedPrep)
+			return uErr
+		})
 	}
+
+	// Hold RLockLibraryRoot only while resolving paths and running local
+	// builtin parsing; release before external/cloud parser network calls so
+	// 35-minute cloud jobs never block library directory migration.
+	var unlockRoot func()
+	if d.DB != nil {
+		unlockRoot = d.DB.RLockLibraryRoot()
+	}
+	releaseRoot := func() {
+		if unlockRoot != nil {
+			unlockRoot()
+			unlockRoot = nil
+		}
+	}
+	defer releaseRoot()
+
 	libDir, err := d.Host.LibraryDir(ctx)
 	if err != nil {
 		return sched.PermanentError(err)
 	}
 	absPath, err := files.ResolvePath(*att, libDir)
 	if err != nil {
+		persistFailedDoc(ctx, fmt.Sprintf("resolve attachment path: %v", err))
 		return sched.PermanentError(err)
 	}
 
@@ -504,6 +543,9 @@ func runParseWithParser[T river.JobArgs](
 				return sched.TransientError(ctx.Err())
 			}
 		}
+	}
+	if parser.Name() != parse.BuiltinName {
+		releaseRoot()
 	}
 
 	var releasePool func()
@@ -548,6 +590,11 @@ func runParseWithParser[T river.JobArgs](
 		if releasePool != nil {
 			releasePool()
 		}
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			persistFailedDoc(saveCtx, fmt.Sprintf("parse timed out: %v", ctx.Err()))
+			cancel()
+		}
 		return ctx.Err()
 	}
 
@@ -588,12 +635,32 @@ func runParseWithParser[T river.JobArgs](
 		return sched.TransientError(parseErr)
 	}
 
+	embedPrio := sched.PriorityBackground
+	if d.Host != nil {
+		embedPrio = d.Host.BackgroundEmbedPriority()
+	}
+	if priority <= sched.PriorityInteractive {
+		embedPrio = sched.PriorityInteractive
+	}
+
 	saveOpts := parse.SaveOptions{
-		JobEnqueuer: schedChunkEnqueuer{sched: d.Sched, priority: priority},
+		OnIndexed: func(ctx context.Context, tx *sql.Tx, indexedPaperID, _ string) error {
+			if d.Sched == nil || d.Host == nil || indexedPaperID == "" {
+				return nil
+			}
+			if !isSemanticEnabledTx(ctx, tx) {
+				return nil
+			}
+			return d.Host.EnqueueEmbedTx(ctx, tx, EmbedJobArgs{
+				PaperID: indexedPaperID,
+				ModelID: d.Host.EmbedModelID(),
+			}, embedPrio)
+		},
 	}
 	prep, prepErr := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, parser, res, parseErr, saveOpts)
 	if prepErr != nil {
-		return WrapStageWriteErr(prepErr)
+		persistFailedDoc(ctx, fmt.Sprintf("prepare parse outcome: %v", prepErr))
+		return sched.PermanentError(prepErr)
 	}
 
 	if parseErr != nil {

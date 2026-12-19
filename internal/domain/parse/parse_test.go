@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
-	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/platform/store"
 )
@@ -153,15 +152,6 @@ func TestWriteArtifactsImmutable(t *testing.T) {
 	}
 }
 
-type stubChunkEnqueuer struct {
-	enqueued []string
-}
-
-func (e *stubChunkEnqueuer) EnqueueChunkJobTx(_ context.Context, _ *sql.Tx, paperID, attachmentID, docID, _, _, _, _ string, _ int64) error {
-	e.enqueued = append(e.enqueued, paperID+":"+attachmentID+":"+docID)
-	return nil
-}
-
 func savePreparedForTest(
 	ctx context.Context,
 	db *sql.DB,
@@ -187,27 +177,33 @@ func savePreparedForTest(
 	return doc, switched, tx.Commit()
 }
 
-func TestSaveAndSelectSwitchPreservesReusableChunksAndEnqueuesJob(t *testing.T) {
+func TestSaveAndSelectPaperDocsAndZeroBuiltinDerivedWrites(t *testing.T) {
 	ctx := context.Background()
 	_, db := openTestStore(t)
 	libDir := t.TempDir()
 	sha := strings.Repeat("b", 64)
 	seedPaperAndAttachment(t, db, "paper-1", "att-1", sha)
-	enq := &stubChunkEnqueuer{}
+	var indexed []string
+	opts := SaveOptions{
+		OnIndexed: func(_ context.Context, _ *sql.Tx, paperID, attID string) error {
+			indexed = append(indexed, paperID+":"+attID)
+			return nil
+		},
+	}
 
-	// 1. Save an empty builtin result -> must NOT become current, sets has_text_layer=0.
-	pBuiltin := fakeParser{name: "builtin", version: "1.0.0", configHash: "c1"}
+	// 1. Save an empty builtin result -> records status='empty', does NOT invoke OnIndexed, sets has_text_layer=0.
+	pBuiltin := fakeParser{name: "builtin", version: "2.0.0", configHash: "c1"}
 	emptyRes := &Result{
 		Doc: &docjson.Document{
 			Parser:           "builtin",
-			ParserVersion:    "1.0.0",
+			ParserVersion:    "2.0.0",
 			ConfigHash:       "c1",
 			AttachmentSHA256: sha,
 			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
 			Blocks:           []docjson.Block{{ID: "b0", Type: docjson.BlockParagraph, Text: "hi"}},
 		},
 	}
-	savedEmpty, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pBuiltin, emptyRes, nil, SaveOptions{JobEnqueuer: enq})
+	savedEmpty, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pBuiltin, emptyRes, nil, opts)
 	if err != nil {
 		t.Fatalf("SaveAndSelect empty: %v", err)
 	}
@@ -222,63 +218,31 @@ func TestSaveAndSelectSwitchPreservesReusableChunksAndEnqueuesJob(t *testing.T) 
 		t.Errorf("has_text_layer = %d, want 0", htl)
 	}
 
-	// 2. Save a valid builtin result -> becomes current and enqueues chunk job.
-	pBuiltin2 := fakeParser{name: "builtin", version: "1.0.1", configHash: "c1"}
+	// 2. Save a valid builtin result -> becomes stored in paper_docs + paper_body_fts, writes ZERO files to derived/.
 	okBuiltinRes := &Result{
 		Doc: &docjson.Document{
 			Parser:           "builtin",
-			ParserVersion:    "1.0.1",
+			ParserVersion:    "2.0.0",
 			ConfigHash:       "c1",
 			AttachmentSHA256: sha,
 			Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792}},
 			Blocks: []docjson.Block{
-				{ID: "b1", Type: docjson.BlockParagraph, Text: "This is a sufficient body of text extracted from the PDF page.", Spans: []docjson.Span{docjson.PageSpan(0)}},
+				{ID: "b1", Type: docjson.BlockParagraph, Text: "This is a sufficient body of text extracted from the PDF page with alpha_word.", Spans: []docjson.Span{docjson.PageSpan(0)}},
 			},
 		},
 	}
-	savedBuiltin, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pBuiltin2, okBuiltinRes, nil, SaveOptions{JobEnqueuer: enq})
+	savedBuiltin, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pBuiltin, okBuiltinRes, nil, opts)
 	if err != nil {
 		t.Fatalf("SaveAndSelect builtin ok: %v", err)
 	}
 	if !savedBuiltin.IsCurrent || !switched {
 		t.Fatalf("expected builtin ok to become current: doc=%+v switched=%v", savedBuiltin, switched)
 	}
-
-	// Simulate existing chunk + FTS + embedding for att-1 under savedBuiltin.
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resExec, err := tx.Exec(`
-		INSERT INTO chunks(paper_id, attachment_id, doc_id, kind, section_path, ordinal, text, page_start, page_end, token_count)
-		VALUES ('paper-1', 'att-1', ?, 'text', '', 0, 'old chunk text', 0, 0, 3)
-	`, savedBuiltin.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	oldChunkID, _ := resExec.LastInsertId()
-	if err := ftsindex.InsertChunk(ctx, tx, oldChunkID, "old chunk text"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.Exec(`
-		INSERT INTO embedding_models(id, provider, name, native_dim, dim, quantization, active)
-		VALUES ('m1', 'ollama', 'qwen', 4, 4, 'int8', 1)
-	`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.Exec(`
-		INSERT INTO embeddings(chunk_id, model_id, input_hash, vec)
-		VALUES (?, 'm1', 'h1', X'01020304')
-	`, oldChunkID); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
+	if _, err := os.Stat(filepath.Join(libDir, "derived")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("builtin parser must never write to derived/, stat err=%v", err)
 	}
 
-	// 3. Save a superior docling result with coords & sections -> switches current
-	// and enqueues chunk job while keeping old chunks, FTS, and embeddings intact
-	// so the subsequent chunk job can reuse matching vectors by content/input hash (spec.md §8.3, M-A-14b).
+	// 3. Save a superior docling result with coords & sections -> replaces paper_docs & paper_body_fts atomically (keeping seq stable).
 	pDocling := fakeParser{name: "docling", version: "2.0.0", configHash: "d1"}
 	doclingRes := &Result{
 		Doc: &docjson.Document{
@@ -292,56 +256,46 @@ func TestSaveAndSelectSwitchPreservesReusableChunksAndEnqueuesJob(t *testing.T) 
 					ID:          "d1",
 					Type:        docjson.BlockParagraph,
 					SectionPath: []string{"1 Introduction"},
-					Text:        "Structured paragraph with coordinates and section path.",
+					Text:        "Structured paragraph with coordinates and section path beta_word.",
 					Spans:       []docjson.Span{docjson.RectSpan(0, model.Rect{72, 100, 500, 140})},
 				},
 			},
 		},
+		Raw:    []byte(`{"raw":"docling"}`),
+		RawExt: "json",
 	}
-	savedDocling, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pDocling, doclingRes, nil, SaveOptions{JobEnqueuer: enq})
+	savedDocling, switched, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pDocling, doclingRes, nil, opts)
 	if err != nil {
 		t.Fatalf("SaveAndSelect docling: %v", err)
 	}
-	if !savedDocling.IsCurrent || !switched {
-		t.Fatalf("expected docling to become current: doc=%+v switched=%v", savedDocling, switched)
+	if !savedDocling.IsCurrent || !switched || savedDocling.ID != savedBuiltin.ID {
+		t.Fatalf("expected docling to replace keeping seq=%s: doc=%+v switched=%v", savedBuiltin.ID, savedDocling, switched)
+	}
+	// Old token alpha_word gone, new token beta_word searchable in paper_body_fts.
+	var oldHits, newHits int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'alpha_word'`).Scan(&oldHits)
+	_ = db.QueryRow(`SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'beta_word'`).Scan(&newHits)
+	if oldHits != 0 || newHits != 1 {
+		t.Errorf("paper_body_fts hits = (old=%d, new=%d), want (0, 1)", oldHits, newHits)
+	}
+	if len(indexed) != 2 {
+		t.Errorf("expected 2 OnIndexed callbacks, got %d", len(indexed))
 	}
 
-	// Old builtin must now have is_current = 0.
-	var oldCurrent int
-	if err := db.QueryRow(`SELECT is_current FROM parsed_docs WHERE id = ?`, savedBuiltin.ID).Scan(&oldCurrent); err != nil {
-		t.Fatal(err)
-	}
-	if oldCurrent != 0 {
-		t.Errorf("old parsed_doc is_current = %d, want 0", oldCurrent)
-	}
-
-	// Old chunk, FTS row, and embedding must remain intact until the chunk job runs.
-	var chunkCnt, ftsCnt, embCnt int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM chunks WHERE attachment_id = 'att-1'`).Scan(&chunkCnt)
-	_ = db.QueryRow(`SELECT COUNT(*) FROM chunk_fts WHERE chunk_fts MATCH 'old'`).Scan(&ftsCnt)
-	_ = db.QueryRow(`SELECT COUNT(*) FROM embeddings WHERE chunk_id = ?`, oldChunkID).Scan(&embCnt)
-
-	if chunkCnt != 1 || ftsCnt != 1 || embCnt != 1 {
-		t.Errorf("existing chunks/embeddings were prematurely deleted on switch: chunks=%d fts=%d emb=%d, want 1/1/1", chunkCnt, ftsCnt, embCnt)
-	}
-	if len(enq.enqueued) != 2 {
-		t.Errorf("expected 2 chunk enqueues (1 per switch), got %d", len(enq.enqueued))
-	}
-
-	// 4. Failed parse must record status='failed' and leave current docling result intact.
+	// 4. Failed parse must NOT overwrite existing ok docling result.
 	pMineru := fakeParser{name: "mineru", version: "1.2.0", configHash: "m1"}
-	failedDoc, switchedFail, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pMineru, nil, errors.New("service timeout"), SaveOptions{JobEnqueuer: enq})
+	failedDoc, switchedFail, err := savePreparedForTest(ctx, db, libDir, "att-1", sha, pMineru, nil, errors.New("service timeout"), opts)
 	if err != nil {
 		t.Fatalf("SaveAndSelect failed parse: %v", err)
 	}
 	if failedDoc.Status != StatusFailed || failedDoc.IsCurrent || switchedFail {
 		t.Fatalf("failed parse altered current state: doc=%+v switched=%v", failedDoc, switchedFail)
 	}
-	var curID string
-	if err := db.QueryRow(`SELECT id FROM parsed_docs WHERE attachment_id = 'att-1' AND is_current = 1`).Scan(&curID); err != nil {
+	var curParser string
+	if err := db.QueryRow(`SELECT parser FROM paper_docs WHERE attachment_id = 'att-1'`).Scan(&curParser); err != nil {
 		t.Fatal(err)
 	}
-	if curID != savedDocling.ID {
-		t.Errorf("current doc changed after failed parse: got %q, want %q", curID, savedDocling.ID)
+	if curParser != "docling" {
+		t.Errorf("current parser changed after failed parse: got %q, want docling", curParser)
 	}
 }

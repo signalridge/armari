@@ -66,6 +66,7 @@ export interface SettingsState {
   serviceStatuses: ServiceStatusInfo[];
   models: ModelInfoView[];
   embeddingIndex: EmbeddingIndexStatusView | null;
+  librarySemanticEnabled: boolean;
   llmCatalog: LLMCatalogView | null;
   pendingDownloadAction: PendingDownloadAction | null;
   modelsLoading: boolean;
@@ -117,6 +118,7 @@ export const settingsStore = createStore<SettingsState>({
   serviceStatuses: [],
   models: [],
   embeddingIndex: null,
+  librarySemanticEnabled: true,
   llmCatalog: null,
   pendingDownloadAction: null,
   modelsLoading: false,

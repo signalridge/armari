@@ -11,7 +11,9 @@ import (
 
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/testkit"
@@ -21,39 +23,63 @@ func seedSearchFulltext(t *testing.T, seeded *testkit.SeededLibrary) {
 	t.Helper()
 	ctx := context.Background()
 	err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		for idx, sp := range seeded.Papers {
+		for _, sp := range seeded.Papers {
 			att := sp.Attachments[0]
-			docID := "doc-" + sp.Paper.ID
-			_, err := tx.ExecContext(ctx, `
-				INSERT INTO parsed_docs (id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-				VALUES (?, ?, ?, 'test', '1', ?, 'ok', 1, '/tmp', 1000)
-			`, docID, att.ID, att.SHA256, "cfg-"+sp.Paper.ID)
+			doc := &docjson.Document{
+				Parser:           "test",
+				ParserVersion:    "2.0.0",
+				ConfigHash:       "cfg-" + sp.Paper.ID,
+				AttachmentSHA256: att.SHA256,
+				Pages: []docjson.Page{
+					{Index: 0, Width: 612, Height: 792, Label: "1"},
+					{Index: 1, Width: 612, Height: 792, Label: "2"},
+					{Index: 2, Width: 612, Height: 792, Label: "3"},
+				},
+				Blocks: []docjson.Block{
+					{
+						ID: "h1", Type: docjson.BlockHeading, SectionPath: []string{"1 Introduction"},
+						Text:  "1 Introduction",
+						Spans: []docjson.Span{{Page: 0, Rect: &model.Rect{0.1, 0.05, 0.5, 0.08}}},
+					},
+					{
+						ID: "p1", Type: docjson.BlockParagraph, SectionPath: []string{"1 Introduction"},
+						Text:  "Transformer attention enables long range dependency modeling in " + sp.Paper.Title,
+						Spans: []docjson.Span{{Page: 0, Rect: &model.Rect{0.1, 0.1, 0.5, 0.2}}},
+					},
+					{
+						ID: "h2", Type: docjson.BlockHeading, SectionPath: []string{"2 Methods"},
+						Text:  "2 Methods",
+						Spans: []docjson.Span{{Page: 1, Rect: &model.Rect{0.1, 0.05, 0.5, 0.08}}},
+					},
+					{
+						ID: "p2", Type: docjson.BlockParagraph, SectionPath: []string{"2 Methods"},
+						Text:  "Methodology uses sparse gradient checkpoints for memory efficiency.",
+						Spans: []docjson.Span{{Page: 1, Rect: &model.Rect{0.1, 0.1, 0.5, 0.2}}},
+					},
+					{
+						ID: "h3", Type: docjson.BlockHeading, SectionPath: []string{"3 Evaluation"},
+						Text:  "3 Evaluation",
+						Spans: []docjson.Span{{Page: 2, Rect: &model.Rect{0.1, 0.05, 0.5, 0.08}}},
+					},
+					{
+						ID: "p3", Type: docjson.BlockParagraph, SectionPath: []string{"3 Evaluation"},
+						Text:  "Benchmark evaluation confirms strong recall across datasets.",
+						Spans: []docjson.Span{{Page: 2, Rect: &model.Rect{0.1, 0.1, 0.5, 0.2}}},
+					},
+					{
+						ID: "t1", Type: docjson.BlockTable, SectionPath: []string{"3 Evaluation"},
+						Text:     "| Model | Recall |\n| --- | --- |\n| Baseline | 0.85 |\n| SparseGrad | 0.94 |",
+						Markdown: "| Model | Recall |\n| --- | --- |\n| Baseline | 0.85 |\n| SparseGrad | 0.94 |",
+						Spans:    []docjson.Span{{Page: 2, Rect: &model.Rect{0.1, 0.3, 0.8, 0.5}}},
+					},
+				},
+			}
+			prep, err := paperdoc.PrepareFromDoc(sp.Paper.ID, att.ID, att.SHA256, doc, 1000)
 			if err != nil {
 				return err
 			}
-			chunks := []struct {
-				section string
-				page    int
-				ordinal int
-				text    string
-			}{
-				{"Introduction", 0, 0, "Transformer attention enables long range dependency modeling in " + sp.Paper.Title},
-				{"Methods", 1, 1, "Methodology uses sparse gradient checkpoints for memory efficiency."},
-				{"Evaluation", 2, 2, "Benchmark evaluation confirms strong recall across datasets."},
-			}
-			for _, ch := range chunks {
-				cid := int64(idx*10 + ch.ordinal + 1)
-				_, err := tx.ExecContext(ctx, `
-					INSERT INTO chunks (id, doc_id, paper_id, attachment_id, kind, section_path, page_start, page_end, ordinal, text, token_count, rects)
-					VALUES (?, ?, ?, ?, 'text', ?, ?, ?, ?, ?, ?, ?)
-				`, cid, docID, sp.Paper.ID, att.ID, ch.section, ch.page, ch.page, ch.ordinal, ch.text, 12, `[{"page":0,"rect":[0.1,0.1,0.5,0.2]}]`)
-				if err != nil {
-					return err
-				}
-				_, err = tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (?, ?)`, cid, ch.text)
-				if err != nil {
-					return err
-				}
+			if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -80,7 +106,7 @@ func newSearchTestRegistry(t *testing.T, seeded *testkit.SeededLibrary) *op.Regi
 	return reg
 }
 
-func TestSearchAndFulltextOps(t *testing.T) {
+func TestSearchAndStructuredReadingOps(t *testing.T) {
 	seeded := testkit.VisibilityFixture(t)
 	seedSearchFulltext(t, seeded)
 	reg := newSearchTestRegistry(t, seeded)
@@ -94,7 +120,14 @@ func TestSearchAndFulltextOps(t *testing.T) {
 	pubPaper := seeded.Papers[0].Paper
 	privPaper := seeded.Papers[1].Paper
 
-	// 1. paper.search by owner: returns public + private hits with snippets, paths, and openUrl.
+	// 0. Legacy passage.search and fulltext.get are removed.
+	for _, legacy := range []string{"passage.search", "fulltext.get"} {
+		if _, ok := reg.Get(legacy); ok {
+			t.Fatalf("legacy op %q must not be registered", legacy)
+		}
+	}
+
+	// 1. paper.search by owner: returns public + private hits with snippets, attachments, paths, and openUrl.
 	res, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 		Query: "Transformer",
 	}))
@@ -110,6 +143,9 @@ func TestSearchAndFulltextOps(t *testing.T) {
 	}
 	if len(srOut.Data[0].Snippets) == 0 || srOut.Data[0].Snippets[0].OpenURL == "" || srOut.Data[0].File == nil || srOut.Data[0].File.Path == "" {
 		t.Fatalf("expected owner hit to include snippet, openUrl, and file.path, got %+v", srOut.Data[0])
+	}
+	if len(srOut.Data[0].Attachments) == 0 {
+		t.Fatalf("expected attachments summary on paper.search hit, got %+v", srOut.Data[0])
 	}
 
 	// 2. paper.search by remote armari:read caller (no armari:content): excludes private paper, strips snippets and file.path.
@@ -133,102 +169,133 @@ func TestSearchAndFulltextOps(t *testing.T) {
 		t.Fatalf("expected File present with empty Path for remote caller, got %+v", srOutRemote.Data[0].File)
 	}
 
-	// 3. passage.search requires armari:content.
-	if _, err := reg.Invoke(ctx, remoteReadOnly, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer",
-	})); !errors.Is(err, errs.New(errs.CodeInsufficientScope, "")) {
-		t.Fatalf("expected CodeInsufficientScope, got %v", err)
-	}
-
-	// passage.search with armari:content remotely omits OpenURL and file.path and excludes private.
-	res, err = reg.Invoke(ctx, remoteWithContent, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer",
-	}))
-	if err != nil {
-		t.Fatalf("passage.search remoteWithContent: %v", err)
-	}
-	var psOut ops.PassageSearchOut
-	if err := json.Unmarshal(res.JSON, &psOut); err != nil {
-		t.Fatalf("unmarshal PassageSearchOut: %v", err)
-	}
-	if len(psOut.Data) != 1 || psOut.Data[0].PaperID != pubPaper.ID {
-		t.Fatalf("expected 1 public passage, got %+v", psOut.Data)
-	}
-	if psOut.Data[0].OpenURL != "" || (psOut.Data[0].File != nil && psOut.Data[0].File.Path != "") {
-		t.Fatalf("expected OpenURL and Path redacted for remote caller, got %+v", psOut.Data[0])
-	}
-
-	// passage.search locally includes OpenURL and Path.
-	res, err = reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{
+	// 3. paper.search mode="forest" requires armari:content (returns CodeInsufficientScope without it).
+	if _, err := reg.Invoke(ctx, remoteReadOnly, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 		Query: "sparse gradient",
-	}))
-	if err != nil {
-		t.Fatalf("passage.search owner: %v", err)
-	}
-	var psOutOwner ops.PassageSearchOut
-	if err := json.Unmarshal(res.JSON, &psOutOwner); err != nil {
-		t.Fatalf("unmarshal owner PassageSearchOut: %v", err)
-	}
-	if len(psOutOwner.Data) != 2 || !strings.HasPrefix(psOutOwner.Data[0].OpenURL, "armari://open?") || psOutOwner.Data[0].File.Path == "" {
-		t.Fatalf("unexpected local passage items: %+v", psOutOwner.Data)
+		Mode:  "forest",
+	})); !errors.Is(err, errs.New(errs.CodeInsufficientScope, "")) {
+		t.Fatalf("expected CodeInsufficientScope for forest mode without armari:content, got %v", err)
 	}
 
-	// 4. fulltext.get TOC-only vs paginated blocks.
-	res, err = reg.Invoke(ctx, owner, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
+	// paper.search mode="forest" with armari:content returns compact RIT-RAG forest with ancestor closure.
+	res, err = reg.Invoke(ctx, remoteWithContent, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "sparse gradient",
+		Mode:  "forest",
+	}))
+	if err != nil {
+		t.Fatalf("paper.search forest remoteWithContent: %v", err)
+	}
+	var forestOut ops.PaperSearchOut
+	if err := json.Unmarshal(res.JSON, &forestOut); err != nil {
+		t.Fatalf("unmarshal forest PaperSearchOut: %v", err)
+	}
+	if len(forestOut.Forest) != 1 || forestOut.Forest[0].PaperID != pubPaper.ID || len(forestOut.Forest[0].Nodes) == 0 {
+		t.Fatalf("expected 1 public forest paper with nodes, got %+v", forestOut.Forest)
+	}
+
+	// 4. paper.outline: requires armari:content, returns nodes, tables, and pageLabels.
+	if _, err := reg.Invoke(ctx, remoteReadOnly, "paper.outline", mustMarshal(t, ops.PaperOutlineIn{
+		Paper: op.Selector{ID: pubPaper.ID},
+	})); !errors.Is(err, errs.New(errs.CodeInsufficientScope, "")) {
+		t.Fatalf("expected CodeInsufficientScope for paper.outline without armari:content, got %v", err)
+	}
+	res, err = reg.Invoke(ctx, owner, "paper.outline", mustMarshal(t, ops.PaperOutlineIn{
 		Paper: op.Selector{ID: pubPaper.ID},
 	}))
 	if err != nil {
-		t.Fatalf("fulltext.get TOC: %v", err)
+		t.Fatalf("paper.outline owner: %v", err)
 	}
-	var ftOut ops.FulltextGetOut
-	if err := json.Unmarshal(res.JSON, &ftOut); err != nil {
-		t.Fatalf("unmarshal FulltextGetOut TOC: %v", err)
+	var outl ops.PaperOutlineOut
+	if err := json.Unmarshal(res.JSON, &outl); err != nil {
+		t.Fatalf("unmarshal PaperOutlineOut: %v", err)
 	}
-	if len(ftOut.Sections) != 3 || len(ftOut.Blocks) != 0 {
-		t.Fatalf("expected 3 TOC sections and 0 blocks, got sections=%d blocks=%d", len(ftOut.Sections), len(ftOut.Blocks))
+	if len(outl.Attachments) != 1 || len(outl.Attachments[0].Nodes) < 3 || len(outl.Attachments[0].Tables) != 1 {
+		t.Fatalf("unexpected paper.outline: %+v", outl)
 	}
+	firstNode := outl.Attachments[0].Nodes[0]
+	firstTable := outl.Attachments[0].Tables[0]
 
-	// Read all pages with limit=2 cursor pagination.
-	res, err = reg.Invoke(ctx, owner, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
+	// 5. paper.get-content: read by node, stateless known:[hash] dedupe, and CSV table reading.
+	res, err = reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
 		Paper: op.Selector{ID: pubPaper.ID},
-		Pages: "1-3",
-		Page:  op.Page{Limit: 2},
+		Node:  firstNode.ID,
 	}))
 	if err != nil {
-		t.Fatalf("fulltext.get page 1: %v", err)
+		t.Fatalf("paper.get-content node: %v", err)
 	}
-	var ftOut1 ops.FulltextGetOut
-	if err := json.Unmarshal(res.JSON, &ftOut1); err != nil {
-		t.Fatalf("unmarshal FulltextGetOut page 1: %v", err)
+	var gcOut ops.PaperGetContentOut
+	if err := json.Unmarshal(res.JSON, &gcOut); err != nil {
+		t.Fatalf("unmarshal PaperGetContentOut: %v", err)
 	}
-	if len(ftOut1.Blocks) != 2 || !ftOut1.HasMore || ftOut1.NextCursor == "" || ftOut1.TotalBlocks != 3 {
-		t.Fatalf("unexpected paginated fulltext page 1: %+v", ftOut1)
+	if gcOut.Unchanged || !strings.Contains(gcOut.Text, "Transformer") {
+		t.Fatalf("unexpected paper.get-content node output: %+v", gcOut)
 	}
 
-	res, err = reg.Invoke(ctx, owner, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
+	// Re-reading with known:[hash] returns unchanged=true and omits text body.
+	res, err = reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
 		Paper: op.Selector{ID: pubPaper.ID},
-		Pages: "1-3",
-		Page:  op.Page{Limit: 2, Cursor: ftOut1.NextCursor},
+		Node:  firstNode.ID,
+		Known: []string{gcOut.Hash},
 	}))
 	if err != nil {
-		t.Fatalf("fulltext.get page 2: %v", err)
+		t.Fatalf("paper.get-content known dedupe: %v", err)
 	}
-	var ftOut2 ops.FulltextGetOut
-	if err := json.Unmarshal(res.JSON, &ftOut2); err != nil {
-		t.Fatalf("unmarshal FulltextGetOut page 2: %v", err)
+	var gcDedupe ops.PaperGetContentOut
+	if err := json.Unmarshal(res.JSON, &gcDedupe); err != nil {
+		t.Fatalf("unmarshal deduped PaperGetContentOut: %v", err)
 	}
-	if len(ftOut2.Blocks) != 1 || ftOut2.HasMore || ftOut2.NextCursor != "" {
-		t.Fatalf("unexpected paginated fulltext page 2: %+v", ftOut2)
+	if !gcDedupe.Unchanged || gcDedupe.Text != "" {
+		t.Fatalf("expected unchanged=true with empty text on known hash, got %+v", gcDedupe)
 	}
 
-	// Private paper returns CodeNotFound for remote caller.
-	if _, err := reg.Invoke(ctx, remoteWithContent, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
+	// Table reading in CSV format.
+	res, err = reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
+		Paper:  op.Selector{ID: pubPaper.ID},
+		Table:  firstTable.ID,
+		Format: "csv",
+	}))
+	if err != nil {
+		t.Fatalf("paper.get-content table csv: %v", err)
+	}
+	var gcTable ops.PaperGetContentOut
+	if err := json.Unmarshal(res.JSON, &gcTable); err != nil {
+		t.Fatalf("unmarshal table CSV PaperGetContentOut: %v", err)
+	}
+	if !strings.Contains(gcTable.Text, "SparseGrad,0.94") {
+		t.Fatalf("expected CSV table output, got %+v", gcTable)
+	}
+
+	// Private paper returns CodeNotFound for remote caller on outline/get-content.
+	if _, err := reg.Invoke(ctx, remoteWithContent, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
 		Paper: op.Selector{ID: privPaper.ID},
+		Pages: "1-2",
 	})); !errors.Is(err, errs.New(errs.CodeNotFound, "")) {
-		t.Fatalf("expected CodeNotFound, got %v", err)
+		t.Fatalf("expected CodeNotFound for remote private paper.get-content, got %v", err)
 	}
 
-	// 5. paper.related & search.suggest
+	// 6. paper.grep: RE2 regex across papers, respecting private visibility.
+	if _, err := reg.Invoke(ctx, remoteWithContent, "paper.grep", mustMarshal(t, ops.PaperGrepIn{
+		Papers:  []op.Selector{{ID: privPaper.ID}},
+		Pattern: `sparse\s+gradient`,
+	})); !errors.Is(err, errs.New(errs.CodeNotFound, "")) {
+		t.Fatalf("expected CodeNotFound for remote private paper.grep, got %v", err)
+	}
+	res, err = reg.Invoke(ctx, remoteWithContent, "paper.grep", mustMarshal(t, ops.PaperGrepIn{
+		Papers:  []op.Selector{{ID: pubPaper.ID}},
+		Pattern: `sparse\s+gradient`,
+	}))
+	if err != nil {
+		t.Fatalf("paper.grep: %v", err)
+	}
+	var grepOut ops.PaperGrepOut
+	if err := json.Unmarshal(res.JSON, &grepOut); err != nil {
+		t.Fatalf("unmarshal PaperGrepOut: %v", err)
+	}
+	if grepOut.ScannedPapers != 1 || len(grepOut.Matches) == 0 || grepOut.Matches[0].PaperID != pubPaper.ID {
+		t.Fatalf("expected remote grep to scan public paper and match sparse gradient, got %+v", grepOut)
+	}
+
+	// 7. paper.related & search.suggest
 	res, err = reg.Invoke(ctx, remoteReadOnly, "paper.related", mustMarshal(t, ops.PaperRelatedIn{
 		Paper: op.Selector{ID: pubPaper.ID},
 	}))
@@ -264,128 +331,112 @@ func TestSearchAndFulltextOps(t *testing.T) {
 	}
 }
 
-func TestPassageSearchMaxTokensPaginationReadsAllItems(t *testing.T) {
+func TestPaperGetContentPaginationAndMultiSearch(t *testing.T) {
 	seeded := testkit.VisibilityFixture(t)
 	seedSearchFulltext(t, seeded)
 	ctx := context.Background()
 
 	pubPaper := seeded.Papers[0].Paper
 	att := seeded.Papers[0].Attachments[0]
-	docID := "doc-" + pubPaper.ID
 
-	const totalChunks = 12
-	err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		for i := 0; i < totalChunks; i++ {
-			cid := int64(1000 + i)
-			tok := 10
-			if i == 5 {
-				// One chunk larger than MaxTokens=25 must still make progress.
-				tok = 40
-			}
-			text := fmt.Sprintf("Quantum lattice token pagination passage number %02d.", i)
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks (id, doc_id, paper_id, attachment_id, kind, section_path, page_start, page_end, ordinal, text, token_count, rects)
-				VALUES (?, ?, ?, ?, 'text', 'Method', 0, 0, ?, ?, ?, '[]')
-			`, cid, docID, pubPaper.ID, att.ID, 100+i, text, tok); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (?, ?)`, cid, text); err != nil {
-				return err
-			}
+	// Replace pubPaper's paper_doc with 8 sections so pagination spans multiple pages.
+	const totalSections = 8
+	blocks := make([]docjson.Block, 0, totalSections*2)
+	pages := make([]docjson.Page, 0, totalSections)
+	for i := 0; i < totalSections; i++ {
+		secTitle := fmt.Sprintf("%d Section %02d", i+1, i)
+		pages = append(pages, docjson.Page{Index: i, Width: 612, Height: 792, Label: fmt.Sprintf("%d", i+1)})
+		blocks = append(blocks,
+			docjson.Block{ID: fmt.Sprintf("h%d", i), Type: docjson.BlockHeading, SectionPath: []string{secTitle}, Text: secTitle, Spans: []docjson.Span{{Page: i}}},
+			docjson.Block{ID: fmt.Sprintf("p%d", i), Type: docjson.BlockParagraph, SectionPath: []string{secTitle}, Text: fmt.Sprintf("Quantum lattice token pagination passage number %02d with extra words to fill tokens.", i), Spans: []docjson.Span{{Page: i}}},
+		)
+	}
+	if err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		doc := &docjson.Document{
+			Parser:           "test",
+			ParserVersion:    "2.0.0",
+			AttachmentSHA256: att.SHA256,
+			Pages:            pages,
+			Blocks:           blocks,
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("seed pagination chunks: %v", err)
+		prep, err := paperdoc.PrepareFromDoc(pubPaper.ID, att.ID, att.SHA256, doc, 2000)
+		if err != nil {
+			return err
+		}
+		_, _, err = paperdoc.UpsertTx(ctx, tx, prep)
+		return err
+	}); err != nil {
+		t.Fatalf("seed multi-section paper_doc: %v", err)
 	}
 
 	reg := newSearchTestRegistry(t, seeded)
-	mcpCaller := op.Caller{
-		Transport:    op.TransportMCPStdio,
-		Locality:     op.LocalityLocal,
-		LibraryID:    "default",
-		Principal:    "local-mcp",
-		ClientID:     "mcp-stdio",
-		Scopes:       op.NewScopes(op.ScopeRead, op.ScopeContent),
-		Host:         op.HostCapabilities{Paths: true, ReadLocalFiles: true},
-		AllowPrivate: false,
-	}
+	owner := localOwnerCaller()
 
-	collectAll := func(t *testing.T, maxBytes int) []ops.PassageHitView {
-		t.Helper()
-		var collected []ops.PassageHitView
-		seen := make(map[int64]bool)
-		cursor := ""
-		pages := 0
-		for {
-			pages++
-			if pages > 20 {
-				t.Fatalf("pagination exceeded 20 pages (possible infinite loop); collected %d items", len(collected))
-			}
-			res, err := reg.Invoke(ctx, mcpCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-				Query:           "Quantum lattice",
-				MaxTokens:       25,
-				DisableSemantic: true,
-				Page:            op.Page{Limit: 10, Cursor: cursor},
-				Budget:          op.Budget{MaxBytes: maxBytes},
-			}))
-			if err != nil {
-				t.Fatalf("passage.search page %d: %v", pages, err)
-			}
-			if maxBytes > 0 && len(res.JSON) > maxBytes {
-				t.Fatalf("page %d JSON len %d exceeded maxBytes %d", pages, len(res.JSON), maxBytes)
-			}
-			var out ops.PassageSearchOut
-			if err := json.Unmarshal(res.JSON, &out); err != nil {
-				t.Fatalf("unmarshal page %d: %v", pages, err)
-			}
-			if len(out.Data) == 0 {
-				t.Fatalf("page %d returned 0 items (out=%+v)", pages, out)
-			}
-			for _, item := range out.Data {
-				if seen[item.ChunkID] {
-					t.Fatalf("duplicate chunk %d on page %d", item.ChunkID, pages)
-				}
-				seen[item.ChunkID] = true
-				collected = append(collected, item)
-			}
-			if out.NextCursor == "" {
-				if out.NextCursor != "" {
-					t.Fatalf("last page %d has HasMore=true but empty NextCursor", pages)
-				}
-				break
-			}
-			if !(out.NextCursor != "") {
-				t.Fatalf("page %d has NextCursor=%q but HasMore=false", pages, out.NextCursor)
-			}
-			cursor = out.NextCursor
-		}
-		return collected
-	}
-
-	t.Run("maxTokens_only", func(t *testing.T) {
-		got := collectAll(t, 0)
-		if len(got) != totalChunks {
-			t.Fatalf("collected %d passages across pages, want %d", len(got), totalChunks)
-		}
-	})
-
-	t.Run("maxTokens_and_maxBytes", func(t *testing.T) {
-		// Measure a single item envelope size so MaxBytes allows 1 item per page.
-		singleRes, err := reg.Invoke(ctx, mcpCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-			Query:           "Quantum lattice",
-			DisableSemantic: true,
-			Page:            op.Page{Limit: 1},
+	// Paginate all pages with a small MaxTokens cap.
+	var combined strings.Builder
+	cursor := ""
+	pageCount := 0
+	for page := 1; page <= 20; page++ {
+		res, err := reg.Invoke(ctx, owner, "paper.get-content", mustMarshal(t, ops.PaperGetContentIn{
+			Paper:     op.Selector{ID: pubPaper.ID},
+			Pages:     "1-8",
+			MaxTokens: 30,
+			Page:      op.Page{Cursor: cursor},
 		}))
 		if err != nil {
-			t.Fatalf("probe single item size: %v", err)
+			t.Fatalf("paper.get-content page %d: %v", page, err)
 		}
-		budget := len(singleRes.JSON) + 64
-		got := collectAll(t, budget)
-		if len(got) != totalChunks {
-			t.Fatalf("collected %d passages across maxTokens+maxBytes pages, want %d", len(got), totalChunks)
+		var out ops.PaperGetContentOut
+		if err := json.Unmarshal(res.JSON, &out); err != nil {
+			t.Fatalf("unmarshal page %d: %v", page, err)
 		}
-	})
+		if strings.TrimSpace(out.Text) == "" {
+			t.Fatalf("page %d returned empty text: %+v", page, out)
+		}
+		pageCount++
+		combined.WriteString(out.Text)
+		combined.WriteByte('\n')
+		if out.NextCursor == "" {
+			break
+		}
+		cursor = out.NextCursor
+	}
+	if pageCount < 2 {
+		t.Fatalf("expected multiple cursor pages with MaxTokens=30, got %d", pageCount)
+	}
+	allText := combined.String()
+	for i := 0; i < totalSections; i++ {
+		needle := fmt.Sprintf("passage number %02d", i)
+		if !strings.Contains(allText, needle) {
+			t.Fatalf("paginated output missing %q", needle)
+		}
+	}
+
+	// Multi-query searches[<=4] in paper.search.
+	msRes, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Searches: []ops.SearchSubQueryIn{
+			{Type: "lex", Query: "Quantum lattice"},
+			{Type: "lex", Query: "sparse gradient"},
+		},
+		DisableSemantic: true,
+	}))
+	if err != nil {
+		t.Fatalf("paper.search multi-query: %v", err)
+	}
+	var msOut ops.PaperSearchOut
+	if err := json.Unmarshal(msRes.JSON, &msOut); err != nil {
+		t.Fatal(err)
+	}
+	if len(msOut.Data) != 2 {
+		t.Fatalf("expected 2 papers from multi-query searches, got %+v", msOut.Data)
+	}
+	// Query XOR Searches validation.
+	if _, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query:    "Quantum",
+		Searches: []ops.SearchSubQueryIn{{Type: "lex", Query: "lattice"}},
+	})); !errors.Is(err, errs.New(errs.CodeInvalidArgument, "")) {
+		t.Fatalf("expected CodeInvalidArgument when both query and searches are set, got %v", err)
+	}
 }
 
 func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
@@ -398,30 +449,7 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 	baseCaller.LibraryID = "lib-alpha"
 	baseCaller.PolicyRevision = 1
 
-	// Seed extra chunks on public paper so fulltext.get has >1 page too.
-	pubPaper := seeded.Papers[0].Paper
-	att := seeded.Papers[0].Attachments[0]
-	docID := "doc-" + pubPaper.ID
-	if err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		for i := 0; i < 3; i++ {
-			cid := int64(2000 + i)
-			text := fmt.Sprintf("Extra cursor test passage %d with Transformer keyword.", i)
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks (id, doc_id, paper_id, attachment_id, kind, section_path, page_start, page_end, ordinal, text, token_count, rects)
-				VALUES (?, ?, ?, ?, 'text', 'Methods', 1, 1, ?, ?, 10, '[]')
-			`, cid, docID, pubPaper.ID, att.ID, 200+i, text); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (?, ?)`, cid, text); err != nil {
-				return err
-			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatalf("seed extra chunks: %v", err)
-	}
-
-	// Obtain page 1 cursors for paper.search, passage.search, and fulltext.get.
+	// Obtain page 1 cursor for paper.search.
 	psRes, err := reg.Invoke(ctx, baseCaller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 		Query:           "Transformer",
 		DisableSemantic: true,
@@ -433,32 +461,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 	var psOut ops.PaperSearchOut
 	if err := json.Unmarshal(psRes.JSON, &psOut); err != nil || psOut.NextCursor == "" {
 		t.Fatalf("expected paper.search nextCursor, got %+v err=%v", psOut, err)
-	}
-
-	pasRes, err := reg.Invoke(ctx, baseCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query:           "Transformer",
-		DisableSemantic: true,
-		Page:            op.Page{Limit: 1},
-	}))
-	if err != nil {
-		t.Fatalf("passage.search page 1: %v", err)
-	}
-	var pasOut ops.PassageSearchOut
-	if err := json.Unmarshal(pasRes.JSON, &pasOut); err != nil || pasOut.NextCursor == "" {
-		t.Fatalf("expected passage.search nextCursor, got %+v err=%v", pasOut, err)
-	}
-
-	ftRes, err := reg.Invoke(ctx, baseCaller, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
-		Paper: op.Selector{ID: pubPaper.ID},
-		Pages: "1-3",
-		Page:  op.Page{Limit: 1},
-	}))
-	if err != nil {
-		t.Fatalf("fulltext.get page 1: %v", err)
-	}
-	var ftOut ops.FulltextGetOut
-	if err := json.Unmarshal(ftRes.JSON, &ftOut); err != nil || ftOut.NextCursor == "" {
-		t.Fatalf("expected fulltext.get nextCursor, got %+v err=%v", ftOut, err)
 	}
 
 	assertStale := func(t *testing.T, opName string, err error) {
@@ -475,14 +477,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOut.NextCursor},
 	}))
 	assertStale(t, "paper.search cross-library", err)
-	_, err = reg.Invoke(ctx, otherLib, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut.NextCursor},
-	}))
-	assertStale(t, "passage.search cross-library", err)
-	_, err = reg.Invoke(ctx, otherLib, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
-		Paper: op.Selector{ID: pubPaper.ID}, Pages: "1-3", Page: op.Page{Limit: 1, Cursor: ftOut.NextCursor},
-	}))
-	assertStale(t, "fulltext.get cross-library", err)
 
 	// 2. AllowPrivate toggled -> staleCursor.
 	noPriv := baseCaller
@@ -491,14 +485,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOut.NextCursor},
 	}))
 	assertStale(t, "paper.search AllowPrivate", err)
-	_, err = reg.Invoke(ctx, noPriv, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut.NextCursor},
-	}))
-	assertStale(t, "passage.search AllowPrivate", err)
-	_, err = reg.Invoke(ctx, noPriv, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
-		Paper: op.Selector{ID: pubPaper.ID}, Pages: "1-3", Page: op.Page{Limit: 1, Cursor: ftOut.NextCursor},
-	}))
-	assertStale(t, "fulltext.get AllowPrivate", err)
 
 	// 3. PolicyRevision bumped -> staleCursor.
 	bumpedPol := baseCaller
@@ -507,14 +493,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOut.NextCursor},
 	}))
 	assertStale(t, "paper.search PolicyRevision", err)
-	_, err = reg.Invoke(ctx, bumpedPol, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut.NextCursor},
-	}))
-	assertStale(t, "passage.search PolicyRevision", err)
-	_, err = reg.Invoke(ctx, bumpedPol, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
-		Paper: op.Selector{ID: pubPaper.ID}, Pages: "1-3", Page: op.Page{Limit: 1, Cursor: ftOut.NextCursor},
-	}))
-	assertStale(t, "fulltext.get PolicyRevision", err)
 
 	// 3b. Host.Paths toggled -> staleCursor.
 	noPaths := baseCaller
@@ -523,14 +501,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOut.NextCursor},
 	}))
 	assertStale(t, "paper.search Host.Paths", err)
-	_, err = reg.Invoke(ctx, noPaths, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut.NextCursor},
-	}))
-	assertStale(t, "passage.search Host.Paths", err)
-	_, err = reg.Invoke(ctx, noPaths, "fulltext.get", mustMarshal(t, ops.FulltextGetIn{
-		Paper: op.Selector{ID: pubPaper.ID}, Pages: "1-3", Page: op.Page{Limit: 1, Cursor: ftOut.NextCursor},
-	}))
-	assertStale(t, "fulltext.get Host.Paths", err)
 
 	// 3c. ScopeContent removed on paper.search -> staleCursor.
 	noContent := baseCaller
@@ -551,17 +521,28 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 	}))
 	assertStale(t, "paper.search paper_fts_gen", err)
 
-	if _, err := seeded.DB.Writer().ExecContext(ctx,
-		`INSERT INTO meta(key, value) VALUES ('chunk_fts_gen', '2') ON CONFLICT(key) DO UPDATE SET value = '2'`,
-	); err != nil {
-		t.Fatalf("bump chunk_fts_gen: %v", err)
-	}
-	_, err = reg.Invoke(ctx, baseCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut.NextCursor},
+	// Fresh cursor invalidated on paper_body_fts_gen bump.
+	psResBody, err := reg.Invoke(ctx, baseCaller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1},
 	}))
-	assertStale(t, "passage.search chunk_fts_gen", err)
+	if err != nil {
+		t.Fatalf("paper.search fresh body page 1: %v", err)
+	}
+	var psOutBody ops.PaperSearchOut
+	if err := json.Unmarshal(psResBody.JSON, &psOutBody); err != nil || psOutBody.NextCursor == "" {
+		t.Fatalf("expected fresh nextCursor, got %+v err=%v", psOutBody, err)
+	}
+	if _, err := seeded.DB.Writer().ExecContext(ctx,
+		`INSERT INTO meta(key, value) VALUES ('paper_body_fts_gen', '2') ON CONFLICT(key) DO UPDATE SET value = '2'`,
+	); err != nil {
+		t.Fatalf("bump paper_body_fts_gen: %v", err)
+	}
+	_, err = reg.Invoke(ctx, baseCaller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOutBody.NextCursor},
+	}))
+	assertStale(t, "paper.search paper_body_fts_gen", err)
 
-	// Fresh cursors at gen=2 invalidated on embeddings_gen bump and active model switch.
+	// Fresh cursor invalidated on embeddings_gen bump.
 	psRes2, err := reg.Invoke(ctx, baseCaller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1},
 	}))
@@ -572,17 +553,6 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 	if err := json.Unmarshal(psRes2.JSON, &psOut2); err != nil || psOut2.NextCursor == "" {
 		t.Fatalf("expected paper.search fresh nextCursor, got %+v err=%v", psOut2, err)
 	}
-	pasRes2, err := reg.Invoke(ctx, baseCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1},
-	}))
-	if err != nil {
-		t.Fatalf("passage.search fresh page 1: %v", err)
-	}
-	var pasOut2 ops.PassageSearchOut
-	if err := json.Unmarshal(pasRes2.JSON, &pasOut2); err != nil || pasOut2.NextCursor == "" {
-		t.Fatalf("expected passage.search fresh nextCursor, got %+v err=%v", pasOut2, err)
-	}
-
 	if _, err := seeded.DB.Writer().ExecContext(ctx,
 		`INSERT INTO meta(key, value) VALUES ('embeddings_gen', '2') ON CONFLICT(key) DO UPDATE SET value = '2'`,
 	); err != nil {
@@ -592,48 +562,28 @@ func TestSearchCursorInvalidatedOnVisibilityPolicyAndRebuild(t *testing.T) {
 		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: psOut2.NextCursor},
 	}))
 	assertStale(t, "paper.search embeddings_gen", err)
-	_, err = reg.Invoke(ctx, baseCaller, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "Transformer", DisableSemantic: true, Page: op.Page{Limit: 1, Cursor: pasOut2.NextCursor},
-	}))
-	assertStale(t, "passage.search embeddings_gen", err)
 
 	// 5. Empty scope with tiny budget still enforces CodeBudgetTooSmall.
 	if _, err := reg.Invoke(ctx, baseCaller, "paper.search", []byte(`{"query":"Transformer","scope":{"ids":[]},"budget":{"maxBytes":1}}`)); !errors.Is(err, errs.New(errs.CodeBudgetTooSmall, "")) {
 		t.Fatalf("paper.search empty scope budget=1: expected CodeBudgetTooSmall, got %v", err)
 	}
-	if _, err := reg.Invoke(ctx, baseCaller, "passage.search", []byte(`{"query":"Transformer","scope":{"ids":[]},"budget":{"maxBytes":1}}`)); !errors.Is(err, errs.New(errs.CodeBudgetTooSmall, "")) {
-		t.Fatalf("passage.search empty scope budget=1: expected CodeBudgetTooSmall, got %v", err)
-	}
 }
 
-func TestSearchOpsExposeChunkKindAndPassageHighlights(t *testing.T) {
+func TestSearchOpsExposeSnippetKindsAndNoteHighlights(t *testing.T) {
 	seeded := testkit.VisibilityFixture(t)
 	seedSearchFulltext(t, seeded)
 	ctx := t.Context()
 	pubID := seeded.Papers[0].Paper.ID
-	err := seeded.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks (id, paper_id, attachment_id, kind, section_path, ordinal, text, token_count)
-			VALUES (9001, ?, NULL, 'abstract', '', 0, 'Scaled dot-product attention in abstract.', 8),
-			       (9002, ?, NULL, 'note', '', 0, 'Personal reading note about residual scaling.', 8)
-		`, pubID, pubID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (9001, 'Scaled dot-product attention in abstract.')`); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO chunk_fts(rowid, text) VALUES (9002, 'Personal reading note about residual scaling.')`)
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
+
+	if _, err := seeded.Library.CreateNote(ctx, pubID, "Personal reading note about residual scaling."); err != nil {
+		t.Fatalf("CreateNote: %v", err)
 	}
 
 	reg := newSearchTestRegistry(t, seeded)
 	owner := localOwnerCaller()
 
 	psRes, err := reg.Invoke(ctx, owner, "paper.search", mustMarshal(t, ops.PaperSearchIn{
-		Query: "dot-product", DisableSemantic: true,
+		Query: "residual scaling", DisableSemantic: true,
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -642,22 +592,17 @@ func TestSearchOpsExposeChunkKindAndPassageHighlights(t *testing.T) {
 	if err := json.Unmarshal(psRes.JSON, &psOut); err != nil {
 		t.Fatal(err)
 	}
-	if len(psOut.Data) != 1 || len(psOut.Data[0].Snippets) == 0 || psOut.Data[0].Snippets[0].Kind != "abstract" {
-		t.Fatalf("expected paper.search snippet kind='abstract', got %+v", psOut.Data)
+	if len(psOut.Data) != 1 || len(psOut.Data[0].Snippets) == 0 {
+		t.Fatalf("expected paper.search hit with note snippet, got %+v", psOut.Data)
 	}
-
-	pasRes, err := reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{
-		Query: "residual scaling", DisableSemantic: true,
-	}))
-	if err != nil {
-		t.Fatal(err)
+	foundNote := false
+	for _, sn := range psOut.Data[0].Snippets {
+		if sn.Kind == "note" && len(sn.Highlights) > 0 {
+			foundNote = true
+		}
 	}
-	var pasOut ops.PassageSearchOut
-	if err := json.Unmarshal(pasRes.JSON, &pasOut); err != nil {
-		t.Fatal(err)
-	}
-	if len(pasOut.Data) != 1 || pasOut.Data[0].Kind != "note" || len(pasOut.Data[0].Highlights) == 0 {
-		t.Fatalf("expected passage.search hit kind='note' with highlights, got %+v", pasOut.Data)
+	if !foundNote {
+		t.Fatalf("expected snippet kind='note' with highlights, got %+v", psOut.Data[0].Snippets)
 	}
 }
 
@@ -680,21 +625,20 @@ func (b *staleSearchBackend) SearchPapers(context.Context, search.PaperSearchReq
 	}, nil
 }
 
-func (b *staleSearchBackend) SearchPassages(context.Context, search.PassageSearchRequest) (*search.PassageSearchResult, error) {
-	if b.flip != nil {
-		b.flip()
-	}
-	return &search.PassageSearchResult{
-		Hits: []model.PassageHit{
-			{ChunkID: 1, PaperID: b.pub.ID, Kind: "text", Title: b.pub.Title, Text: "public passage", Score: 0.9},
-			{ChunkID: 2, PaperID: b.priv.ID, Kind: "text", Title: b.priv.Title, Text: "private passage", Score: 0.8},
-		},
-		TotalCandidates: 2,
-	}, nil
-}
-
 func (b *staleSearchBackend) FindRelated(context.Context, search.RelatedRequest) (*search.RelatedResult, error) {
 	return &search.RelatedResult{}, nil
+}
+
+func (b *staleSearchBackend) Outline(context.Context, search.OutlineRequest) (*search.OutlineResult, error) {
+	return &search.OutlineResult{}, nil
+}
+
+func (b *staleSearchBackend) GetContent(context.Context, search.ContentRequest) (*search.ContentResult, error) {
+	return &search.ContentResult{}, nil
+}
+
+func (b *staleSearchBackend) Grep(context.Context, search.GrepRequest) (*search.GrepResult, error) {
+	return &search.GrepResult{}, nil
 }
 
 func TestSearchOpsEnforcesVisibilityOnBackendTOCTOU(t *testing.T) {
@@ -737,18 +681,226 @@ func TestSearchOpsEnforcesVisibilityOnBackendTOCTOU(t *testing.T) {
 	if len(srOut.Data) != 0 {
 		t.Fatalf("paper.search leaked private/transitioned papers: %+v", srOut.Data)
 	}
+}
 
-	pRes, err := reg.Invoke(ctx, remoteWithContent, "passage.search", mustMarshal(t, ops.PassageSearchIn{
+type snippetAlignmentBackend struct {
+	staleSearchBackend
+	privAttID string
+	pubAttID  string
+}
+
+func (b *snippetAlignmentBackend) SearchPapers(_ context.Context, req search.PaperSearchRequest) (*search.PaperSearchResult, error) {
+	if req.Mode == search.SearchModeForest {
+		return &search.PaperSearchResult{
+			Forest: []search.ForestPaper{
+				{PaperID: b.priv.ID, Title: b.priv.Title, AttachmentID: b.privAttID, Score: 0.9},
+				{PaperID: b.pub.ID, Title: b.pub.Title, AttachmentID: b.pubAttID, Score: 0.8},
+			},
+			Total: 2,
+		}, nil
+	}
+	return &search.PaperSearchResult{
+		Hits: []search.PaperHit{
+			{
+				PaperID: b.priv.ID,
+				Title:   b.priv.Title,
+				Score:   0.9,
+				Snippets: []search.Snippet{
+					{Text: "PRIVATE SECRET BODY", Locator: &model.Locator{AttachmentID: b.privAttID, PageIndex: 0}},
+				},
+			},
+			{
+				PaperID: b.pub.ID,
+				Title:   b.pub.Title,
+				Score:   0.8,
+				Snippets: []search.Snippet{
+					{Text: "PUBLIC BODY TEXT", Locator: &model.Locator{AttachmentID: b.pubAttID, PageIndex: 1}},
+				},
+			},
+		},
+		SnippetDetails: [][]search.SnippetDetail{
+			{
+				{AttachmentID: b.privAttID, SectionID: "s-priv", Section: "Secret Private Section", Kind: "text"},
+			},
+			{
+				{AttachmentID: b.pubAttID, SectionID: "s-pub", Section: "Public Methods Section", Kind: "text"},
+			},
+		},
+		Total: 2,
+	}, nil
+}
+
+func TestSearchOpsPrivacyRecheckPreservesSnippetDetailAlignment(t *testing.T) {
+	seeded := testkit.VisibilityFixture(t)
+	ctx := t.Context()
+	pub := seeded.Papers[0].Paper
+	priv := seeded.Papers[1].Paper
+	pubAttID := seeded.Papers[0].Attachments[0].ID
+	privAttID := seeded.Papers[1].Attachments[0].ID
+
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{
+		Searcher: &snippetAlignmentBackend{
+			staleSearchBackend: staleSearchBackend{pub: pub, priv: priv},
+			privAttID:          privAttID,
+			pubAttID:           pubAttID,
+		},
+		DB:         seeded.DB,
+		LibraryDir: seeded.LibraryDir,
+	}); err != nil {
+		t.Fatalf("RegisterSearch: %v", err)
+	}
+
+	remoteWithContent := remoteReadCaller()
+	remoteWithContent.Scopes = op.NewScopes(op.ScopeRead, op.ScopeContent)
+
+	// 1. mode=papers: hit 0 (private) is dropped by post-search re-check;
+	// hit 1 (public) MUST keep its own SnippetDetail, NEVER hit 0's private section/attachment.
+	res, err := reg.Invoke(ctx, remoteWithContent, "paper.search", mustMarshal(t, ops.PaperSearchIn{
 		Query: "Transformer",
 	}))
 	if err != nil {
-		t.Fatalf("passage.search: %v", err)
+		t.Fatalf("paper.search papers: %v", err)
 	}
-	var psOut ops.PassageSearchOut
-	if err := json.Unmarshal(pRes.JSON, &psOut); err != nil {
+	var out ops.PaperSearchOut
+	if err := json.Unmarshal(res.JSON, &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(psOut.Data) != 0 {
-		t.Fatalf("passage.search leaked private/transitioned passages: %+v", psOut.Data)
+	if len(out.Data) != 1 || out.Data[0].PaperID != pub.ID {
+		t.Fatalf("expected only public paper %s, got %+v", pub.ID, out.Data)
+	}
+	if len(out.Data[0].Snippets) != 1 {
+		t.Fatalf("expected 1 snippet, got %+v", out.Data[0].Snippets)
+	}
+	sn := out.Data[0].Snippets[0]
+	if sn.AttachmentID != pubAttID || sn.SectionID != "s-pub" || sn.Section != "Public Methods Section" {
+		t.Fatalf("snippet detail misaligned/leaked private metadata: got att=%q secID=%q sec=%q, want att=%q secID=%q sec=%q",
+			sn.AttachmentID, sn.SectionID, sn.Section, pubAttID, "s-pub", "Public Methods Section")
+	}
+
+	// 2. mode=forest: private paper must also be dropped by post-search visibility re-check.
+	fRes, err := reg.Invoke(ctx, remoteWithContent, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "Transformer",
+		Mode:  search.SearchModeForest,
+	}))
+	if err != nil {
+		t.Fatalf("paper.search forest: %v", err)
+	}
+	var fOut ops.PaperSearchOut
+	if err := json.Unmarshal(fRes.JSON, &fOut); err != nil {
+		t.Fatal(err)
+	}
+	if len(fOut.Forest) != 1 || fOut.Forest[0].PaperID != pub.ID {
+		t.Fatalf("forest mode leaked private paper: %+v", fOut.Forest)
+	}
+}
+
+type bulkySnippetBackend struct {
+	staleSearchBackend
+	hits []search.PaperHit
+}
+
+func (b *bulkySnippetBackend) SearchPapers(_ context.Context, req search.PaperSearchRequest) (*search.PaperSearchResult, error) {
+	end := min(req.Offset+req.Limit, len(b.hits))
+	start := min(req.Offset, len(b.hits))
+	return &search.PaperSearchResult{
+		Hits:              b.hits[start:end],
+		Total:             len(b.hits),
+		SemanticAvailable: true,
+	}, nil
+}
+
+// TestSearchOpsPaperBudgetSnippetDowngradeAndSemanticCursorInvalidation verifies:
+//   - Minor 10: mode="papers" strips bulky snippets under a tight byte budget
+//     instead of failing with BudgetTooSmall;
+//   - P2-18: toggling settings['indexing.semantic_enabled'] invalidates cursors.
+func TestSearchOpsPaperBudgetSnippetDowngradeAndSemanticCursorInvalidation(t *testing.T) {
+	ctx := t.Context()
+	seeded := testkit.VisibilityFixture(t)
+	p1 := seeded.Papers[0].Paper
+	p2 := seeded.Papers[1].Paper
+
+	bulkySnippet := strings.Repeat("tablecellvalue ", 200)
+	stub := &bulkySnippetBackend{
+		hits: []search.PaperHit{
+			{
+				PaperID:  p1.ID,
+				Title:    p1.Title,
+				Score:    0.9,
+				Snippets: []search.Snippet{{Text: bulkySnippet}},
+			},
+			{
+				PaperID:  p2.ID,
+				Title:    p2.Title,
+				Score:    0.8,
+				Snippets: []search.Snippet{{Text: bulkySnippet}},
+			},
+		},
+	}
+
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{Searcher: stub, DB: seeded.DB, LibraryDir: seeded.LibraryDir}); err != nil {
+		t.Fatalf("RegisterSearch: %v", err)
+	}
+	caller := localOwnerCaller()
+
+	// 1. Minor 10: budget fits metadata-only hit (~400 bytes) but NOT bulky 3KB snippet ->
+	// must downgrade by stripping snippets and emit truncatedByBudget instead of erroring.
+	res, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query:  "LongTable",
+		Page:   op.Page{Limit: 2},
+		Budget: op.Budget{MaxBytes: 600},
+	}))
+	if err != nil {
+		t.Fatalf("Minor 10 expected snippet downgrade under tight budget, got error: %v", err)
+	}
+	var out ops.PaperSearchOut
+	if err := json.Unmarshal(res.JSON, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Data) == 0 {
+		t.Fatalf("expected at least 1 hit after snippet downgrade, got %+v", out)
+	}
+	if len(out.Data[0].Snippets) != 0 {
+		t.Fatalf("expected snippets stripped on budget downgrade, got %+v", out.Data[0].Snippets)
+	}
+	hasTrunc := false
+	for _, w := range out.Warnings {
+		if w.Code == errs.CodeTruncatedByBudget {
+			hasTrunc = true
+		}
+	}
+	if !hasTrunc {
+		t.Fatalf("expected truncatedByBudget warning on snippet downgrade, got %+v", out.Warnings)
+	}
+
+	// 2. P2-18: cursor obtained with semantic enabled must become invalid once
+	// settings['indexing.semantic_enabled'] is toggled to false.
+	resPage1, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "LongTable",
+		Page:  op.Page{Limit: 1},
+	}))
+	if err != nil {
+		t.Fatalf("page 1: %v", err)
+	}
+	var out1 ops.PaperSearchOut
+	if err := json.Unmarshal(resPage1.JSON, &out1); err != nil {
+		t.Fatal(err)
+	}
+	if out1.NextCursor == "" {
+		t.Fatalf("expected non-empty NextCursor from page 1")
+	}
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `
+		INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'false')
+		ON CONFLICT(key) DO UPDATE SET value = 'false'
+	`); err != nil {
+		t.Fatalf("toggle semantic_enabled: %v", err)
+	}
+	_, err = reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "LongTable",
+		Page:  op.Page{Limit: 1, Cursor: out1.NextCursor},
+	}))
+	if err == nil {
+		t.Fatalf("P2-18: expected cursor invalidation after toggling indexing.semantic_enabled")
 	}
 }

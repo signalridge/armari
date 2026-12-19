@@ -142,7 +142,6 @@ describe("Library UI CRUD, nested trees, batch actions, and metadata editor", ()
 
     libraryStore.update((s) => ({
       ...s,
-      searchGrouping: "paper",
       query: "tag:tabular",
       searchHits: [{ paperId: "p1", title: "Tabular Pretraining", authors: ["Dara Bahri"], score: 0.9 }],
     }));

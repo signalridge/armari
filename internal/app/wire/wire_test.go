@@ -73,12 +73,12 @@ func TestAnnotationsCRUDAndChunkSync(t *testing.T) {
 		Rects:        []model.Rect{{72, 200, 300, 220}},
 	})
 
-	// Annotation text should be searchable in chunk_fts immediately.
-	var chunkCount int
+	// Annotation text should be searchable in paper_fts immediately.
+	var ftsHits int
 	if err := c.DB.Reader().QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM chunks WHERE attachment_id = ? AND kind = 'annotation'
-	`, attID).Scan(&chunkCount); err != nil || chunkCount != 1 {
-		t.Fatalf("expected 1 annotation chunk, got %d (err=%v)", chunkCount, err)
+		SELECT COUNT(*) FROM paper_fts WHERE paper_fts MATCH 'unique highlight phrase'
+	`).Scan(&ftsHits); err != nil || ftsHits != 1 {
+		t.Fatalf("expected 1 paper_fts annotation hit, got %d (err=%v)", ftsHits, err)
 	}
 
 	list := invokeTestOp[ops.AnnotationListIn, op.PageResult[ops.AnnotationView]](t, ctx, reg, caller, "annotation.list", ops.AnnotationListIn{
@@ -110,9 +110,9 @@ func TestAnnotationsCRUDAndChunkSync(t *testing.T) {
 		ID: ann.ID,
 	})
 	if err := c.DB.Reader().QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM chunks WHERE attachment_id = ? AND kind = 'annotation'
-	`, attID).Scan(&chunkCount); err != nil || chunkCount != 0 {
-		t.Fatalf("expected 0 annotation chunks after delete, got %d (err=%v)", chunkCount, err)
+		SELECT COUNT(*) FROM paper_fts WHERE paper_fts MATCH 'unique highlight phrase'
+	`).Scan(&ftsHits); err != nil || ftsHits != 0 {
+		t.Fatalf("expected 0 paper_fts annotation hits after delete, got %d (err=%v)", ftsHits, err)
 	}
 
 	var gotPaperEvent bool
@@ -175,11 +175,9 @@ func TestOfflineImportPipelineSearchAndMCPStdio(t *testing.T) {
 	impItem := mustImportTestFile(t, ctx, c, samplePDF)
 	paperID := impItem.PaperID
 
-	// Wait for identify, parse.builtin, and chunk to reach done and scrape to be skipped on the
-	// River-backed scheduler. No embedding model is installed, so the chunk stage enqueues no
+	// Wait for identify and parse.builtin to reach done and scrape to be skipped on the
+	// River-backed scheduler. No embedding model is installed, so parse.builtin enqueues no
 	// embed job at all (pipelineHost.EnqueueEmbedTx); one that exists must have been skipped.
-	// Requiring a skipped embed job instead only held once the 5-minute periodic reconcile
-	// created it, which made this test take about five minutes.
 	waitUntil(t, ctx, wake.ch, "offline pipeline completion", func() (bool, error) {
 		views, err := c.Sched.ListJobs(ctx, sched.ListFilter{PaperID: paperID, Limit: 50})
 		if err != nil {
@@ -192,7 +190,6 @@ func TestOfflineImportPipelineSearchAndMCPStdio(t *testing.T) {
 		}
 		return byKind[model.JobIdentify] == model.JobDone &&
 			byKind[model.JobParseBuiltin] == model.JobDone &&
-			byKind[model.JobChunk] == model.JobDone &&
 			byKind[model.JobScrape] == model.JobSkipped &&
 			(byKind[model.JobEmbed] == "" || byKind[model.JobEmbed] == model.JobSkipped), nil
 	})
@@ -342,10 +339,10 @@ func TestServiceSkipAndRequeueOnAvailable(t *testing.T) {
 		t.Fatalf("expected services.status event when GROBID came online")
 	}
 
-	// Verify GROBID's parsed_doc won is_current because it has sections.
+	// Verify GROBID's paper_doc won SelectBest because it has sections.
 	var currentParser string
 	if err := c.DB.Reader().QueryRowContext(ctx, `
-		SELECT parser FROM parsed_docs WHERE attachment_id = ? AND is_current = 1
+		SELECT parser FROM paper_docs WHERE attachment_id = ? AND status = 'ok'
 	`, attID).Scan(&currentParser); err != nil || currentParser != string(parse.ServiceGROBID) {
 		t.Fatalf("expected grobid to be current parser, got %q (err=%v)", currentParser, err)
 	}
@@ -424,7 +421,7 @@ func TestCrashRecoverySubprocess(t *testing.T) {
 		t.Fatalf("StartSched after crash: %v", err)
 	}
 
-	waitUntil(t, ctx, wake2.ch, "recovered parse.builtin and chunk", func() (bool, error) {
+	waitUntil(t, ctx, wake2.ch, "recovered parse.builtin", func() (bool, error) {
 		views, err := c2.Sched.ListJobs(ctx, sched.ListFilter{PaperID: paperID, Limit: 20})
 		if err != nil {
 			return false, err
@@ -434,30 +431,16 @@ func TestCrashRecoverySubprocess(t *testing.T) {
 			j := wire.SchedViewToModel(v)
 			byKind[j.Kind] = j.Status
 		}
-		return byKind[model.JobParseBuiltin] == model.JobDone && byKind[model.JobChunk] == model.JobDone, nil
+		return byKind[model.JobParseBuiltin] == model.JobDone, nil
 	})
 
-	// Verify zero duplicate parsed_docs or chunks!
-	var docCount, chunkCount, ftsCount int
-	if err := c2.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM parsed_docs WHERE attachment_id = ?`, attID).Scan(&docCount); err != nil || docCount != 1 {
-		t.Fatalf("expected exactly 1 parsed_doc row after recovery, got %d (err=%v)", docCount, err)
+	// Verify exactly one paper_docs row and searchable body FTS after recovery!
+	var docCount, ftsCount int
+	if err := c2.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE attachment_id = ? AND status = 'ok'`, attID).Scan(&docCount); err != nil || docCount != 1 {
+		t.Fatalf("expected exactly 1 paper_docs row after recovery, got %d (err=%v)", docCount, err)
 	}
-	if err := c2.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunks WHERE paper_id = ? AND kind = 'text'`, paperID).Scan(&chunkCount); err != nil || chunkCount == 0 {
-		t.Fatalf("expected non-zero chunks after recovery, got %d (err=%v)", chunkCount, err)
-	}
-	if err := c2.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM chunk_fts WHERE chunk_fts MATCH 'pure'`).Scan(&ftsCount); err != nil || ftsCount == 0 {
-		t.Fatalf("expected FTS hit for 'pure', got %d (err=%v)", ftsCount, err)
-	}
-	// Ensure no duplicate ordinals in chunks.
-	var dupOrdinals int
-	if err := c2.DB.Reader().QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM (
-			SELECT doc_id, ordinal, COUNT(*) AS cnt
-			FROM chunks WHERE doc_id IS NOT NULL
-			GROUP BY doc_id, ordinal HAVING cnt > 1
-		)
-	`).Scan(&dupOrdinals); err != nil || dupOrdinals != 0 {
-		t.Fatalf("found %d duplicate chunk ordinals after crash recovery (err=%v)", dupOrdinals, err)
+	if err := c2.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'pure'`).Scan(&ftsCount); err != nil || ftsCount == 0 {
+		t.Fatalf("expected paper_body_fts hit for 'pure', got %d (err=%v)", ftsCount, err)
 	}
 }
 

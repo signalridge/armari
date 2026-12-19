@@ -46,29 +46,18 @@ func TestBuiltinProfilesPriorityCancelRerankerAndProfileSwitch(t *testing.T) {
 		t.Fatalf("StartSched: %v", err)
 	}
 
-	// Seed a paper + chunk + vector under the fast model so switching to quality exercises
+	// Seed a paper + vector under the fast model so switching to quality exercises
 	// target_embedding_model migration + low-priority background job creation.
 	p1 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Fast Model Seed", CitationKey: "k2026fast"}
 	if err := c.Library.CreatePaper(ctx, &p1); err != nil {
 		t.Fatalf("CreatePaper p1: %v", err)
 	}
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'seed body text', 3, 'h1')
-		`, p1.ID)
-		if err != nil {
-			return err
-		}
-		cid, err := res.LastInsertId()
-		if err != nil {
-			return err
-		}
 		vec := make([]int8, 256)
 		vec[0] = 127
-		return vindex.UpsertEmbedding(ctx, tx, cid, activeModelID, "ih1", vec)
+		return vindex.UpsertPaperEmbedding(ctx, tx, p1.ID, activeModelID, "ih1", vec, time.Now().UnixMilli()+1000)
 	}); err != nil {
-		t.Fatalf("seed chunk & embedding: %v", err)
+		t.Fatalf("seed paper embedding: %v", err)
 	}
 
 	// Offline missing model gracefully skips when fast embed job runs without download consent.
@@ -107,15 +96,6 @@ func TestBuiltinProfilesPriorityCancelRerankerAndProfileSwitch(t *testing.T) {
 	// Enqueue a new quality paper -> must be PriorityLow and cleanly cancellable.
 	p2 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Cancellable Quality Job", CitationKey: "k2026qual"}
 	if err := c.Library.CreatePaper(ctx, &p2); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'quality body text', 3, 'h2')
-		`, p2.ID)
-		return err
-	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -244,17 +224,9 @@ func TestProfileSwitchToFastPrioritySupersedeAndOfflineRequeueAndInteractiveNoDo
 		t.Fatal(err)
 	}
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'body text', 2, 'hq')
-		`, p.ID)
-		if err != nil {
-			return err
-		}
-		cid, _ := res.LastInsertId()
 		vec := make([]int8, 384)
 		vec[0] = 127
-		return vindex.UpsertEmbedding(ctx, tx, cid, qualModelID, "ihq", vec)
+		return vindex.UpsertPaperEmbedding(ctx, tx, p.ID, qualModelID, "ihq", vec, time.Now().UnixMilli()+1000)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -287,15 +259,6 @@ func TestProfileSwitchToFastPrioritySupersedeAndOfflineRequeueAndInteractiveNoDo
 	// Enqueue an embed job in offline mode -> skipped; ReconfigureNetwork in offline mode must NOT requeue it!
 	p2 := model.Paper{Status: model.StatusOK, Type: "article", Title: "Offline Skip Requeue", CitationKey: "k2026off"}
 	if err := c.Library.CreatePaper(ctx, &p2); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash)
-			VALUES(?, 0, 'abstract', 'Abstract', 'offline chunk', 2, 'ho')
-		`, p2.ID)
-		return err
-	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.EnqueueEmbed(ctx, wire.EmbedJobArgs{PaperID: p2.ID}, 0, false); err != nil {

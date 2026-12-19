@@ -75,42 +75,6 @@ func TestSearchMatchAny(t *testing.T) {
 			}
 		}
 	}
-
-	// Passages follow the same rule.
-	res, err := reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{Query: "sparse zebrafish", DisableSemantic: true}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var pout ops.PassageSearchOut
-	if err := json.Unmarshal(res.JSON, &pout); err != nil {
-		t.Fatal(err)
-	}
-	if len(pout.Data) != 0 || !reflect.DeepEqual(pout.MatchAnyTerms, []string{"sparse", "zebrafish"}) {
-		t.Fatalf("passage default: items=%d terms=%v", len(pout.Data), pout.MatchAnyTerms)
-	}
-	res, err = reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{Query: "sparse zebrafish", MatchAny: true, DisableSemantic: true}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pout = ops.PassageSearchOut{}
-	if err := json.Unmarshal(res.JSON, &pout); err != nil {
-		t.Fatal(err)
-	}
-	if len(pout.Data) == 0 || !reflect.DeepEqual(pout.Data[0].MatchedTerms, []string{"sparse"}) {
-		t.Fatalf("passage relaxed: %+v", pout.Data)
-	}
-
-	res, err = reg.Invoke(ctx, owner, "passage.search", mustMarshal(t, ops.PassageSearchIn{Query: "qqxvnotword wwzkunknown", DisableSemantic: true}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pout = ops.PassageSearchOut{}
-	if err := json.Unmarshal(res.JSON, &pout); err != nil {
-		t.Fatal(err)
-	}
-	if len(pout.MatchAnyTerms) != 0 {
-		t.Fatalf("passage zero-hit OR offered anyway: %v", pout.MatchAnyTerms)
-	}
 }
 
 // The match-any suggestion is part of the response, so it counts toward budget.maxBytes.

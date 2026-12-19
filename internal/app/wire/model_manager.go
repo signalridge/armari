@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/signalridge/armari/internal/app/ops"
+	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/privacy"
@@ -248,11 +249,13 @@ func (c *Container) embeddingIndexStatus(ctx context.Context) (ops.EmbeddingInde
 
 	_ = c.DB.Reader().QueryRowContext(ctx, `
 		SELECT COUNT(*)
-		FROM chunks c
-		JOIN papers p ON p.id = c.paper_id
-		LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
+		FROM papers p
 		WHERE p.deleted_at IS NULL
-		  AND (c.doc_id IS NULL OR pd.is_current = 1)
+		  AND (
+			  TRIM(p.title) <> ''
+			  OR TRIM(COALESCE(p.abstract, '')) <> ''
+			  OR EXISTS (SELECT 1 FROM paper_docs pd WHERE pd.paper_id = p.id AND pd.status = 'ok')
+		  )
 	`).Scan(&status.TotalChunks)
 
 	measureID := status.TargetModelID
@@ -265,14 +268,11 @@ func (c *Container) embeddingIndexStatus(ctx context.Context) (ops.EmbeddingInde
 
 	if measureID != "" && status.TotalChunks > 0 {
 		_ = c.DB.Reader().QueryRowContext(ctx, `
-			SELECT COUNT(DISTINCT e.chunk_id)
-			FROM embeddings e
-			JOIN chunks c ON c.id = e.chunk_id
-			JOIN papers p ON p.id = c.paper_id
-			LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-			WHERE e.model_id = ?
+			SELECT COUNT(DISTINCT pe.paper_id)
+			FROM paper_embeddings pe
+			JOIN papers p ON p.id = pe.paper_id
+			WHERE pe.model_id = ?
 			  AND p.deleted_at IS NULL
-			  AND (c.doc_id IS NULL OR pd.is_current = 1)
 		`, measureID).Scan(&status.IndexedTargetChunks)
 		pct := (status.IndexedTargetChunks * 100) / status.TotalChunks
 		if pct >= 100 && status.IndexedTargetChunks < status.TotalChunks {
@@ -309,16 +309,9 @@ func (c *Container) embeddingIndexStatus(ctx context.Context) (ops.EmbeddingInde
 				WHERE le.rn = 1
 				  AND le.state = 'completed'
 				  AND le.error_class = 'skipped'
-				  AND EXISTS (
-					  SELECT 1
-					  FROM chunks c
-					  LEFT JOIN parsed_docs pd ON pd.id = c.doc_id
-					  WHERE c.paper_id = le.paper_id
-					    AND (c.doc_id IS NULL OR pd.is_current = 1)
-					    AND NOT EXISTS (
-						    SELECT 1 FROM embeddings e
-						    WHERE e.chunk_id = c.id AND e.model_id = ?
-					    )
+				  AND NOT EXISTS (
+					  SELECT 1 FROM paper_embeddings pe
+					  WHERE pe.paper_id = le.paper_id AND pe.model_id = ?
 				  )
 			`, model.JobEmbed, measureID).Scan(&status.SkippedEmbedJobs); qErr != nil {
 				return status, errs.Wrap(errs.CodeInternal, "query skipped embed jobs", qErr)
@@ -327,7 +320,7 @@ func (c *Container) embeddingIndexStatus(ctx context.Context) (ops.EmbeddingInde
 	}
 
 	status.Reindexing = status.TargetModelID != "" || status.PendingEmbedJobs > 0
-	if status.TotalChunks > 0 && status.ConfiguredModelInstalled {
+	if status.TotalChunks > 0 && status.ConfiguredModelInstalled && pipeline.IsSemanticEnabled(ctx, c.DB.Reader()) {
 		mismatch := status.ConfiguredModelID != "" && status.ActiveModelID != "" && status.ConfiguredModelID != status.ActiveModelID
 		incomplete := measureID != "" && status.IndexedTargetChunks < status.TotalChunks
 		status.NeedsReindex = mismatch || incomplete || status.SkippedEmbedJobs > 0

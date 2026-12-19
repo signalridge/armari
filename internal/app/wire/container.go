@@ -2,6 +2,7 @@ package wire
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,6 +29,7 @@ import (
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/pdfannot"
+	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/domain/privacy"
 	"github.com/signalridge/armari/internal/domain/retraction"
 	"github.com/signalridge/armari/internal/domain/scrape"
@@ -123,7 +126,10 @@ type Container struct {
 	Graph         *graph.Service
 	ServiceMgr    *parse.ServiceManager
 	IdlePDFium    *scrape.IdlePDFium
+	RenderPDFium  *scrape.IdlePDFium
 	PDFFetcher    *scrape.PDFFetcher
+
+	bodyReadDB *sql.DB
 
 	pdfAnnotMu sync.Mutex
 	pdfAnnot   *pdfannot.Engine
@@ -396,12 +402,50 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 		if err := extractSvc.EnsureBuiltinSchemas(ctx); err != nil {
 			return nil, fmt.Errorf("wire: seed builtin extraction schemas: %w", err)
 		}
+		// One-shot startup backfill for papers with existing annotations after
+		// 0002_paper_index.sql (consumes settings['index.annotations_fts_backfill_v2']).
+		if _, bfErr := libStore.BackfillAnnotatedPapersFTS(ctx); bfErr != nil && opts.Logger != nil {
+			opts.Logger.Warn("wire: annotations FTS backfill failed", "error", bfErr)
+		}
 	}
 
-	idlePDFium := opts.IdlePDFium
-	if idlePDFium == nil {
-		idlePDFium = scrape.NewIdlePDFium(defaultIdlePDFiumTimeout)
+	parseWorkers := max(1, runtime.NumCPU()/4)
+	if cfgMgr != nil {
+		if configured := cfgMgr.Snapshot().Config.Runtime.ParseConcurrency; configured > 0 {
+			parseWorkers = configured
+		}
 	}
+	idlePDFium := opts.IdlePDFium
+	ownsIdlePDFium := false
+	if idlePDFium == nil {
+		idlePDFium = scrape.NewIdlePDFiumWithOptions(defaultIdlePDFiumTimeout, pdftext.WithMaxWorkers(parseWorkers))
+		ownsIdlePDFium = true
+	}
+	renderPDFium := scrape.NewIdlePDFiumWithOptions(defaultIdlePDFiumTimeout, pdftext.WithMaxWorkers(1))
+
+	bodyReadDB, bodyErr := db.OpenReadPool(ctx, db.AdaptiveBodyCacheKiB(), 2)
+	if bodyErr != nil && opts.Logger != nil {
+		opts.Logger.Warn("wire: dedicated body FTS reader pool unavailable; falling back to primary reader", "error", bodyErr)
+	}
+
+	// Minor 9: ensure owned startup resources (bodyReadDB, PDFium pools, config/device/quota)
+	// are closed on any error return before openWithDB succeeds.
+	openOK := false
+	defer func() {
+		if openOK {
+			return
+		}
+		if bodyReadDB != nil {
+			_ = bodyReadDB.Close()
+		}
+		if renderPDFium != nil {
+			_ = renderPDFium.Close()
+		}
+		if ownsIdlePDFium && idlePDFium != nil {
+			_ = idlePDFium.Close()
+		}
+		cleanupAllOwned()
+	}()
 
 	svcMgr := parse.NewServiceManager(parse.ServiceManagerOptions{
 		MinerUCloudToken: func(c context.Context) (string, error) {
@@ -456,7 +500,9 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 		Extract:            extractSvc,
 		ServiceMgr:         svcMgr,
 		IdlePDFium:         idlePDFium,
+		RenderPDFium:       renderPDFium,
 		PDFFetcher:         pdfFetcher,
+		bodyReadDB:         bodyReadDB,
 		ownsConfig:         ownsConfig,
 		ownsDevice:         ownsDevice,
 		ownsQuota:          ownsQuota,
@@ -478,7 +524,6 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	}
 
 	if err := c.initSyncStartup(ctx, opts.ReadOnlyOnly); err != nil {
-		cleanupAllOwned()
 		return nil, err
 	}
 
@@ -492,13 +537,19 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	if initSched {
 		s, err := c.initScheduler(ctx, opts.ReadOnlyOnly)
 		if err != nil {
-			cleanupAllOwned()
 			return nil, fmt.Errorf("wire: init sched: %w", err)
 		}
 		c.Sched = s
 	}
 
 	if !opts.ReadOnlyOnly {
+		// One-shot startup import of current non-builtin external DocJSONs
+		// captured by 0002_paper_index.sql before dropping parsed_docs (MF-4).
+		if resolvedLibDir, lErr := c.LibraryDir(ctx); lErr == nil && resolvedLibDir != "" {
+			if _, _, impErr := ImportLegacyExternalParses(ctx, db, resolvedLibDir, opts.Logger); impErr != nil && opts.Logger != nil {
+				opts.Logger.Warn("wire: legacy external parses import failed", "error", impErr)
+			}
+		}
 		svcMgr.OnStatusChange(func(prev, curr parse.ServiceStatus) {
 			if c.callbacks.OnServicesStatus != nil {
 				changed := toModelServiceStatus(curr)
@@ -546,6 +597,7 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	if !opts.ReadOnlyOnly {
 		c.startCreatorNormalization(libStore)
 	}
+	openOK = true
 	return c, nil
 }
 
@@ -972,6 +1024,9 @@ func (c *Container) Close(ctx context.Context) error {
 	if c.IdlePDFium != nil {
 		_ = c.IdlePDFium.Close()
 	}
+	if c.RenderPDFium != nil {
+		_ = c.RenderPDFium.Close()
+	}
 	c.closePDFAnnotEngine()
 	if c.modelDl != nil {
 		c.modelDl.Close()
@@ -1000,6 +1055,15 @@ func (c *Container) Close(ctx context.Context) error {
 	}
 	if c.ownsConfig && c.Config != nil {
 		if err := c.Config.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	c.mu.Lock()
+	bodyDB := c.bodyReadDB
+	c.bodyReadDB = nil
+	c.mu.Unlock()
+	if bodyDB != nil {
+		if err := bodyDB.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}

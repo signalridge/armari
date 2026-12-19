@@ -226,9 +226,6 @@ func TestContainer_UninstalledProfileNeverDownloadsSilentlyOrEnqueuesReindex(t *
 	if err := c.Library.CreatePaper(ctx, &p); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.DB.Writer().ExecContext(ctx, `INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash) VALUES(?, 0, 'abstract', 'Abstract', 'hello world', 2, 'h1')`, p.ID); err != nil {
-		t.Fatal(err)
-	}
 
 	applyConfigChanges(t, ctx, cfgMgr, map[string]any{"services.embedding.profile": "quality"})
 	if err := c.ReconfigureServices(ctx); err != nil {
@@ -347,13 +344,9 @@ func TestContainer_NeedsReindexAndPathSanitization(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, activeModelID := idx0.ActiveModelID, idx0.ActiveModelID
+	nowMS := time.Now().UnixMilli() + 1000
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash) VALUES(?, 0, 'abstract', 'Abstract', 'live text', 2, 'hlive')`, pLive.ID)
-		if err != nil {
-			return err
-		}
-		cid, _ := res.LastInsertId()
-		if err := vindex.UpsertEmbedding(ctx, tx, cid, activeModelID, "ih", make([]int8, 256)); err != nil {
+		if err := vindex.UpsertPaperEmbedding(ctx, tx, pLive.ID, activeModelID, "ih", make([]int8, 256), nowMS); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE papers SET deleted_at = 100 WHERE id = ?`, pTrash.ID); err != nil {
@@ -379,18 +372,12 @@ func TestContainer_NeedsReindexAndPathSanitization(t *testing.T) {
 	}
 
 	// 2b. A live unindexed paper whose latest embed job was skipped DOES increment SkippedEmbedJobs & NeedsReindex=true,
-	//     then clears back to SkippedEmbedJobs=0 once its chunks are indexed.
+	//     then clears back to SkippedEmbedJobs=0 once its paper embedding is indexed.
 	pSkip := model.Paper{Status: model.StatusOK, Type: "article", Title: "Skipped Live Paper"}
 	if err := c.Library.CreatePaper(ctx, &pSkip); err != nil {
 		t.Fatal(err)
 	}
-	var skipChunkID int64
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO chunks(paper_id, ordinal, kind, section_path, text, token_count, content_hash) VALUES(?, 0, 'abstract', 'Abstract', 'skip text', 2, 'hskip')`, pSkip.ID)
-		if err != nil {
-			return err
-		}
-		skipChunkID, _ = res.LastInsertId()
 		if _, err := tx.ExecContext(ctx, `INSERT INTO river_job(state, kind, args, queue, attempt, max_attempts, priority, scheduled_at, created_at, finalized_at) VALUES('completed', 'embed', '{}', 'default', 1, 3, 1, datetime('now'), datetime('now'), datetime('now'))`); err != nil {
 			return err
 		}
@@ -408,7 +395,7 @@ func TestContainer_NeedsReindexAndPathSanitization(t *testing.T) {
 	if idx2.SkippedEmbedJobs != 1 || idx2.ConfiguredModelInstalled || idx2.NeedsReindex {
 		t.Fatalf("when configured builtin model is uninstalled, expected SkippedEmbedJobs=1, ConfiguredModelInstalled=false, NeedsReindex=false; got %+v", idx2)
 	}
-	// Configure an available (non-builtin) provider or installed target -> NeedsReindex=true while unindexed chunks exist, then false once indexed.
+	// Configure an available (non-builtin) provider or installed target -> NeedsReindex=true while unindexed papers exist, then false once indexed.
 	applyConfigChanges(t, ctx, cfgMgr, map[string]any{
 		"services.embedding.provider": "openai-compatible",
 		"services.embedding.preset":   "vllm",
@@ -422,9 +409,9 @@ func TestContainer_NeedsReindexAndPathSanitization(t *testing.T) {
 		t.Fatal(err)
 	}
 	if idx2Online.PendingEmbedJobs != 2 || !idx2Online.ConfiguredModelInstalled || !idx2Online.NeedsReindex {
-		t.Fatalf("expected NeedsReindex=true with installed/available model and unindexed chunks, got %+v", idx2Online)
+		t.Fatalf("expected NeedsReindex=true with installed/available model and unindexed papers, got %+v", idx2Online)
 	}
-	// Indexing all live chunks for the active/measured model clears NeedsReindex & SkippedEmbedJobs to false/0.
+	// Indexing all live papers for the active/measured model clears NeedsReindex & SkippedEmbedJobs to false/0.
 	applyConfigChanges(t, ctx, cfgMgr, map[string]any{
 		"services.embedding.provider": "builtin",
 		"services.embedding.preset":   "",
@@ -435,7 +422,7 @@ func TestContainer_NeedsReindexAndPathSanitization(t *testing.T) {
 	})
 	_ = c.ReconfigureServices(ctx)
 	if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		return vindex.UpsertEmbedding(ctx, tx, skipChunkID, activeModelID, "ihskip", make([]int8, 256))
+		return vindex.UpsertPaperEmbedding(ctx, tx, pSkip.ID, activeModelID, "ihskip", make([]int8, 256), time.Now().UnixMilli()+1000)
 	}); err != nil {
 		t.Fatal(err)
 	}

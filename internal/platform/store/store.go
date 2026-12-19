@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -57,6 +58,11 @@ type Options struct {
 	// LockFileName overrides the process lock file name inside dataDir
 	// (defaults to "armari.lock"). Must be a plain filename without path separators.
 	LockFileName string
+
+	// Exclusive acquires an exclusive process lock on armari.lock for the full
+	// lifetime of the opened DB instead of a shared lock. Intended for offline
+	// maintenance commands that must refuse concurrent daemon/desktop access.
+	Exclusive bool
 }
 
 // DB manages the SQLite read pool, single-writer connection, and process lock.
@@ -115,12 +121,23 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	dbPath := filepath.Join(absDataDir, dbName)
 	lock := newProcessLockNamed(absDataDir, lockName)
 
-	ok, err := lock.tryShared()
-	if err != nil {
-		return nil, fmt.Errorf("acquire shared lock: %w", err)
-	}
-	if !ok {
-		return nil, fmt.Errorf("acquire shared lock on %s: %w", absDataDir, ErrLockBusy)
+	var ok bool
+	if opts.Exclusive {
+		ok, err = lock.tryExclusive()
+		if err != nil {
+			return nil, fmt.Errorf("acquire exclusive lock: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("acquire exclusive lock on %s: %w", absDataDir, ErrLockBusy)
+		}
+	} else {
+		ok, err = lock.tryShared()
+		if err != nil {
+			return nil, fmt.Errorf("acquire shared lock: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("acquire shared lock on %s: %w", absDataDir, ErrLockBusy)
+		}
 	}
 
 	unlockOnErr := true
@@ -140,27 +157,29 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	}
 
 	if action == migrationActionInit || action == migrationActionMigrate {
-		// Upgrade shared lock to exclusive lock for initial schema creation or
-		// automatic forward migration.
-		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release shared lock before schema update: %w", err)
-		}
-		ok, err := lock.tryExclusive()
-		if err != nil {
-			return nil, fmt.Errorf("acquire exclusive lock for schema update: %w", err)
-		}
-		if !ok {
-			return nil, fmt.Errorf("cannot update schema while another process holds the lock: %w", ErrLockBusy)
-		}
+		if !opts.Exclusive {
+			// Upgrade shared lock to exclusive lock for initial schema creation or
+			// automatic forward migration.
+			if err := lock.unlock(); err != nil {
+				return nil, fmt.Errorf("release shared lock before schema update: %w", err)
+			}
+			ok, err = lock.tryExclusive()
+			if err != nil {
+				return nil, fmt.Errorf("acquire exclusive lock for schema update: %w", err)
+			}
+			if !ok {
+				return nil, fmt.Errorf("cannot update schema while another process holds the lock: %w", ErrLockBusy)
+			}
 
-		// Re-inspect under exclusive lock in case another process initialized or migrated first.
-		state, err = inspectSchema(ctx, dbPath)
-		if err != nil {
-			return nil, err
-		}
-		action, err = plan.classify(absDataDir, state)
-		if err != nil {
-			return nil, err
+			// Re-inspect under exclusive lock in case another process initialized or migrated first.
+			state, err = inspectSchema(ctx, dbPath)
+			if err != nil {
+				return nil, err
+			}
+			action, err = plan.classify(absDataDir, state)
+			if err != nil {
+				return nil, err
+			}
 		}
 		switch action {
 		case migrationActionInit:
@@ -173,16 +192,18 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 			}
 		}
 
-		// Downgrade back to shared lock for normal operation.
-		if err := lock.unlock(); err != nil {
-			return nil, fmt.Errorf("release exclusive lock after schema update: %w", err)
-		}
-		ok, err = lock.tryShared()
-		if err != nil {
-			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", err)
-		}
-		if !ok {
-			return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", ErrLockBusy)
+		if !opts.Exclusive {
+			// Downgrade back to shared lock for normal operation.
+			if err := lock.unlock(); err != nil {
+				return nil, fmt.Errorf("release exclusive lock after schema update: %w", err)
+			}
+			ok, err = lock.tryShared()
+			if err != nil {
+				return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", err)
+			}
+			if !ok {
+				return nil, fmt.Errorf("re-acquire shared lock after schema update: %w", ErrLockBusy)
+			}
 		}
 
 		// Re-check once more in case another process touched the database in the window.
@@ -233,6 +254,11 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 	if appVersion == "" {
 		appVersion = defaultAppVersion
 	}
+
+	// P2-20: prune pre-migration backups older than 7 days and log an actionable
+	// VACUUM hint when SQLite freelist exceeds 50% of total pages.
+	cleanupStaleMigrationBackups(dbPath, time.Now())
+	logHighFreelistHint(ctx, reader, dbPath)
 
 	unlockOnErr = false
 	return &DB{
@@ -395,6 +421,131 @@ func (db *DB) Writer() *sql.DB {
 // Reader returns the read-only connection pool.
 func (db *DB) Reader() *sql.DB {
 	return db.reader
+}
+
+// AdaptiveBodyCacheKiB returns a SQLite page cache budget (in KiB) for a
+// dedicated paper_body_fts reader pool, scaled to the active database size
+// (page_count - freelist_count) * page_size (falling back to on-disk file size
+// so a post-migration high-freelist DB does not over-allocate cache):
+// small libraries stay lean (4 MiB), medium libraries use 64 MiB, and large
+// corpora (>= 500 MiB active) use 256 MiB for fast FTS5 posting-list scans.
+func (db *DB) AdaptiveBodyCacheKiB() int {
+	const (
+		smallKiB  = 4 * 1024
+		mediumKiB = 64 * 1024
+		largeKiB  = 256 * 1024
+		midBytes  = 50 << 20
+		highBytes = 500 << 20
+	)
+	if db == nil || strings.TrimSpace(db.dbPath) == "" {
+		return smallKiB
+	}
+	var activeBytes int64
+	if db.reader != nil {
+		var pageCount, freelistCount, pageSize int64
+		if err1 := db.reader.QueryRow(`PRAGMA page_count`).Scan(&pageCount); err1 == nil && pageCount > 0 {
+			_ = db.reader.QueryRow(`PRAGMA freelist_count`).Scan(&freelistCount)
+			if err3 := db.reader.QueryRow(`PRAGMA page_size`).Scan(&pageSize); err3 == nil && pageSize > 0 {
+				livePages := pageCount - freelistCount
+				if livePages < 0 {
+					livePages = 0
+				}
+				activeBytes = livePages * pageSize
+			}
+		}
+	}
+	if activeBytes <= 0 {
+		fi, err := os.Stat(db.dbPath)
+		if err != nil {
+			return smallKiB
+		}
+		activeBytes = fi.Size()
+	}
+	switch {
+	case activeBytes >= highBytes:
+		return largeKiB
+	case activeBytes >= midBytes:
+		return mediumKiB
+	default:
+		return smallKiB
+	}
+}
+
+// OpenReadPool opens an independent read-only SQLite connection pool against
+// the same database file with a custom per-connection page cache size (in KiB)
+// and max open connection cap. Idle connections are retained indefinitely
+// (ConnMaxIdleTime=0) so the dedicated FTS5 page cache stays warm across idle
+// pauses. Callers own the returned *sql.DB and must close it on shutdown.
+func (db *DB) OpenReadPool(ctx context.Context, cacheKiB, maxConns int) (*sql.DB, error) {
+	if db == nil || strings.TrimSpace(db.dbPath) == "" {
+		return nil, nil
+	}
+	if cacheKiB <= 0 {
+		cacheKiB = readerCacheKiB
+	}
+	if maxConns <= 0 {
+		maxConns = 2
+	}
+	mode := dsnModeReadOnlyQuery
+	if db.writer == nil {
+		mode = dsnModeReadOnlyRaw
+	}
+	dsn := buildDSNWithCache(db.dbPath, mode, cacheKiB)
+	pool, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("store: open read pool: %w", err)
+	}
+	pool.SetMaxOpenConns(maxConns)
+	pool.SetMaxIdleConns(min(maxConns, 2))
+	pool.SetConnMaxIdleTime(0)
+	if err := pool.PingContext(ctx); err != nil {
+		_ = pool.Close()
+		return nil, fmt.Errorf("store: ping read pool: %w", err)
+	}
+	return pool, nil
+}
+
+const staleMigrationBackupAge = 7 * 24 * time.Hour
+
+func cleanupStaleMigrationBackups(dbPath string, now time.Time) {
+	matches, err := filepath.Glob(dbPath + ".pre-v*-to-v*.bak")
+	if err != nil {
+		return
+	}
+	for _, p := range matches {
+		info, err := os.Stat(p)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		if now.Sub(info.ModTime()) >= staleMigrationBackupAge {
+			if err := os.Remove(p); err == nil {
+				slog.Info("store: pruned stale pre-migration backup", "path", p, "age_days", int(now.Sub(info.ModTime()).Hours()/24))
+			}
+		}
+	}
+}
+
+func logHighFreelistHint(ctx context.Context, r *sql.DB, dbPath string) {
+	if r == nil {
+		return
+	}
+	var pageCount, freelistCount, pageSize int64
+	if err := r.QueryRowContext(ctx, `PRAGMA page_count`).Scan(&pageCount); err != nil || pageCount <= 1000 {
+		return
+	}
+	if err := r.QueryRowContext(ctx, `PRAGMA freelist_count`).Scan(&freelistCount); err != nil || freelistCount*2 <= pageCount {
+		return
+	}
+	if err := r.QueryRowContext(ctx, `PRAGMA page_size`).Scan(&pageSize); err != nil || pageSize <= 0 {
+		pageSize = 4096
+	}
+	reclaimMB := (freelistCount * pageSize) / (1024 * 1024)
+	slog.Info(
+		"store: database has high freelist ratio; consider offline VACUUM to reclaim disk space",
+		"db", dbPath,
+		"freelist_pct", int(freelistCount*100/pageCount),
+		"reclaimable_mb", reclaimMB,
+	)
 }
 
 // DataDir returns the absolute path to the data directory.
@@ -602,6 +753,13 @@ func configureReaderPool(reader *sql.DB, maxRead int) {
 }
 
 func buildDSN(dbPath string, mode dsnMode) string {
+	return buildDSNWithCache(dbPath, mode, readerCacheKiB)
+}
+
+func buildDSNWithCache(dbPath string, mode dsnMode, cacheKiB int) string {
+	if cacheKiB <= 0 {
+		cacheKiB = readerCacheKiB
+	}
 	slashPath := filepath.ToSlash(dbPath)
 	if !strings.HasPrefix(slashPath, "/") {
 		slashPath = "/" + slashPath
@@ -626,12 +784,13 @@ func buildDSN(dbPath string, mode dsnMode) string {
 			"_pragma=journal_mode(WAL)",
 			"_pragma=foreign_keys(ON)",
 			"_pragma=query_only(ON)",
-			"_pragma=cache_size(-" + strconv.Itoa(readerCacheKiB) + ")",
+			"_pragma=cache_size(-" + strconv.Itoa(cacheKiB) + ")",
 		}
 	case dsnModeReadOnlyRaw:
 		params = []string{
 			"mode=ro",
 			"_pragma=busy_timeout(5000)",
+			"_pragma=cache_size(-" + strconv.Itoa(cacheKiB) + ")",
 		}
 	case dsnModeReadOnlyImmutable:
 		params = []string{

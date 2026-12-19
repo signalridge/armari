@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/signalridge/armari/internal/app/op"
-	"github.com/signalridge/armari/internal/domain/chunk"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/pdfannot"
@@ -185,7 +184,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.create",
-		Description: "Create an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Create an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -202,7 +201,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.update",
-		Description: "Update an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Update an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -219,7 +218,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.delete",
-		Description: "Delete an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Delete an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -343,19 +342,11 @@ func projectAnnotationRecordView(rec library.AnnotationRecord, paperID, attSHA s
 	return v
 }
 
-func syncAttachmentAnnotationsTx(ctx context.Context, common CommonDeps, tx *sql.Tx, attachmentID, paperID string) ([]int64, error) {
-	all, err := library.ListAnnotationsByAttachmentQuery(ctx, tx, attachmentID)
-	if err != nil {
+func syncAttachmentAnnotationsTx(ctx context.Context, _ CommonDeps, tx *sql.Tx, _, paperID string) ([]int64, error) {
+	if err := library.SyncPaperFTSTx(ctx, tx, paperID); err != nil {
 		return nil, mapDomainError(err)
 	}
-	beforeIDs, _ := collectChunkIDsWhereTx(ctx, tx, `attachment_id = ? AND kind = ?`, attachmentID, chunk.KindAnnotation)
-	if _, err := chunk.ReplaceAttachmentAnnotationsTx(ctx, tx, attachmentID, all, chunk.Options{}); err != nil {
-		return nil, errs.Wrap(errs.CodeInternal, "sync annotation chunks", err)
-	}
-	if err := enqueuePaperEmbedTx(ctx, common, tx, paperID); err != nil {
-		return nil, err
-	}
-	return beforeIDs, nil
+	return nil, nil
 }
 
 func handleAnnotationList(ctx context.Context, deps AnnotationDeps, caller op.Caller, in AnnotationListIn) (op.PageResult[AnnotationView], error) {

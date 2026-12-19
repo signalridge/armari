@@ -134,11 +134,13 @@ type Spec struct {
 // Handler is the typed domain operation function shared across all transports (M-A-01).
 type Handler[In, Out any] func(ctx context.Context, caller Caller, in In) (Out, error)
 
-// InvokeResult holds the single-encoded JSON payload produced by the op layer (M-A-10).
+// InvokeResult holds the single-encoded JSON payload produced by the op layer (M-A-10)
+// plus an optional out-of-band binary Attachment (e.g. rendered PNG bytes).
 type InvokeResult struct {
-	JSON     []byte
-	Accepted bool // True when a long-running op timed out of short-wait and returned JobRef (HTTP 202).
-	DryRun   bool
+	JSON       []byte
+	Attachment *Attachment
+	Accepted   bool // True when a long-running op timed out of short-wait and returned JobRef (HTTP 202).
+	DryRun     bool
 }
 
 // Operation represents a registered operation and its derived schemas/types.
@@ -163,6 +165,15 @@ func (o *Operation) loadSchemas() {
 		o.inSchema, _ = deriveSchema(o.InputType)
 		o.outSchema, _ = deriveSchema(o.OutputType)
 	})
+}
+
+// HasBinaryOutput reports whether this operation's output type implements
+// AttachmentCarrier to return an out-of-band binary attachment alongside JSON metadata.
+func (o *Operation) HasBinaryOutput() bool {
+	if o == nil {
+		return false
+	}
+	return typeCarriesAttachment(o.OutputType)
 }
 
 // InputSchema returns the JSON schema of the operation's input, deriving it on first use.
@@ -561,11 +572,14 @@ func invokeTyped[In, Out any](
 		return InvokeResult{}, annotateWriteErr(spec, reqID, err, errs.CommitUnknown)
 	}
 
+	att := extractAttachment(out)
+
 	if pe, ok := any(out).(preEncodedProvider); ok {
 		if raw, ok := pe.preEncodedJSON(); ok {
 			return InvokeResult{
-				JSON:   raw,
-				DryRun: isDryRun,
+				JSON:       raw,
+				Attachment: att,
+				DryRun:     isDryRun,
 			}, nil
 		}
 	}
@@ -581,9 +595,10 @@ func invokeTyped[In, Out any](
 		return InvokeResult{}, annotateWriteErr(spec, reqID, errs.Wrap(errs.CodeInternal, "encode operation result", err), errs.CommitUnknown)
 	}
 	return InvokeResult{
-		JSON:     encoded,
-		Accepted: accepted,
-		DryRun:   isDryRun,
+		JSON:       encoded,
+		Attachment: att,
+		Accepted:   accepted,
+		DryRun:     isDryRun,
 	}, nil
 }
 

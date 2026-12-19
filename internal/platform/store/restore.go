@@ -383,6 +383,16 @@ func Restore(ctx context.Context, backupDir, newDataDir string, opts RestoreOpti
 		_ = stagedDB.Close()
 		return fmt.Errorf("clear derived data in restored database: %w", err)
 	}
+	if action == migrationActionMigrate && stagedState.version < 2 {
+		// P1-11: v1 backups clear the embeddings table at backup time, so 0002's
+		// empty-embeddings heuristic falsely writes indexing.semantic_enabled='false'.
+		// Delete it so restored v1 libraries retain default semantic search enabled.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = 'indexing.semantic_enabled'`); err != nil {
+			_ = tx.Rollback()
+			_ = stagedDB.Close()
+			return fmt.Errorf("reset restored v1 semantic_enabled default: %w", err)
+		}
+	}
 	if _, err := tx.ExecContext(ctx,
 		"INSERT INTO settings(key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value",
 		SettingNeedsRebuild,
