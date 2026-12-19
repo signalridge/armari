@@ -434,6 +434,9 @@ func (e *PDFiumExtractor) callSlot(callCtx context.Context, slot *workerSlot, re
 			e.dropSlotProc(slot, proc)
 			return workerResponse{}, fmt.Errorf("pdfium worker response id mismatch: got %d want %d", res.resp.ID, req.ID)
 		}
+		if res.resp.WorkerDead || isFatalWorkerError(res.resp.Error) {
+			e.dropSlotProc(slot, proc)
+		}
 		if res.resp.Error != "" {
 			if res.resp.ErrNotFnd {
 				return workerResponse{}, fmt.Errorf("%s: %w", res.resp.Error, os.ErrNotExist)

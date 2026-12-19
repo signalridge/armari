@@ -342,6 +342,31 @@ func (e *inProcessPDFium) isAliveLocked() bool {
 	return !e.closed && e.mod != nil && !e.mod.IsClosed()
 }
 
+func (e *inProcessPDFium) isAlive() bool {
+	if e == nil {
+		return false
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.isAliveLocked()
+}
+
+func (e *inProcessPDFium) memoryBytes() uint32 {
+	if e == nil {
+		return 0
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.isAliveLocked() {
+		return 0
+	}
+	mem := e.mod.Memory()
+	if mem == nil {
+		return 0
+	}
+	return mem.Size()
+}
+
 func (e *inProcessPDFium) alloc(ctx context.Context, n uint32) (uint32, error) {
 	return pdfiumhost.Alloc(ctx, e.fnMalloc, n)
 }

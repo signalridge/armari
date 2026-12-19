@@ -56,6 +56,38 @@ func TestPDFiumHelperProcess(t *testing.T) {
 				if calls == 2 && firstAttempt(stateFile) {
 					os.Exit(43)
 				}
+			case "wasm-trap-first":
+				if calls == 1 && firstAttempt(stateFile) {
+					if eerr := enc.Encode(workerResponse{
+						ID:    req.ID,
+						Error: "load page 47: wasm error: unreachable",
+					}); eerr != nil {
+						os.Exit(2)
+					}
+					continue
+				}
+				if calls > 1 {
+					// Simulates a zombie worker whose wazero module is closed
+					// after trapping on call 1.
+					if eerr := enc.Encode(workerResponse{
+						ID:    req.ID,
+						Error: "pdfium extractor is closed",
+					}); eerr != nil {
+						os.Exit(2)
+					}
+					continue
+				}
+			case "recycle-after-ok":
+				if firstAttempt(stateFile) {
+					if eerr := enc.Encode(workerResponse{
+						ID:         req.ID,
+						PageCount:  7,
+						WorkerDead: true,
+					}); eerr != nil {
+						os.Exit(2)
+					}
+					os.Exit(0)
+				}
 			case "gate-extract":
 				if req.Op == "extract_pages_path" {
 					f, ferr := os.OpenFile(stateFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -341,5 +373,126 @@ func TestPDFiumRunWorkerDirectProtocol(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(lines[1]), &r2); err != nil || r2.ID != 2 || r2.Error != "" || r2.PageCount != 2 {
 		t.Fatalf("unexpected r2: %+v err=%v", r2, err)
+	}
+}
+
+func TestPDFiumWasmTrapRecyclesWorkerAndRecovers(t *testing.T) {
+	ctx := context.Background()
+	stateFile := filepath.Join(t.TempDir(), "wasm-trap-state")
+	sample := samplePDFPath(t)
+
+	var spawns atomic.Int32
+	baseFactory := helperCmdFactory(t, "wasm-trap-first", stateFile)
+	ext, err := NewPDFiumExtractorWithOptions(
+		ctx,
+		WithMaxWorkers(1),
+		WithCallTimeout(5*time.Second),
+		WithWorkerCmdFactory(func(c context.Context) (*exec.Cmd, error) {
+			spawns.Add(1)
+			return baseFactory(c)
+		}),
+	)
+	if err != nil {
+		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)
+	}
+	defer ext.Close()
+
+	_, err = ext.PageCount(ctx, sample)
+	if err == nil || !strings.Contains(err.Error(), "wasm error: unreachable") {
+		t.Fatalf("first PageCount err = %v, want wasm error: unreachable", err)
+	}
+	if pids := ext.WorkerPIDs(); len(pids) != 0 {
+		t.Fatalf("expected trapped worker to be dropped and reaped, remaining PIDs=%v", pids)
+	}
+
+	cnt, err := ext.PageCount(ctx, sample)
+	if err != nil {
+		t.Fatalf("second PageCount after wasm trap failed: %v", err)
+	}
+	if cnt != 7 {
+		t.Fatalf("second PageCount = %d, want 7", cnt)
+	}
+	if got := spawns.Load(); got != 2 {
+		t.Fatalf("worker spawn count = %d, want 2", got)
+	}
+}
+
+func TestPDFiumWorkerRecycleAfterSuccessfulResponse(t *testing.T) {
+	ctx := context.Background()
+	stateFile := filepath.Join(t.TempDir(), "recycle-ok-state")
+	sample := samplePDFPath(t)
+
+	var spawns atomic.Int32
+	baseFactory := helperCmdFactory(t, "recycle-after-ok", stateFile)
+	ext, err := NewPDFiumExtractorWithOptions(
+		ctx,
+		WithMaxWorkers(1),
+		WithCallTimeout(5*time.Second),
+		WithWorkerCmdFactory(func(c context.Context) (*exec.Cmd, error) {
+			spawns.Add(1)
+			return baseFactory(c)
+		}),
+	)
+	if err != nil {
+		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)
+	}
+	defer ext.Close()
+
+	cnt, err := ext.PageCount(ctx, sample)
+	if err != nil {
+		t.Fatalf("first PageCount: %v", err)
+	}
+	if cnt != 7 {
+		t.Fatalf("first PageCount = %d, want 7", cnt)
+	}
+	if pids := ext.WorkerPIDs(); len(pids) != 0 {
+		t.Fatalf("expected recycled worker to be reaped immediately, remaining PIDs=%v", pids)
+	}
+
+	cnt, err = ext.PageCount(ctx, sample)
+	if err != nil {
+		t.Fatalf("second PageCount after recycle: %v", err)
+	}
+	if cnt != 7 {
+		t.Fatalf("second PageCount = %d, want 7", cnt)
+	}
+	if got := spawns.Load(); got != 2 {
+		t.Fatalf("worker spawn count = %d, want 2", got)
+	}
+}
+
+func TestPDFiumShouldRecycleWorkerChecks(t *testing.T) {
+	if !isFatalWorkerError("load page 47: wasm error: unreachable") {
+		t.Fatal("expected wasm error to be fatal")
+	}
+	if !isFatalWorkerError("pdfium extractor is closed") {
+		t.Fatal("expected closed extractor error to be fatal")
+	}
+	if !isFatalWorkerError("pdfium wasm malloc(4096) failed") {
+		t.Fatal("expected wasm malloc failure to be fatal")
+	}
+	if isFatalWorkerError("") || isFatalWorkerError("load page 25: null page handle") || isFatalWorkerError("open pdf: invalid format") {
+		t.Fatal("non-fatal PDF errors must not recycle healthy workers")
+	}
+
+	eng, err := newInProcessPDFium(context.Background())
+	if err != nil {
+		t.Fatalf("newInProcessPDFium: %v", err)
+	}
+	if !eng.isAlive() {
+		t.Fatal("fresh engine should report alive")
+	}
+	if shouldRecycleWorker(eng, workerResponse{Error: "load page 25: null page handle"}) {
+		t.Fatal("healthy engine with ordinary PDF error should not recycle")
+	}
+	if !shouldRecycleWorker(eng, workerResponse{Error: "load page 47: wasm error: unreachable"}) {
+		t.Fatal("wasm error must trigger worker recycle")
+	}
+	_ = eng.Close()
+	if eng.isAlive() {
+		t.Fatal("closed engine must not report alive")
+	}
+	if !shouldRecycleWorker(eng, workerResponse{}) {
+		t.Fatal("closed engine must trigger worker recycle even without error text")
 	}
 }
