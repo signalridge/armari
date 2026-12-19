@@ -30,3 +30,33 @@ const SecretServiceName = wire.SecretServiceName
 func LibraryLinkMode(ctx context.Context, db *store.DB) (string, error) {
 	return wire.LibraryLinkMode(ctx, db)
 }
+
+// OfflineRebuildOptions configures an offline parallel paper-level index rebuild.
+type OfflineRebuildOptions = wire.OfflineRebuildOptions
+
+// OfflineRebuildProgress reports incremental progress during RunOfflineRebuild.
+type OfflineRebuildProgress = wire.OfflineRebuildProgress
+
+// OfflineRebuildReport summarizes the outcome of RunOfflineRebuild.
+type OfflineRebuildReport = wire.OfflineRebuildReport
+
+// DefaultOfflineRebuildWorkers returns the conservative default PDFium worker count.
+func DefaultOfflineRebuildWorkers() int {
+	return wire.DefaultOfflineRebuildWorkers()
+}
+
+// RunOfflineRebuild executes an offline parallel index rebuild directly on SQLite.
+func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (OfflineRebuildReport, error) {
+	return wire.RunOfflineRebuild(ctx, opts)
+}
+
+// OrganizedSyncOptions configures syncing a pre-organized CSV manifest into attachments.
+type OrganizedSyncOptions = wire.OrganizedSyncOptions
+
+// OrganizedSyncReport summarizes the outcome of RunOrganizedCSVSync.
+type OrganizedSyncReport = wire.OrganizedSyncReport
+
+// RunOrganizedCSVSync syncs a pre-organized CSV manifest into attachments.
+func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (OrganizedSyncReport, error) {
+	return wire.RunOrganizedCSVSync(ctx, opts)
+}

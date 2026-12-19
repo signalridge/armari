@@ -438,6 +438,9 @@ func addRegistryCommands(root *cobra.Command, opts Options, flags *GlobalFlags) 
 			if err != nil {
 				return err
 			}
+			if entry.Spec.Name == "index.rebuild" {
+				attachIndexOfflineFlags(cmd, opts, flags)
+			}
 		}
 		parent.AddCommand(cmd)
 
