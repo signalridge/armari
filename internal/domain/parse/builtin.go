@@ -14,8 +14,8 @@ import (
 const (
 	// BuiltinName is the parser identifier for the in-process pure-Go extractor.
 	BuiltinName = "builtin"
-	// BuiltinVersion is the version string recorded in parsed_docs and derived paths.
-	BuiltinVersion = "1.1.0"
+	// BuiltinVersion is the version string recorded in paper_docs and derived paths.
+	BuiltinVersion = "2.0.0"
 )
 
 // BuiltinOption configures BuiltinParser.
@@ -68,10 +68,14 @@ func (p *BuiltinParser) ConfigHash() string {
 	return p.configHash
 }
 
-// Capabilities declares that builtin provides page-level text only (no sections,
-// coordinates, tables, or equations).
+// Capabilities declares that builtin 2.0 produces sections, bounding-box
+// coordinates, and structured tables using pure-Go PDFium WASM layout analysis.
 func (p *BuiltinParser) Capabilities() Capabilities {
-	return Capabilities{}
+	return Capabilities{
+		HasSections: true,
+		HasCoords:   true,
+		HasTables:   true,
+	}
 }
 
 // Available always returns true because the built-in parser runs in-process.
@@ -100,11 +104,42 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 		return nil, err
 	}
 
+	// Prefer rich PDFium layout extraction (words, bookmarks, rules, figures, StructTree)
+	// when supported by the backing extractor.
+	if le, ok := p.ext.(pdftext.LayoutExtractor); ok {
+		layout, lerr := le.ExtractLayout(ctx, pdfPath, 0)
+		if lerr != nil {
+			return nil, fmt.Errorf("parse: builtin extract layout: %w", lerr)
+		}
+		if hasLayoutWords(layout.Pages) {
+			doc, pagesOK := buildV2Document(sha, p.configHash, layout)
+			return &Result{
+				Doc:     doc,
+				PagesOK: pagesOK,
+			}, nil
+		}
+		// Empty / scanned PDF or text-only pages without word boxes: fall through
+		// to page-text path using the already-extracted pages.
+		return p.buildPlainPagesResult(sha, layout.Pages), nil
+	}
+
 	pages, err := p.ext.ExtractPages(ctx, pdfPath, 0)
 	if err != nil {
 		return nil, fmt.Errorf("parse: builtin extract pages: %w", err)
 	}
+	return p.buildPlainPagesResult(sha, pages), nil
+}
 
+func hasLayoutWords(pages []pdftext.Page) bool {
+	for _, pg := range pages {
+		if len(pg.Words) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *BuiltinParser) buildPlainPagesResult(sha string, pages []pdftext.Page) *Result {
 	doc := &docjson.Document{
 		Parser:           BuiltinName,
 		ParserVersion:    BuiltinVersion,
@@ -130,11 +165,19 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 		if h < 0 {
 			h = 0
 		}
+		lbl := strings.TrimSpace(pg.Label)
+		if lbl == "" {
+			lbl = strconv.Itoa(pageIdx + 1)
+		}
+		if pg.Garbled {
+			doc.HasGarbledPages = true
+		}
 		doc.Pages = append(doc.Pages, docjson.Page{
-			Index:  pageIdx,
-			Label:  strconv.Itoa(pageIdx + 1),
-			Width:  w,
-			Height: h,
+			Index:   pageIdx,
+			Label:   lbl,
+			Width:   w,
+			Height:  h,
+			Garbled: pg.Garbled,
 		})
 
 		rawText := strings.TrimSpace(pg.Text)
@@ -146,7 +189,7 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 
 	// Text clean-up passes (see builtin_text.go): drop running headers and
 	// footers, rejoin words split by line-end hyphen markers, and mark the
-	// trailing reference list so the chunker leaves it out of body passages.
+	// trailing reference list so indexing leaves it out of body passages.
 	pageLines = stripRunningEdges(pageLines)
 	pageLines = repairLineBreakHyphens(pageLines)
 	refs := referenceMarks(pageLines)
@@ -190,7 +233,7 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 	return &Result{
 		Doc:     doc,
 		PagesOK: pagesOK,
-	}, nil
+	}
 }
 
 // HasTextLayer reports whether doc contains enough extracted text to indicate

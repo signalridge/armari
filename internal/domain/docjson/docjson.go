@@ -26,22 +26,24 @@ const (
 )
 
 // Document is the unified parsed-document representation produced by every
-// parser adapter and consumed by chunking and extraction (spec.md §8.4).
+// parser adapter and consumed by indexing and extraction (spec.md §8.4).
 type Document struct {
 	Parser           string  `json:"parser"`
 	ParserVersion    string  `json:"parser_version"`
 	ConfigHash       string  `json:"config_hash"`
 	AttachmentSHA256 string  `json:"attachment_sha256"`
+	HasGarbledPages  bool    `json:"has_garbled_pages,omitempty"`
 	Pages            []Page  `json:"pages"`
 	Blocks           []Block `json:"blocks"`
 }
 
 // Page describes one physical page after applying PDF CropBox and rotation.
 type Page struct {
-	Index  int     `json:"index"`
-	Label  string  `json:"label,omitempty"`
-	Width  float64 `json:"width"`
-	Height float64 `json:"height"`
+	Index   int     `json:"index"`
+	Label   string  `json:"label,omitempty"`
+	Width   float64 `json:"width"`
+	Height  float64 `json:"height"`
+	Garbled bool    `json:"garbled,omitempty"`
 }
 
 // Block is one structural element of a parsed document.
