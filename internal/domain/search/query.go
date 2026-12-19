@@ -252,14 +252,12 @@ func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []
 	if paperIDs != nil && len(paperIDs) == 0 {
 		return candidateSet{}, nil
 	}
+	// Only materialize candidate maps when the user actually supplied a metadata
+	// filter or explicit paperIDs scope (P1-1). Soft-deleted and private papers
+	// are filtered directly inside SQL queries and adaptive vector over-fetch, so
+	// a single trashed/private paper never loads 156k rows into Go memory.
 	if f.Empty() && paperIDs == nil {
-		excluded, err := hasExcludedPapers(ctx, db, excludePrivate)
-		if err != nil {
-			return candidateSet{}, err
-		}
-		if !excluded {
-			return candidateSet{AllPapers: true}, nil
-		}
+		return candidateSet{AllPapers: true}, nil
 	}
 
 	where, args, err := buildPaperWhere(f, paperIDs, excludePrivate)
@@ -267,7 +265,7 @@ func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []
 		return candidateSet{}, err
 	}
 
-	sqlStr := `SELECT papers.id, papers.seq, papers.added_at FROM papers WHERE ` + where
+	sqlStr := `SELECT papers.id, papers.seq, papers.added_at FROM papers WHERE ` + where + ` ORDER BY papers.added_at DESC, papers.id ASC`
 	rows, err := db.QueryContext(ctx, sqlStr, args...)
 	if err != nil {
 		return candidateSet{}, fmt.Errorf("search: query candidate papers: %w", err)

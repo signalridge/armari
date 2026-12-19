@@ -449,12 +449,22 @@ func BuildNearQuery(expr Expr, distance int) (string, bool) {
 	if !ok || len(terms) == 0 {
 		return "", false
 	}
+	// Require at least 2 distinct query terms (or non-phrase multi-token term
+	// with >= 2 operands) so a single quoted phrase with trailing CJK does not
+	// split into a redundant 2-operand NEAR query (Minor 17).
+	if len(terms) == 1 && terms[0].Phrase {
+		return "", false
+	}
 	var operands []string
+	termsWithOps := 0
 	for _, t := range terms {
 		ops := nearOperandsForTerm(t)
-		operands = append(operands, ops...)
+		if len(ops) > 0 {
+			termsWithOps++
+			operands = append(operands, ops...)
+		}
 	}
-	if len(operands) < 2 {
+	if len(operands) < 2 || (len(terms) >= 2 && termsWithOps < 2) {
 		return "", false
 	}
 	if len(operands) > 12 {

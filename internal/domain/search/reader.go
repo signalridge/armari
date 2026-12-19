@@ -221,7 +221,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 			pageLabelFor(outline.Pages, target.Pages[0]),
 			pageLabelFor(outline.Pages, target.Pages[1]),
 		}
-		if knownSet[strings.ToLower(target.Hash)] {
+		if cursor == 0 && knownSet[strings.ToLower(target.Hash)] {
 			res.Unchanged = true
 			return res, nil
 		}
@@ -258,7 +258,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 		res.Pages = [2]int{target.Page, target.Page}
 		lbl := pageLabelFor(outline.Pages, target.Page)
 		res.PageLabels = [2]string{lbl, lbl}
-		if knownSet[strings.ToLower(tableHash)] {
+		if cursor == 0 && knownSet[strings.ToLower(tableHash)] {
 			res.Unchanged = true
 			return res, nil
 		}
@@ -330,7 +330,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 			pageLabelFor(outline.Pages, minP),
 			pageLabelFor(outline.Pages, maxP),
 		}
-		if knownSet[h] {
+		if cursor == 0 && knownSet[h] {
 			res.Unchanged = true
 			return res, nil
 		}
@@ -368,7 +368,7 @@ func (s *Searcher) GetContent(ctx context.Context, req ContentRequest) (*Content
 			pageLabelFor(outline.Pages, firstPage),
 			pageLabelFor(outline.Pages, lastPage),
 		}
-		if knownSet[h] {
+		if cursor == 0 && knownSet[h] {
 			res.Unchanged = true
 			return res, nil
 		}
@@ -427,9 +427,15 @@ func (s *Searcher) Grep(ctx context.Context, req GrepRequest) (*GrepResult, erro
 	reExpr := pattern
 	if reExpr == "" {
 		reExpr = regexp.QuoteMeta(litQuery)
+	} else {
+		// Validate user's raw RE2 syntax BEFORE adding case-insensitive flag so
+		// unbalanced parentheses like "a)b" cannot become accidentally valid (P2-10).
+		if _, err := regexp.Compile(reExpr); err != nil {
+			return nil, fmt.Errorf("%w: invalid regular expression: %v", ErrInvalidQuery, err)
+		}
 	}
 	if !req.CaseSensitive {
-		reExpr = "(?i:" + reExpr + ")"
+		reExpr = "(?i)" + reExpr
 	}
 	re, err := regexp.Compile(reExpr)
 	if err != nil {

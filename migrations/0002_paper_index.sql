@@ -63,6 +63,9 @@ CREATE VIRTUAL TABLE paper_body_fts USING fts5(
 );
 INSERT INTO paper_body_fts(paper_body_fts, rank) VALUES('rank', 'bm25(3.0, 1.0)');
 
+-- Vocabulary table for O(1) document-frequency lookup on broad single-term queries.
+CREATE VIRTUAL TABLE paper_body_vocab USING fts5vocab(paper_body_fts, 'row');
+
 -- Prevent orphan FTS rows on direct or cascaded deletes (eliminates seq-reuse leaks).
 CREATE TRIGGER paper_docs_fts_ad AFTER DELETE ON paper_docs BEGIN
   DELETE FROM paper_body_fts WHERE rowid = OLD.seq;

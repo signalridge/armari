@@ -114,6 +114,15 @@ func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, rep
 		}
 	}
 
+	// Bump paper_body_fts_gen so pagination cursors invalidate whenever new
+	// parsed body content enters or leaves the body FTS index (P2-18).
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO meta(key, value) VALUES ('paper_body_fts_gen', '1')
+		ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)
+	`); err != nil {
+		return 0, false, fmt.Errorf("paperdoc: bump paper_body_fts_gen: %w", err)
+	}
+
 	return outSeq, true, nil
 }
 

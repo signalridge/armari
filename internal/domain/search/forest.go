@@ -31,6 +31,8 @@ func (s *Searcher) buildForest(
 	fusedScoreByPaper map[string]float64,
 	addedAtByPaper map[string]int64,
 	allowedPapers map[string]bool,
+	vecHitSet map[string]bool,
+	disableKeyword bool,
 	terms []HighlightTerm,
 	limit, offset int,
 	excludePrivate bool,
@@ -76,6 +78,57 @@ func (s *Searcher) buildForest(
 			}
 			for _, nh := range bestByNode {
 				allNodeHits = append(allNodeHits, nh)
+			}
+		}
+	}
+
+	// Pure-semantic forest fallback (§3.5): when DisableKeyword is true or semantic
+	// hits have no lexical block overlap, surface each paper's lead Abstract/Introduction
+	// (or first non-refs) outline node ordered by fused RRF score so forest is never empty.
+	if disableKeyword || (len(allNodeHits) == 0 && len(vecHitSet) > 0) {
+		hasLexNode := make(map[string]bool, len(allNodeHits))
+		for _, nh := range allNodeHits {
+			hasLexNode[nh.paperID] = true
+		}
+		for paperID, docs := range l2.docsByPaper {
+			if allowedPapers != nil && !allowedPapers[paperID] {
+				continue
+			}
+			if hasLexNode[paperID] {
+				continue
+			}
+			if !disableKeyword && !vecHitSet[paperID] {
+				continue
+			}
+			paperRRF := fusedScoreByPaper[paperID]
+			paperAdded := addedAtByPaper[paperID]
+			for _, doc := range docs {
+				if len(doc.outline.Nodes) == 0 {
+					continue
+				}
+				lead := findLeadContentOutlineNode(doc.outline.Nodes)
+				if lead == nil {
+					for i := range doc.outline.Nodes {
+						if doc.outline.Nodes[i].Kind != docjson.OutlineKindRefs && doc.outline.Nodes[i].Len > 0 {
+							lead = &doc.outline.Nodes[i]
+							break
+						}
+					}
+				}
+				if lead == nil {
+					continue
+				}
+				blk := scoredBlock{byteOff: lead.Off, byteLen: min(lead.Len, 400)}
+				allNodeHits = append(allNodeHits, forestHitNode{
+					paperID:    paperID,
+					doc:        doc,
+					node:       *lead,
+					score:      paperRRF,
+					paperRRF:   paperRRF,
+					paperAdded: paperAdded,
+					bestBlock:  blk,
+				})
+				break
 			}
 		}
 	}

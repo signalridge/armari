@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math"
 	"sort"
 	"strings"
@@ -19,6 +20,7 @@ const (
 	bm25B           = 0.75
 	headingDiscount = 0.5
 	phraseBonus     = 1.25
+	titleL2Boost    = 1.5
 )
 
 type rawPaperDoc struct {
@@ -62,14 +64,16 @@ type l2Result struct {
 }
 
 type l2Term struct {
-	asciiWord string // non-empty when pure ASCII single non-phrase word (lowercase)
-	sub       subTerm
-	isPhrase  bool
+	asciiWord   string // non-empty when pure ASCII single non-phrase word (lowercase)
+	asciiAnchor string // lowercase ASCII substring anchor for fast prefilter before NFKC
+	sub         subTerm
+	isPhrase    bool
 }
 
 type l2QueryMatcher struct {
 	terms         []l2Term
 	allASCIIWords bool
+	allHaveAnchor bool
 }
 
 func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
@@ -80,6 +84,7 @@ func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
 	m := &l2QueryMatcher{
 		terms:         make([]l2Term, 0, len(subs)),
 		allASCIIWords: true,
+		allHaveAnchor: true,
 	}
 	seen := make(map[string]struct{}, len(subs))
 	for _, sub := range subs {
@@ -95,8 +100,15 @@ func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
 		}
 		if !sub.phrase && !sub.isCJK && isPureASCIIWordRunes(sub.folded) {
 			t.asciiWord = string(sub.folded)
+			t.asciiAnchor = t.asciiWord
 		} else {
 			m.allASCIIWords = false
+			if !sub.isCJK {
+				t.asciiAnchor = longestASCIIWordInRunes(sub.folded)
+			}
+			if t.asciiAnchor == "" {
+				m.allHaveAnchor = false
+			}
 		}
 		m.terms = append(m.terms, t)
 	}
@@ -104,6 +116,81 @@ func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
 		return nil
 	}
 	return m
+}
+
+func longestASCIIWordInRunes(rs []rune) string {
+	bestStart, bestLen := -1, 0
+	curStart, curLen := -1, 0
+	for i, r := range rs {
+		if r < 128 && isASCIIWordByte(byte(r)) {
+			if curStart < 0 {
+				curStart = i
+				curLen = 1
+			} else {
+				curLen++
+			}
+			if curLen > bestLen {
+				bestStart, bestLen = curStart, curLen
+			}
+		} else {
+			curStart, curLen = -1, 0
+		}
+	}
+	if bestStart < 0 || bestLen < 2 {
+		return ""
+	}
+	return string(rs[bestStart : bestStart+bestLen])
+}
+
+func asciiContainsFold(s, lowerNeedle string) bool {
+	nLen := len(lowerNeedle)
+	if nLen == 0 || len(s) < nLen {
+		return false
+	}
+	limit := len(s) - nLen
+	first := lowerNeedle[0]
+	for i := 0; i <= limit; i++ {
+		c := s[i]
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c != first {
+			continue
+		}
+		ok := true
+		for j := 1; j < nLen; j++ {
+			b := s[i+j]
+			if b >= 'A' && b <= 'Z' {
+				b += 'a' - 'A'
+			}
+			if b != lowerNeedle[j] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return true
+		}
+	}
+	return false
+}
+
+func countASCIIWords(line string) int {
+	dl := 0
+	n := len(line)
+	for i := 0; i < n; {
+		for i < n && !isASCIIWordByte(line[i]) {
+			i++
+		}
+		if i >= n {
+			break
+		}
+		dl++
+		for i < n && isASCIIWordByte(line[i]) {
+			i++
+		}
+	}
+	return dl
 }
 
 func isPureASCIIWordRunes(rs []rune) bool {
@@ -186,6 +273,22 @@ func (m *l2QueryMatcher) matchBlock(line string) (int, []uint16, bool, bool) {
 			}
 		}
 		return dl, tfs, matched, false
+	}
+
+	// ASCII fast prefilter for phrase / hyphen queries on pure-ASCII lines (P2-13):
+	// skip NFKC folding on the ~99% of lines that contain none of the query's
+	// ASCII word anchors.
+	if m.allHaveAnchor && isPureASCIIString(line) {
+		anyHit := false
+		for _, term := range m.terms {
+			if asciiContainsFold(line, term.asciiAnchor) {
+				anyHit = true
+				break
+			}
+		}
+		if !anyHit {
+			return countASCIIWords(line), nil, false, false
+		}
 	}
 
 	// Full Unicode / CJK / phrase path aligned with snippet.go & ftsindex.
@@ -292,7 +395,40 @@ func (s *Searcher) runL2Parallel(
 		paperScores: make(map[string]float64),
 		matcher:     matcher,
 	}
-	if matcher == nil || len(candidatePaperIDs) == 0 {
+	if len(candidatePaperIDs) == 0 {
+		return res, nil
+	}
+	if matcher == nil {
+		// Pure-semantic vec-only searches[] have no lexical terms; still load a
+		// bounded set of docs (outline + text) so semanticFallback snippets and
+		// mode="forest" have outline/body context without running block BM25.
+		loadIDs := candidatePaperIDs
+		if len(loadIDs) > 100 {
+			loadIDs = loadIDs[:100]
+		}
+		rawDocs, err := s.loadPaperDocsForL2(ctx, loadIDs, excludePrivate)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range rawDocs {
+			decBytes, derr := paperdoc.Decompress(raw.textZ)
+			if derr != nil {
+				slog.Warn("search: skipping corrupt paper_docs text_z", "seq", raw.seq, "paper_id", raw.paperID, "err", derr)
+				continue
+			}
+			var outline docjson.Outline
+			if raw.outlineJSON != "" && raw.outlineJSON != "{}" {
+				_ = json.Unmarshal([]byte(raw.outlineJSON), &outline)
+			}
+			res.docsByPaper[raw.paperID] = append(res.docsByPaper[raw.paperID], &scoredDoc{
+				seq:          raw.seq,
+				attachmentID: raw.attachmentID,
+				paperID:      raw.paperID,
+				sha256:       raw.sha256,
+				outline:      outline,
+				text:         string(decBytes),
+			})
+		}
 		return res, nil
 	}
 
@@ -300,7 +436,13 @@ func (s *Searcher) runL2Parallel(
 	if err != nil {
 		return nil, err
 	}
-	if len(rawDocs) == 0 {
+	// Also load title + abstract for ALL L1 candidates so unparsed papers
+	// (no paper_docs row) participate in L2 BM25 scoring on equal footing (P1-3).
+	metaTexts, err := s.loadPaperTitleAbstractForL2(ctx, candidatePaperIDs, excludePrivate)
+	if err != nil {
+		return nil, err
+	}
+	if len(rawDocs) == 0 && len(metaTexts) == 0 {
 		// Initialize fallback uniform IDF so note/annotation scoring still works.
 		res.idf = make([]float64, len(matcher.terms))
 		for i := range res.idf {
@@ -316,132 +458,174 @@ func (s *Searcher) runL2Parallel(
 		nonRefBlocks int64
 		totalDL      int64
 		df           []int64
-		err          error
-	}
-
-	workers := s.l2Workers
-	if workers <= 0 {
-		workers = defaultL2Workers
-	}
-	if workers > len(rawDocs) {
-		workers = len(rawDocs)
 	}
 
 	results := make([]docWorkResult, len(rawDocs))
-	var nextIdx int
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	wg.Add(workers)
+	if len(rawDocs) > 0 {
+		workers := s.l2Workers
+		if workers <= 0 {
+			workers = defaultL2Workers
+		}
+		if workers > len(rawDocs) {
+			workers = len(rawDocs)
+		}
 
-	for w := 0; w < workers; w++ {
-		go func() {
-			defer wg.Done()
-			for {
-				if ctx.Err() != nil {
-					return
-				}
-				mu.Lock()
-				idx := nextIdx
-				nextIdx++
-				mu.Unlock()
-				if idx >= len(rawDocs) {
-					return
-				}
+		var nextIdx int
+		var mu sync.Mutex
+		var wg sync.WaitGroup
+		wg.Add(workers)
 
-				raw := rawDocs[idx]
-				decBytes, err := paperdoc.Decompress(raw.textZ)
-				if err != nil {
-					results[idx] = docWorkResult{err: fmt.Errorf("search: decompress text_z seq=%d: %w", raw.seq, err)}
-					return
-				}
-				text := string(decBytes)
-
-				var outline docjson.Outline
-				if raw.outlineJSON != "" && raw.outlineJSON != "{}" {
-					_ = json.Unmarshal([]byte(raw.outlineJSON), &outline)
-				}
-
-				refSpans := collectRefByteSpans(outline.Nodes)
-				headingOffs := collectHeadingByteOffsets(outline.Nodes)
-
-				df := make([]int64, numTerms)
-				var nonRefBlocks, totalDL int64
-				var hitBlocks []scoredBlock
-
-				lineIdx := 0
-				off := 0
-				for off <= len(text) {
-					nl := strings.IndexByte(text[off:], '\n')
-					var end int
-					if nl < 0 {
-						end = len(text)
-					} else {
-						end = off + nl
+		for w := 0; w < workers; w++ {
+			go func() {
+				defer wg.Done()
+				for {
+					if ctx.Err() != nil {
+						return
 					}
-					line := text[off:end]
-					lineLen := end - off
+					mu.Lock()
+					idx := nextIdx
+					nextIdx++
+					mu.Unlock()
+					if idx >= len(rawDocs) {
+						return
+					}
 
-					if lineLen > 0 && !byteOffsetInSpans(off, refSpans) {
-						dl, tfs, matched, hasPhrase := matcher.matchBlock(line)
-						if dl > 0 {
-							nonRefBlocks++
-							totalDL += int64(dl)
+					raw := rawDocs[idx]
+					decBytes, derr := paperdoc.Decompress(raw.textZ)
+					if derr != nil {
+						// P2-11: skip corrupt text_z row with log instead of failing search.
+						slog.Warn("search: skipping corrupt paper_docs text_z", "seq", raw.seq, "paper_id", raw.paperID, "err", derr)
+						continue
+					}
+					text := string(decBytes)
+
+					var outline docjson.Outline
+					if raw.outlineJSON != "" && raw.outlineJSON != "{}" {
+						_ = json.Unmarshal([]byte(raw.outlineJSON), &outline)
+					}
+
+					refSpans := collectRefByteSpans(outline.Nodes)
+					headingOffs := collectHeadingByteOffsets(outline.Nodes)
+
+					df := make([]int64, numTerms)
+					var nonRefBlocks, totalDL int64
+					var hitBlocks []scoredBlock
+
+					lineIdx := 0
+					off := 0
+					for off <= len(text) {
+						nl := strings.IndexByte(text[off:], '\n')
+						var end int
+						if nl < 0 {
+							end = len(text)
+						} else {
+							end = off + nl
 						}
-						if matched {
-							for ti, tf := range tfs {
-								if tf > 0 {
-									df[ti]++
-								}
+						line := text[off:end]
+						lineLen := end - off
+
+						if lineLen > 0 && !byteOffsetInSpans(off, refSpans) {
+							dl, tfs, matched, hasPhrase := matcher.matchBlock(line)
+							if dl > 0 {
+								nonRefBlocks++
+								totalDL += int64(dl)
 							}
-							hitBlocks = append(hitBlocks, scoredBlock{
-								lineIdx:   lineIdx,
-								byteOff:   off,
-								byteLen:   lineLen,
-								isHeading: headingOffs[off],
-								hasPhrase: hasPhrase,
-								dl:        dl,
-								tfs:       tfs,
-							})
+							if matched {
+								for ti, tf := range tfs {
+									if tf > 0 {
+										df[ti]++
+									}
+								}
+								hitBlocks = append(hitBlocks, scoredBlock{
+									lineIdx:   lineIdx,
+									byteOff:   off,
+									byteLen:   lineLen,
+									isHeading: headingOffs[off],
+									hasPhrase: hasPhrase,
+									dl:        dl,
+									tfs:       tfs,
+								})
+							}
 						}
+
+						lineIdx++
+						if nl < 0 {
+							break
+						}
+						off = end + 1
 					}
 
-					lineIdx++
-					if nl < 0 {
-						break
+					results[idx] = docWorkResult{
+						doc: &scoredDoc{
+							seq:          raw.seq,
+							attachmentID: raw.attachmentID,
+							paperID:      raw.paperID,
+							sha256:       raw.sha256,
+							outline:      outline,
+							text:         text,
+							blocks:       hitBlocks,
+						},
+						nonRefBlocks: nonRefBlocks,
+						totalDL:      totalDL,
+						df:           df,
 					}
-					off = end + 1
 				}
-
-				results[idx] = docWorkResult{
-					doc: &scoredDoc{
-						seq:          raw.seq,
-						attachmentID: raw.attachmentID,
-						paperID:      raw.paperID,
-						sha256:       raw.sha256,
-						outline:      outline,
-						text:         text,
-						blocks:       hitBlocks,
-					},
-					nonRefBlocks: nonRefBlocks,
-					totalDL:      totalDL,
-					df:           df,
-				}
-			}
-		}()
+			}()
+		}
+		wg.Wait()
 	}
-	wg.Wait()
 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
-	// Merge pool-wide block statistics.
+	// Score title (1.5x boost) and abstract pseudo-blocks for all L1 candidates.
+	type metaPseudoBlock struct {
+		paperID   string
+		boost     float64
+		hasPhrase bool
+		dl        int
+		tfs       []uint16
+	}
+	var metaBlocks []metaPseudoBlock
 	var totalBlocks, totalDL int64
 	globalDF := make([]int64, numTerms)
-	for _, wr := range results {
-		if wr.err != nil {
-			return nil, wr.err
+
+	for _, mt := range metaTexts {
+		for _, field := range []struct {
+			text  string
+			boost float64
+		}{
+			{mt.title, titleL2Boost},
+			{mt.abstract, 1.0},
+		} {
+			if field.text == "" {
+				continue
+			}
+			dl, tfs, matched, hasPhrase := matcher.matchBlock(field.text)
+			if dl > 0 {
+				totalBlocks++
+				totalDL += int64(dl)
+			}
+			if matched {
+				for ti, tf := range tfs {
+					if tf > 0 {
+						globalDF[ti]++
+					}
+				}
+				metaBlocks = append(metaBlocks, metaPseudoBlock{
+					paperID:   mt.paperID,
+					boost:     field.boost,
+					hasPhrase: hasPhrase,
+					dl:        dl,
+					tfs:       tfs,
+				})
+			}
 		}
+	}
+
+	// Merge pool-wide block statistics from parsed docs.
+	for _, wr := range results {
 		if wr.doc == nil {
 			continue
 		}
@@ -475,6 +659,17 @@ func (s *Searcher) runL2Parallel(
 	}
 	res.idf = idf
 	res.avgDL = avgDL
+
+	// Score title/abstract pseudo-blocks into res.paperScores.
+	for _, mb := range metaBlocks {
+		sc := computeBlockBM25(mb.tfs, mb.dl, avgDL, idf) * mb.boost
+		if mb.hasPhrase {
+			sc *= phraseBonus
+		}
+		if sc > res.paperScores[mb.paperID] {
+			res.paperScores[mb.paperID] = sc
+		}
+	}
 
 	// Score hit blocks and aggregate P(p) = max_b s(b).
 	for _, wr := range results {

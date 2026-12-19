@@ -492,6 +492,9 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 	// Select one "needle" paper per topic (among the first len(evalTopics) fulltext papers)
 	// with unique landmark passages for deterministic quality evaluation.
 	var evalQueries []EvalQuery
+	broadTargets := [][]string{nil, nil, nil}
+	broadTerms := []string{"benchmarking", "scalability", "evaluation"}
+	metaOnlyCount := min(6, max(0, cfg.NumPapers-cfg.NumFulltext))
 
 	const batchPapers = 250
 	for start := 0; start < cfg.NumPapers; start += batchPapers {
@@ -502,8 +505,8 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 		}
 
 		paperStmt, err := tx.PrepareContext(ctx, `
-			INSERT INTO papers (id, seq, status, type, title, abstract, year, venue, venue_short, citation_key, rating, added_at, updated_at)
-			VALUES (?, ?, 'ok', 'article', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+			INSERT INTO papers (id, seq, status, type, title, abstract, year, venue, venue_short, citation_key, doi, arxiv_id, rating, added_at, updated_at)
+			VALUES (?, ?, 'ok', 'article', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			_ = tx.Rollback()
 			return nil, nil, err
@@ -562,12 +565,60 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 			rating := idx % 6
 			addedAt := baseTime + int64(idx)*1000
 			isNeedle := idx < len(evalTopics)
+			isMetaOnlyNeedle := idx >= cfg.NumFulltext && idx < cfg.NumFulltext+metaOnlyCount
+			metaSlot := idx - cfg.NumFulltext
 
 			var title, abstract string
+			var doiVal, arxivVal any
 			if isNeedle {
-				title = fmt.Sprintf("Landmark Study on %s (%s) #%d", tp.name, tp.cjkTerm, idx)
+				extraBroad := ""
+				if idx < 9 {
+					btIdx := idx % len(broadTerms)
+					extraBroad = " " + broadTerms[btIdx]
+					broadTargets[btIdx] = append(broadTargets[btIdx], paperID)
+				}
+				title = fmt.Sprintf("Landmark Study on %s (%s)%s #%d", tp.name, tp.cjkTerm, extraBroad, idx)
 				abstract = fmt.Sprintf("We investigate %s and %s. %s.",
 					strings.Join(tp.keywords, " "), tp.bodyTerms[0], tp.cjkPhrase)
+				if idx < 6 {
+					doiStr := fmt.Sprintf("10.1145/eval.%04d.%d", year, idx)
+					arxivStr := fmt.Sprintf("2401.%05d", 10000+idx)
+					doiVal = doiStr
+					arxivVal = arxivStr
+					switch idx % 3 {
+					case 0:
+						evalQueries = append(evalQueries, EvalQuery{
+							ID:             fmt.Sprintf("q-ident-ck-%d", idx),
+							Category:       "identifier",
+							Query:          fmt.Sprintf("scholar%d_%d", year, idx),
+							RelevantPapers: []string{paperID},
+						})
+					case 1:
+						evalQueries = append(evalQueries, EvalQuery{
+							ID:             fmt.Sprintf("q-ident-doi-%d", idx),
+							Category:       "identifier",
+							Query:          doiStr,
+							RelevantPapers: []string{paperID},
+						})
+					case 2:
+						evalQueries = append(evalQueries, EvalQuery{
+							ID:             fmt.Sprintf("q-ident-arxiv-%d", idx),
+							Category:       "identifier",
+							Query:          arxivStr,
+							RelevantPapers: []string{paperID},
+						})
+					}
+				}
+			} else if isMetaOnlyNeedle {
+				tok := fmt.Sprintf("monograph%02d", metaSlot)
+				title = fmt.Sprintf("Unparsed %s on %s and %s", tok, tp.name, tp.keywords[0])
+				abstract = fmt.Sprintf("Comprehensive metadata-only %s analysis of %s in %s.", tok, tp.name, tp.venueShort)
+				evalQueries = append(evalQueries, EvalQuery{
+					ID:             fmt.Sprintf("q-metaonly-%d", metaSlot),
+					Category:       "metadata_only",
+					Query:          fmt.Sprintf("%s %s", tok, tp.keywords[0]),
+					RelevantPapers: []string{paperID},
+				})
 			} else {
 				title = fmt.Sprintf("Empirical Study #%d: %s with %s", idx, tp.name, tp.bodyTerms[idx%len(tp.bodyTerms)])
 				abstract = fmt.Sprintf("Experimental analysis #%d covering %s in %s benchmarks.",
@@ -579,7 +630,7 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 			citeKey := fmt.Sprintf("scholar%d_%d", year, idx)
 
 			if _, err := paperStmt.ExecContext(ctx,
-				paperID, seq, title, abstract, year, tp.venue, tp.venueShort, citeKey, rating, addedAt, addedAt,
+				paperID, seq, title, abstract, year, tp.venue, tp.venueShort, citeKey, doiVal, arxivVal, rating, addedAt, addedAt,
 			); err != nil {
 				_ = tx.Rollback()
 				return nil, nil, err
@@ -688,6 +739,22 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 						bt := tp.bodyTerms[(c+idx)%len(tp.bodyTerms)]
 						ctext = fmt.Sprintf("Section %d paragraph %d for paper %d discusses %s and %s in experimental runs.",
 							(c/10)+1, c, idx, kw, bt)
+						// Plant body-mention distractors for identifier, metadata_only, and broad_term categories
+						// so ranking must genuinely prioritize exact identifiers, L2 title/abstract pseudo-blocks,
+						// and title hits over casual body mentions (P1-3).
+						if c == 0 && idx >= len(evalTopics) && idx < len(evalTopics)+18 {
+							targetIdx := (idx - len(evalTopics)) % 6
+							targetYear := 2018 + (targetIdx % 8)
+							ctext += fmt.Sprintf(" Earlier work scholar%d_%d (10.1145/eval.%04d.%d, 2401.%05d) studied this.",
+								targetYear, targetIdx, targetYear, targetIdx, 10000+targetIdx)
+						}
+						if c == 1 && metaOnlyCount > 0 && idx >= len(evalTopics) && idx < len(evalTopics)+18 {
+							slot := (idx - len(evalTopics)) % metaOnlyCount
+							ctext += fmt.Sprintf(" See also monograph%02d for %s background.", slot, kw)
+						}
+						if c == 0 && idx >= len(evalTopics) && idx%3 == 0 {
+							ctext += " Standard " + broadTerms[(idx/3)%len(broadTerms)] + " protocols are applied."
+						}
 					}
 
 					blocks = append(blocks, docjson.Block{
@@ -743,6 +810,17 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 		}
 		if err := tx.Commit(); err != nil {
 			return nil, nil, err
+		}
+	}
+
+	for i, term := range broadTerms {
+		if len(broadTargets[i]) > 0 {
+			evalQueries = append(evalQueries, EvalQuery{
+				ID:             fmt.Sprintf("q-broad-%d", i),
+				Category:       "broad_term",
+				Query:          term,
+				RelevantPapers: broadTargets[i],
+			})
 		}
 	}
 

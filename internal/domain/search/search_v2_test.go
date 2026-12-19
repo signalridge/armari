@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
@@ -720,5 +721,370 @@ func TestReaderV2_TableFormatDistinctHash(t *testing.T) {
 	}
 	if !csvCached.Unchanged || csvCached.Text != "" {
 		t.Fatalf("expected Unchanged=true with empty text for matching CSV hash, got %+v", csvCached)
+	}
+}
+
+func TestSearchV2_IdentifierPinUnparsedL2AndSingleQueryNegation(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/b2-rank#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	// 1. Exact citekey target WITHOUT paper_docs (unparsed) vs 3 parsed papers mentioning it in body.
+	insertPaper(t, db, seedPaper{
+		id:          "p-exact-key",
+		seq:         1,
+		citationKey: "smith2020deep",
+		title:       "Deep Speech Synthesis Architecture",
+		abstract:    "We introduce a neural speech synthesizer.",
+		addedAt:     1000,
+	})
+	for i := 0; i < 3; i++ {
+		pid := fmt.Sprintf("p-citing-%d", i)
+		insertPaper(t, db, seedPaper{id: pid, seq: int64(2 + i), title: fmt.Sprintf("Follow-up Study %d", i), addedAt: int64(2000 + i)})
+		insertPaperDocBlocks(t, db, pid, "att-"+pid, []docjson.Block{
+			{Type: docjson.BlockParagraph, Text: "As shown in smith2020deep, smith2020deep improves baseline metrics.", Spans: []docjson.Span{{Page: 0}}},
+		})
+	}
+
+	// 2. Unparsed metadata-only paper with exact title+abstract match vs parsed paper with casual body mention.
+	insertPaper(t, db, seedPaper{
+		id:       "p-meta-quantum",
+		seq:      10,
+		title:    "Quantum Cryptography Protocols",
+		abstract: "Quantum cryptography protocols ensure unconditional key security.",
+		addedAt:  1000,
+	})
+	insertPaper(t, db, seedPaper{id: "p-body-casual", seq: 11, title: "General Survey", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-body-casual", "att-casual", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "A brief mention of quantum cryptography appears in section 9.", Spans: []docjson.Span{{Page: 0}}},
+	})
+
+	// 3. Semantic hits for single-query negation with DisableKeyword=true (P1-4).
+	insertPaper(t, db, seedPaper{id: "p-sem-clean", seq: 20, title: "Acoustic Tokens", abstract: "Pure audio modeling.", addedAt: 1000})
+	insertPaperDocBlocks(t, db, "p-sem-clean", "att-sc", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "We present a neural audio tokenizer for streaming speech.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-sem-clean", modelID, unitVec(4, map[int]float32{0: 1.0}))
+
+	insertPaper(t, db, seedPaper{id: "p-sem-vision", seq: 21, title: "Multimodal Model", abstract: "Covers vision tasks.", addedAt: 2000})
+	insertPaperDocBlocks(t, db, "p-sem-vision", "att-sv", []docjson.Block{
+		{Type: docjson.BlockParagraph, Text: "Vision benchmarks and image generation.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaperEmbedding(t, db, "p-sem-vision", modelID, unitVec(4, map[int]float32{0: 0.99, 1: 0.1}))
+
+	emb := &fakeEmbedder{
+		modelID: modelID,
+		dim:     4,
+		vectors: map[string][]float32{
+			"semantic retrieval": {1, 0, 0, 0},
+			"smith2020deep":      {0, 1, 0, 0},
+		},
+	}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Exact citation_key MUST pin to #1 even without paper_docs (P1-3).
+	resKey, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "smith2020deep", DisableSemantic: true})
+	if err != nil {
+		t.Fatalf("citekey search: %v", err)
+	}
+	if len(resKey.Hits) == 0 || resKey.Hits[0].PaperID != "p-exact-key" {
+		t.Fatalf("expected exact citekey p-exact-key at #1, got %+v", resKey.Hits)
+	}
+
+	// Metadata-only title+abstract match MUST beat casual body mention via L2 pseudo-blocks (P1-3).
+	resMeta, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "quantum cryptography", DisableSemantic: true})
+	if err != nil {
+		t.Fatalf("meta-only search: %v", err)
+	}
+	if len(resMeta.Hits) < 2 || resMeta.Hits[0].PaperID != "p-meta-quantum" {
+		t.Fatalf("expected metadata-only p-meta-quantum at #1, got %+v", resMeta.Hits)
+	}
+
+	// Single-query negation with DisableKeyword=true keeps semantic match without negated term (P1-4).
+	resNeg, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "semantic retrieval -vision",
+		DisableKeyword: true,
+	})
+	if err != nil {
+		t.Fatalf("semantic negation search: %v", err)
+	}
+	if len(resNeg.Hits) != 1 || resNeg.Hits[0].PaperID != "p-sem-clean" {
+		t.Fatalf("expected only p-sem-clean under DisableKeyword + -vision, got %+v", resNeg.Hits)
+	}
+
+	// Pure semantic forest mode MUST return lead outline node instead of empty forest (§3.5).
+	resForest, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:          "semantic retrieval -vision",
+		Mode:           search.SearchModeForest,
+		DisableKeyword: true,
+	})
+	if err != nil {
+		t.Fatalf("pure semantic forest: %v", err)
+	}
+	if len(resForest.Forest) != 1 || resForest.Forest[0].PaperID != "p-sem-clean" || len(resForest.Forest[0].Nodes) == 0 {
+		t.Fatalf("expected pure semantic forest fallback node for p-sem-clean, got %+v", resForest.Forest)
+	}
+}
+
+func TestSearchV2_AdaptiveInnerLimitTrashPrivateAndVocabTable(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Verify paper_body_vocab exists from 0002 migration (P1-2).
+	var vocabCnt int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_vocab`).Scan(&vocabCnt); err != nil {
+		t.Fatalf("paper_body_vocab missing or unreadable: %v", err)
+	}
+
+	// Seed 20 trashed/private high-TF papers + 4 visible papers; request Limit=4.
+	// Adaptive inner-LIMIT doubling MUST still retrieve all 4 visible papers.
+	for i := 1; i <= 20; i++ {
+		pid := fmt.Sprintf("p-hidden-%02d", i)
+		p := seedPaper{id: pid, seq: int64(i), title: "Hidden " + pid, addedAt: int64(5000 + i)}
+		if i%2 == 0 {
+			p.private = true
+		} else {
+			p.deletedAt = int64Ptr(99999)
+		}
+		insertPaper(t, db, p)
+		insertPaperDocBlocks(t, db, pid, "att-"+pid, []docjson.Block{
+			{Type: docjson.BlockParagraph, Text: strings.Repeat("diffraction ", 20), Spans: []docjson.Span{{Page: 0}}},
+		})
+	}
+	for i := 1; i <= 4; i++ {
+		pid := fmt.Sprintf("p-vis-%02d", i)
+		insertPaper(t, db, seedPaper{id: pid, seq: int64(100 + i), title: "Visible " + pid, addedAt: int64(1000 + i)})
+		insertPaperDocBlocks(t, db, pid, "att-"+pid, []docjson.Block{
+			{Type: docjson.BlockParagraph, Text: "Single diffraction measurement in laboratory.", Spans: []docjson.Span{{Page: 0}}},
+		})
+	}
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query:           "diffraction",
+		DisableSemantic: true,
+		ExcludePrivate:  true,
+		Limit:           4,
+	})
+	if err != nil {
+		t.Fatalf("SearchPapers with heavy trash/private: %v", err)
+	}
+	if len(res.Hits) != 4 {
+		t.Fatalf("expected all 4 visible hits past 20 trashed/private high-TF rows, got %d: %+v", len(res.Hits), res.Hits)
+	}
+	for _, h := range res.Hits {
+		if !strings.HasPrefix(h.PaperID, "p-vis-") {
+			t.Fatalf("leaked hidden paper: %s", h.PaperID)
+		}
+	}
+}
+
+func TestSearchV2_CursorKnownGrepRE2CorruptTextZAndLexOnlyMultiWarning(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	const modelID = "fake/b2-edge#d=4"
+	ensureModel(t, db, modelID, 4)
+
+	// Paper 1 with multi-line section for pagination + known check (P2-9) and Grep RE2 (P2-10).
+	insertPaper(t, db, seedPaper{id: "p-ok", seq: 1, title: "Healthy Paper", addedAt: 1000})
+	var blocks []docjson.Block
+	blocks = append(blocks, docjson.Block{Type: docjson.BlockHeading, Level: 1, Text: "1 Body", Spans: []docjson.Span{{Page: 0}}})
+	for i := 0; i < 12; i++ {
+		blocks = append(blocks, docjson.Block{
+			Type:  docjson.BlockParagraph,
+			Text:  fmt.Sprintf("Paragraph %02d contains spectroscopy foo and BAR tokens repeated enough to paginate cleanly.", i),
+			Spans: []docjson.Span{{Page: 0}},
+		})
+	}
+	insertPaperDocBlocks(t, db, "p-ok", "att-ok", blocks)
+
+	// Paper 2 with CORRUPT text_z blob (P2-11): must be skipped instead of crashing search!
+	insertPaper(t, db, seedPaper{id: "p-corrupt", seq: 2, title: "Corrupt Spectroscopy Paper", addedAt: 2000})
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+		VALUES ('att-corrupt', 'p-corrupt', 'main', 'managed', 'c.pdf', 'application/pdf', 'shac', 10, 1000, 'ok', 1000)
+	`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO paper_docs(seq, attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at)
+		VALUES (2, 'att-corrupt', 'p-corrupt', 'shac', 'builtin', '2.0.0', 'cfg', 'ok', '{}', X'DEADBEEF00010203', 1000)
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	emb := &fakeEmbedder{modelID: modelID, dim: 4, vectors: map[string][]float32{"spectroscopy": {1, 0, 0, 0}}}
+	s, err := search.New(db, search.Options{Embedder: emb, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// P2-11: corrupt text_z must not fail SearchPapers.
+	res, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: "spectroscopy", DisableSemantic: true})
+	if err != nil {
+		t.Fatalf("SearchPapers failed due to corrupt text_z row: %v", err)
+	}
+	if len(res.Hits) == 0 {
+		t.Fatalf("expected healthy hit despite corrupt sibling doc")
+	}
+
+	// P2-15: lex-only searches[] must NOT falsely report SemanticAvailable=false when embedder is configured.
+	resLexOnly, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{{Type: search.SubQueryLex, Query: "spectroscopy"}},
+	})
+	if err != nil {
+		t.Fatalf("lex-only multi search: %v", err)
+	}
+	if !resLexOnly.SemanticAvailable {
+		t.Fatalf("lex-only searches[] falsely reported SemanticAvailable=false (degraded=%q)", resLexOnly.DegradedReason)
+	}
+
+	// P2-9: GetContent page 2 with Cursor > 0 MUST ignore Known hash (never return Unchanged=true).
+	p1, err := s.GetContent(ctx, search.ContentRequest{PaperID: "p-ok", NodeID: "s0001", MaxTokens: 30})
+	if err != nil || !p1.Truncated || p1.NextCursor <= 0 {
+		t.Fatalf("page 1 read: res=%+v err=%v", p1, err)
+	}
+	p2, err := s.GetContent(ctx, search.ContentRequest{
+		PaperID:   "p-ok",
+		NodeID:    "s0001",
+		MaxTokens: 30,
+		Cursor:    p1.NextCursor,
+		Known:     []string{p1.Hash},
+	})
+	if err != nil {
+		t.Fatalf("page 2 read: %v", err)
+	}
+	if p2.Unchanged || p2.Text == "" {
+		t.Fatalf("cursor>0 with Known=[p1.Hash] falsely returned Unchanged=true: %+v", p2)
+	}
+
+	// P2-10: Grep must reject invalid regex "a)b" even when CaseSensitive=false.
+	if _, err := s.Grep(ctx, search.GrepRequest{
+		PaperIDs:      []string{"p-ok"},
+		Pattern:       "a)b",
+		CaseSensitive: false,
+	}); !errors.Is(err, search.ErrInvalidQuery) {
+		t.Fatalf("expected ErrInvalidQuery for invalid regex 'a)b' with CaseSensitive=false, got %v", err)
+	}
+	// Alternation must apply case-insensitivity to ALL branches.
+	gr, err := s.Grep(ctx, search.GrepRequest{
+		PaperIDs:      []string{"p-ok"},
+		Pattern:       "nomatchxyz|bar",
+		CaseSensitive: false,
+	})
+	if err != nil || len(gr.Matches) == 0 {
+		t.Fatalf("expected case-insensitive alternation to match 'BAR', got res=%+v err=%v", gr, err)
+	}
+}
+
+type countingErrEmbedder struct {
+	modelID string
+	dim     int
+	calls   atomic.Int32
+	failOn  func(q string) error
+}
+
+func (e *countingErrEmbedder) ModelID() string { return e.modelID }
+func (e *countingErrEmbedder) Dim() int        { return e.dim }
+func (e *countingErrEmbedder) EmbedDocuments(_ context.Context, texts []string) ([][]float32, error) {
+	out := make([][]float32, len(texts))
+	for i := range texts {
+		out[i] = make([]float32, e.dim)
+		out[i][0] = 1
+	}
+	return out, nil
+}
+func (e *countingErrEmbedder) EmbedQuery(_ context.Context, q string) ([]float32, error) {
+	e.calls.Add(1)
+	if e.failOn != nil {
+		if err := e.failOn(q); err != nil {
+			return nil, err
+		}
+	}
+	v := make([]float32, e.dim)
+	v[0] = 1
+	return v, nil
+}
+
+// TestSearchV2_MultiQueryCircuitBreakerAndSemAvailMerge verifies:
+//   - P1-12: when the first vec leg fails embedding, remaining vec legs skip
+//     EmbedQuery via the shared circuit-breaker (calls == 1 instead of 3);
+//   - Minor 18: when one vec leg succeeds and another fails, SemanticAvailable is
+//     AND-merged (false) and degraded reason is preserved rather than overwritten.
+func TestSearchV2_MultiQueryCircuitBreakerAndSemAvailMerge(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	const modelID = "m-cb"
+	ensureModel(t, db, modelID, 4)
+	insertPaper(t, db, seedPaper{id: "p1", seq: 1, title: "Acoustic Tokenizers", addedAt: 1000})
+	insertPaperEmbedding(t, db, "p1", modelID, []float32{1, 0, 0, 0})
+
+	// 1. P1-12: embedder always fails -> 3 vec legs must trigger only 1 EmbedQuery call.
+	alwaysFail := &countingErrEmbedder{
+		modelID: modelID,
+		dim:     4,
+		failOn:  func(string) error { return errors.New("upstream down") },
+	}
+	sFail, err := search.New(db, search.Options{Embedder: alwaysFail, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resFail, err := sFail.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{
+			{Type: search.SubQueryLex, Query: "acoustic"},
+			{Type: search.SubQueryVec, Query: "vec leg 1"},
+			{Type: search.SubQueryVec, Query: "vec leg 2"},
+			{Type: search.SubQueryVec, Query: "vec leg 3"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("multi search with failing embedder: %v", err)
+	}
+	if got := alwaysFail.calls.Load(); got != 1 {
+		t.Fatalf("P1-12 circuit-breaker expected 1 EmbedQuery call across 3 failing vec legs, got %d", got)
+	}
+	if resFail.SemanticAvailable || !strings.Contains(resFail.DegradedReason, "upstream down") {
+		t.Fatalf("expected degraded semantic status, got avail=%v reason=%q", resFail.SemanticAvailable, resFail.DegradedReason)
+	}
+
+	// 2. Minor 18: vec leg 1 succeeds, vec leg 2 fails, vec leg 3 succeeds -> AND-merged false + degraded reason preserved.
+	partialFail := &countingErrEmbedder{
+		modelID: modelID,
+		dim:     4,
+		failOn: func(q string) error {
+			if q == "bad leg" {
+				return errors.New("partial timeout")
+			}
+			return nil
+		},
+	}
+	sPartial, err := search.New(db, search.Options{Embedder: partialFail, LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resPartial, err := sPartial.SearchPapers(ctx, search.PaperSearchRequest{
+		Searches: []search.SubQuery{
+			{Type: search.SubQueryVec, Query: "good leg 1"},
+			{Type: search.SubQueryVec, Query: "bad leg"},
+			{Type: search.SubQueryVec, Query: "good leg 3"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("partial fail multi search: %v", err)
+	}
+	if resPartial.SemanticAvailable {
+		t.Fatalf("Minor 18: expected SemanticAvailable=false when any vec leg fails, got true (degraded=%q)", resPartial.DegradedReason)
+	}
+	if !strings.Contains(resPartial.DegradedReason, "partial timeout") {
+		t.Fatalf("Minor 18: expected degraded reason preserved, got %q", resPartial.DegradedReason)
 	}
 }

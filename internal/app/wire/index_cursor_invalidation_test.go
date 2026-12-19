@@ -152,6 +152,7 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 
 	// 2. index.rebuild (AllDerived=false) runs runRebuildIndexStage, bumping paper_fts_gen & paper_body_fts_gen.
 	listCur2, paperCur2 := fetchCursors(t, ctx, reg, caller, "QuantumCursor")
+	bodyGenBefore := readMetaGen(t, ctx, c, "paper_body_fts_gen")
 	reb1 := invokeTestOp[ops.IndexRebuildIn, ops.IndexRebuildOut](t, ctx, reg, caller, "index.rebuild", ops.IndexRebuildIn{
 		IdempotentMeta: ops.IdempotentMeta{RequestID: "reb-fts-only"},
 		AllDerived:     false,
@@ -164,8 +165,8 @@ func TestIndexRebuildAndBuiltinProfileSwitchInvalidateSearchCursors(t *testing.T
 	if got := readMetaGen(t, ctx, c, "paper_fts_gen"); got != "2" {
 		t.Fatalf("paper_fts_gen after index.rebuild(fts) = %q, want %q", got, "2")
 	}
-	if got := readMetaGen(t, ctx, c, "paper_body_fts_gen"); got != "1" {
-		t.Fatalf("paper_body_fts_gen after index.rebuild(fts) = %q, want %q", got, "1")
+	if got := readMetaGen(t, ctx, c, "paper_body_fts_gen"); got == bodyGenBefore || got == "" || got == "0" {
+		t.Fatalf("paper_body_fts_gen after index.rebuild(fts) = %q (before=%q), want incremented", got, bodyGenBefore)
 	}
 
 	_, err = reg.Invoke(ctx, caller, "paper.list", mustMarshalJSON(t, ops.PaperListIn{

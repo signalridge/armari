@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
@@ -212,21 +215,34 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		return nil, err
 	}
 
-	// 5-way weighted RRF fusion: meta(1.0), body-AND(0.35), body-NEAR(0.35), vec(0.7), L2(2.0).
+	// 4-way weighted RRF fusion: meta(1.0), merged body(0.5), vec(0.7), L2(1.35)
+	// with qmd-style top-rank bonuses (+0.05/#1, +0.02/#2-3) (Opus §3.1).
 	// When DisableKeyword is true (pure semantic mode), omit lexical L2 from ranking
 	// while still retaining loaded docs for snippet hydration.
 	lists := []weightedPaperList{
 		{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
-		{weight: rrfWeightBodyAND, ids: hitPaperIDs(l1.bodyANDHits)},
-		{weight: rrfWeightBodyNEAR, ids: hitPaperIDs(l1.bodyNEARHits)},
+		{weight: rrfWeightBody, ids: mergeBodyRankHits(l1.bodyANDHits, l1.bodyNEARHits)},
 		{weight: rrfWeightVec, ids: hitPaperIDs(l1.vecHits)},
 	}
 	if !req.DisableKeyword {
 		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
 	}
+	// P1-4: when DisableKeyword is true (pure semantic mode), filter fused hits
+	// only by the conjunctive negation sub-expression so semantic hits are not
+	// dropped for omitting positive keyword terms; when keywords are enabled,
+	// enforce the full boolean FTS AST so negated queries do not leak unrelated hits.
+	var filterExpr ftsindex.Expr
+	if pq.HasNegation && pq.FTSExpr != nil {
+		if req.DisableKeyword {
+			filterExpr = extractNegatedFTSExpr(pq.FTSExpr)
+		} else {
+			filterExpr = pq.FTSExpr
+		}
+	}
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,
-		pq.HighlightTerms, pq.SemanticText, pq.HasNegation, pq.FTSExpr,
+		pq.HighlightTerms, pq.SemanticText, filterExpr != nil, filterExpr,
+		l1.exactIdentIDs,
 		lists, addedAtByPaper, l2, paperIDSet(l1.vecHits),
 		semAvail, degraded,
 	)
@@ -239,17 +255,40 @@ func (s *Searcher) searchPapersMulti(
 	limit, offset int,
 	semanticEnabled bool,
 ) (*PaperSearchResult, error) {
-	hasVecLeg := false
-	for _, leg := range req.Searches {
-		if strings.EqualFold(strings.TrimSpace(leg.Type), SubQueryVec) {
-			hasVecLeg = true
-			break
+	// P2-15: compute initial semantic status uniformly (never falsely flag
+	// SemanticAvailable=false on lex-only searches[] when semantic is ready).
+	semAvail, degraded := s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
+
+	type parsedLeg struct {
+		idx     int
+		legType string
+		query   string
+		pq      parsedQuery
+	}
+	parsedLegs := make([]parsedLeg, len(req.Searches))
+	var vecLegIdxs []int
+	for i, leg := range req.Searches {
+		legType := strings.ToLower(strings.TrimSpace(leg.Type))
+		legQuery := strings.TrimSpace(leg.Query)
+		if legQuery == "" {
+			return nil, fmt.Errorf("%w: search leg query must not be empty", ErrInvalidQuery)
 		}
+		pl := parsedLeg{idx: i, legType: legType, query: legQuery}
+		switch legType {
+		case SubQueryLex:
+			pq, err := parseAndSplitQuery(legQuery, "")
+			if err != nil {
+				return nil, err
+			}
+			pl.pq = pq
+		case SubQueryVec:
+			vecLegIdxs = append(vecLegIdxs, i)
+		default:
+			return nil, fmt.Errorf("%w: unsupported search leg type %q (use lex or vec)", ErrInvalidQuery, leg.Type)
+		}
+		parsedLegs[i] = pl
 	}
-	semAvail, degraded := false, ""
-	if hasVecLeg {
-		semAvail, degraded = s.initialSemanticStatus(ctx, req.DisableSemantic, semanticEnabled)
-	}
+
 	candidates, err := loadCandidates(ctx, s.db, query.Filter{}, req.PaperIDs, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
@@ -258,16 +297,188 @@ func (s *Searcher) searchPapersMulti(
 		return emptySearchResult(mode, semAvail, degraded), nil
 	}
 
+	type legOut struct {
+		exactIdentIDs []string
+		metaHits      []paperRankHit
+		bodyANDHits   []paperRankHit
+		bodyNEARHits  []paperRankHit
+		vecHits       []paperRankHit
+		ranVec        bool
+		vecSemAvail   bool
+		vecDegraded   string
+		err           error
+	}
+	legOuts := make([]legOut, len(parsedLegs))
+
+	// P1-12: execute lex legs concurrently with vec legs. Run the first vec leg
+	// concurrently with all lex legs as a health probe; if it trips the embedder
+	// circuit-breaker, remaining vec legs skip EmbedQuery immediately (zero
+	// duplicate timeouts); otherwise remaining vec legs run concurrently.
+	var (
+		wg                sync.WaitGroup
+		embedTripped      atomic.Bool
+		embedTripMu       sync.Mutex
+		embedTripDegraded string
+	)
+	recordEmbedTrip := func(reason string) {
+		embedTripMu.Lock()
+		if embedTripDegraded == "" {
+			embedTripDegraded = reason
+		}
+		embedTripMu.Unlock()
+		embedTripped.Store(true)
+	}
+	getEmbedTripReason := func() string {
+		embedTripMu.Lock()
+		defer embedTripMu.Unlock()
+		return embedTripDegraded
+	}
+
+	runLexLeg := func(pl parsedLeg) {
+		if req.DisableKeyword {
+			return
+		}
+		legCands := candidates
+		if !pl.pq.Filter.Empty() {
+			var cerr error
+			legCands, cerr = loadCandidates(ctx, s.db, pl.pq.Filter, req.PaperIDs, req.ExcludePrivate)
+			if cerr != nil {
+				legOuts[pl.idx].err = cerr
+				return
+			}
+			if !legCands.AllPapers && len(legCands.Papers) == 0 {
+				return
+			}
+		}
+		if pl.pq.Text.Empty() {
+			if !pl.pq.Filter.Empty() {
+				n := min(len(legCands.Papers), topKPerPath)
+				filterHits := make([]paperRankHit, 0, n)
+				for _, pc := range legCands.Papers[:n] {
+					filterHits = append(filterHits, paperRankHit{paperID: pc.ID, addedAt: pc.AddedAt})
+				}
+				legOuts[pl.idx].metaHits = filterHits
+			}
+			return
+		}
+		l1, lerr := s.runL1Parallel(
+			ctx, pl.pq, legCands, req.ExcludePrivate,
+			false, true, false, req.AllowOrFallback, limit,
+		)
+		if lerr != nil {
+			legOuts[pl.idx].err = lerr
+			return
+		}
+		legOuts[pl.idx].exactIdentIDs = l1.exactIdentIDs
+		legOuts[pl.idx].metaHits = l1.metaHits
+		legOuts[pl.idx].bodyANDHits = l1.bodyANDHits
+		legOuts[pl.idx].bodyNEARHits = l1.bodyNEARHits
+	}
+
+	runVecLeg := func(pl parsedLeg) {
+		if embedTripped.Load() {
+			legOuts[pl.idx] = legOut{
+				ranVec:      true,
+				vecSemAvail: false,
+				vecDegraded: getEmbedTripReason(),
+			}
+			return
+		}
+		vecHits, legSemAvail, legDegraded, verr := s.searchPaperVec(
+			ctx, pl.query, candidates, req.ExcludePrivate, req.DisableSemantic, semanticEnabled,
+		)
+		if verr != nil {
+			legOuts[pl.idx].err = verr
+			return
+		}
+		if !legSemAvail && legDegraded != "" && !req.DisableSemantic && semanticEnabled {
+			recordEmbedTrip(legDegraded)
+		}
+		legOuts[pl.idx] = legOut{
+			vecHits:     vecHits,
+			ranVec:      true,
+			vecSemAvail: legSemAvail,
+			vecDegraded: legDegraded,
+		}
+	}
+
+	// Launch all lex legs in parallel.
+	for _, pl := range parsedLegs {
+		if pl.legType == SubQueryLex {
+			pl := pl
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				runLexLeg(pl)
+			}()
+		}
+	}
+	// Launch vec legs in parallel with lex legs: probe vec[0] first, then fan out vec[1..].
+	if len(vecLegIdxs) > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			runVecLeg(parsedLegs[vecLegIdxs[0]])
+			if len(vecLegIdxs) == 1 {
+				return
+			}
+			if embedTripped.Load() || legOuts[vecLegIdxs[0]].err != nil {
+				reason := getEmbedTripReason()
+				for _, idx := range vecLegIdxs[1:] {
+					legOuts[idx] = legOut{
+						ranVec:      true,
+						vecSemAvail: false,
+						vecDegraded: reason,
+					}
+				}
+				return
+			}
+			var vecWG sync.WaitGroup
+			for _, idx := range vecLegIdxs[1:] {
+				pl := parsedLegs[idx]
+				vecWG.Add(1)
+				go func() {
+					defer vecWG.Done()
+					runVecLeg(pl)
+				}()
+			}
+			vecWG.Wait()
+		}()
+	}
+	wg.Wait()
+
+	for _, out := range legOuts {
+		if out.err != nil {
+			return nil, out.err
+		}
+	}
+
 	var (
 		lists          []weightedPaperList
 		allTerms       []HighlightTerm
 		semanticParts  []string
+		exactIdentIDs  []string
+		exactSeen      = make(map[string]struct{})
 		addedAtByPaper = make(map[string]int64)
 		poolSeen       = make(map[string]struct{})
 		candidateIDs   []string
 		vecHitSet      = make(map[string]bool)
 		negExpr        ftsindex.Expr
+		ranAnyVec      bool
+		allVecSemAvail = true
+		degradedList   []string
+		degradedSeen   = make(map[string]struct{})
 	)
+	addDegraded := func(r string) {
+		r = strings.TrimSpace(r)
+		if r == "" {
+			return
+		}
+		if _, dup := degradedSeen[r]; !dup {
+			degradedSeen[r] = struct{}{}
+			degradedList = append(degradedList, r)
+		}
+	}
 	addPool := func(hits []paperRankHit) {
 		for _, h := range hits {
 			if _, ok := addedAtByPaper[h.paperID]; !ok {
@@ -280,24 +491,16 @@ func (s *Searcher) searchPapersMulti(
 		}
 	}
 
-	for _, leg := range req.Searches {
-		legType := strings.ToLower(strings.TrimSpace(leg.Type))
-		legQuery := strings.TrimSpace(leg.Query)
-		if legQuery == "" {
-			return nil, fmt.Errorf("%w: search leg query must not be empty", ErrInvalidQuery)
-		}
-		switch legType {
+	for i, pl := range parsedLegs {
+		out := legOuts[i]
+		switch pl.legType {
 		case SubQueryLex:
-			pq, err := parseAndSplitQuery(legQuery, "")
-			if err != nil {
-				return nil, err
+			allTerms = append(allTerms, pl.pq.HighlightTerms...)
+			if pl.pq.SemanticText != "" {
+				semanticParts = append(semanticParts, pl.pq.SemanticText)
 			}
-			allTerms = append(allTerms, pq.HighlightTerms...)
-			if pq.SemanticText != "" {
-				semanticParts = append(semanticParts, pq.SemanticText)
-			}
-			if pq.HasNegation && pq.FTSExpr != nil {
-				if legNeg := extractNegatedFTSExpr(pq.FTSExpr); legNeg != nil {
+			if pl.pq.HasNegation && pl.pq.FTSExpr != nil {
+				if legNeg := extractNegatedFTSExpr(pl.pq.FTSExpr); legNeg != nil {
 					if negExpr == nil {
 						negExpr = legNeg
 					} else {
@@ -308,63 +511,42 @@ func (s *Searcher) searchPapersMulti(
 			if req.DisableKeyword {
 				continue
 			}
-			legCands := candidates
-			if !pq.Filter.Empty() {
-				legCands, err = loadCandidates(ctx, s.db, pq.Filter, req.PaperIDs, req.ExcludePrivate)
-				if err != nil {
-					return nil, err
-				}
-				if !legCands.AllPapers && len(legCands.Papers) == 0 {
-					continue
+			for _, id := range out.exactIdentIDs {
+				if _, dup := exactSeen[id]; !dup {
+					exactSeen[id] = struct{}{}
+					exactIdentIDs = append(exactIdentIDs, id)
 				}
 			}
-			if pq.Text.Empty() {
-				if !pq.Filter.Empty() {
-					n := min(len(legCands.Papers), topKPerPath)
-					filterHits := make([]paperRankHit, 0, n)
-					for _, pc := range legCands.Papers[:n] {
-						filterHits = append(filterHits, paperRankHit{paperID: pc.ID, addedAt: pc.AddedAt})
-					}
-					addPool(filterHits)
-					lists = append(lists, weightedPaperList{weight: rrfWeightMeta, ids: hitPaperIDs(filterHits)})
-				}
-				continue
+			addPool(out.metaHits)
+			addPool(out.bodyANDHits)
+			addPool(out.bodyNEARHits)
+			if len(out.metaHits) > 0 {
+				lists = append(lists, weightedPaperList{weight: rrfWeightMeta, ids: hitPaperIDs(out.metaHits)})
 			}
-			l1, err := s.runL1Parallel(
-				ctx, pq, legCands, req.ExcludePrivate,
-				false, true, false, req.AllowOrFallback, limit,
-			)
-			if err != nil {
-				return nil, err
+			if bodyMerged := mergeBodyRankHits(out.bodyANDHits, out.bodyNEARHits); len(bodyMerged) > 0 {
+				lists = append(lists, weightedPaperList{weight: rrfWeightBody, ids: bodyMerged})
 			}
-			addPool(l1.metaHits)
-			addPool(l1.bodyANDHits)
-			addPool(l1.bodyNEARHits)
-			lists = append(lists,
-				weightedPaperList{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
-				weightedPaperList{weight: rrfWeightBodyAND, ids: hitPaperIDs(l1.bodyANDHits)},
-				weightedPaperList{weight: rrfWeightBodyNEAR, ids: hitPaperIDs(l1.bodyNEARHits)},
-			)
 		case SubQueryVec:
-			semanticParts = append(semanticParts, legQuery)
-			vecHits, legSemAvail, legDegraded, err := s.searchPaperVec(
-				ctx, legQuery, candidates, req.ExcludePrivate, req.DisableSemantic, semanticEnabled,
-			)
-			if err != nil {
-				return nil, err
+			semanticParts = append(semanticParts, pl.query)
+			if out.ranVec {
+				ranAnyVec = true
+				allVecSemAvail = allVecSemAvail && out.vecSemAvail
+				addDegraded(out.vecDegraded)
 			}
-			semAvail = legSemAvail
-			if legDegraded != "" && degraded == "" {
-				degraded = legDegraded
-			}
-			for _, h := range vecHits {
+			for _, h := range out.vecHits {
 				vecHitSet[h.paperID] = true
 			}
-			addPool(vecHits)
-			lists = append(lists, weightedPaperList{weight: rrfWeightVec, ids: hitPaperIDs(vecHits)})
-		default:
-			return nil, fmt.Errorf("%w: unsupported search leg type %q (use lex or vec)", ErrInvalidQuery, leg.Type)
+			addPool(out.vecHits)
+			if len(out.vecHits) > 0 {
+				lists = append(lists, weightedPaperList{weight: rrfWeightVec, ids: hitPaperIDs(out.vecHits)})
+			}
 		}
+	}
+
+	// Minor 18: merge vec legs' semantic availability via AND and join unique degraded reasons.
+	if ranAnyVec {
+		semAvail = allVecSemAvail
+		degraded = strings.Join(degradedList, "; ")
 	}
 
 	if len(candidateIDs) == 0 {
@@ -375,13 +557,14 @@ func (s *Searcher) searchPapersMulti(
 	if err != nil {
 		return nil, err
 	}
-	if !req.DisableKeyword {
+	if !req.DisableKeyword && len(l2.rankedIDs) > 0 {
 		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
 	}
 
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,
 		allTerms, strings.Join(semanticParts, " "), negExpr != nil, negExpr,
+		exactIdentIDs,
 		lists, addedAtByPaper, l2, vecHitSet, semAvail, degraded,
 	)
 }
@@ -435,6 +618,7 @@ func (s *Searcher) finalizePaperSearch(
 	semanticText string,
 	hasNegation bool,
 	ftsExpr ftsindex.Expr,
+	exactIdentIDs []string,
 	lists []weightedPaperList,
 	addedAtByPaper map[string]int64,
 	l2 *l2Result,
@@ -443,8 +627,24 @@ func (s *Searcher) finalizePaperSearch(
 	degraded string,
 ) (*PaperSearchResult, error) {
 	fusedScores, fusedOrder := fuseWeightedPaperRRF(lists...)
-	if len(fusedOrder) == 0 {
+	if len(fusedOrder) == 0 && len(exactIdentIDs) == 0 {
 		return emptySearchResult(mode, semAvail, degraded), nil
+	}
+
+	// Ensure exact identifier hits are present in fusedOrder for visibility filtering.
+	exactSet := make(map[string]bool, len(exactIdentIDs))
+	if len(exactIdentIDs) > 0 {
+		inFused := make(map[string]bool, len(fusedOrder))
+		for _, id := range fusedOrder {
+			inFused[id] = true
+		}
+		for _, id := range exactIdentIDs {
+			exactSet[id] = true
+			if !inFused[id] {
+				fusedOrder = append(fusedOrder, id)
+				inFused[id] = true
+			}
+		}
 	}
 
 	// Enforce visibility and negation predicates cleanly across all fused legs.
@@ -462,6 +662,7 @@ func (s *Searcher) finalizePaperSearch(
 	if mode == SearchModeForest {
 		forest, total, err := s.buildForest(
 			ctx, l2, fusedScores, addedAtByPaper, allowed,
+			vecHitSet, req.DisableKeyword,
 			highlightTerms, limit, offset, req.ExcludePrivate,
 		)
 		if err != nil {
@@ -480,19 +681,38 @@ func (s *Searcher) finalizePaperSearch(
 		paperID string
 		score   float64
 		addedAt int64
+		pinned  bool
+	}
+	var maxRRF float64
+	for _, pid := range fusedOrder {
+		if allowed[pid] && fusedScores[pid] > maxRRF {
+			maxRRF = fusedScores[pid]
+		}
 	}
 	ranked := make([]fusedPaper, 0, len(fusedOrder))
+	pinnedCount := 0
 	for _, pid := range fusedOrder {
 		if !allowed[pid] {
 			continue
 		}
+		sc := fusedScores[pid]
+		pinned := exactSet[pid]
+		if pinned {
+			// P1-3: exact identifier matches (citekey / DOI / arXiv) pin above RRF.
+			sc = maxRRF + 1.0 + sc
+			pinnedCount++
+		}
 		ranked = append(ranked, fusedPaper{
 			paperID: pid,
-			score:   fusedScores[pid],
+			score:   sc,
 			addedAt: addedAtByPaper[pid],
+			pinned:  pinned,
 		})
 	}
 	sort.Slice(ranked, func(i, j int) bool {
+		if ranked[i].pinned != ranked[j].pinned {
+			return ranked[i].pinned
+		}
 		if ranked[i].score != ranked[j].score {
 			return ranked[i].score > ranked[j].score
 		}
@@ -502,15 +722,17 @@ func (s *Searcher) finalizePaperSearch(
 		return ranked[i].paperID < ranked[j].paperID
 	})
 
-	// Optional cross-encoder rerank on top-K fused papers (preserving RRF scores).
-	if s.reranker != nil && !req.DisableSemantic && semanticText != "" && len(ranked) > 1 {
+	// Optional cross-encoder rerank on top-K non-pinned fused papers using
+	// position-aware blending (§3.1) and ±1-line context window (preserving RRF scores).
+	if s.reranker != nil && !req.DisableSemantic && semanticText != "" && len(ranked)-pinnedCount > 1 {
+		rerankSlice := ranked[pinnedCount:]
 		topK := clampRerankTopK(s.rerankTopK)
-		if topK > len(ranked) {
-			topK = len(ranked)
+		if topK > len(rerankSlice) {
+			topK = len(rerankSlice)
 		}
 		rerankIDs := make([]string, topK)
 		for i := 0; i < topK; i++ {
-			rerankIDs[i] = ranked[i].paperID
+			rerankIDs[i] = rerankSlice[i].paperID
 		}
 		metaTop, err := s.loadPaperDetails(ctx, rerankIDs, req.ExcludePrivate)
 		if err != nil {
@@ -529,7 +751,7 @@ func (s *Searcher) finalizePaperSearch(
 			docs := make([]string, topK)
 			for i, id := range rerankIDs {
 				pm := metaTop[id]
-				bestText := bestL2BlockText(l2, id)
+				bestText := bestL2ContextWindow(l2, id, 1600)
 				if bestText == "" {
 					bestText = pm.abstract
 				}
@@ -544,23 +766,60 @@ func (s *Searcher) finalizePaperSearch(
 					degraded = fmt.Sprintf("rerank 服务不可用，已回退为混合检索排序: %v", rErr)
 				}
 			} else if len(rScores) == topK {
+				// Compute 1-based rerank ordinal (ties broken by RRF order; -Inf/NaN last).
+				order := make([]int, topK)
+				for i := range order {
+					order[i] = i
+				}
+				sort.Slice(order, func(a, b int) bool {
+					sa, sb := rScores[order[a]], rScores[order[b]]
+					aBad := math.IsNaN(sa) || math.IsInf(sa, -1)
+					bBad := math.IsNaN(sb) || math.IsInf(sb, -1)
+					if aBad != bBad {
+						return !aBad
+					}
+					if sa != sb {
+						return sa > sb
+					}
+					return order[a] < order[b]
+				})
+				rerankPos := make([]float64, topK)
+				for rrIdx, origIdx := range order {
+					sc := rScores[origIdx]
+					if math.IsNaN(sc) || math.IsInf(sc, -1) {
+						rerankPos[origIdx] = 0
+					} else {
+						rerankPos[origIdx] = 1.0 / float64(rrIdx+1)
+					}
+				}
 				type rrEntry struct {
 					origIdx int
-					score   float64
+					blended float64
 					item    fusedPaper
 				}
 				entries := make([]rrEntry, topK)
 				for i := 0; i < topK; i++ {
-					entries[i] = rrEntry{origIdx: i, score: rScores[i], item: ranked[i]}
+					wRRF := 0.15
+					if i < 3 {
+						wRRF = 0.35
+					} else if i < 10 {
+						wRRF = 0.25
+					}
+					rrfPos := 1.0 / float64(i+1)
+					entries[i] = rrEntry{
+						origIdx: i,
+						blended: wRRF*rrfPos + (1.0-wRRF)*rerankPos[i],
+						item:    rerankSlice[i],
+					}
 				}
 				sort.Slice(entries, func(i, j int) bool {
-					if entries[i].score != entries[j].score {
-						return entries[i].score > entries[j].score
+					if entries[i].blended != entries[j].blended {
+						return entries[i].blended > entries[j].blended
 					}
 					return entries[i].origIdx < entries[j].origIdx
 				})
 				for i, e := range entries {
-					ranked[i] = e.item
+					rerankSlice[i] = e.item
 				}
 			}
 		}
@@ -577,6 +836,22 @@ func (s *Searcher) finalizePaperSearch(
 	}
 	end := min(offset+limit, total)
 	page := ranked[offset:end]
+
+	// P2-12: release decompressed full text for non-displayed candidates so GC
+	// can reclaim memory before hydrating page metadata/layouts.
+	if l2 != nil && len(l2.docsByPaper) > len(page) {
+		keep := make(map[string]struct{}, len(page))
+		for _, item := range page {
+			keep[item.paperID] = struct{}{}
+		}
+		for pid, docs := range l2.docsByPaper {
+			if _, ok := keep[pid]; !ok {
+				for _, d := range docs {
+					d.text = ""
+				}
+			}
+		}
+	}
 
 	allowSemanticFallback := func(paperID string) bool {
 		return req.DisableKeyword || vecHitSet[paperID]
@@ -657,6 +932,7 @@ func (s *Searcher) finalizePaperSearch(
 				annsByPaper[item.paperID],
 				attByID,
 				mainAttID,
+				pm.abstract,
 				l2,
 				highlightTerms,
 				allowSemanticFallback(item.paperID),
@@ -1019,7 +1295,10 @@ func hitPaperIDs(hits []paperRankHit) []string {
 	return out
 }
 
-func bestL2BlockText(l2 *l2Result, paperID string) string {
+// bestL2ContextWindow returns the highest-scoring L2 block for paperID together
+// with up to one neighboring block on either side (capped at maxChars) so
+// cross-encoder rerankers receive full surrounding context (§3.1).
+func bestL2ContextWindow(l2 *l2Result, paperID string, maxChars int) string {
 	if l2 == nil {
 		return ""
 	}
@@ -1038,8 +1317,35 @@ func bestL2BlockText(l2 *l2Result, paperID string) string {
 	if !found || bestDoc == nil {
 		return ""
 	}
-	if bestBlk.byteOff >= 0 && bestBlk.byteOff+bestBlk.byteLen <= len(bestDoc.text) {
-		return bestDoc.text[bestBlk.byteOff : bestBlk.byteOff+bestBlk.byteLen]
+	text := bestDoc.text
+	if bestBlk.byteOff < 0 || bestBlk.byteOff+bestBlk.byteLen > len(text) {
+		return ""
 	}
-	return ""
+	start := bestBlk.byteOff
+	end := bestBlk.byteOff + bestBlk.byteLen
+	// Expand one line backward if available.
+	if start > 0 && text[start-1] == '\n' {
+		prevEnd := start - 1
+		prevStart := strings.LastIndexByte(text[:prevEnd], '\n') + 1
+		if prevStart < prevEnd && (end-prevStart) <= maxChars {
+			start = prevStart
+		}
+	}
+	// Expand one line forward if available.
+	if end < len(text) && text[end] == '\n' {
+		nextStart := end + 1
+		nextNL := strings.IndexByte(text[nextStart:], '\n')
+		nextEnd := len(text)
+		if nextNL >= 0 {
+			nextEnd = nextStart + nextNL
+		}
+		if nextEnd > nextStart && (nextEnd-start) <= maxChars {
+			end = nextEnd
+		}
+	}
+	window := strings.TrimSpace(text[start:end])
+	if maxChars > 0 && len(window) > maxChars {
+		window = strings.TrimSpace(window[:maxChars])
+	}
+	return window
 }

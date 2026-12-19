@@ -418,9 +418,11 @@ func (db *DB) Reader() *sql.DB {
 }
 
 // AdaptiveBodyCacheKiB returns a SQLite page cache budget (in KiB) for a
-// dedicated paper_body_fts reader pool, scaled to the on-disk database size:
+// dedicated paper_body_fts reader pool, scaled to the active database size
+// (page_count - freelist_count) * page_size (falling back to on-disk file size
+// so a post-migration high-freelist DB does not over-allocate cache):
 // small libraries stay lean (4 MiB), medium libraries use 64 MiB, and large
-// corpora (>= 500 MiB) use 256 MiB for fast FTS5 posting-list scans.
+// corpora (>= 500 MiB active) use 256 MiB for fast FTS5 posting-list scans.
 func (db *DB) AdaptiveBodyCacheKiB() int {
 	const (
 		smallKiB  = 4 * 1024
@@ -432,14 +434,31 @@ func (db *DB) AdaptiveBodyCacheKiB() int {
 	if db == nil || strings.TrimSpace(db.dbPath) == "" {
 		return smallKiB
 	}
-	fi, err := os.Stat(db.dbPath)
-	if err != nil {
-		return smallKiB
+	var activeBytes int64
+	if db.reader != nil {
+		var pageCount, freelistCount, pageSize int64
+		if err1 := db.reader.QueryRow(`PRAGMA page_count`).Scan(&pageCount); err1 == nil && pageCount > 0 {
+			_ = db.reader.QueryRow(`PRAGMA freelist_count`).Scan(&freelistCount)
+			if err3 := db.reader.QueryRow(`PRAGMA page_size`).Scan(&pageSize); err3 == nil && pageSize > 0 {
+				livePages := pageCount - freelistCount
+				if livePages < 0 {
+					livePages = 0
+				}
+				activeBytes = livePages * pageSize
+			}
+		}
+	}
+	if activeBytes <= 0 {
+		fi, err := os.Stat(db.dbPath)
+		if err != nil {
+			return smallKiB
+		}
+		activeBytes = fi.Size()
 	}
 	switch {
-	case fi.Size() >= highBytes:
+	case activeBytes >= highBytes:
 		return largeKiB
-	case fi.Size() >= midBytes:
+	case activeBytes >= midBytes:
 		return mediumKiB
 	default:
 		return smallKiB
@@ -448,8 +467,9 @@ func (db *DB) AdaptiveBodyCacheKiB() int {
 
 // OpenReadPool opens an independent read-only SQLite connection pool against
 // the same database file with a custom per-connection page cache size (in KiB)
-// and max open connection cap. Callers own the returned *sql.DB and must close
-// it on shutdown.
+// and max open connection cap. Idle connections are retained indefinitely
+// (ConnMaxIdleTime=0) so the dedicated FTS5 page cache stays warm across idle
+// pauses. Callers own the returned *sql.DB and must close it on shutdown.
 func (db *DB) OpenReadPool(ctx context.Context, cacheKiB, maxConns int) (*sql.DB, error) {
 	if db == nil || strings.TrimSpace(db.dbPath) == "" {
 		return nil, nil
@@ -471,7 +491,7 @@ func (db *DB) OpenReadPool(ctx context.Context, cacheKiB, maxConns int) (*sql.DB
 	}
 	pool.SetMaxOpenConns(maxConns)
 	pool.SetMaxIdleConns(min(maxConns, 2))
-	pool.SetConnMaxIdleTime(60 * time.Second)
+	pool.SetConnMaxIdleTime(0)
 	if err := pool.PingContext(ctx); err != nil {
 		_ = pool.Close()
 		return nil, fmt.Errorf("store: ping read pool: %w", err)

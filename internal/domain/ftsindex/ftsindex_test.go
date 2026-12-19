@@ -848,6 +848,11 @@ func TestBuildNearQuery_EnglishCJKAndBooleanSkip(t *testing.T) {
 	if q, ok := ftsindex.BuildNearQuery(ftsindex.TermExpr{Term: ftsindex.Term{Text: "model"}}, 150); ok || q != "" {
 		t.Fatalf("single term NEAR = (%q, %v), want empty/false", q, ok)
 	}
+	// Minor 17: a single quoted phrase with trailing CJK must NOT split into a
+	// redundant 2-operand NEAR query (requires >= 2 distinct query terms).
+	if q, ok := ftsindex.BuildNearQuery(ftsindex.TermExpr{Term: ftsindex.Term{Text: "attention 机制", Phrase: true}}, 150); ok || q != "" {
+		t.Fatalf("single quoted phrase with trailing CJK NEAR = (%q, %v), want empty/false", q, ok)
+	}
 	if q, ok := ftsindex.BuildNearQuery(ftsindex.OrExpr{
 		Left:  ftsindex.TermExpr{Term: ftsindex.Term{Text: "speech"}},
 		Right: ftsindex.TermExpr{Term: ftsindex.Term{Text: "vision"}},

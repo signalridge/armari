@@ -106,8 +106,27 @@ func TestEvalQualityAndPerfSmallCorpus(t *testing.T) {
 	if hyb.PaperRecall10 < kw.PaperRecall10 || hyb.PaperRecall10 < sem.PaperRecall10 {
 		t.Fatalf("expected hybrid recall >= single modes: hyb=%+v kw=%+v sem=%+v", hyb, kw, sem)
 	}
-	if hyb.PaperRecall10 < 0.8 || hyb.PassageRecall10 < 0.8 {
+	if hyb.PaperRecall10 < 0.99 || hyb.PassageRecall10 < 0.8 {
 		t.Fatalf("unexpectedly low hybrid recall: %+v", hyb)
+	}
+	for _, cat := range []string{"identifier", "metadata_only", "broad_term"} {
+		modes := qrep.ByCategory[cat]
+		var catHyb *searcheval.ModeMetrics
+		for i := range modes {
+			if modes[i].Mode == "hybrid" {
+				catHyb = &modes[i]
+				break
+			}
+		}
+		if catHyb == nil {
+			t.Fatalf("missing hybrid metrics for category %q", cat)
+		}
+		if cat == "identifier" && catHyb.PaperRecall1 < 1.0 {
+			t.Fatalf("identifier hybrid PaperRecall@1 = %.4f, want 1.0", catHyb.PaperRecall1)
+		}
+		if catHyb.PaperRecall10 < 1.0 {
+			t.Fatalf("category %q hybrid PaperRecall@10 = %.4f, want 1.0", cat, catHyb.PaperRecall10)
+		}
 	}
 
 	prep, err := searcheval.RunPerfBench(ctx, db, emb, 5, nil)

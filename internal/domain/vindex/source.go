@@ -11,7 +11,9 @@ import (
 // keyed by papers.seq directly on mutation; SQL is only scanned on initial load or model switch.
 type Source interface {
 	// ScanAll iterates all int8 paper embeddings for modelID within one snapshot,
-	// keyed by papers.seq (excluding soft-deleted papers).
+	// keyed by papers.seq. Soft-deleted and private papers are intentionally kept
+	// in memory so trash restore recovers vectors without reloading; query paths
+	// enforce deleted_at IS NULL and private visibility against SQLite.
 	// The vec slice passed to fn is reused across calls and must be copied if retained.
 	ScanAll(ctx context.Context, modelID string, fn func(paperSeq int64, vec []int8) error) error
 }

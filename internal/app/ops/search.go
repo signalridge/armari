@@ -572,7 +572,31 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 			}, nil
 		})
 		if err != nil {
-			return PaperSearchOut{}, err
+			// Minor 10: summary downgrade — strip paper snippets first before failing
+			// with BudgetTooSmall when inline tables/excerpts blow a tight budget.
+			stripped := stripPaperSnippets(items)
+			packed, _, truncated, err = op.PackWithinBudget(stripped, in.Budget.MaxBytes, func(prefix []PaperSearchHitView, trunc bool) (any, error) {
+				hm := hasMore || trunc
+				var cur string
+				if hm {
+					var cErr error
+					cur, cErr = encodeOffsetCursor("paper.search", fp, "relevance", offset+len(prefix))
+					if cErr != nil {
+						return nil, cErr
+					}
+				}
+				return PaperSearchOut{
+					Data:          prefix,
+					NextCursor:    cur,
+					Total:         total,
+					Warnings:      appendTruncated(slices.Clone(baseWarnings), true),
+					MatchAnyTerms: matchAnyTerms,
+				}, nil
+			})
+			if err != nil {
+				return PaperSearchOut{}, err
+			}
+			truncated = true
 		}
 		if truncated && len(packed) < len(items) {
 			hasMore = true
@@ -746,6 +770,16 @@ func packForestSearchOut(
 		Total:      res.Total,
 		Warnings:   appendTruncated(baseWarnings, truncated),
 	}, nil
+}
+
+func stripPaperSnippets(in []PaperSearchHitView) []PaperSearchHitView {
+	out := make([]PaperSearchHitView, len(in))
+	for i, p := range in {
+		cp := p
+		cp.Snippets = nil
+		out[i] = cp
+	}
+	return out
 }
 
 func stripForestSnippets(in []ForestPaperView) []ForestPaperView {
@@ -1037,7 +1071,11 @@ func readSearchIndexGen(ctx context.Context, db *store.DB) (string, error) {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", errs.Wrap(errs.CodeInternal, "read active embedding model", err)
 	}
-	return gens["paper_fts_gen"] + ":" + gens["paper_body_fts_gen"] + ":" + gens["embeddings_gen"] + ":" + activeModel, nil
+	semFlag := "0"
+	if pipeline.IsSemanticEnabled(ctx, db.Reader()) {
+		semFlag = "1"
+	}
+	return gens["paper_fts_gen"] + ":" + gens["paper_body_fts_gen"] + ":" + gens["embeddings_gen"] + ":" + activeModel + ":sem" + semFlag, nil
 }
 
 func checkEmptyBudget(out any, maxBytes int) error {

@@ -794,3 +794,113 @@ func TestSearchOpsPrivacyRecheckPreservesSnippetDetailAlignment(t *testing.T) {
 		t.Fatalf("forest mode leaked private paper: %+v", fOut.Forest)
 	}
 }
+
+type bulkySnippetBackend struct {
+	staleSearchBackend
+	hits []search.PaperHit
+}
+
+func (b *bulkySnippetBackend) SearchPapers(_ context.Context, req search.PaperSearchRequest) (*search.PaperSearchResult, error) {
+	end := min(req.Offset+req.Limit, len(b.hits))
+	start := min(req.Offset, len(b.hits))
+	return &search.PaperSearchResult{
+		Hits:              b.hits[start:end],
+		Total:             len(b.hits),
+		SemanticAvailable: true,
+	}, nil
+}
+
+// TestSearchOpsPaperBudgetSnippetDowngradeAndSemanticCursorInvalidation verifies:
+//   - Minor 10: mode="papers" strips bulky snippets under a tight byte budget
+//     instead of failing with BudgetTooSmall;
+//   - P2-18: toggling settings['indexing.semantic_enabled'] invalidates cursors.
+func TestSearchOpsPaperBudgetSnippetDowngradeAndSemanticCursorInvalidation(t *testing.T) {
+	ctx := t.Context()
+	seeded := testkit.VisibilityFixture(t)
+	p1 := seeded.Papers[0].Paper
+	p2 := seeded.Papers[1].Paper
+
+	bulkySnippet := strings.Repeat("tablecellvalue ", 200)
+	stub := &bulkySnippetBackend{
+		hits: []search.PaperHit{
+			{
+				PaperID:  p1.ID,
+				Title:    p1.Title,
+				Score:    0.9,
+				Snippets: []search.Snippet{{Text: bulkySnippet}},
+			},
+			{
+				PaperID:  p2.ID,
+				Title:    p2.Title,
+				Score:    0.8,
+				Snippets: []search.Snippet{{Text: bulkySnippet}},
+			},
+		},
+	}
+
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{Searcher: stub, DB: seeded.DB, LibraryDir: seeded.LibraryDir}); err != nil {
+		t.Fatalf("RegisterSearch: %v", err)
+	}
+	caller := localOwnerCaller()
+
+	// 1. Minor 10: budget fits metadata-only hit (~400 bytes) but NOT bulky 3KB snippet ->
+	// must downgrade by stripping snippets and emit truncatedByBudget instead of erroring.
+	res, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query:  "LongTable",
+		Page:   op.Page{Limit: 2},
+		Budget: op.Budget{MaxBytes: 600},
+	}))
+	if err != nil {
+		t.Fatalf("Minor 10 expected snippet downgrade under tight budget, got error: %v", err)
+	}
+	var out ops.PaperSearchOut
+	if err := json.Unmarshal(res.JSON, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Data) == 0 {
+		t.Fatalf("expected at least 1 hit after snippet downgrade, got %+v", out)
+	}
+	if len(out.Data[0].Snippets) != 0 {
+		t.Fatalf("expected snippets stripped on budget downgrade, got %+v", out.Data[0].Snippets)
+	}
+	hasTrunc := false
+	for _, w := range out.Warnings {
+		if w.Code == errs.CodeTruncatedByBudget {
+			hasTrunc = true
+		}
+	}
+	if !hasTrunc {
+		t.Fatalf("expected truncatedByBudget warning on snippet downgrade, got %+v", out.Warnings)
+	}
+
+	// 2. P2-18: cursor obtained with semantic enabled must become invalid once
+	// settings['indexing.semantic_enabled'] is toggled to false.
+	resPage1, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "LongTable",
+		Page:  op.Page{Limit: 1},
+	}))
+	if err != nil {
+		t.Fatalf("page 1: %v", err)
+	}
+	var out1 ops.PaperSearchOut
+	if err := json.Unmarshal(resPage1.JSON, &out1); err != nil {
+		t.Fatal(err)
+	}
+	if out1.NextCursor == "" {
+		t.Fatalf("expected non-empty NextCursor from page 1")
+	}
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `
+		INSERT INTO settings(key, value) VALUES ('indexing.semantic_enabled', 'false')
+		ON CONFLICT(key) DO UPDATE SET value = 'false'
+	`); err != nil {
+		t.Fatalf("toggle semantic_enabled: %v", err)
+	}
+	_, err = reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query: "LongTable",
+		Page:  op.Page{Limit: 1, Cursor: out1.NextCursor},
+	}))
+	if err == nil {
+		t.Fatalf("P2-18: expected cursor invalidation after toggling indexing.semantic_enabled")
+	}
+}

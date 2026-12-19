@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 
@@ -103,6 +104,61 @@ func (s *Searcher) loadPaperDocsForL2(ctx context.Context, paperIDs []string, ex
 	return out, nil
 }
 
+type paperTitleAbstract struct {
+	paperID  string
+	title    string
+	abstract string
+}
+
+// loadPaperTitleAbstractForL2 batch-loads title and abstract for all L1
+// candidates so unparsed papers (no paper_docs row) participate fairly in L2
+// BM25 scoring alongside parsed papers (P1-3).
+func (s *Searcher) loadPaperTitleAbstractForL2(ctx context.Context, paperIDs []string, excludePrivate bool) ([]paperTitleAbstract, error) {
+	if len(paperIDs) == 0 {
+		return nil, nil
+	}
+	privClause := ""
+	if excludePrivate {
+		privClause = " AND private = 0"
+	}
+	out := make([]paperTitleAbstract, 0, len(paperIDs))
+	const batchSize = 400
+	for start := 0; start < len(paperIDs); start += batchSize {
+		end := min(start+batchSize, len(paperIDs))
+		part := paperIDs[start:end]
+		placeholders := strings.Repeat("?,", len(part)-1) + "?"
+		args := make([]any, len(part))
+		for i, id := range part {
+			args[i] = id
+		}
+		rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+			SELECT id, COALESCE(title, ''), COALESCE(abstract, '')
+			FROM papers
+			WHERE id IN (%s) AND deleted_at IS NULL%s`, placeholders, privClause), args...)
+		if err != nil {
+			return nil, fmt.Errorf("search: query title/abstract for L2: %w", err)
+		}
+		for rows.Next() {
+			var mt paperTitleAbstract
+			if err := rows.Scan(&mt.paperID, &mt.title, &mt.abstract); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("search: scan title/abstract for L2: %w", err)
+			}
+			mt.title = strings.TrimSpace(mt.title)
+			mt.abstract = strings.TrimSpace(mt.abstract)
+			if mt.title != "" || mt.abstract != "" {
+				out = append(out, mt)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("search: iterate title/abstract for L2: %w", err)
+		}
+		rows.Close()
+	}
+	return out, nil
+}
+
 // loadDecodedLayoutsBySeq lazily fetches and decompresses layout_z ONLY for
 // the attachments actually displayed on the current page (or top-10 forest / grep hits).
 func (s *Searcher) loadDecodedLayoutsBySeq(ctx context.Context, seqs []int64) (map[int64][]docjson.LayoutBlock, error) {
@@ -148,8 +204,9 @@ func (s *Searcher) loadDecodedLayoutsBySeq(ctx context.Context, seqs []int64) (m
 			}
 			layout, err := paperdoc.DecodeLayout(raw)
 			if err != nil {
-				rows.Close()
-				return nil, fmt.Errorf("search: decode layout_z seq=%d: %w", seq, err)
+				// P2-11: skip corrupt layout_z row with log instead of failing search.
+				slog.Warn("search: skipping corrupt paper_docs layout_z", "seq", seq, "err", err)
+				continue
 			}
 			out[seq] = layout
 		}
@@ -414,6 +471,27 @@ func (s *Searcher) loadAllPaperAttachments(ctx context.Context, paperIDs []strin
 	return out, nil
 }
 
+// findLeadContentOutlineNode returns the first Abstract or Introduction section
+// node in outline_json (skipping Front Matter / References) so pure-semantic
+// fallbacks start in meaningful body prose instead of page-0 author headers.
+func findLeadContentOutlineNode(nodes []docjson.OutlineNode) *docjson.OutlineNode {
+	var introNode *docjson.OutlineNode
+	for i := range nodes {
+		n := &nodes[i]
+		if n.Kind == docjson.OutlineKindRefs || n.Len <= 0 {
+			continue
+		}
+		low := strings.ToLower(strings.TrimSpace(n.Title))
+		if strings.Contains(low, "abstract") || strings.Contains(low, "摘要") {
+			return n
+		}
+		if introNode == nil && (strings.Contains(low, "introduction") || strings.Contains(low, "引言") || strings.Contains(low, "绪论")) {
+			introNode = n
+		}
+	}
+	return introNode
+}
+
 func findMainPDFAttachment(atts []model.Attachment) (model.Attachment, bool) {
 	for _, a := range atts {
 		if a.Role == "main" && a.ContentType == "application/pdf" {
@@ -558,6 +636,7 @@ func (s *Searcher) buildPageSnippetsForPaper(
 	anns []paperAnnotationRow,
 	attByID map[string]model.Attachment,
 	mainAttID string,
+	paperAbstract string,
 	l2 *l2Result,
 	terms []HighlightTerm,
 	semanticFallback bool,
@@ -712,83 +791,126 @@ func (s *Searcher) buildPageSnippetsForPaper(
 		})
 	}
 
-	if len(cands) == 0 && semanticFallback && len(docs) > 0 {
-		// Pure semantic hit with no lexical overlap in body/notes/annotations:
-		// surface up to maxPaperSnippets grounded non-heading body blocks
-		// respecting per-page-cap=1 and reference-span exclusion.
+	if len(cands) == 0 && semanticFallback && (len(docs) > 0 || strings.TrimSpace(paperAbstract) != "") {
+		// Pure semantic hit with no lexical overlap in body/notes/annotations (§3.5 / P2-14):
+		//  1. Surface curated papers.abstract first (OpenViking L0 style) so callers
+		//     never see page-0 author/affiliation headers as the lead excerpt.
+		//  2. Also surface grounded non-heading body block(s) prioritizing the
+		//     Abstract/Introduction section from outline_json, respecting refSpans
+		//     and per-page-cap=1 so PDF jump locators remain available.
+		absTrim := strings.TrimSpace(paperAbstract)
+		if absTrim != "" {
+			orderSeq++
+			cands = append(cands, snippetCandidate{
+				score: 2.0,
+				order: orderSeq,
+				snip:  BuildSnippet(absTrim, terms, s.snippetMaxRunes),
+				detail: SnippetDetail{
+					Kind:    "abstract",
+					Section: "Abstract",
+				},
+			})
+		}
+
 		type fallbackPageKey struct {
 			attID string
 			page  int
 		}
 		seenFallbackPages := make(map[fallbackPageKey]bool, maxPaperSnippets)
 		for _, doc := range docs {
-			if len(doc.text) == 0 {
+			if len(doc.text) == 0 || len(cands) >= maxPaperSnippets {
 				continue
 			}
 			layout := layoutsBySeq[doc.seq]
 			refSpans := collectRefByteSpans(doc.outline.Nodes)
 			lines := strings.Split(doc.text, "\n")
+
+			// Compute byte offsets for each line once.
+			lineOffs := make([]int, len(lines))
 			off := 0
 			for idx, line := range lines {
-				trimmed := strings.TrimSpace(line)
-				lineOff := off
+				lineOffs[idx] = off
 				off += len(line) + 1
-				if trimmed == "" || byteOffsetInSpans(lineOff, refSpans) {
-					continue
-				}
-				var lb *docjson.LayoutBlock
-				pageIdx := 0
-				if idx < len(layout) {
-					lb = &layout[idx]
-					pageIdx = lb.Page
-					if lb.Type == docjson.BlockHeading || lb.Type == docjson.BlockReference {
+			}
+
+			// Prefer scanning starting from an Abstract or Introduction section node
+			// when present so author/affiliation lines in Front Matter are skipped.
+			startOff := 0
+			if leadNode := findLeadContentOutlineNode(doc.outline.Nodes); leadNode != nil {
+				startOff = leadNode.Off
+			}
+
+			emitPass := func(minOff int) error {
+				for idx, line := range lines {
+					if len(cands) >= maxPaperSnippets {
+						return nil
+					}
+					lineOff := lineOffs[idx]
+					if lineOff < minOff {
 						continue
 					}
-				} else if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
-					pageIdx = nd.Pages[0]
+					trimmed := strings.TrimSpace(line)
+					if trimmed == "" || byteOffsetInSpans(lineOff, refSpans) {
+						continue
+					}
+					var lb *docjson.LayoutBlock
+					pageIdx := 0
+					if idx < len(layout) {
+						lb = &layout[idx]
+						pageIdx = lb.Page
+						if lb.Type == docjson.BlockHeading || lb.Type == docjson.BlockTitle || lb.Type == docjson.BlockReference {
+							continue
+						}
+					} else if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
+						pageIdx = nd.Pages[0]
+					}
+					pk := fallbackPageKey{attID: doc.attachmentID, page: pageIdx}
+					if seenFallbackPages[pk] {
+						continue
+					}
+					blk := scoredBlock{
+						lineIdx: idx,
+						byteOff: lineOff,
+						byteLen: len(line),
+					}
+					snip := s.buildBlockSnippet(doc, blk, layout, terms)
+					kind := "text"
+					if lb != nil && lb.Type != "" {
+						kind = lb.Type
+					}
+					secID, secTitle := "", ""
+					if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
+						secID = nd.ID
+						secTitle = nd.Title
+					}
+					suppFile, err := resolveSuppFile(doc.attachmentID)
+					if err != nil {
+						return err
+					}
+					seenFallbackPages[pk] = true
+					orderSeq++
+					cands = append(cands, snippetCandidate{
+						score: 1.0 / float64(len(cands)+1),
+						order: orderSeq,
+						snip:  snip,
+						detail: SnippetDetail{
+							AttachmentID: doc.attachmentID,
+							SectionID:    secID,
+							Kind:         kind,
+							Section:      secTitle,
+							File:         suppFile,
+						},
+					})
 				}
-				pk := fallbackPageKey{attID: doc.attachmentID, page: pageIdx}
-				if seenFallbackPages[pk] {
-					continue
-				}
-				blk := scoredBlock{
-					lineIdx: idx,
-					byteOff: lineOff,
-					byteLen: len(line),
-				}
-				snip := s.buildBlockSnippet(doc, blk, layout, terms)
-				kind := "text"
-				if lb != nil && lb.Type != "" {
-					kind = lb.Type
-				}
-				secID, secTitle := "", ""
-				if nd := findInnermostNode(doc.outline.Nodes, lineOff); nd != nil {
-					secID = nd.ID
-					secTitle = nd.Title
-				}
-				suppFile, err := resolveSuppFile(doc.attachmentID)
-				if err != nil {
+				return nil
+			}
+			if err := emitPass(startOff); err != nil {
+				return nil, nil, err
+			}
+			if startOff > 0 && len(cands) < maxPaperSnippets {
+				if err := emitPass(0); err != nil {
 					return nil, nil, err
 				}
-				seenFallbackPages[pk] = true
-				cands = append(cands, snippetCandidate{
-					score: 1.0 / float64(len(cands)+1),
-					order: len(cands) + 1,
-					snip:  snip,
-					detail: SnippetDetail{
-						AttachmentID: doc.attachmentID,
-						SectionID:    secID,
-						Kind:         kind,
-						Section:      secTitle,
-						File:         suppFile,
-					},
-				})
-				if len(cands) >= maxPaperSnippets {
-					break
-				}
-			}
-			if len(cands) >= maxPaperSnippets {
-				break
 			}
 		}
 	}
