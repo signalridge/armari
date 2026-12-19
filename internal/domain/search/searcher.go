@@ -212,13 +212,17 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		return nil, err
 	}
 
-	// 5-way weighted RRF fusion: meta(1.0), body-AND(1.0), body-NEAR(1.0), vec(0.7), L2(1.0).
+	// 5-way weighted RRF fusion: meta(1.0), body-AND(0.35), body-NEAR(0.35), vec(0.7), L2(2.0).
+	// When DisableKeyword is true (pure semantic mode), omit lexical L2 from ranking
+	// while still retaining loaded docs for snippet hydration.
 	lists := []weightedPaperList{
 		{weight: rrfWeightMeta, ids: hitPaperIDs(l1.metaHits)},
 		{weight: rrfWeightBodyAND, ids: hitPaperIDs(l1.bodyANDHits)},
 		{weight: rrfWeightBodyNEAR, ids: hitPaperIDs(l1.bodyNEARHits)},
 		{weight: rrfWeightVec, ids: hitPaperIDs(l1.vecHits)},
-		{weight: rrfWeightL2, ids: l2.rankedIDs},
+	}
+	if !req.DisableKeyword {
+		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
 	}
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,
@@ -324,7 +328,9 @@ func (s *Searcher) searchPapersMulti(
 	if err != nil {
 		return nil, err
 	}
-	lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
+	if !req.DisableKeyword {
+		lists = append(lists, weightedPaperList{weight: rrfWeightL2, ids: l2.rankedIDs})
+	}
 
 	return s.finalizePaperSearch(
 		ctx, req, mode, limit, offset,

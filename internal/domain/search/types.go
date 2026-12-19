@@ -17,12 +17,16 @@ const (
 	// rrfK is the constant k in RRF score w / (k + rank) (Spec §5.3).
 	rrfK = 60.0
 
-	// Default RRF weights across the five paper-level retrieval legs (Spec §5.3).
+	// Calibrated RRF weights across the five paper-level retrieval legs (Spec §5.3).
+	// Whole-doc body-AND and body-NEAR serve primarily as wide L1 recall generators
+	// (0.35 each = 0.70 combined doc-level prior), while L2 block-level BM25 MaxP
+	// carries 2.0 weight so single-paragraph co-occurrence is not outvoted by
+	// whole-document length bias on shorter distractors.
 	rrfWeightMeta     = 1.0
-	rrfWeightBodyAND  = 1.0
-	rrfWeightBodyNEAR = 1.0
+	rrfWeightBodyAND  = 0.35
+	rrfWeightBodyNEAR = 0.35
 	rrfWeightVec      = 0.7
-	rrfWeightL2       = 1.0
+	rrfWeightL2       = 2.0
 
 	// topKPerPath is the number of top candidates taken from each L1 retrieval path.
 	topKPerPath = 200

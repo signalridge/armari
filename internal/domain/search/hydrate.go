@@ -757,8 +757,8 @@ func (s *Searcher) buildPageSnippetsForPaper(
 					return nil, nil, err
 				}
 				cands = append(cands, snippetCandidate{
-					score: 1,
-					order: 1,
+					score: 1.0 / float64(len(cands)+1),
+					order: len(cands) + 1,
 					snip:  snip,
 					detail: SnippetDetail{
 						AttachmentID: doc.attachmentID,
@@ -768,9 +768,11 @@ func (s *Searcher) buildPageSnippetsForPaper(
 						File:         suppFile,
 					},
 				})
-				break
+				if len(cands) >= maxPaperSnippets {
+					break
+				}
 			}
-			if len(cands) > 0 {
+			if len(cands) >= maxPaperSnippets {
 				break
 			}
 		}
