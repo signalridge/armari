@@ -13,13 +13,21 @@ import (
 const (
 	pdfiumBitmapBGRA  = 4
 	pdfiumRenderAnnot = 0x01
+	minRenderCropPts  = 1.0
+)
+
+// Sentinel errors returned by RenderPagePNG for invalid caller arguments so
+// callers can classify 400 InvalidArgument without fragile substring matching (P2-24).
+var (
+	ErrInvalidPage = errors.New("pdftext: invalid page")
+	ErrInvalidCrop = errors.New("pdftext: invalid crop")
 )
 
 // RenderPagePNG renders a single 1-based page (or optional top-left crop) to
 // PNG bytes using PDFium WASM bitmap rendering.
 func (e *inProcessPDFium) RenderPagePNG(ctx context.Context, path string, opts RenderOptions) (RenderResult, error) {
 	if opts.Page <= 0 {
-		return RenderResult{}, errors.New("render page: page must be >= 1")
+		return RenderResult{}, fmt.Errorf("%w: page must be >= 1", ErrInvalidPage)
 	}
 	doc, err := e.open(ctx, path)
 	if err != nil {
@@ -62,7 +70,7 @@ func (d *inProcessDocument) renderPagePNG(ctx context.Context, opts RenderOption
 	pageCount := int(int32(cntRes[0]))
 	pageIdx := opts.Page - 1
 	if pageIdx < 0 || pageIdx >= pageCount {
-		return RenderResult{}, fmt.Errorf("render page %d: out of range (1..%d)", opts.Page, pageCount)
+		return RenderResult{}, fmt.Errorf("%w: page %d out of range (1..%d)", ErrInvalidPage, opts.Page, pageCount)
 	}
 
 	sizePtr, err := d.eng.alloc(ctx, 8)
@@ -105,8 +113,9 @@ func (d *inProcessDocument) renderPagePNG(ctx context.Context, opts RenderOption
 		cropY1 = clampFloat(opts.Crop.Y1, 0, pageH)
 		cropX2 = clampFloat(opts.Crop.X2, 0, pageW)
 		cropY2 = clampFloat(opts.Crop.Y2, 0, pageH)
-		if cropX2 <= cropX1 || cropY2 <= cropY1 {
-			return RenderResult{}, fmt.Errorf("render page %d: invalid empty crop [%.1f,%.1f,%.1f,%.1f]", opts.Page, opts.Crop.X1, opts.Crop.Y1, opts.Crop.X2, opts.Crop.Y2)
+		if cropX2-cropX1 < minRenderCropPts || cropY2-cropY1 < minRenderCropPts {
+			return RenderResult{}, fmt.Errorf("%w: page %d crop [%.2f,%.2f,%.2f,%.2f] must be at least %.0fpt x %.0fpt",
+				ErrInvalidCrop, opts.Page, opts.Crop.X1, opts.Crop.Y1, opts.Crop.X2, opts.Crop.Y2, minRenderCropPts, minRenderCropPts)
 		}
 	}
 

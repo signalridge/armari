@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -254,6 +255,11 @@ func Open(ctx context.Context, dataDir string, opts Options) (*DB, error) {
 		appVersion = defaultAppVersion
 	}
 
+	// P2-20: prune pre-migration backups older than 7 days and log an actionable
+	// VACUUM hint when SQLite freelist exceeds 50% of total pages.
+	cleanupStaleMigrationBackups(dbPath, time.Now())
+	logHighFreelistHint(ctx, reader, dbPath)
+
 	unlockOnErr = false
 	return &DB{
 		dataDir:           absDataDir,
@@ -497,6 +503,49 @@ func (db *DB) OpenReadPool(ctx context.Context, cacheKiB, maxConns int) (*sql.DB
 		return nil, fmt.Errorf("store: ping read pool: %w", err)
 	}
 	return pool, nil
+}
+
+const staleMigrationBackupAge = 7 * 24 * time.Hour
+
+func cleanupStaleMigrationBackups(dbPath string, now time.Time) {
+	matches, err := filepath.Glob(dbPath + ".pre-v*-to-v*.bak")
+	if err != nil {
+		return
+	}
+	for _, p := range matches {
+		info, err := os.Stat(p)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		if now.Sub(info.ModTime()) >= staleMigrationBackupAge {
+			if err := os.Remove(p); err == nil {
+				slog.Info("store: pruned stale pre-migration backup", "path", p, "age_days", int(now.Sub(info.ModTime()).Hours()/24))
+			}
+		}
+	}
+}
+
+func logHighFreelistHint(ctx context.Context, r *sql.DB, dbPath string) {
+	if r == nil {
+		return
+	}
+	var pageCount, freelistCount, pageSize int64
+	if err := r.QueryRowContext(ctx, `PRAGMA page_count`).Scan(&pageCount); err != nil || pageCount <= 1000 {
+		return
+	}
+	if err := r.QueryRowContext(ctx, `PRAGMA freelist_count`).Scan(&freelistCount); err != nil || freelistCount*2 <= pageCount {
+		return
+	}
+	if err := r.QueryRowContext(ctx, `PRAGMA page_size`).Scan(&pageSize); err != nil || pageSize <= 0 {
+		pageSize = 4096
+	}
+	reclaimMB := (freelistCount * pageSize) / (1024 * 1024)
+	slog.Info(
+		"store: database has high freelist ratio; consider offline VACUUM to reclaim disk space",
+		"db", dbPath,
+		"freelist_pct", int(freelistCount*100/pageCount),
+		"reclaimable_mb", reclaimMB,
+	)
 }
 
 // DataDir returns the absolute path to the data directory.

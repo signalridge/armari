@@ -438,6 +438,12 @@ func (e *PDFiumExtractor) callSlot(callCtx context.Context, slot *workerSlot, re
 			if res.resp.ErrNotFnd {
 				return workerResponse{}, fmt.Errorf("%s: %w", res.resp.Error, os.ErrNotExist)
 			}
+			switch res.resp.ErrCode {
+			case "invalid_page":
+				return workerResponse{}, fmt.Errorf("%s: %w", res.resp.Error, ErrInvalidPage)
+			case "invalid_crop":
+				return workerResponse{}, fmt.Errorf("%s: %w", res.resp.Error, ErrInvalidCrop)
+			}
 			return workerResponse{}, errors.New(res.resp.Error)
 		}
 		return res.resp, nil

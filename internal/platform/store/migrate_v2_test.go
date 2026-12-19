@@ -2,7 +2,12 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestMigrateV1ToV2_PreservesUserDataSetsFlagsAndCascadeCleansFTS(t *testing.T) {
@@ -121,5 +126,90 @@ func TestMigrateV1ToV2_PreservesUserDataSetsFlagsAndCascadeCleansFTS(t *testing.
 	var annRows int
 	if err := dbB2.Reader().QueryRowContext(ctx, `SELECT count(*) FROM settings WHERE key = 'index.annotations_fts_backfill_v2'`).Scan(&annRows); err != nil || annRows != 0 {
 		t.Fatalf("expected no annotation backfill flag on corpus without annotations, count=%d err=%v", annRows, err)
+	}
+}
+
+func TestRestoreV1BackupDoesNotDisableSemanticSearch(t *testing.T) {
+	ctx := context.Background()
+	baseSQL := defaultInitSQL(t)
+	v1FS := initSQLWithBody(baseSQL)
+
+	srcData := t.TempDir()
+	srcLib := t.TempDir()
+	db1, err := Open(ctx, srcData, Options{Migrations: v1FS})
+	if err != nil {
+		t.Fatalf("Open v1: %v", err)
+	}
+	if _, err := db1.Writer().ExecContext(ctx, `
+		INSERT INTO papers(id, seq, status, type, title, added_at, updated_at)
+		VALUES ('p-v1-bkp', 1, 'ok', 'article', 'Backed Up Paper', 1000, 1000)
+	`); err != nil {
+		_ = db1.Close()
+		t.Fatal(err)
+	}
+	bkpDir := filepath.Join(t.TempDir(), "bkp-v1")
+	if _, err := db1.Backup(ctx, BackupOptions{DestDir: bkpDir, LibraryDir: srcLib}); err != nil {
+		_ = db1.Close()
+		t.Fatalf("Backup v1: %v", err)
+	}
+	_ = db1.Close()
+
+	// Restore v1 backup with v2 binary (0002 migration sees 0 embeddings because Backup cleared derived tables).
+	restoredData := filepath.Join(t.TempDir(), "restored")
+	restoredLib := filepath.Join(t.TempDir(), "restored-lib")
+	if err := Restore(ctx, bkpDir, restoredData, RestoreOptions{LibraryDir: restoredLib}); err != nil {
+		t.Fatalf("Restore v1 backup: %v", err)
+	}
+
+	db2, err := Open(ctx, restoredData, Options{})
+	if err != nil {
+		t.Fatalf("Open restored v2: %v", err)
+	}
+	defer db2.Close()
+
+	var semVal string
+	err = db2.Reader().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'indexing.semantic_enabled'`).Scan(&semVal)
+	if err == nil && semVal == "false" {
+		t.Fatalf("P1-11: restoring v1 backup silently set indexing.semantic_enabled='false'")
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("query indexing.semantic_enabled: %v", err)
+	}
+}
+
+func TestCleanupStalePreMigrationBackupAfterSevenDays(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := Open(ctx, dir, Options{})
+	if err != nil {
+		t.Fatalf("Open initial: %v", err)
+	}
+	dbPath := db.DBPath()
+	_ = db.Close()
+
+	oldBak := dbPath + ".pre-v1-to-v2.bak"
+	freshBak := dbPath + ".pre-v2-to-v3.bak"
+	if err := os.WriteFile(oldBak, []byte("old-backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(freshBak, []byte("fresh-backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	eightDaysAgo := time.Now().Add(-8 * 24 * time.Hour)
+	if err := os.Chtimes(oldBak, eightDaysAgo, eightDaysAgo); err != nil {
+		t.Fatal(err)
+	}
+
+	db2, err := Open(ctx, dir, Options{})
+	if err != nil {
+		t.Fatalf("Open second: %v", err)
+	}
+	defer db2.Close()
+
+	if _, err := os.Stat(oldBak); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("P2-20: expected >7-day pre-migration backup %s to be cleaned up, stat err=%v", oldBak, err)
+	}
+	if _, err := os.Stat(freshBak); err != nil {
+		t.Fatalf("P2-20: expected fresh (<7-day) pre-migration backup %s to be preserved, stat err=%v", freshBak, err)
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
+	"github.com/signalridge/armari/internal/testkit"
 )
 
 func TestPaperRender_ManagedCropLinkedRemoteDesktopOffAndSymlinkGuard(t *testing.T) {
@@ -267,5 +268,52 @@ func TestPaperRender_ManagedCropLinkedRemoteDesktopOffAndSymlinkGuard(t *testing
 	})
 	if _, err := reg.Invoke(ctx, remoteHTTP, "paper.render", rawPriv); !errors.Is(err, errs.New(errs.CodeNotFound, "")) {
 		t.Fatalf("remote private paper.render err = %v, want CodeNotFound", err)
+	}
+
+	// 9. P2-24: sub-point crop (< 1pt width or height) MUST be rejected with CodeInvalidArgument
+	// before reaching PDFium (preventing sizeX/sizeY int32 overflow).
+	rawTinyCrop, _ := json.Marshal(ops.PaperRenderIn{
+		Paper: op.Selector{ID: pubPaper.ID},
+		Page:  1,
+		Crop:  &ops.RenderCropIn{X1: 10, Y1: 10, X2: 10.0001, Y2: 20},
+	})
+	if _, err := reg.Invoke(ctx, localMCP, "paper.render", rawTinyCrop); !errors.Is(err, errs.New(errs.CodeInvalidArgument, "")) {
+		t.Fatalf("P2-24 tiny crop err = %v, want CodeInvalidArgument", err)
+	}
+}
+
+type stubErrRenderer struct{ err error }
+
+func (s stubErrRenderer) RenderPagePNG(context.Context, string, pdftext.RenderOptions) (pdftext.RenderResult, error) {
+	return pdftext.RenderResult{}, s.err
+}
+
+func TestPaperRender_P224_ErrorClassificationUsesSentinelsNotCropSubstring(t *testing.T) {
+	ctx := t.Context()
+	seeded := testkit.VisibilityFixture(t)
+	pub := seeded.Papers[0].Paper
+
+	// An internal error whose message contains the word "crop" (e.g. a filename
+	// "/tmp/crop_study.pdf") MUST map to CodeInternal, NOT CodeInvalidArgument!
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{
+		DB:           seeded.DB,
+		LibraryDir:   seeded.LibraryDir,
+		PageRenderer: stubErrRenderer{err: errors.New("pdfium crash reading /tmp/crop_study.pdf")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	caller := op.Caller{
+		Transport:    op.TransportCLI,
+		Locality:     op.LocalityLocal,
+		LibraryID:    "default",
+		Principal:    "owner",
+		Scopes:       op.NewScopes(op.ScopeRead, op.ScopeContent),
+		AllowPrivate: true,
+	}
+	raw, _ := json.Marshal(ops.PaperRenderIn{Paper: op.Selector{ID: pub.ID}, Page: 1})
+	_, err := reg.Invoke(ctx, caller, "paper.render", raw)
+	if !errors.Is(err, errs.New(errs.CodeInternal, "")) {
+		t.Fatalf("P2-24: internal error containing 'crop' misclassified as %v, want CodeInternal", err)
 	}
 }

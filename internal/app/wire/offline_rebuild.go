@@ -3,6 +3,7 @@ package wire
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -51,9 +52,13 @@ type OfflineRebuildOptions struct {
 	// ExcludeVenues lists venue tokens (case-insensitive substring match against
 	// papers.venue / papers.venue_short) skipped during parsing and embedding.
 	ExcludeVenues []string
-	// DropDerived clears derived index tables (paper_docs, paper_body_fts,
-	// paper_embeddings, cloud_parse_jobs) and runs VACUUM before rebuilding.
+	// DropDerived clears builtin derived index rows (preserving paid cloud parses
+	// and cloud_parse_jobs), clears paper_embeddings & pending parse/chunk jobs,
+	// and runs VACUUM before rebuilding. Interrupted --drop-derived runs resume
+	// safely without wiping progress a second time.
 	DropDerived bool
+	// RetryFailed re-attempts attachments whose existing paper_docs row has status='failed'.
+	RetryFailed bool
 	// Semantic overrides per-library settings['indexing.semantic_enabled'] when non-nil.
 	// When nil, the existing DB setting is honored.
 	Semantic *bool
@@ -182,39 +187,87 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 	}
 	rep.SemanticEnabled = pipeline.IsSemanticEnabled(ctx, db.Reader())
 
-	// 2. Optional --drop-derived: clear derived tables and reclaim freed pages.
+	// 2. Optional --drop-derived: clear builtin derived rows and reclaim freed pages
+	// (guarded by settings['offline_rebuild.drop_in_progress'] so crash-resumed
+	// runs with --drop-derived do not wipe progress a second time, P2-3 + P2-4).
 	if opts.DropDerived {
-		if err := dropDerivedForOfflineRebuild(ctx, db); err != nil {
+		dropped, err := dropDerivedForOfflineRebuild(ctx, db)
+		if err != nil {
 			return rep, err
 		}
+		rep.DroppedDerived = dropped
+	}
+
+	// 2b. Persist/read venue exclusions so resumed offline runs and online
+	// reconciliation share the exact same exclusion list (P2-4).
+	excludes := normalizeVenueExcludes(opts.ExcludeVenues)
+	if len(excludes) > 0 {
+		rawEx, mErr := json.Marshal(excludes)
+		if mErr != nil {
+			return rep, fmt.Errorf("offline rebuild: marshal excluded venues: %w", mErr)
+		}
+		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+			_, txErr := tx.ExecContext(ctx, `
+				INSERT INTO settings(key, value) VALUES (?, ?)
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value
+			`, pipeline.SettingExcludedVenues, string(rawEx))
+			return txErr
+		}); err != nil {
+			return rep, fmt.Errorf("offline rebuild: persist excluded venues: %w", err)
+		}
+	} else if opts.DropDerived {
+		_ = db.WithTx(ctx, func(tx *sql.Tx) error {
+			_, txErr := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, pipeline.SettingExcludedVenues)
+			return txErr
+		})
+	} else {
+		excludes = pipeline.ReadExcludedVenues(ctx, db.Reader())
 	}
 
 	// 3. Collect candidate PDF attachments and filter excluded venues / already-fresh docs.
-	excludes := normalizeVenueExcludes(opts.ExcludeVenues)
 	cands, err := loadOfflineCandidates(ctx, db.Reader())
 	if err != nil {
 		return rep, err
 	}
 	rep.TotalAttachments = len(cands)
 
+	// P2-6: open os.Root(LibraryDir) ONCE instead of per-attachment (avoids 116k NFS roundtrips).
+	var libRoot *os.Root
+	if libDir := strings.TrimSpace(opts.LibraryDir); libDir != "" {
+		if r, rErr := os.OpenRoot(libDir); rErr == nil {
+			libRoot = r
+			defer func() { _ = libRoot.Close() }()
+		}
+	}
+
 	work := make([]offlineParseJob, 0, len(cands))
-	for _, c := range cands {
+	for i, c := range cands {
+		if opts.Progress != nil && i > 0 && i%5000 == 0 {
+			opts.Progress(OfflineRebuildProgress{
+				Stage:      "scan",
+				Done:       i,
+				Total:      len(cands),
+				ElapsedSec: time.Since(start).Seconds(),
+			})
+		}
 		if matchesExcludedVenue(c.venue, c.venueShort, excludes) {
 			rep.SkippedExcluded++
 			continue
 		}
-		if !opts.DropDerived && isFreshPaperDoc(c) {
+		if isFreshPaperDoc(c, opts.RetryFailed) {
 			rep.SkippedFresh++
 			continue
 		}
-		absPath, ok := resolveOfflineAttachmentPath(c.linkMode, c.path, opts.LibraryDir)
+		absPath, ok := resolveOfflineAttachmentPath(c.linkMode, c.path, opts.LibraryDir, libRoot)
 		if !ok {
 			rep.SkippedMissing++
 			continue
 		}
-		if info, statErr := os.Stat(absPath); statErr != nil || info.IsDir() {
-			rep.SkippedMissing++
-			continue
+		if c.linkMode == "linked" {
+			if info, statErr := os.Stat(absPath); statErr != nil || info.IsDir() {
+				rep.SkippedMissing++
+				continue
+			}
 		}
 		work = append(work, offlineParseJob{cand: c, absPath: absPath})
 	}
@@ -257,34 +310,78 @@ func RunOfflineRebuild(ctx context.Context, opts OfflineRebuildOptions) (Offline
 		}
 	}
 
+	// Clear crash-resume drop marker once the rebuild finishes completely.
+	if opts.DropDerived {
+		_ = db.WithTx(ctx, func(tx *sql.Tx) error {
+			_, txErr := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settingOfflineDropInProgress)
+			return txErr
+		})
+	}
+
 	rep.ElapsedMS = time.Since(start).Milliseconds()
 	return rep, nil
 }
 
-func dropDerivedForOfflineRebuild(ctx context.Context, db *store.DB) error {
+const settingOfflineDropInProgress = "offline_rebuild.drop_in_progress"
+
+func dropDerivedForOfflineRebuild(ctx context.Context, db *store.DB) (bool, error) {
+	// P2-4: if an earlier --drop-derived run was interrupted mid-rebuild, skip
+	// re-wiping so re-running the same command resumes cleanly.
+	var inProg string
+	if err := db.Reader().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, settingOfflineDropInProgress).Scan(&inProg); err == nil && inProg == "1" {
+		return false, nil
+	}
+
 	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs`); err != nil {
-			return fmt.Errorf("clear paper_docs: %w", err)
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO settings(key, value) VALUES (?, '1')
+			ON CONFLICT(key) DO UPDATE SET value = '1'
+		`, settingOfflineDropInProgress); err != nil {
+			return fmt.Errorf("mark drop in progress: %w", err)
 		}
-		if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
-			return fmt.Errorf("clear paper_body_fts: %w", err)
+
+		// P2-3: preserve paid cloud/external parser results (mineru, grobid, docling,
+		// paddleocr) and NEVER clear cloud_parse_jobs.
+		var cloudCount int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE parser <> ?`, parse.BuiltinName).Scan(&cloudCount); err != nil {
+			return fmt.Errorf("count external paper_docs: %w", err)
+		}
+		if cloudCount == 0 {
+			// Fast path when only builtin docs exist: clear FTS before deleting rows.
+			if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
+				return fmt.Errorf("clear paper_body_fts: %w", err)
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE parser = ?`, parse.BuiltinName); err != nil {
+				return fmt.Errorf("clear builtin paper_docs: %w", err)
+			}
+		} else {
+			// Selective path: DELETE FROM paper_docs fires paper_docs_fts_ad trigger,
+			// removing only builtin entries from paper_body_fts while keeping cloud FTS intact.
+			if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE parser = ?`, parse.BuiltinName); err != nil {
+				return fmt.Errorf("clear builtin paper_docs: %w", err)
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM paper_embeddings`); err != nil {
 			return fmt.Errorf("clear paper_embeddings: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM cloud_parse_jobs`); err != nil {
-			return fmt.Errorf("clear cloud_parse_jobs: %w", err)
+		// Minor 7 + P2-3: clean parse.* / chunk / embed / reconcile_embed from BOTH
+		// sched_jobs and river_job (keeping cloud_parse_jobs untouched).
+		for _, q := range []string{
+			`DELETE FROM sched_jobs WHERE kind IN ('chunk', 'embed', 'reconcile_embed') OR kind LIKE 'parse.%'`,
+			`DELETE FROM river_job WHERE kind IN ('chunk', 'embed', 'reconcile_embed') OR kind LIKE 'parse.%'`,
+		} {
+			if _, err := tx.ExecContext(ctx, q); err != nil && !strings.Contains(err.Error(), "no such table") {
+				return fmt.Errorf("clean jobs (%s): %w", q, err)
+			}
 		}
-		// Clean up retired job rows if job tables exist.
-		_, _ = tx.ExecContext(ctx, `DELETE FROM sched_jobs WHERE kind IN ('chunk', 'embed', 'reconcile_embed', 'parse')`)
 		return nil
 	}); err != nil {
-		return fmt.Errorf("offline rebuild: drop derived tables: %w", err)
+		return false, fmt.Errorf("offline rebuild: drop derived tables: %w", err)
 	}
 	if _, err := db.Writer().ExecContext(ctx, `VACUUM`); err != nil {
-		return fmt.Errorf("offline rebuild: vacuum after drop derived: %w", err)
+		return false, fmt.Errorf("offline rebuild: vacuum after drop derived: %w", err)
 	}
-	return nil
+	return true, nil
 }
 
 func loadOfflineCandidates(ctx context.Context, r *sql.DB) ([]offlineCandidate, error) {
@@ -306,7 +403,7 @@ func loadOfflineCandidates(ctx context.Context, r *sql.DB) ([]offlineCandidate, 
 		JOIN papers p ON p.id = a.paper_id
 		LEFT JOIN paper_docs pd ON pd.attachment_id = a.id
 		WHERE p.deleted_at IS NULL
-		  AND a.state = 'ok'
+		  AND a.state IN ('ok', 'changed')
 		  AND a.content_type = 'application/pdf'
 		ORDER BY p.seq ASC, CASE a.role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END, a.id ASC
 	`)
@@ -333,8 +430,18 @@ func loadOfflineCandidates(ctx context.Context, r *sql.DB) ([]offlineCandidate, 
 	return out, nil
 }
 
-func isFreshPaperDoc(c offlineCandidate) bool {
-	if !c.hasDoc || c.docStatus != "ok" {
+func isFreshPaperDoc(c offlineCandidate, retryFailed bool) bool {
+	if !c.hasDoc {
+		return false
+	}
+	switch c.docStatus {
+	case paperdoc.StatusOK, paperdoc.StatusEmpty:
+		// Both ok and empty (scanned) docs are fresh for the same SHA & version.
+	case paperdoc.StatusFailed:
+		if retryFailed {
+			return false
+		}
+	default:
 		return false
 	}
 	if c.sha256 != "" && c.docSHA != c.sha256 {
@@ -402,7 +509,7 @@ func matchesExcludedVenue(venue, venueShort string, excludes []string) bool {
 	return false
 }
 
-func resolveOfflineAttachmentPath(linkMode, relOrAbs, libraryDir string) (string, bool) {
+func resolveOfflineAttachmentPath(linkMode, relOrAbs, libraryDir string, libRoot *os.Root) (string, bool) {
 	p := strings.TrimSpace(relOrAbs)
 	if p == "" {
 		return "", false
@@ -426,12 +533,10 @@ func resolveOfflineAttachmentPath(linkMode, relOrAbs, libraryDir string) (string
 	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return "", false
 	}
-	root, err := os.OpenRoot(libDir)
-	if err != nil {
+	if libRoot == nil {
 		return "", false
 	}
-	defer func() { _ = root.Close() }()
-	info, err := root.Stat(rel)
+	info, err := libRoot.Stat(rel)
 	if err != nil || info.IsDir() {
 		return "", false
 	}
@@ -556,12 +661,22 @@ func runParallelOfflineParse(
 				if _, _, uErr := paperdoc.UpsertTx(runCtx, tx, item.prep); uErr != nil {
 					return uErr
 				}
-				if item.prep.Record.Status == "ok" && item.prep.Record.PageCount > 0 {
+				if item.prep.Record.Status == paperdoc.StatusOK {
 					_, _ = tx.ExecContext(runCtx, `
 						UPDATE attachments
-						SET page_count = ?, has_text_layer = CASE WHEN ? > 0 THEN 1 ELSE has_text_layer END
+						SET page_count = CASE WHEN ? > 0 THEN ? ELSE page_count END,
+						    has_text_layer = CASE WHEN ? > 0 THEN 1 ELSE 0 END
 						WHERE id = ?
-					`, item.prep.Record.PageCount, item.prep.Record.TextChars, item.prep.Record.AttachmentID)
+					`, item.prep.Record.PageCount, item.prep.Record.PageCount, item.prep.Record.TextChars, item.prep.Record.AttachmentID)
+				} else if item.prep.Record.Status == paperdoc.StatusEmpty {
+					// Minor 8: record page_count and has_text_layer=0 for scanned/empty PDFs
+					// so OCR eligibility matches the online pipeline.
+					_, _ = tx.ExecContext(runCtx, `
+						UPDATE attachments
+						SET page_count = CASE WHEN ? > 0 THEN ? ELSE page_count END,
+						    has_text_layer = 0
+						WHERE id = ?
+					`, item.prep.Record.PageCount, item.prep.Record.PageCount, item.prep.Record.AttachmentID)
 				}
 			}
 			return nil

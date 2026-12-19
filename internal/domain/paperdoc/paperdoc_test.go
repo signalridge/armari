@@ -259,3 +259,78 @@ func TestUpsertTx_BuiltinV2DoesNotOverwriteHigherPriorityExternalWithoutCoords(t
 		t.Fatalf("expected grobid to survive, got parser=%q err=%v", rec.Parser, err)
 	}
 }
+
+func TestUpsertTx_DiscardsStaleSHA256Mismatch(t *testing.T) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, t.TempDir(), store.Options{})
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer db.Close()
+
+	const paperID = "01950000-0000-7000-8000-000000000611"
+	const attID = "01950000-0000-7000-8000-000000000612"
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO papers(id, seq, title, added_at, updated_at) VALUES (?, 1, 'Relink Race Paper', 1000, 1000)`, paperID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at) VALUES (?, ?, 'main', 'managed', 'new.pdf', 'application/pdf', 'sha-current-new', 10, 1000, 1000)`, attID, paperID)
+		return err
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	// First commit current parse for sha-current-new.
+	newDoc := &docjson.Document{
+		Parser:           "builtin",
+		ParserVersion:    "2.0.0",
+		ConfigHash:       "c1",
+		AttachmentSHA256: "sha-current-new",
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks:           []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: "fresh content", Spans: []docjson.Span{docjson.PageSpan(0)}}},
+	}
+	prepNew, err := PrepareFromDoc(paperID, attID, "sha-current-new", newDoc, 2000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, err := UpsertTx(ctx, tx, prepNew)
+		if err != nil || !replaced {
+			t.Fatalf("initial upsert: replaced=%v err=%v", replaced, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Stale long-running mineru job finishes late for sha-stale-old -> MUST be discarded (P2-7)!
+	staleDoc := &docjson.Document{
+		Parser:           "mineru",
+		ParserVersion:    "1.0.0",
+		ConfigHash:       "m1",
+		AttachmentSHA256: "sha-stale-old",
+		Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks:           []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: "stale old content", Spans: []docjson.Span{docjson.PageSpan(0)}}},
+	}
+	prepStale, err := PrepareFromDoc(paperID, attID, "sha-stale-old", staleDoc, 3000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		_, replaced, err := UpsertTx(ctx, tx, prepStale)
+		if err != nil {
+			return err
+		}
+		if replaced {
+			t.Fatalf("P2-7: UpsertTx accepted stale sha-stale-old over attachment sha-current-new")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	rec, err := GetByAttachment(ctx, db.Reader(), attID)
+	if err != nil || rec.AttachmentSHA256 != "sha-current-new" {
+		t.Fatalf("expected sha-current-new preserved, got %q err=%v", rec.AttachmentSHA256, err)
+	}
+}

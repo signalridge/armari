@@ -134,7 +134,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.create",
-		Description: "Create a Markdown note on a paper and update FTS, chunks, and embed jobs in one transaction.",
+		Description: "Create a Markdown note on a paper and update the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.LocalOnly(),
@@ -152,7 +152,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.update",
-		Description: "Update a Markdown note with optimistic revision locking and chunk synchronization.",
+		Description: "Update a Markdown note with optimistic revision locking and paper search index synchronization.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -169,7 +169,7 @@ func RegisterNote(r *op.Registry, deps NoteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "note.delete",
-		Description: "Delete a Markdown note and synchronize FTS and note chunks in one transaction.",
+		Description: "Delete a Markdown note and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),

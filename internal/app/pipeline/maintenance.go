@@ -64,10 +64,66 @@ func IsSemanticEnabled(ctx context.Context, db *sql.DB) bool {
 	return !strings.EqualFold(raw, "false") && raw != "0"
 }
 
+// SettingExcludedVenues stores a JSON array of lowercase venue substrings
+// excluded from both offline rebuild and online paper_docs reconciliation (P2-4).
+const SettingExcludedVenues = "index.excluded_venues"
+
+// ReadExcludedVenues returns normalized lowercase venue exclusion tokens stored
+// in settings['index.excluded_venues'].
+func ReadExcludedVenues(ctx context.Context, q interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}) []string {
+	if q == nil {
+		return nil
+	}
+	var raw string
+	err := q.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, SettingExcludedVenues).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || err != nil {
+		return nil
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var toks []string
+	if err := json.Unmarshal([]byte(raw), &toks); err != nil {
+		return nil
+	}
+	out := make([]string, 0, len(toks))
+	seen := make(map[string]struct{}, len(toks))
+	for _, t := range toks {
+		tok := strings.ToLower(strings.TrimSpace(t))
+		if tok == "" {
+			continue
+		}
+		if _, dup := seen[tok]; dup {
+			continue
+		}
+		seen[tok] = struct{}{}
+		out = append(out, tok)
+	}
+	return out
+}
+
+func buildExcludedVenuesSQLClause(excludes []string) (string, []any) {
+	if len(excludes) == 0 {
+		return "", nil
+	}
+	var b strings.Builder
+	args := make([]any, 0, len(excludes)*2)
+	for _, ex := range excludes {
+		pat := "%" + strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(ex, `\`, `\\`), `%`, `\%`), `_`, `\_`) + "%"
+		b.WriteString(` AND NOT (lower(COALESCE(p.venue, '')) LIKE ? ESCAPE '\' OR lower(COALESCE(p.venue_short, '')) LIKE ? ESCAPE '\')`)
+		args = append(args, pat, pat)
+	}
+	return b.String(), args
+}
+
 // CleanupRetiredJobsTx idempotently deletes retired chunk-era jobs from River's
 // river_job table and Armari's sched_jobs projection after rivermigrate (Spec §5.5):
 //   - all kind = 'chunk' rows
-//   - legacy chunk-level 'embed' rows whose JSON args carry "docId" or "attachmentId"
+//   - legacy chunk-level 'embed' rows whose JSON/JSONB args carry "docId" or "attachmentId" (P2-1)
+//   - pending 'embed' rows when settings['indexing.semantic_enabled'] is false (P2-2)
 func CleanupRetiredJobsTx(ctx context.Context, tx *sql.Tx) (int64, error) {
 	if tx == nil {
 		return 0, errors.New("pipeline: nil tx for retired job cleanup")
@@ -75,9 +131,15 @@ func CleanupRetiredJobsTx(ctx context.Context, tx *sql.Tx) (int64, error) {
 	var total int64
 	stmts := []string{
 		`DELETE FROM sched_jobs WHERE kind = 'chunk'`,
-		`DELETE FROM sched_jobs WHERE kind = 'embed' AND river_job_id IN (SELECT id FROM river_job WHERE kind = 'embed' AND (CAST(args AS TEXT) LIKE '%"docId"%' OR CAST(args AS TEXT) LIKE '%"attachmentId"%'))`,
+		`DELETE FROM sched_jobs WHERE kind = 'embed' AND river_job_id IN (SELECT id FROM river_job WHERE kind = 'embed' AND (json_extract(json(args), '$.docId') IS NOT NULL OR json_extract(json(args), '$.attachmentId') IS NOT NULL))`,
 		`DELETE FROM river_job WHERE kind = 'chunk'`,
-		`DELETE FROM river_job WHERE kind = 'embed' AND (CAST(args AS TEXT) LIKE '%"docId"%' OR CAST(args AS TEXT) LIKE '%"attachmentId"%')`,
+		`DELETE FROM river_job WHERE kind = 'embed' AND (json_extract(json(args), '$.docId') IS NOT NULL OR json_extract(json(args), '$.attachmentId') IS NOT NULL)`,
+	}
+	if !isSemanticEnabledTx(ctx, tx) {
+		stmts = append(stmts,
+			`DELETE FROM sched_jobs WHERE kind = 'embed' AND river_job_id IN (SELECT id FROM river_job WHERE kind = 'embed' AND state IN ('available', 'pending', 'retryable', 'scheduled'))`,
+			`DELETE FROM river_job WHERE kind = 'embed' AND state IN ('available', 'pending', 'retryable', 'scheduled')`,
+		)
 	}
 	for _, q := range stmts {
 		res, err := tx.ExecContext(ctx, q)
@@ -148,22 +210,33 @@ const enqueueOutdatedPaperDocsSQL = `
 	LIMIT ?`
 
 // HasOutdatedPaperDocs reports whether any local PDF attachment of a non-deleted
-// paper lacks a current paper_docs row (missing, SHA mismatch, or older builtin
-// version) without an already-active parse.builtin job.
+// paper (excluding persisted settings['index.excluded_venues']) lacks a current
+// paper_docs row (missing, SHA mismatch, or older builtin version) without an
+// already-active parse.builtin job.
 func HasOutdatedPaperDocs(ctx context.Context, db *sql.DB) bool {
 	if db == nil {
 		return false
 	}
+	excludes := ReadExcludedVenues(ctx, db)
+	q := hasOutdatedPaperDocsSQL
+	args := []any{parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin}
+	if len(excludes) > 0 {
+		exClause, exArgs := buildExcludedVenuesSQLClause(excludes)
+		q = strings.Replace(q, "AND NOT EXISTS (", exClause+"\n\t\t  AND NOT EXISTS (", 1)
+		args = append([]any{parse.BuiltinVersion}, exArgs...)
+		args = append(args, KindParseBuiltin, KindParseBuiltin)
+	}
 	var exists int
-	err := db.QueryRowContext(ctx, hasOutdatedPaperDocsSQL, parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin).Scan(&exists)
+	err := db.QueryRowContext(ctx, q, args...).Scan(&exists)
 	return err == nil && exists != 0
 }
 
 // EnqueueOutdatedPaperDocsTx performs state-based low-priority reconciliation
-// (Spec §5.5): finds local PDF attachments of non-deleted papers that lack a
-// current paper_docs row (missing, SHA mismatch, or older builtin version) and
-// have no active parse.builtin job, and enqueues up to batchLimit parse.builtin
-// jobs at PriorityBackground.
+// (Spec §5.5): finds local PDF attachments of non-deleted papers (excluding
+// settings['index.excluded_venues']) that lack a current paper_docs row
+// (missing, SHA mismatch, or older builtin version) and have no active
+// parse.builtin job, and enqueues up to batchLimit parse.builtin jobs at
+// PriorityBackground.
 func EnqueueOutdatedPaperDocsTx(ctx context.Context, tx *sql.Tx, s *sched.Scheduler, batchLimit int) (int, error) {
 	if tx == nil || s == nil {
 		return 0, nil
@@ -171,7 +244,16 @@ func EnqueueOutdatedPaperDocsTx(ctx context.Context, tx *sql.Tx, s *sched.Schedu
 	if batchLimit <= 0 {
 		batchLimit = 200
 	}
-	rows, err := tx.QueryContext(ctx, enqueueOutdatedPaperDocsSQL, parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin, batchLimit)
+	excludes := ReadExcludedVenues(ctx, tx)
+	q := enqueueOutdatedPaperDocsSQL
+	args := []any{parse.BuiltinVersion, KindParseBuiltin, KindParseBuiltin, batchLimit}
+	if len(excludes) > 0 {
+		exClause, exArgs := buildExcludedVenuesSQLClause(excludes)
+		q = strings.Replace(q, "AND NOT EXISTS (", exClause+"\n\t  AND NOT EXISTS (", 1)
+		args = append([]any{parse.BuiltinVersion}, exArgs...)
+		args = append(args, KindParseBuiltin, KindParseBuiltin, batchLimit)
+	}
+	rows, err := tx.QueryContext(ctx, q, args...)
 	if err != nil {
 		return 0, fmt.Errorf("pipeline: query outdated paper_docs: %w", err)
 	}
@@ -403,55 +485,69 @@ func (d Deps) runRebuildIndexStage(ctx context.Context, job *river.Job[RebuildIn
 	return nil
 }
 
+// rebuildPaperBodyFTSFromDocsTx repopulates paper_body_fts in bounded 50-row
+// cursor batches (P2-19) so large corpora never load all text_z blobs into RAM.
 func rebuildPaperBodyFTSFromDocsTx(ctx context.Context, tx *sql.Tx) error {
 	if err := ftsindex.ClearPaperBodies(ctx, tx); err != nil {
 		return err
 	}
-	rows, err := tx.QueryContext(ctx, `
-		SELECT seq, outline_json, text_z
-		FROM paper_docs
-		WHERE status = 'ok' AND text_z IS NOT NULL
-		ORDER BY seq ASC
-	`)
-	if err != nil {
-		return fmt.Errorf("rebuild: query paper_docs: %w", err)
-	}
+	const batchLimit = 50
 	type docRow struct {
 		seq        int64
 		outlineRaw string
 		textZ      []byte
 	}
-	var docs []docRow
-	for rows.Next() {
-		var r docRow
-		if err := rows.Scan(&r.seq, &r.outlineRaw, &r.textZ); err != nil {
-			_ = rows.Close()
-			return fmt.Errorf("rebuild: scan paper_docs: %w", err)
-		}
-		docs = append(docs, r)
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return fmt.Errorf("rebuild: iterate paper_docs: %w", err)
-	}
-	_ = rows.Close()
-
-	for _, d := range docs {
-		dec, err := paperdoc.Decompress(d.textZ)
+	var lastSeq int64
+	for {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT seq, outline_json, text_z
+			FROM paper_docs
+			WHERE status = 'ok' AND text_z IS NOT NULL AND seq > ?
+			ORDER BY seq ASC
+			LIMIT ?
+		`, lastSeq, batchLimit)
 		if err != nil {
-			return fmt.Errorf("rebuild: decompress seq=%d: %w", d.seq, err)
+			return fmt.Errorf("rebuild: query paper_docs: %w", err)
 		}
-		text := string(dec)
-		var outline docjson.Outline
-		if d.outlineRaw != "" && d.outlineRaw != "{}" {
-			_ = json.Unmarshal([]byte(d.outlineRaw), &outline)
+		docs := make([]docRow, 0, batchLimit)
+		for rows.Next() {
+			var r docRow
+			if err := rows.Scan(&r.seq, &r.outlineRaw, &r.textZ); err != nil {
+				_ = rows.Close()
+				return fmt.Errorf("rebuild: scan paper_docs: %w", err)
+			}
+			docs = append(docs, r)
 		}
-		headings, body := extractFTSFieldsFromStoredDoc(text, outline)
-		if err := ftsindex.InsertPaperBody(ctx, tx, d.seq, ftsindex.PaperBodyDoc{
-			Headings: headings,
-			Body:     body,
-		}); err != nil {
-			return err
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("rebuild: iterate paper_docs: %w", err)
+		}
+		_ = rows.Close()
+		if len(docs) == 0 {
+			break
+		}
+
+		for _, d := range docs {
+			dec, err := paperdoc.Decompress(d.textZ)
+			if err != nil {
+				return fmt.Errorf("rebuild: decompress seq=%d: %w", d.seq, err)
+			}
+			text := string(dec)
+			var outline docjson.Outline
+			if d.outlineRaw != "" && d.outlineRaw != "{}" {
+				_ = json.Unmarshal([]byte(d.outlineRaw), &outline)
+			}
+			headings, body := extractFTSFieldsFromStoredDoc(text, outline)
+			if err := ftsindex.InsertPaperBody(ctx, tx, d.seq, ftsindex.PaperBodyDoc{
+				Headings: headings,
+				Body:     body,
+			}); err != nil {
+				return err
+			}
+			lastSeq = d.seq
+		}
+		if len(docs) < batchLimit {
+			break
 		}
 	}
 	return nil

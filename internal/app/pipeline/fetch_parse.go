@@ -18,6 +18,7 @@ import (
 	"github.com/signalridge/armari/internal/domain/files"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/privacy"
 	"github.com/signalridge/armari/internal/domain/scrape"
@@ -482,6 +483,31 @@ func runParseWithParser[T river.JobArgs](
 		att = a
 	}
 
+	// Helper for P1-9: persist a StatusFailed paper_docs row inside a fenced
+	// transaction so permanent path/timeout/validation errors stop the 5m
+	// reconcile loop from re-enqueuing the same broken PDF forever.
+	persistFailedDoc := func(saveCtx context.Context, reason string) {
+		if att == nil || att.SHA256 == "" || d.Sched == nil || parser == nil {
+			return
+		}
+		ver := ""
+		if v, vErr := parser.Version(saveCtx); vErr == nil {
+			ver = v
+		}
+		if ver == "" && parser.Name() == parse.BuiltinName {
+			ver = parse.BuiltinVersion
+		}
+		failedPrep := paperdoc.PrepareFailure(
+			att.PaperID, att.ID, att.SHA256,
+			parser.Name(), ver, parser.ConfigHash(),
+			paperdoc.StatusFailed, reason, 0, time.Now().UnixMilli(),
+		)
+		_ = RunFencedPaperTx(saveCtx, d.Sched, att.PaperID, func(tx *sql.Tx) error {
+			_, _, uErr := paperdoc.UpsertTx(saveCtx, tx, failedPrep)
+			return uErr
+		})
+	}
+
 	if d.DB != nil {
 		defer d.DB.RLockLibraryRoot()()
 	}
@@ -491,6 +517,7 @@ func runParseWithParser[T river.JobArgs](
 	}
 	absPath, err := files.ResolvePath(*att, libDir)
 	if err != nil {
+		persistFailedDoc(ctx, fmt.Sprintf("resolve attachment path: %v", err))
 		return sched.PermanentError(err)
 	}
 
@@ -547,6 +574,11 @@ func runParseWithParser[T river.JobArgs](
 	if ctx.Err() != nil {
 		if releasePool != nil {
 			releasePool()
+		}
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			persistFailedDoc(saveCtx, fmt.Sprintf("parse timed out: %v", ctx.Err()))
+			cancel()
 		}
 		return ctx.Err()
 	}
@@ -612,6 +644,7 @@ func runParseWithParser[T river.JobArgs](
 	}
 	prep, prepErr := parse.PrepareOutcome(ctx, libDir, att.ID, att.SHA256, parser, res, parseErr, saveOpts)
 	if prepErr != nil {
+		persistFailedDoc(ctx, fmt.Sprintf("prepare parse outcome: %v", prepErr))
 		return WrapStageWriteErr(prepErr)
 	}
 

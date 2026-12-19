@@ -30,6 +30,21 @@ func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, rep
 	}
 	r := prep.Record
 
+	// P2-7: reject stale parse results if the attachment's current SHA-256 in DB
+	// has moved on (e.g. a slow parse job finishing after the PDF was relinked).
+	if r.AttachmentSHA256 != "" {
+		var currentSHA string
+		shaErr := tx.QueryRowContext(ctx, `SELECT COALESCE(sha256, '') FROM attachments WHERE id = ?`, r.AttachmentID).Scan(&currentSHA)
+		if shaErr == nil && currentSHA != "" && currentSHA != r.AttachmentSHA256 {
+			var curSeq int64
+			_ = tx.QueryRowContext(ctx, `SELECT seq FROM paper_docs WHERE attachment_id = ?`, r.AttachmentID).Scan(&curSeq)
+			return curSeq, false, nil
+		}
+		if shaErr != nil && !errors.Is(shaErr, sql.ErrNoRows) {
+			return 0, false, fmt.Errorf("paperdoc: check attachment sha256 %q: %w", r.AttachmentID, shaErr)
+		}
+	}
+
 	var existing Record
 	var hs, hc, ht int
 	scanErr := tx.QueryRowContext(ctx, `

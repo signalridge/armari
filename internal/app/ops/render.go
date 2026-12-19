@@ -87,6 +87,9 @@ func handlePaperRender(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		if in.Crop.X1 < 0 || in.Crop.Y1 < 0 || in.Crop.X2 <= in.Crop.X1 || in.Crop.Y2 <= in.Crop.Y1 {
 			return PaperRenderOut{}, errs.New(errs.CodeInvalidArgument, "crop must satisfy 0 <= x1 < x2 and 0 <= y1 < y2")
 		}
+		if in.Crop.X2-in.Crop.X1 < 1.0 || in.Crop.Y2-in.Crop.Y1 < 1.0 {
+			return PaperRenderOut{}, errs.New(errs.CodeInvalidArgument, "crop width and height must be at least 1 PDF point")
+		}
 		crop = &pdftext.RenderCrop{
 			X1: in.Crop.X1,
 			Y1: in.Crop.Y1,
@@ -269,11 +272,9 @@ func mapRenderError(err error) error {
 	if err == nil {
 		return nil
 	}
-	msg := err.Error()
-	low := strings.ToLower(msg)
 	switch {
-	case strings.Contains(low, "out of range") || strings.Contains(low, "page must be") || strings.Contains(low, "crop"):
-		return errs.New(errs.CodeInvalidArgument, msg)
+	case errors.Is(err, pdftext.ErrInvalidPage) || errors.Is(err, pdftext.ErrInvalidCrop):
+		return errs.New(errs.CodeInvalidArgument, err.Error())
 	case errors.Is(err, os.ErrNotExist):
 		return errs.New(errs.CodeNotFound, "PDF file not found")
 	default:

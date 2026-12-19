@@ -61,6 +61,7 @@ type workerResponse struct {
 	ID        uint64            `json:"id"`
 	Error     string            `json:"error,omitempty"`
 	ErrNotFnd bool              `json:"errNotFound,omitempty"`
+	ErrCode   string            `json:"errCode,omitempty"`
 	PageCount int               `json:"pageCount,omitempty"`
 	Metadata  *DocumentMetadata `json:"metadata,omitempty"`
 	Pages     []Page            `json:"pages,omitempty"`
@@ -195,10 +196,18 @@ func handleWorkerRequest(
 }
 
 func errorResponse(id uint64, err error) workerResponse {
+	code := ""
+	switch {
+	case errors.Is(err, ErrInvalidPage):
+		code = "invalid_page"
+	case errors.Is(err, ErrInvalidCrop):
+		code = "invalid_crop"
+	}
 	return workerResponse{
 		ID:        id,
 		Error:     err.Error(),
 		ErrNotFnd: errors.Is(err, os.ErrNotExist),
+		ErrCode:   code,
 	}
 }
 

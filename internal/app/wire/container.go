@@ -416,8 +416,10 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 		}
 	}
 	idlePDFium := opts.IdlePDFium
+	ownsIdlePDFium := false
 	if idlePDFium == nil {
 		idlePDFium = scrape.NewIdlePDFiumWithOptions(defaultIdlePDFiumTimeout, pdftext.WithMaxWorkers(parseWorkers))
+		ownsIdlePDFium = true
 	}
 	renderPDFium := scrape.NewIdlePDFiumWithOptions(defaultIdlePDFiumTimeout, pdftext.WithMaxWorkers(1))
 
@@ -425,6 +427,25 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	if bodyErr != nil && opts.Logger != nil {
 		opts.Logger.Warn("wire: dedicated body FTS reader pool unavailable; falling back to primary reader", "error", bodyErr)
 	}
+
+	// Minor 9: ensure owned startup resources (bodyReadDB, PDFium pools, config/device/quota)
+	// are closed on any error return before openWithDB succeeds.
+	openOK := false
+	defer func() {
+		if openOK {
+			return
+		}
+		if bodyReadDB != nil {
+			_ = bodyReadDB.Close()
+		}
+		if renderPDFium != nil {
+			_ = renderPDFium.Close()
+		}
+		if ownsIdlePDFium && idlePDFium != nil {
+			_ = idlePDFium.Close()
+		}
+		cleanupAllOwned()
+	}()
 
 	svcMgr := parse.NewServiceManager(parse.ServiceManagerOptions{
 		MinerUCloudToken: func(c context.Context) (string, error) {
@@ -503,10 +524,6 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	}
 
 	if err := c.initSyncStartup(ctx, opts.ReadOnlyOnly); err != nil {
-		if bodyReadDB != nil {
-			_ = bodyReadDB.Close()
-		}
-		cleanupAllOwned()
 		return nil, err
 	}
 
@@ -520,10 +537,6 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	if initSched {
 		s, err := c.initScheduler(ctx, opts.ReadOnlyOnly)
 		if err != nil {
-			if bodyReadDB != nil {
-				_ = bodyReadDB.Close()
-			}
-			cleanupAllOwned()
 			return nil, fmt.Errorf("wire: init sched: %w", err)
 		}
 		c.Sched = s
@@ -577,6 +590,7 @@ func openWithDB(ctx context.Context, db *store.DB, opts ContainerOptions) (*Cont
 	if !opts.ReadOnlyOnly {
 		c.startCreatorNormalization(libStore)
 	}
+	openOK = true
 	return c, nil
 }
 

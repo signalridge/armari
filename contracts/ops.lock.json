@@ -96,7 +96,7 @@
     },
     {
       "name": "annotation.create",
-      "description": "Create an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Create an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -300,7 +300,7 @@
     },
     {
       "name": "annotation.delete",
-      "description": "Delete an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Delete an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -1225,7 +1225,7 @@
     },
     {
       "name": "annotation.update",
-      "description": "Update an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+      "description": "Update an annotation and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -17117,7 +17117,7 @@
     },
     {
       "name": "note.create",
-      "description": "Create a Markdown note on a paper and update FTS, chunks, and embed jobs in one transaction.",
+      "description": "Create a Markdown note on a paper and update the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -17270,7 +17270,7 @@
     },
     {
       "name": "note.delete",
-      "description": "Delete a Markdown note and synchronize FTS and note chunks in one transaction.",
+      "description": "Delete a Markdown note and synchronize the paper search index in one transaction.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -17675,7 +17675,7 @@
     },
     {
       "name": "note.update",
-      "description": "Update a Markdown note with optimistic revision locking and chunk synchronization.",
+      "description": "Update a Markdown note with optimistic revision locking and paper search index synchronization.",
       "effect": "write",
       "surfaces": {
         "cli": {

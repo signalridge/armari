@@ -16,6 +16,7 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/resident"
+	"github.com/signalridge/armari/internal/platform/device"
 	"github.com/signalridge/armari/internal/platform/store"
 	"github.com/signalridge/armari/internal/transport/cli"
 )
@@ -271,5 +272,57 @@ func TestCLILibrarySyncOrganized(t *testing.T) {
 	}
 	if rep2.Unchanged != 1 || rep2.Updated != 0 {
 		t.Fatalf("expected idempotent second sync-organized run, got %+v", rep2)
+	}
+}
+
+func TestCLIOfflineTargetRejectsAmbiguousMultiLibraryWithoutFlag(t *testing.T) {
+	ctx := context.Background()
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	dataDir := t.TempDir()
+	rtDir := t.TempDir()
+	libA := filepath.Join(dataDir, "libraries", "lib-a")
+	libB := filepath.Join(dataDir, "libraries", "lib-b")
+	for _, dir := range []string{libA, libB} {
+		db, err := store.Open(ctx, dir, store.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = db.Close()
+	}
+
+	dev, err := device.Open(ctx, dataDir, device.Options{})
+	if err != nil {
+		t.Fatalf("device.Open: %v", err)
+	}
+	if _, err := dev.RegisterLibrary(ctx, device.RegisterLibraryInput{
+		Name:          "Library A",
+		DBPath:        filepath.Join(libA, "armari.db"),
+		AttachmentDir: filepath.Join(libA, "files"),
+	}); err != nil {
+		_ = dev.Close()
+		t.Fatal(err)
+	}
+	if _, err := dev.RegisterLibrary(ctx, device.RegisterLibraryInput{
+		Name:          "Library B",
+		DBPath:        filepath.Join(libB, "armari.db"),
+		AttachmentDir: filepath.Join(libB, "files"),
+	}); err != nil {
+		_ = dev.Close()
+		t.Fatal(err)
+	}
+	_ = dev.Close()
+
+	var out, errBuf bytes.Buffer
+	code := cli.Run(ctx, cli.Options{
+		Registry: reg,
+		Stdout:   &out,
+		Stderr:   &errBuf,
+	}, []string{"--data", dataDir, "--runtime-dir", rtDir, "--json", "index", "rebuild", "--offline"})
+	if code == 0 || !strings.Contains(errBuf.String(), "--library") {
+		t.Fatalf("P2-5: expected ambiguous multi-library error requiring --library, got code=%d stderr=%s", code, errBuf.String())
 	}
 }

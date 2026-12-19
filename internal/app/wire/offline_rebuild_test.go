@@ -12,7 +12,10 @@ import (
 	"testing"
 
 	"github.com/signalridge/armari/internal/app/wire"
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
+	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
@@ -507,5 +510,208 @@ func TestOrganizedCSVSync_BatchDedupNullMetadataAndPathConfinement(t *testing.T)
 	}
 	if pc.Valid || htl.Valid {
 		t.Fatalf("unparsed attachment must have NULL page_count and has_text_layer, got page_count=%+v has_text_layer=%+v", pc, htl)
+	}
+}
+
+func TestOfflineRebuild_DropDerivedPreservesCloudAndChangedStateAndSkipFailed(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+
+	pdfCloud := filepath.Join(libDir, "p-cloud", "main.pdf")
+	pdfChanged := filepath.Join(libDir, "p-changed", "main.pdf")
+	pdfFailed := filepath.Join(libDir, "p-failed", "main.pdf")
+	copyOfflineSamplePDF(t, pdfCloud)
+	copyOfflineSamplePDF(t, pdfChanged)
+	copyOfflineSamplePDF(t, pdfFailed)
+
+	db, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1700000000000)
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, year, added_at, updated_at) VALUES
+			('p-cloud',   1, 'ok', 'conference', 'Cloud Parsed Paper', 2025, ?, ?),
+			('p-changed', 2, 'ok', 'conference', 'Changed State Paper', 2025, ?, ?),
+			('p-failed',  3, 'ok', 'conference', 'Previously Failed Paper', 2025, ?, ?)
+		`, now, now, now, now, now, now); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at) VALUES
+			('att-cloud',   'p-cloud',   'main', 'managed', 'p-cloud/main.pdf',   'application/pdf', 'sha-cloud',   100, ?, 'ok',      ?),
+			('att-changed', 'p-changed', 'main', 'managed', 'p-changed/main.pdf', 'application/pdf', 'sha-changed', 100, ?, 'changed', ?),
+			('att-failed',  'p-failed',  'main', 'managed', 'p-failed/main.pdf',  'application/pdf', 'sha-failed',  100, ?, 'ok',      ?)
+		`, now, now, now, now, now, now); err != nil {
+			return err
+		}
+		// Seed a paid MinerU cloud parse + cloud_parse_jobs row that --drop-derived MUST preserve (P2-3).
+		cloudDoc := &docjson.Document{
+			Parser:           "mineru",
+			ParserVersion:    "1.0.0",
+			ConfigHash:       "m1",
+			AttachmentSHA256: "sha-cloud",
+			Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+			Blocks:           []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: "paid_mineru_unique_token_keep", Spans: []docjson.Span{docjson.PageSpan(0)}}},
+		}
+		prepCloud, err := paperdoc.PrepareFromDoc("p-cloud", "att-cloud", "sha-cloud", cloudDoc, now)
+		if err != nil {
+			return err
+		}
+		if _, _, err := paperdoc.UpsertTx(ctx, tx, prepCloud); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO cloud_parse_jobs(engine, file_sha256, remote_id, created_at)
+			VALUES ('mineru-cloud:vlm', 'sha-cloud', 'remote-99', ?)
+		`, now); err != nil {
+			return err
+		}
+		// Seed a previously failed builtin 2.0.0 row (for P2-4 freshness skip test later).
+		failPrep := paperdoc.PrepareFailure("p-failed", "att-failed", "sha-failed", parse.BuiltinName, parse.BuiltinVersion, "cfg", paperdoc.StatusFailed, "corrupt pdf", 0, now)
+		if _, _, err := paperdoc.UpsertTx(ctx, tx, failPrep); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	// 1. P2-4: normal resume skips previously failed builtin 2.0.0 doc and parses state='changed' (P2-25).
+	rep1, err := wire.RunOfflineRebuild(ctx, wire.OfflineRebuildOptions{
+		DBDir:      dbDir,
+		LibraryDir: libDir,
+		Workers:    1,
+	})
+	if err != nil {
+		t.Fatalf("RunOfflineRebuild resume: %v", err)
+	}
+	if rep1.ParsedOK != 1 || rep1.SkippedFresh != 2 {
+		t.Fatalf("P2-4/P2-25: expected 1 parsed (state=changed) and 2 fresh skipped (cloud + failed), got %+v", rep1)
+	}
+
+	// 2. P2-3: --drop-derived preserves MinerU paper_docs + cloud_parse_jobs + cloud FTS!
+	repDrop, err := wire.RunOfflineRebuild(ctx, wire.OfflineRebuildOptions{
+		DBDir:       dbDir,
+		LibraryDir:  libDir,
+		Workers:     1,
+		DropDerived: true,
+	})
+	if err != nil {
+		t.Fatalf("RunOfflineRebuild drop-derived: %v", err)
+	}
+	if repDrop.ParsedOK != 2 {
+		t.Fatalf("P2-3: expected 2 builtin docs rebuilt while cloud doc stays preserved, got %+v", repDrop)
+	}
+
+	dbCheck, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbCheck.Close()
+	recCloud, err := paperdoc.GetByAttachment(ctx, dbCheck.Reader(), "att-cloud")
+	if err != nil || recCloud.Parser != "mineru" {
+		t.Fatalf("P2-3: --drop-derived destroyed paid mineru paper_doc! rec=%+v err=%v", recCloud, err)
+	}
+	var cpjCount, ftsCount int
+	_ = dbCheck.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM cloud_parse_jobs WHERE file_sha256 = 'sha-cloud'`).Scan(&cpjCount)
+	_ = dbCheck.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'paid_mineru_unique_token_keep'`).Scan(&ftsCount)
+	if cpjCount != 1 || ftsCount != 1 {
+		t.Fatalf("P2-3: --drop-derived destroyed cloud_parse_jobs (%d) or cloud FTS (%d)", cpjCount, ftsCount)
+	}
+}
+
+func TestOrganizedCSVSync_SkipsUnchangedHashNormalizesIdentifiersAndSkipsUnreadable(t *testing.T) {
+	ctx := context.Background()
+	dbDir := t.TempDir()
+	libDir := t.TempDir()
+	orgRoot := t.TempDir()
+
+	pdfExisting := filepath.Join(orgRoot, "existing.pdf")
+	pdfNew := filepath.Join(orgRoot, "new_paper.pdf")
+	pdfUnreadable := filepath.Join(orgRoot, "unreadable.pdf")
+	copyOfflineSamplePDF(t, pdfExisting)
+	copyOfflineSamplePDF(t, pdfNew)
+	copyOfflineSamplePDF(t, pdfUnreadable)
+	if err := os.Chmod(pdfUnreadable, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(pdfUnreadable, 0o644) })
+
+	infoEx, err := os.Stat(pdfExisting)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1700000000000)
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO papers(id, seq, status, type, title, year, doi, added_at, updated_at)
+			VALUES ('p-ex', 1, 'ok', 'article', 'Existing Paper', 2024, '10.1145/1234.5678', ?, ?)
+		`, now, now); err != nil {
+			return err
+		}
+		// Pre-seed attachment with SAME path, size, mtime and sentinel sha256='precomputed-sha-skip'
+		// so if P1-10 skips hashing unchanged files, 'precomputed-sha-skip' stays untouched!
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, state, added_at)
+			VALUES ('att-ex', 'p-ex', 'main', 'linked', ?, 'application/pdf', 'precomputed-sha-skip', ?, ?, 'ok', ?)
+		`, pdfExisting, infoEx.Size(), infoEx.ModTime().UnixMilli(), now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	csvPath := filepath.Join(orgRoot, "manifest.csv")
+	csvContent := strings.Join([]string{
+		"doi,arxiv_id,title,year,relative_path",
+		"https://doi.org/10.1145/1234.5678,,Existing Paper,2024,existing.pdf",
+		"HTTPS://DOI.ORG/10.1000/NEW.UPPER,arXiv:2405.01234v2,Normalized Created Paper,2025,new_paper.pdf",
+		",,Unreadable Row,2025,unreadable.pdf",
+	}, "\n") + "\n"
+	if err := os.WriteFile(csvPath, []byte(csvContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := wire.RunOrganizedCSVSync(ctx, wire.OrganizedSyncOptions{
+		DBDir:         dbDir,
+		LibraryDir:    libDir,
+		CSVPath:       csvPath,
+		RootDir:       orgRoot,
+		LinkMode:      "linked",
+		CreateMissing: true,
+	})
+	if err != nil {
+		t.Fatalf("P1-10: RunOrganizedCSVSync aborted on unreadable file instead of skipping: %v", err)
+	}
+	if rep.Unchanged != 1 || rep.PapersCreated != 1 || rep.SkippedMissingFile != 1 {
+		t.Fatalf("P1-10: unexpected sync report: %+v (want Unchanged=1 PapersCreated=1 SkippedMissingFile=1)", rep)
+	}
+
+	dbCheck, err := store.Open(ctx, dbDir, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbCheck.Close()
+	var exSHA string
+	if err := dbCheck.Reader().QueryRowContext(ctx, `SELECT sha256 FROM attachments WHERE id = 'att-ex'`).Scan(&exSHA); err != nil || exSHA != "precomputed-sha-skip" {
+		t.Fatalf("P1-10: existing unchanged file was re-hashed instead of skipped: sha=%q err=%v", exSHA, err)
+	}
+	var gotDOI, gotArXiv, gotCiteKey string
+	if err := dbCheck.Reader().QueryRowContext(ctx, `
+		SELECT COALESCE(doi,''), COALESCE(arxiv_id,''), COALESCE(citation_key,'')
+		FROM papers WHERE title = 'Normalized Created Paper'
+	`).Scan(&gotDOI, &gotArXiv, &gotCiteKey); err != nil {
+		t.Fatalf("query created paper: %v", err)
+	}
+	if gotDOI != "10.1000/new.upper" || gotArXiv != "2405.01234" || gotCiteKey == "" {
+		t.Fatalf("P1-10: created paper not normalized via CreatePaper: doi=%q arxiv=%q citekey=%q", gotDOI, gotArXiv, gotCiteKey)
 	}
 }

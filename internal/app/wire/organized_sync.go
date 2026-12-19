@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -17,7 +18,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/ident"
+	"github.com/signalridge/armari/internal/domain/library"
+	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
 )
@@ -66,8 +69,10 @@ type OrganizedSyncReport struct {
 
 type organizedRow struct {
 	paperID     string
-	doi         string
-	arxivID     string
+	doi         string // normalized via ident.NormalizeDOI when valid
+	rawDOI      string
+	arxivID     string // normalized base arXiv ID via ident.NormalizeArXiv when valid
+	rawArXiv    string
 	citationKey string
 	title       string
 	year        int
@@ -76,9 +81,71 @@ type organizedRow struct {
 	rawPath     string
 }
 
-// RunOrganizedCSVSync reads a pre-organized CSV file, resolves each file's real
-// size/mtime/SHA-256 on disk, matches existing papers (or creates them when
-// CreateMissing is set), and idempotently inserts or updates attachment rows.
+type organizedTitleIndex struct {
+	byTitleYear map[string]string
+	byTitle     map[string]string
+}
+
+func loadOrganizedTitleIndex(ctx context.Context, r *sql.DB) (*organizedTitleIndex, error) {
+	idx := &organizedTitleIndex{
+		byTitleYear: make(map[string]string),
+		byTitle:     make(map[string]string),
+	}
+	rows, err := r.QueryContext(ctx, `SELECT id, title, COALESCE(year, 0) FROM papers WHERE deleted_at IS NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("organized sync: preload titles: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, title string
+		var year int
+		if err := rows.Scan(&id, &title, &year); err != nil {
+			return nil, fmt.Errorf("organized sync: scan title: %w", err)
+		}
+		idx.add(id, title, year)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("organized sync: iterate titles: %w", err)
+	}
+	return idx, nil
+}
+
+func (idx *organizedTitleIndex) add(paperID, title string, year int) {
+	norm := strings.ToLower(strings.TrimSpace(title))
+	if norm == "" {
+		return
+	}
+	if _, ok := idx.byTitle[norm]; !ok {
+		idx.byTitle[norm] = paperID
+	}
+	if year > 0 {
+		k := fmt.Sprintf("%s\x00%d", norm, year)
+		if _, ok := idx.byTitleYear[k]; !ok {
+			idx.byTitleYear[k] = paperID
+		}
+	}
+}
+
+func (idx *organizedTitleIndex) lookup(title string, year int) (string, bool) {
+	norm := strings.ToLower(strings.TrimSpace(title))
+	if norm == "" {
+		return "", false
+	}
+	if year > 0 {
+		if id, ok := idx.byTitleYear[fmt.Sprintf("%s\x00%d", norm, year)]; ok {
+			return id, true
+		}
+		return "", false
+	}
+	id, ok := idx.byTitle[norm]
+	return id, ok
+}
+
+// RunOrganizedCSVSync streams a pre-organized CSV file in 200-row commit
+// batches, skips SHA-256 hashing when (path, size, mtime) is unchanged, skips
+// unreadable files instead of aborting, matches papers via normalized indexed
+// equality + preloaded title index, and creates missing papers through
+// library.Store.CreatePaperWithOriginTx (P1-10).
 func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (OrganizedSyncReport, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -130,6 +197,28 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 	}
 	defer func() { _ = db.Close() }()
 
+	libStore, err := library.New(db)
+	if err != nil {
+		return OrganizedSyncReport{}, fmt.Errorf("organized sync: init library store: %w", err)
+	}
+
+	titleIdx, err := loadOrganizedTitleIndex(ctx, db.Reader())
+	if err != nil {
+		return OrganizedSyncReport{}, err
+	}
+
+	var libRoot *os.Root
+	if !opts.DryRun && linkMode == "managed" {
+		if err := os.MkdirAll(opts.LibraryDir, 0o755); err != nil {
+			return OrganizedSyncReport{}, fmt.Errorf("organized sync: create library dir: %w", err)
+		}
+		libRoot, err = os.OpenRoot(opts.LibraryDir)
+		if err != nil {
+			return OrganizedSyncReport{}, fmt.Errorf("organized sync: open library root: %w", err)
+		}
+		defer func() { _ = libRoot.Close() }()
+	}
+
 	rep := OrganizedSyncReport{
 		CSVPath:   csvPath,
 		LinkMode:  linkMode,
@@ -156,24 +245,23 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 		existingAttID string
 	}
 
-	// Track in-batch planned papers and attachments so duplicate CSV rows or
-	// cross-paper path collisions never abort an entire 200-row commit batch.
+	// Track planned writes within the active batch (or across the whole CSV in DryRun).
 	plannedByDOI := make(map[string]string)
 	plannedByArXiv := make(map[string]string)
 	plannedByCiteKey := make(map[string]string)
-	plannedByTitleYear := make(map[string]string)
 	plannedMainIdx := make(map[string]int)      // paperID -> index in plans
 	plannedPathOwner := make(map[string]string) // storedPath -> paperID
 	plannedPairIdx := make(map[string]int)      // paperID+"\x00"+storedPath -> index in plans
+	var plans []plannedWrite
 
 	lookupPlannedPaper := func(row organizedRow) (string, bool) {
 		if row.doi != "" {
-			if id, ok := plannedByDOI[strings.ToLower(row.doi)]; ok {
+			if id, ok := plannedByDOI[row.doi]; ok {
 				return id, true
 			}
 		}
 		if row.arxivID != "" {
-			if id, ok := plannedByArXiv[strings.ToLower(row.arxivID)]; ok {
+			if id, ok := plannedByArXiv[row.arxivID]; ok {
 				return id, true
 			}
 		}
@@ -182,31 +270,97 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 				return id, true
 			}
 		}
-		if row.title != "" {
-			tk := fmt.Sprintf("%s\x00%d", strings.ToLower(strings.TrimSpace(row.title)), row.year)
-			if id, ok := plannedByTitleYear[tk]; ok {
-				return id, true
-			}
-		}
 		return "", false
 	}
 	registerPlannedPaper := func(paperID string, row organizedRow) {
 		if row.doi != "" {
-			plannedByDOI[strings.ToLower(row.doi)] = paperID
+			plannedByDOI[row.doi] = paperID
 		}
 		if row.arxivID != "" {
-			plannedByArXiv[strings.ToLower(row.arxivID)] = paperID
+			plannedByArXiv[row.arxivID] = paperID
 		}
 		if row.citationKey != "" {
 			plannedByCiteKey[row.citationKey] = paperID
 		}
-		if row.title != "" {
-			tk := fmt.Sprintf("%s\x00%d", strings.ToLower(strings.TrimSpace(row.title)), row.year)
-			plannedByTitleYear[tk] = paperID
-		}
+		titleIdx.add(paperID, row.title, row.year)
 	}
 
-	var plans []plannedWrite
+	flushBatch := func() error {
+		if opts.DryRun || len(plans) == 0 {
+			return nil
+		}
+		// Copy managed files confined inside os.Root before committing DB rows.
+		for _, pl := range plans {
+			if pl.linkMode == "managed" {
+				if err := copyFileAtomicInRoot(pl.srcAbsPath, libRoot, pl.storedPath, pl.sha256); err != nil {
+					return fmt.Errorf("organized sync: copy managed file %s: %w", pl.srcAbsPath, err)
+				}
+			}
+		}
+
+		nowMS := time.Now().UnixMilli()
+		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+			for _, pl := range plans {
+				if pl.createPaper {
+					p := &model.Paper{
+						ID:          pl.paperID,
+						Status:      model.StatusOK,
+						Type:        "article",
+						Title:       pl.title,
+						Venue:       pl.venue,
+						DOI:         pl.doi,
+						ArXivID:     pl.arxivID,
+						CitationKey: pl.citationKey,
+						AddedAt:     nowMS,
+						UpdatedAt:   nowMS,
+					}
+					if pl.year > 0 {
+						y := pl.year
+						p.Year = &y
+					}
+					if err := libStore.CreatePaperWithOriginTx(ctx, tx, p, "organized-sync"); err != nil {
+						return fmt.Errorf("create paper %s: %w", pl.paperID, err)
+					}
+				}
+				if pl.existingAttID != "" {
+					if _, err := tx.ExecContext(ctx, `
+						UPDATE attachments
+						SET link_mode = ?, path = ?, sha256 = ?, size = ?, mtime = ?, state = 'ok'
+						WHERE id = ?
+					`, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, pl.existingAttID); err != nil {
+						return fmt.Errorf("update attachment %s: %w", pl.existingAttID, err)
+					}
+				} else {
+					attUUID, uErr := uuid.NewV7()
+					if uErr != nil {
+						return uErr
+					}
+					if _, err := tx.ExecContext(ctx, `
+						INSERT INTO attachments(
+							id, paper_id, role, link_mode, path, content_type,
+							sha256, size, mtime, page_count, has_text_layer, state, added_at
+						) VALUES (?, ?, ?, ?, ?, 'application/pdf', ?, ?, ?, NULL, NULL, 'ok', ?)
+					`, attUUID.String(), pl.paperID, pl.role, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, nowMS); err != nil {
+						return fmt.Errorf("insert attachment for %s: %w", pl.paperID, err)
+					}
+				}
+			}
+			return nil
+		}); err != nil {
+			return fmt.Errorf("organized sync: commit batch: %w", err)
+		}
+
+		// Reset batch-local planning maps; committed rows are now visible in SQLite & titleIdx.
+		plans = plans[:0]
+		clear(plannedByDOI)
+		clear(plannedByArXiv)
+		clear(plannedByCiteKey)
+		clear(plannedMainIdx)
+		clear(plannedPathOwner)
+		clear(plannedPairIdx)
+		return nil
+	}
+
 	for _, row := range rows {
 		if ctx.Err() != nil {
 			return rep, ctx.Err()
@@ -221,12 +375,15 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			rep.SkippedMissingFile++
 			continue
 		}
-		sha, hashErr := hashFileSHA256(absPath)
-		if hashErr != nil {
-			return rep, fmt.Errorf("organized sync: hash %s: %w", absPath, hashErr)
+		baseName := filepath.Base(absPath)
+		if baseName == "" || baseName == "." || baseName == ".." {
+			rep.SkippedMissingFile++
+			continue
 		}
+		mtime := info.ModTime().UnixMilli()
+		size := info.Size()
 
-		paperID, found, mErr := matchPaperForOrganizedRow(ctx, db.Reader(), row)
+		paperID, found, mErr := matchPaperForOrganizedRow(ctx, db.Reader(), titleIdx, row)
 		if mErr != nil {
 			return rep, mErr
 		}
@@ -252,18 +409,12 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			createPaper = true
 		}
 
-		baseName := filepath.Base(absPath)
-		if baseName == "" || baseName == "." || baseName == ".." {
-			rep.SkippedMissingFile++
-			continue
-		}
 		storedPath := absPath
 		if linkMode == "managed" {
 			storedPath = filepath.ToSlash(filepath.Join(paperID, baseName))
 		}
 
-		// Guard UNIQUE attachments_path across both persisted rows and earlier
-		// rows in this CSV batch so one collision never aborts the batch.
+		// Guard UNIQUE attachments_path across both persisted rows and current batch.
 		if owner, taken := plannedPathOwner[storedPath]; taken && owner != paperID {
 			rep.SkippedConflict++
 			continue
@@ -277,10 +428,39 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			continue
 		}
 
-		mtime := info.ModTime().UnixMilli()
-		size := info.Size()
+		var (
+			existID   string
+			existMode string
+			existPath string
+			existSHA  string
+			existSize int64
+			existMt   int64
+			existSt   string
+		)
+		if !createPaper && !matchedInBatch {
+			existID, existMode, existPath, existSHA, existSize, existMt, existSt, err = findExistingAttachment(ctx, db.Reader(), paperID, row.role, storedPath)
+			if err != nil {
+				return rep, err
+			}
+			// P1-10 fast path: skip reading/hashing the PDF on disk (critical on 600 GiB NFS)
+			// when link_mode, path, size, mtime, and ok state all match the existing row.
+			if existID != "" && existMode == linkMode && existPath == storedPath && existSize == size && existMt == mtime && existSt == "ok" && existSHA != "" {
+				plannedPathOwner[storedPath] = paperID
+				rep.Matched++
+				rep.Unchanged++
+				continue
+			}
+		}
 
-		// Deduplicate within the same CSV batch for identical (paperID, storedPath)
+		// Hash only when the file is new or modified; skip unreadable files cleanly instead of aborting.
+		sha, hashErr := hashFileSHA256(absPath)
+		if hashErr != nil {
+			slog.Warn("organized sync: skipping unreadable file", "path", absPath, "err", hashErr)
+			rep.SkippedMissingFile++
+			continue
+		}
+
+		// Deduplicate within the active batch for identical (paperID, storedPath)
 		// or duplicate role='main' attachments on the same paper.
 		pairKey := paperID + "\x00" + storedPath
 		if prevIdx, dupPair := plannedPairIdx[pairKey]; dupPair {
@@ -310,22 +490,6 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			}
 		}
 
-		var (
-			existID   string
-			existMode string
-			existPath string
-			existSHA  string
-			existSize int64
-			existMt   int64
-			existSt   string
-		)
-		if !createPaper && !matchedInBatch {
-			existID, existMode, existPath, existSHA, existSize, existMt, existSt, err = findExistingAttachment(ctx, db.Reader(), paperID, row.role, storedPath)
-			if err != nil {
-				return rep, err
-			}
-		}
-
 		if createPaper {
 			registerPlannedPaper(paperID, row)
 			rep.PapersCreated++
@@ -344,6 +508,15 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			rep.Inserted++
 		}
 
+		doiToWrite := row.doi
+		if doiToWrite == "" {
+			doiToWrite = row.rawDOI
+		}
+		arxivToWrite := row.arxivID
+		if arxivToWrite == "" {
+			arxivToWrite = row.rawArXiv
+		}
+
 		planIdx := len(plans)
 		plans = append(plans, plannedWrite{
 			paperID:       paperID,
@@ -351,8 +524,8 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 			title:         row.title,
 			year:          row.year,
 			venue:         row.venue,
-			doi:           row.doi,
-			arxivID:       row.arxivID,
+			doi:           doiToWrite,
+			arxivID:       arxivToWrite,
 			citationKey:   row.citationKey,
 			role:          row.role,
 			linkMode:      linkMode,
@@ -368,101 +541,16 @@ func RunOrganizedCSVSync(ctx context.Context, opts OrganizedSyncOptions) (Organi
 		if row.role == "main" {
 			plannedMainIdx[paperID] = planIdx
 		}
-	}
 
-	if opts.DryRun || len(plans) == 0 {
-		rep.ElapsedMS = time.Since(start).Milliseconds()
-		return rep, nil
-	}
-
-	var libRoot *os.Root
-	if linkMode == "managed" {
-		if err := os.MkdirAll(opts.LibraryDir, 0o755); err != nil {
-			return rep, fmt.Errorf("organized sync: create library dir: %w", err)
-		}
-		libRoot, err = os.OpenRoot(opts.LibraryDir)
-		if err != nil {
-			return rep, fmt.Errorf("organized sync: open library root: %w", err)
-		}
-		defer func() { _ = libRoot.Close() }()
-	}
-
-	// Apply in bounded batches.
-	for i := 0; i < len(plans); i += organizedSyncBatchSize {
-		end := min(len(plans), i+organizedSyncBatchSize)
-		chunk := plans[i:end]
-
-		// Perform managed copies confined inside os.Root before committing DB rows.
-		for _, pl := range chunk {
-			if pl.linkMode == "managed" {
-				if err := copyFileAtomicInRoot(pl.srcAbsPath, libRoot, pl.storedPath, pl.sha256); err != nil {
-					return rep, fmt.Errorf("organized sync: copy managed file %s: %w", pl.srcAbsPath, err)
-				}
+		if !opts.DryRun && len(plans) >= organizedSyncBatchSize {
+			if err := flushBatch(); err != nil {
+				return rep, err
 			}
 		}
+	}
 
-		nowMS := time.Now().UnixMilli()
-		if err := db.WithTx(ctx, func(tx *sql.Tx) error {
-			for _, pl := range chunk {
-				if pl.createPaper {
-					var nextSeq int64
-					if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM papers`).Scan(&nextSeq); err != nil {
-						return err
-					}
-					var yearVal any
-					if pl.year > 0 {
-						yearVal = pl.year
-					}
-					var doiVal, arxivVal, keyVal any
-					if pl.doi != "" {
-						doiVal = pl.doi
-					}
-					if pl.arxivID != "" {
-						arxivVal = pl.arxivID
-					}
-					if pl.citationKey != "" {
-						keyVal = pl.citationKey
-					}
-					if _, err := tx.ExecContext(ctx, `
-						INSERT INTO papers(id, seq, status, type, title, year, venue, doi, arxiv_id, citation_key, added_at, updated_at)
-						VALUES (?, ?, 'ok', 'article', ?, ?, ?, ?, ?, ?, ?, ?)
-					`, pl.paperID, nextSeq, pl.title, yearVal, pl.venue, doiVal, arxivVal, keyVal, nowMS, nowMS); err != nil {
-						return fmt.Errorf("insert paper %s: %w", pl.paperID, err)
-					}
-					if err := ftsindex.ReplacePaper(ctx, tx, nextSeq, ftsindex.PaperDoc{
-						Title: pl.title,
-						Venue: pl.venue,
-					}); err != nil {
-						return fmt.Errorf("index paper %s: %w", pl.paperID, err)
-					}
-				}
-				if pl.existingAttID != "" {
-					if _, err := tx.ExecContext(ctx, `
-						UPDATE attachments
-						SET link_mode = ?, path = ?, sha256 = ?, size = ?, mtime = ?, state = 'ok'
-						WHERE id = ?
-					`, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, pl.existingAttID); err != nil {
-						return fmt.Errorf("update attachment %s: %w", pl.existingAttID, err)
-					}
-				} else {
-					attUUID, uErr := uuid.NewV7()
-					if uErr != nil {
-						return uErr
-					}
-					if _, err := tx.ExecContext(ctx, `
-						INSERT INTO attachments(
-							id, paper_id, role, link_mode, path, content_type,
-							sha256, size, mtime, page_count, has_text_layer, state, added_at
-						) VALUES (?, ?, ?, ?, ?, 'application/pdf', ?, ?, ?, NULL, NULL, 'ok', ?)
-					`, attUUID.String(), pl.paperID, pl.role, pl.linkMode, pl.storedPath, pl.sha256, pl.size, pl.mtime, nowMS); err != nil {
-						return fmt.Errorf("insert attachment for %s: %w", pl.paperID, err)
-					}
-				}
-			}
-			return nil
-		}); err != nil {
-			return rep, fmt.Errorf("organized sync: commit batch: %w", err)
-		}
+	if err := flushBatch(); err != nil {
+		return rep, err
 	}
 
 	rep.ElapsedMS = time.Since(start).Milliseconds()
@@ -529,10 +617,30 @@ func readOrganizedCSV(csvPath, defaultRole string) ([]organizedRow, error) {
 			role = defaultRole
 		}
 		yr, _ := strconv.Atoi(get(rec, "year"))
+		rawDOI := get(rec, "doi")
+		normDOI := ""
+		if rawDOI != "" {
+			if d, ok := ident.NormalizeDOI(rawDOI); ok {
+				normDOI = d
+			} else {
+				normDOI = strings.ToLower(rawDOI)
+			}
+		}
+		rawArXiv := get(rec, "arxiv_id", "arxiv")
+		normArXiv := ""
+		if rawArXiv != "" {
+			if id, _, ok := ident.NormalizeArXiv(rawArXiv); ok {
+				normArXiv = id
+			} else {
+				normArXiv = strings.ToLower(rawArXiv)
+			}
+		}
 		rows = append(rows, organizedRow{
 			paperID:     get(rec, "paper_id", "id"),
-			doi:         get(rec, "doi"),
-			arxivID:     get(rec, "arxiv_id", "arxiv"),
+			doi:         normDOI,
+			rawDOI:      rawDOI,
+			arxivID:     normArXiv,
+			rawArXiv:    rawArXiv,
 			citationKey: get(rec, "citation_key", "citekey"),
 			title:       get(rec, "title"),
 			year:        yr,
@@ -636,7 +744,10 @@ func findAttachmentOwnerByPath(ctx context.Context, r *sql.DB, storedPath string
 	return owner, nil
 }
 
-func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, row organizedRow) (string, bool, error) {
+// matchPaperForOrganizedRow uses indexed equality lookups (papers PK, papers_doi,
+// papers_arxiv, papers_citekey) and the preloaded O(1) in-memory title index
+// instead of O(N) lower(doi)/lower(title) table scans (P1-10).
+func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, titleIdx *organizedTitleIndex, row organizedRow) (string, bool, error) {
 	var id string
 	if row.paperID != "" {
 		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE id = ? AND deleted_at IS NULL`, row.paperID).Scan(&id)
@@ -648,7 +759,7 @@ func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, row organizedRow)
 		}
 	}
 	if row.doi != "" {
-		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE lower(doi) = lower(?) AND deleted_at IS NULL LIMIT 1`, row.doi).Scan(&id)
+		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE doi IS NOT NULL AND (doi = ? OR doi = ?) AND deleted_at IS NULL LIMIT 1`, row.doi, row.rawDOI).Scan(&id)
 		if err == nil {
 			return id, true, nil
 		}
@@ -657,7 +768,7 @@ func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, row organizedRow)
 		}
 	}
 	if row.arxivID != "" {
-		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE lower(arxiv_id) = lower(?) AND deleted_at IS NULL LIMIT 1`, row.arxivID).Scan(&id)
+		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE arxiv_id IS NOT NULL AND (arxiv_id = ? OR arxiv_id = ?) AND deleted_at IS NULL LIMIT 1`, row.arxivID, row.rawArXiv).Scan(&id)
 		if err == nil {
 			return id, true, nil
 		}
@@ -666,7 +777,7 @@ func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, row organizedRow)
 		}
 	}
 	if row.citationKey != "" {
-		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE citation_key = ? AND deleted_at IS NULL LIMIT 1`, row.citationKey).Scan(&id)
+		err := r.QueryRowContext(ctx, `SELECT id FROM papers WHERE citation_key IS NOT NULL AND citation_key = ? AND deleted_at IS NULL LIMIT 1`, row.citationKey).Scan(&id)
 		if err == nil {
 			return id, true, nil
 		}
@@ -674,18 +785,9 @@ func matchPaperForOrganizedRow(ctx context.Context, r *sql.DB, row organizedRow)
 			return "", false, err
 		}
 	}
-	if row.title != "" {
-		var err error
-		if row.year > 0 {
-			err = r.QueryRowContext(ctx, `SELECT id FROM papers WHERE lower(trim(title)) = lower(trim(?)) AND year = ? AND deleted_at IS NULL LIMIT 1`, row.title, row.year).Scan(&id)
-		} else {
-			err = r.QueryRowContext(ctx, `SELECT id FROM papers WHERE lower(trim(title)) = lower(trim(?)) AND deleted_at IS NULL LIMIT 1`, row.title).Scan(&id)
-		}
-		if err == nil {
+	if row.title != "" && titleIdx != nil {
+		if id, ok := titleIdx.lookup(row.title, row.year); ok {
 			return id, true, nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return "", false, err
 		}
 	}
 	return "", false, nil

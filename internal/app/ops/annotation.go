@@ -184,7 +184,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.create",
-		Description: "Create an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Create an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -201,7 +201,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.update",
-		Description: "Update an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Update an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -218,7 +218,7 @@ func RegisterAnnotation(r *op.Registry, deps AnnotationDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "annotation.delete",
-		Description: "Delete an annotation and synchronize annotation chunks and embed jobs in one transaction.",
+		Description: "Delete an annotation and synchronize the paper search index in one transaction.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),

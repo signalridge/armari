@@ -71,8 +71,28 @@ func resolveOfflineLibraryTarget(ctx context.Context, opts Options, flags *Globa
 			if lErr != nil {
 				return offlineLibraryTarget{}, errs.Wrap(errs.CodeUnavailable, "list libraries", lErr)
 			}
-			if len(libs) > 0 {
+			switch len(libs) {
+			case 0:
+			case 1:
 				binding = libs[0]
+			default:
+				// P2-5: prefer the library whose DB sits directly in absData;
+				// otherwise fail loudly instead of silently picking libs[0].
+				var matched []device.LibraryBinding
+				cleanData := filepath.Clean(absData)
+				for _, lb := range libs {
+					if filepath.Clean(filepath.Dir(lb.DBPath)) == cleanData {
+						matched = append(matched, lb)
+					}
+				}
+				if len(matched) == 1 {
+					binding = matched[0]
+				} else {
+					return offlineLibraryTarget{}, errs.New(
+						errs.CodeInvalidArgument,
+						fmt.Sprintf("multiple libraries registered (%d); specify --library <id> to choose target library", len(libs)),
+					)
+				}
 			}
 		}
 		if binding.DBPath != "" {
@@ -109,19 +129,21 @@ func attachIndexOfflineFlags(cmd *cobra.Command, opts Options, flags *GlobalFlag
 		excludeVenues []string
 		workers       int
 		dropDerived   bool
+		retryFailed   bool
 		semantic      bool
 	)
 
 	cmd.Flags().BoolVar(&offline, "offline", false, "run high-throughput parallel rebuild directly on SQLite (requires daemon stopped)")
 	cmd.Flags().StringSliceVar(&excludeVenues, "exclude-venue", nil, "comma-separated venue tokens to skip during offline rebuild (e.g. ICASSP,TASLP)")
 	cmd.Flags().IntVar(&workers, "workers", resident.DefaultOfflineRebuildWorkers(), "number of parallel PDFium parser workers in offline mode")
-	cmd.Flags().BoolVar(&dropDerived, "drop-derived", false, "clear paper_docs, paper_body_fts, paper_embeddings and VACUUM before offline rebuild")
+	cmd.Flags().BoolVar(&dropDerived, "drop-derived", false, "clear builtin paper_docs, paper_embeddings and VACUUM before offline rebuild (preserves cloud parses)")
+	cmd.Flags().BoolVar(&retryFailed, "retry-failed", false, "re-parse attachments whose existing paper_docs row has status='failed'")
 	cmd.Flags().BoolVar(&semantic, "semantic", false, "explicitly enable (--semantic=true) or disable (--semantic=false) per-library paper embeddings")
 
 	origRunE := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
 		if !offline {
-			for _, name := range []string{"exclude-venue", "workers", "drop-derived", "semantic"} {
+			for _, name := range []string{"exclude-venue", "workers", "drop-derived", "retry-failed", "semantic"} {
 				if c.Flags().Changed(name) {
 					return errs.New(errs.CodeInvalidArgument, fmt.Sprintf("flag --%s requires --offline", name))
 				}
@@ -164,6 +186,7 @@ func attachIndexOfflineFlags(cmd *cobra.Command, opts Options, flags *GlobalFlag
 			Workers:       workers,
 			ExcludeVenues: excludeVenues,
 			DropDerived:   dropDerived,
+			RetryFailed:   retryFailed,
 			Semantic:      semPtr,
 			Progress:      progressFn,
 		})
