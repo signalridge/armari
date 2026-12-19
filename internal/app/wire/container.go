@@ -1006,10 +1006,6 @@ func (c *Container) Close(ctx context.Context) error {
 	if c.RenderPDFium != nil {
 		_ = c.RenderPDFium.Close()
 	}
-	if c.bodyReadDB != nil {
-		_ = c.bodyReadDB.Close()
-		c.bodyReadDB = nil
-	}
 	c.closePDFAnnotEngine()
 	if c.modelDl != nil {
 		c.modelDl.Close()
@@ -1038,6 +1034,15 @@ func (c *Container) Close(ctx context.Context) error {
 	}
 	if c.ownsConfig && c.Config != nil {
 		if err := c.Config.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	c.mu.Lock()
+	bodyDB := c.bodyReadDB
+	c.bodyReadDB = nil
+	c.mu.Unlock()
+	if bodyDB != nil {
+		if err := bodyDB.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
