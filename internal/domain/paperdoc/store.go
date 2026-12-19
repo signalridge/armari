@@ -1,0 +1,204 @@
+package paperdoc
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+// Queryer is the minimal read interface satisfied by *sql.DB and *sql.Tx.
+type Queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// UpsertTx writes prep into paper_docs and atomically updates paper_body_fts.
+//
+// Invariants enforced:
+//   - SelectBest parser-priority guard prevents a lower-priority parser (e.g.,
+//     builtin) from overwriting a higher-priority cloud/external parse for the
+//     same (attachment_id, attachment_sha256).
+//   - Keeps paper_docs.seq stable via ON CONFLICT(attachment_id) DO UPDATE.
+//   - Always DELETEs the existing paper_body_fts row before INSERTing so the
+//     contentless FTS5 index never accumulates duplicate entries for the same rowid.
+func UpsertTx(ctx context.Context, tx *sql.Tx, prep PreparedDoc) (seq int64, replaced bool, err error) {
+	if tx == nil {
+		return 0, false, errors.New("paperdoc: nil transaction")
+	}
+	r := prep.Record
+
+	var existing Record
+	var hs, hc, ht int
+	scanErr := tx.QueryRowContext(ctx, `
+		SELECT seq, attachment_sha256, parser, parser_version, status,
+		       has_sections, has_coords, has_tables, text_chars
+		FROM paper_docs
+		WHERE attachment_id = ?
+	`, r.AttachmentID).Scan(
+		&existing.Seq, &existing.AttachmentSHA256, &existing.Parser, &existing.ParserVersion,
+		&existing.Status, &hs, &hc, &ht, &existing.TextChars,
+	)
+	if scanErr == nil {
+		existing.HasSections = hs != 0
+		existing.HasCoords = hc != 0
+		existing.HasTables = ht != 0
+		if !shouldReplace(existing, r) {
+			return existing.Seq, false, nil
+		}
+	} else if !errors.Is(scanErr, sql.ErrNoRows) {
+		return 0, false, fmt.Errorf("paperdoc: check existing attachment %q: %w", r.AttachmentID, scanErr)
+	}
+
+	outlineJSON := r.OutlineJSON
+	if outlineJSON == "" {
+		outlineJSON = "{}"
+	}
+
+	var outSeq int64
+	err = tx.QueryRowContext(ctx, `
+		INSERT INTO paper_docs(
+			attachment_id, paper_id, attachment_sha256,
+			parser, parser_version, config_hash,
+			status, error,
+			has_sections, has_coords, has_tables, has_garbled_pages,
+			page_count, text_chars, body_hash,
+			outline_json, text_z, layout_z, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(attachment_id) DO UPDATE SET
+			paper_id          = excluded.paper_id,
+			attachment_sha256 = excluded.attachment_sha256,
+			parser            = excluded.parser,
+			parser_version    = excluded.parser_version,
+			config_hash       = excluded.config_hash,
+			status            = excluded.status,
+			error             = excluded.error,
+			has_sections      = excluded.has_sections,
+			has_coords        = excluded.has_coords,
+			has_tables        = excluded.has_tables,
+			has_garbled_pages = excluded.has_garbled_pages,
+			page_count        = excluded.page_count,
+			text_chars        = excluded.text_chars,
+			body_hash         = excluded.body_hash,
+			outline_json      = excluded.outline_json,
+			text_z            = excluded.text_z,
+			layout_z          = excluded.layout_z,
+			updated_at        = excluded.updated_at
+		RETURNING seq
+	`,
+		r.AttachmentID, r.PaperID, r.AttachmentSHA256,
+		r.Parser, r.ParserVersion, r.ConfigHash,
+		r.Status, r.Error,
+		boolInt(r.HasSections), boolInt(r.HasCoords), boolInt(r.HasTables), boolInt(r.HasGarbledPages),
+		r.PageCount, r.TextChars, r.BodyHash,
+		outlineJSON, r.TextZ, r.LayoutZ, r.UpdatedAt,
+	).Scan(&outSeq)
+	if err != nil {
+		return 0, false, fmt.Errorf("paperdoc: upsert paper_docs %q: %w", r.AttachmentID, err)
+	}
+
+	// Always DELETE before INSERT into contentless paper_body_fts so re-parsing
+	// the same rowid never leaves duplicate entries in the inverted index.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM paper_body_fts WHERE rowid = ?`, outSeq); err != nil {
+		return 0, false, fmt.Errorf("paperdoc: delete paper_body_fts seq=%d: %w", outSeq, err)
+	}
+	if r.Status == StatusOK && (prep.HeadingsText != "" || prep.BodyText != "") {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO paper_body_fts(rowid, headings, body) VALUES (?, ?, ?)`,
+			outSeq, prep.HeadingsText, prep.BodyText,
+		); err != nil {
+			return 0, false, fmt.Errorf("paperdoc: insert paper_body_fts seq=%d: %w", outSeq, err)
+		}
+	}
+
+	return outSeq, true, nil
+}
+
+// GetByAttachment loads the full paper_docs record for attachmentID.
+func GetByAttachment(ctx context.Context, q Queryer, attachmentID string) (Record, error) {
+	var r Record
+	var hs, hc, ht, hg int
+	err := q.QueryRowContext(ctx, `
+		SELECT seq, attachment_id, paper_id, attachment_sha256,
+		       parser, parser_version, config_hash, status, error,
+		       has_sections, has_coords, has_tables, has_garbled_pages,
+		       page_count, text_chars, body_hash,
+		       outline_json, text_z, layout_z, updated_at
+		FROM paper_docs
+		WHERE attachment_id = ?
+	`, attachmentID).Scan(
+		&r.Seq, &r.AttachmentID, &r.PaperID, &r.AttachmentSHA256,
+		&r.Parser, &r.ParserVersion, &r.ConfigHash, &r.Status, &r.Error,
+		&hs, &hc, &ht, &hg,
+		&r.PageCount, &r.TextChars, &r.BodyHash,
+		&r.OutlineJSON, &r.TextZ, &r.LayoutZ, &r.UpdatedAt,
+	)
+	if err != nil {
+		return Record{}, err
+	}
+	r.HasSections = hs != 0
+	r.HasCoords = hc != 0
+	r.HasTables = ht != 0
+	r.HasGarbledPages = hg != 0
+	return r, nil
+}
+
+// ListByPaper loads all paper_docs rows for paperID ordered with main
+// attachments first.
+func ListByPaper(ctx context.Context, q Queryer, paperID string) ([]Record, error) {
+	rows, err := q.QueryContext(ctx, `
+		SELECT d.seq, d.attachment_id, d.paper_id, d.attachment_sha256,
+		       d.parser, d.parser_version, d.config_hash, d.status, d.error,
+		       d.has_sections, d.has_coords, d.has_tables, d.has_garbled_pages,
+		       d.page_count, d.text_chars, d.body_hash,
+		       d.outline_json, d.text_z, d.layout_z, d.updated_at
+		FROM paper_docs d
+		JOIN attachments a ON a.id = d.attachment_id
+		WHERE d.paper_id = ?
+		ORDER BY CASE a.role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END, d.seq
+	`, paperID)
+	if err != nil {
+		return nil, fmt.Errorf("paperdoc: list by paper %q: %w", paperID, err)
+	}
+	defer rows.Close()
+
+	var out []Record
+	for rows.Next() {
+		var r Record
+		var hs, hc, ht, hg int
+		if err := rows.Scan(
+			&r.Seq, &r.AttachmentID, &r.PaperID, &r.AttachmentSHA256,
+			&r.Parser, &r.ParserVersion, &r.ConfigHash, &r.Status, &r.Error,
+			&hs, &hc, &ht, &hg,
+			&r.PageCount, &r.TextChars, &r.BodyHash,
+			&r.OutlineJSON, &r.TextZ, &r.LayoutZ, &r.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("paperdoc: scan record: %w", err)
+		}
+		r.HasSections = hs != 0
+		r.HasCoords = hc != 0
+		r.HasTables = ht != 0
+		r.HasGarbledPages = hg != 0
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("paperdoc: iterate records: %w", err)
+	}
+	return out, nil
+}
+
+// DeleteByAttachmentTx deletes the paper_docs row for attachmentID (the AFTER
+// DELETE trigger removes the matching paper_body_fts row).
+func DeleteByAttachmentTx(ctx context.Context, tx *sql.Tx, attachmentID string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM paper_docs WHERE attachment_id = ?`, attachmentID); err != nil {
+		return fmt.Errorf("paperdoc: delete attachment %q: %w", attachmentID, err)
+	}
+	return nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}

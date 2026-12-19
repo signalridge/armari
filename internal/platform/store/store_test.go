@@ -153,9 +153,9 @@ func runLockHelper(mode, dataDir string) int {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO parsed_docs(id, attachment_id, attachment_sha256, parser, parser_version, config_hash, status, is_current, artifact_dir, created_at)
-				VALUES ('pd-proc2', 'att-proc2', ?, 'pdftext', '1.0', 'cfg1', 'ok', 1, 'derived/proc2', 3000)
-			`, sha); err != nil {
+				INSERT INTO paper_docs(attachment_id, paper_id, attachment_sha256, parser, parser_version, config_hash, status, outline_json, text_z, updated_at)
+				VALUES ('att-proc2', ?, ?, 'builtin', '2.0.0', 'cfg1', 'ok', '{}', X'00', 3000)
+			`, paperID, sha); err != nil {
 				return err
 			}
 			return nil

@@ -1,0 +1,177 @@
+package paperdoc
+
+import (
+	"context"
+	"database/sql"
+	"sync"
+	"testing"
+
+	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/platform/store"
+)
+
+func TestZstdCodec_ConcurrentRoundTrip(t *testing.T) {
+	input := []byte("Residual Vector Quantization for scalable speech synthesis.\n" +
+		"Second block with repeated tokens for zstd compression.\n")
+
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				z, err := Compress(input)
+				if err != nil {
+					t.Errorf("Compress: %v", err)
+					return
+				}
+				got, err := Decompress(z)
+				if err != nil {
+					t.Errorf("Decompress: %v", err)
+					return
+				}
+				if string(got) != string(input) {
+					t.Errorf("roundtrip mismatch: got %q", got)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+func TestUpsertTx_DeleteBeforeInsertAndSelectBestGuard(t *testing.T) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, t.TempDir(), store.Options{})
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer db.Close()
+
+	const paperID = "01950000-0000-7000-8000-000000000501"
+	const attID = "01950000-0000-7000-8000-000000000502"
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO papers(id, seq, title, added_at, updated_at) VALUES (?, 1, 'Test', 1000, 1000)`, paperID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at) VALUES (?, ?, 'main', 'managed', 'a.pdf', 'application/pdf', 'sha-v1', 10, 1000, 1000)`, attID, paperID)
+		return err
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	mkDoc := func(parser, version, sha, heading, body string, hasCoords bool) *docjson.Document {
+		span := docjson.PageSpan(0)
+		if hasCoords {
+			span = docjson.RectSpan(0, model.Rect{72, 100, 500, 140})
+		}
+		return &docjson.Document{
+			Parser:           parser,
+			ParserVersion:    version,
+			ConfigHash:       "cfg1",
+			AttachmentSHA256: sha,
+			Pages:            []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+			Blocks: []docjson.Block{
+				{ID: "b0", Type: docjson.BlockHeading, Level: 1, SectionPath: []string{heading}, Text: heading, Spans: []docjson.Span{span}},
+				{ID: "b1", Type: docjson.BlockParagraph, SectionPath: []string{heading}, Text: body, Spans: []docjson.Span{span}},
+				{ID: "b2", Type: docjson.BlockReference, SectionPath: []string{"References"}, Text: "[1] RefOnlyTokenZZZ 2024.", Spans: []docjson.Span{span}},
+			},
+		}
+	}
+
+	// 1. Insert MinerU high-priority parse.
+	prepMinerU, err := PrepareFromDoc(paperID, attID, "sha-v1", mkDoc("mineru", "2.0", "sha-v1", "1 Intro", "mineru original alpha_token", true), 2000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc mineru: %v", err)
+	}
+	var seq1 int64
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		var replaced bool
+		seq1, replaced, err = UpsertTx(ctx, tx, prepMinerU)
+		if err != nil {
+			return err
+		}
+		if !replaced || seq1 <= 0 {
+			t.Fatalf("first upsert: seq=%d replaced=%v", seq1, replaced)
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("upsert mineru: %v", err)
+	}
+
+	// References must NOT be indexed in paper_body_fts.body, while body token IS indexed.
+	var refHits, bodyHits int
+	if err := db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'RefOnlyTokenZZZ'`).Scan(&refHits); err != nil || refHits != 0 {
+		t.Fatalf("reference token leaked into paper_body_fts: hits=%d err=%v", refHits, err)
+	}
+	if err := db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'alpha_token'`).Scan(&bodyHits); err != nil || bodyHits != 1 {
+		t.Fatalf("expected 1 hit for alpha_token, got %d err=%v", bodyHits, err)
+	}
+
+	// 2. Lower-priority builtin 2.0 for SAME sha256 MUST NOT overwrite mineru (SelectBest guard).
+	prepBuiltin, err := PrepareFromDoc(paperID, attID, "sha-v1", mkDoc("builtin", "2.0.0", "sha-v1", "1 Intro", "builtin weaker beta_token", true), 3000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc builtin: %v", err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		seq2, replaced, uerr := UpsertTx(ctx, tx, prepBuiltin)
+		if uerr != nil {
+			return uerr
+		}
+		if replaced || seq2 != seq1 {
+			t.Fatalf("SelectBest guard failed: builtin overwrote mineru (seq=%d replaced=%v)", seq2, replaced)
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("upsert builtin guard: %v", err)
+	}
+
+	// 3. Re-parse with same parser (mineru) MUST keep seq stable AND delete old FTS tokens before inserting new ones (no duplicate corruption).
+	prepMinerU2, err := PrepareFromDoc(paperID, attID, "sha-v1", mkDoc("mineru", "2.1", "sha-v1", "1 Intro", "mineru updated gamma_token", true), 4000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc mineru v2: %v", err)
+	}
+	if err := db.WithTx(ctx, func(tx *sql.Tx) error {
+		seq3, replaced, uerr := UpsertTx(ctx, tx, prepMinerU2)
+		if uerr != nil {
+			return uerr
+		}
+		if !replaced || seq3 != seq1 {
+			t.Fatalf("same-parser update: seq=%d want %d, replaced=%v", seq3, seq1, replaced)
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("upsert mineru v2: %v", err)
+	}
+
+	// Old token alpha_token MUST be gone, new token gamma_token MUST match exactly 1 row (no FTS duplicate!).
+	var oldHits, newHits int
+	if err := db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'alpha_token'`).Scan(&oldHits); err != nil || oldHits != 0 {
+		t.Fatalf("stale token alpha_token survived reparse: hits=%d err=%v", oldHits, err)
+	}
+	if err := db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM paper_body_fts WHERE paper_body_fts MATCH 'gamma_token'`).Scan(&newHits); err != nil || newHits != 1 {
+		t.Fatalf("expected 1 hit for gamma_token after reparse, got %d err=%v", newHits, err)
+	}
+
+	// 4. Read back and decompress text_z + layout_z + outline_json.
+	rec, err := GetByAttachment(ctx, db.Reader(), attID)
+	if err != nil {
+		t.Fatalf("GetByAttachment: %v", err)
+	}
+	text, err := DecompressText(rec.TextZ)
+	if err != nil {
+		t.Fatalf("DecompressText: %v", err)
+	}
+	layout, err := DecodeLayout(rec.LayoutZ)
+	if err != nil {
+		t.Fatalf("DecodeLayout: %v", err)
+	}
+	outline, err := ParseOutline(rec.OutlineJSON)
+	if err != nil {
+		t.Fatalf("ParseOutline: %v", err)
+	}
+	if len(layout) == 0 || len(outline.Nodes) == 0 || text == "" {
+		t.Fatalf("unexpected decoded payload: text=%q layout=%d nodes=%d", text, len(layout), len(outline.Nodes))
+	}
+}
