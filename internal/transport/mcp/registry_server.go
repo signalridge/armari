@@ -193,7 +193,7 @@ func (s *RegistryServer) buildToolDef(entry *op.Operation) *mcp.Tool {
 
 	inSchema := ensureObjectInputSchema(entry.InputSchema())
 	var outSchema any
-	if entry.OutputSchema() != nil {
+	if !entry.HasBinaryOutput() && entry.OutputSchema() != nil {
 		outSchema = entry.OutputSchema()
 	}
 	openWorld := entry.Spec.Effect == op.EffectNetwork
@@ -283,6 +283,30 @@ func (s *RegistryServer) toolHandler(entry *op.Operation, hasOutputSchema bool) 
 				}
 			}
 			return mapInvokeError(err)
+		}
+
+		if res.Attachment != nil && len(res.Attachment.Data) > 0 {
+			// Binary-output operations return ImageContent + compact metadata TextContent
+			// and bypass both StructuredContent and the text budget retry loop (Spec §5.4).
+			mimeType := strings.TrimSpace(res.Attachment.MIME)
+			if mimeType == "" {
+				mimeType = "application/octet-stream"
+			}
+			metaPayload := bytes.TrimSpace(res.JSON)
+			if len(metaPayload) == 0 {
+				metaPayload = []byte("{}")
+			}
+			return &mcp.CallToolResult{
+				Content: []mcp.Content{
+					&mcp.ImageContent{
+						Data:     res.Attachment.Data,
+						MIMEType: mimeType,
+					},
+					&mcp.TextContent{
+						Text: string(metaPayload),
+					},
+				},
+			}, nil
 		}
 
 		callRes, wireLen := buildMCPCallToolResult(res.JSON, hasOutputSchema)

@@ -63,6 +63,8 @@ type transportOutcome struct {
 	surface     string
 	ok          bool
 	bodyJSON    string
+	binaryMIME  string
+	binaryData  []byte
 	errCode     errs.Code
 	commitState errs.CommitState
 	exitCode    int
@@ -405,13 +407,18 @@ func newParityHarness(t *testing.T, extraReg func(*op.Registry, *testkit.SeededL
 			}
 			return all, nil
 		},
-		Invoker: daemon.InvokerFunc(func(ctx context.Context, dc daemon.Caller, name string, input []byte) ([]byte, error) {
+		Invoker: daemon.RichInvokerFunc(func(ctx context.Context, dc daemon.Caller, name string, input []byte) (daemon.InvokeResponse, error) {
 			caller := daemonCallerToOpCaller(dc, h.profileFor(op.Transport(dc.Transport)))
 			res, err := reg.Invoke(ctx, caller, name, input)
 			if err != nil {
-				return nil, err
+				return daemon.InvokeResponse{}, err
 			}
-			return res.JSON, nil
+			out := daemon.InvokeResponse{JSON: res.JSON}
+			if res.Attachment != nil {
+				out.AttachmentMIME = res.Attachment.MIME
+				out.AttachmentData = res.Attachment.Data
+			}
+			return out, nil
 		}),
 	})
 	if err != nil {

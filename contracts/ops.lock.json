@@ -22895,6 +22895,206 @@
       }
     },
     {
+      "name": "paper.render",
+      "description": "Render a single PDF page (or top-left crop) to PNG via the dedicated interactive PDFium worker.",
+      "effect": "read",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "on"
+        },
+        "desktop": {
+          "mode": "off",
+          "reason": "protocolOnly"
+        },
+        "http": {
+          "mode": "on"
+        }
+      },
+      "mcpTool": "render_paper_page",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paper": {
+            "description": "Paper selector (id, citationKey, doi, or arxiv)",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Paper UUID",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "doi": {
+                    "type": "string",
+                    "description": "Paper DOI",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "doi"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "arxiv": {
+                    "type": "string",
+                    "description": "Paper arXiv identifier",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "arxiv"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citationKey": {
+                    "type": "string",
+                    "description": "Paper BibTeX citation key",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "citationKey"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "description": "Attachment SHA-256 hex digest or prefix (>= 8 hex chars)",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "attachmentId": {
+            "type": "string",
+            "description": "Optional PDF attachment ID; defaults to main PDF"
+          },
+          "page": {
+            "type": "integer",
+            "description": "1-based physical page number to render"
+          },
+          "maxEdge": {
+            "type": "integer",
+            "description": "Longest output edge in pixels (default 1568, max 2048)"
+          },
+          "crop": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "x1": {
+                "type": "number",
+                "description": "Left X coordinate in top-left PDF points"
+              },
+              "y1": {
+                "type": "number",
+                "description": "Top Y coordinate in top-left PDF points"
+              },
+              "x2": {
+                "type": "number",
+                "description": "Right X coordinate in top-left PDF points"
+              },
+              "y2": {
+                "type": "number",
+                "description": "Bottom Y coordinate in top-left PDF points"
+              }
+            },
+            "description": "Optional crop rectangle in top-left PDF point coordinates",
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "paper",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string"
+          },
+          "attachmentId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageLabel": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "pageWidth": {
+            "type": "number"
+          },
+          "pageHeight": {
+            "type": "number"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paperId",
+          "attachmentId",
+          "page",
+          "width",
+          "height",
+          "pageWidth",
+          "pageHeight",
+          "mime",
+          "bytes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "paper.restore",
       "description": "Restore soft-deleted papers from trash while re-uniquifying citation keys and detecting duplicates.",
       "effect": "write",

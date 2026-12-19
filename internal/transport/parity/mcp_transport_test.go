@@ -96,7 +96,29 @@ func (h *parityHarness) invokeMCP(ctx context.Context, entry *op.Operation, inpu
 			errCode: e.Code,
 		}
 	}
+	var imgContent *mcp.ImageContent
+	if res != nil {
+		for _, c := range res.Content {
+			if ic, ok := c.(*mcp.ImageContent); ok && len(ic.Data) > 0 {
+				imgContent = ic
+				break
+			}
+		}
+	}
 	rawJSON, ok := mcptest.ExtractResultJSON(res)
+	if imgContent != nil {
+		bodyJSON := "{}"
+		if ok {
+			bodyJSON = canonicalJSON(h.t, rawJSON)
+		}
+		return transportOutcome{
+			surface:    "mcp",
+			ok:         true,
+			bodyJSON:   bodyJSON,
+			binaryMIME: imgContent.MIMEType,
+			binaryData: append([]byte(nil), imgContent.Data...),
+		}
+	}
 	if !ok {
 		return transportOutcome{surface: "mcp", ok: true, bodyJSON: "{}"}
 	}

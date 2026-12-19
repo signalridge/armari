@@ -2568,6 +2568,28 @@ export interface PaperRelatedOut {
   warnings?: Warning[];
 }
 
+export interface PaperRenderIn {
+  paper: Selector;
+  attachmentId?: string;
+  page: number;
+  maxEdge?: number;
+  crop?: RenderCropIn | null;
+}
+
+export interface PaperRenderOut {
+  paperId: string;
+  attachmentId: string;
+  sha256?: string;
+  page: number;
+  pageLabel?: string;
+  width: number;
+  height: number;
+  pageWidth: number;
+  pageHeight: number;
+  mime: string;
+  bytes: number;
+}
+
 export interface PaperRestoreIn {
   requestId?: string;
   dryRun?: boolean;
@@ -2834,6 +2856,13 @@ export interface RelatedPaperView {
   score: number;
   vectorScore?: number;
   citationRelation?: string;
+}
+
+export interface RenderCropIn {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 export interface RetractionView {
@@ -4021,6 +4050,7 @@ export type OpName =
   | 'paper.purge'
   | 'paper.refresh'
   | 'paper.related'
+  | 'paper.render'
   | 'paper.restore'
   | 'paper.search'
   | 'paper.update'
@@ -4619,6 +4649,10 @@ export interface OpContracts {
   'paper.related': {
     in: PaperRelatedIn;
     out: PaperRelatedOut;
+  };
+  'paper.render': {
+    in: PaperRenderIn;
+    out: PaperRenderOut;
   };
   'paper.restore': {
     in: PaperRestoreIn;
@@ -6384,6 +6418,17 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'on' },
     },
   },
+  'paper.render': {
+    name: 'paper.render',
+    effect: 'read',
+    mcpTool: 'render_paper_page',
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'on' },
+      desktop: { mode: 'off', reason: 'protocolOnly' },
+      http: { mode: 'on' },
+    },
+  },
   'paper.restore': {
     name: 'paper.restore',
     effect: 'write',
@@ -7402,6 +7447,7 @@ export interface OpClient {
     readonly purge: (input: OpContracts['paper.purge']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.purge']['out']>;
     readonly refresh: (input: OpContracts['paper.refresh']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.refresh']['out']>;
     readonly related: (input: OpContracts['paper.related']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.related']['out']>;
+    readonly render: (input: OpContracts['paper.render']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.render']['out']>;
     readonly restore: (input: OpContracts['paper.restore']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.restore']['out']>;
     readonly search: (input: OpContracts['paper.search']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.search']['out']>;
     readonly update: (input: OpContracts['paper.update']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['paper.update']['out']>;
@@ -7710,6 +7756,7 @@ function attachOpNamespaces(invoke: OpClient['invoke'], subscribeEvents: OpClien
       purge: (input, opts) => invoke('paper.purge', input, opts),
       refresh: (input, opts) => invoke('paper.refresh', input, opts),
       related: (input, opts) => invoke('paper.related', input, opts),
+      render: (input, opts) => invoke('paper.render', input, opts),
       restore: (input, opts) => invoke('paper.restore', input, opts),
       search: (input, opts) => invoke('paper.search', input, opts),
       update: (input, opts) => invoke('paper.update', input, opts),

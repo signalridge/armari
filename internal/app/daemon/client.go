@@ -3,6 +3,7 @@ package daemon
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -730,6 +731,16 @@ func (c *Client) Restart(ctx context.Context) (RestartReply, error) {
 // Invoke calls POST /api/v1/ops/<name> on the daemon with JSON input and
 // returns the raw JSON response body.
 func (c *Client) Invoke(ctx context.Context, caller Caller, name string, input []byte) ([]byte, error) {
+	resp, err := c.InvokeRich(ctx, caller, name, input)
+	if err != nil {
+		return nil, err
+	}
+	return resp.JSON, nil
+}
+
+// InvokeRich calls POST /api/v1/ops/<name> on the daemon and returns both the
+// JSON metadata payload and any out-of-band binary attachment carried by the response.
+func (c *Client) InvokeRich(ctx context.Context, caller Caller, name string, input []byte) (InvokeResponse, error) {
 	if len(bytes.TrimSpace(input)) == 0 {
 		input = []byte("{}")
 	}
@@ -752,11 +763,11 @@ func (c *Client) Invoke(ctx context.Context, caller Caller, name string, input [
 
 	req, err := c.newRequest(ctx, http.MethodPost, "/api/v1/ops/"+name, input, headers)
 	if err != nil {
-		return nil, err
+		return InvokeResponse{}, err
 	}
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("invoke %s: %w", name, err)
+		return InvokeResponse{}, fmt.Errorf("invoke %s: %w", name, err)
 	}
 	defer resp.Body.Close()
 
@@ -766,13 +777,24 @@ func (c *Client) Invoke(ctx context.Context, caller Caller, name string, input [
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
-		return nil, fmt.Errorf("read response for %s: %w", name, err)
+		return InvokeResponse{}, fmt.Errorf("read response for %s: %w", name, err)
 	}
 	if int64(len(body)) > limit {
-		return nil, errs.New(errs.CodeBudgetTooSmall, fmt.Sprintf("response for %s exceeds %d byte local transfer limit", name, limit))
+		return InvokeResponse{}, errs.New(errs.CodeBudgetTooSmall, fmt.Sprintf("response for %s exceeds %d byte local transfer limit", name, limit))
 	}
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		return body, nil
+		if encodedMeta := strings.TrimSpace(resp.Header.Get(headerAttachmentMetaJSON)); encodedMeta != "" {
+			metaJSON, decErr := base64.StdEncoding.DecodeString(encodedMeta)
+			if decErr != nil {
+				return InvokeResponse{}, fmt.Errorf("decode attachment metadata for %s: %w", name, decErr)
+			}
+			return InvokeResponse{
+				JSON:           metaJSON,
+				AttachmentMIME: resp.Header.Get("Content-Type"),
+				AttachmentData: body,
+			}, nil
+		}
+		return InvokeResponse{JSON: body}, nil
 	}
 
 	var errWrap struct {
@@ -780,9 +802,9 @@ func (c *Client) Invoke(ctx context.Context, caller Caller, name string, input [
 	}
 	if json.Unmarshal(body, &errWrap) == nil && errWrap.Error.Code != "" {
 		e := errWrap.Error
-		return nil, &e
+		return InvokeResponse{}, &e
 	}
-	return nil, errs.New(errs.CodeInternal, strings.TrimSpace(string(body)))
+	return InvokeResponse{}, errs.New(errs.CodeInternal, strings.TrimSpace(string(body)))
 }
 
 func (c *Client) newRequest(ctx context.Context, method, path string, body []byte, headers map[string]string) (*http.Request, error) {

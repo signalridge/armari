@@ -11,6 +11,7 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/domain/library"
+	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
@@ -28,6 +29,7 @@ type SearchBackend interface {
 // SearchDeps holds dependencies for search and structured reading operations.
 type SearchDeps struct {
 	Searcher     SearchBackend
+	PageRenderer pdftext.PageRenderer
 	DB           *store.DB
 	LibraryDir   string
 	LibraryDirFn func(context.Context) string
@@ -268,7 +270,10 @@ func RegisterSearch(r *op.Registry, deps SearchDeps) error {
 		return err
 	}
 
-	return registerPaperReadOps(r, deps)
+	if err := registerPaperReadOps(r, deps); err != nil {
+		return err
+	}
+	return registerPaperRenderOp(r, deps)
 }
 
 func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, in PaperSearchIn) (PaperSearchOut, error) {

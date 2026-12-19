@@ -203,23 +203,30 @@ func (d *DesktopRuntime) startDaemonServer(ctx context.Context, appVersion strin
 		OnDrain: func(drainCtx context.Context) error {
 			return d.stopHTTPListener(drainCtx)
 		},
-		Invoker: daemon.InvokerFunc(func(invCtx context.Context, dc daemon.Caller, name string, input []byte) ([]byte, error) {
+		Invoker: daemon.RichInvokerFunc(func(invCtx context.Context, dc daemon.Caller, name string, input []byte) (daemon.InvokeResponse, error) {
 			h := d.Host()
 			if h == nil {
-				return nil, errs.New(errs.CodeUnavailable, "desktop runtime is not ready")
+				return daemon.InvokeResponse{}, errs.New(errs.CodeUnavailable, "desktop runtime is not ready")
 			}
 			switch name {
 			case "resident.backup":
-				return h.HandleResidentBackup(invCtx, dc.LibraryID, input)
+				out, err := h.HandleResidentBackup(invCtx, dc.LibraryID, input)
+				return daemon.InvokeResponse{JSON: out}, err
 			case "resident.restore":
-				return h.HandleResidentRestore(invCtx, dc.LibraryID, input)
+				out, err := h.HandleResidentRestore(invCtx, dc.LibraryID, input)
+				return daemon.InvokeResponse{JSON: out}, err
 			}
 			caller := resident.DaemonCallerToOpCaller(dc, "")
 			res, ierr := d.invoke(invCtx, caller, name, input)
 			if ierr != nil {
-				return nil, ierr
+				return daemon.InvokeResponse{}, ierr
 			}
-			return res.JSON, nil
+			out := daemon.InvokeResponse{JSON: res.JSON}
+			if res.Attachment != nil {
+				out.AttachmentMIME = res.Attachment.MIME
+				out.AttachmentData = res.Attachment.Data
+			}
+			return out, nil
 		}),
 	})
 	if err != nil {

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +43,41 @@ type Invoker interface {
 	Invoke(ctx context.Context, caller op.Caller, name string, rawInput []byte) ([]byte, error)
 }
 
+// RichInvoker is an optional extension of Invoker that also returns out-of-band
+// binary attachments (such as rendered PNG bytes from paper.render).
+type RichInvoker interface {
+	Invoker
+	InvokeRich(ctx context.Context, caller op.Caller, name string, rawInput []byte) (op.InvokeResult, error)
+}
+
+// RichInvokerFunc adapts a function returning op.InvokeResult to both Invoker and RichInvoker.
+type RichInvokerFunc func(ctx context.Context, caller op.Caller, name string, rawInput []byte) (op.InvokeResult, error)
+
+// Invoke calls f and returns only its JSON metadata payload.
+func (f RichInvokerFunc) Invoke(ctx context.Context, caller op.Caller, name string, rawInput []byte) ([]byte, error) {
+	res, err := f(ctx, caller, name, rawInput)
+	if err != nil {
+		return nil, err
+	}
+	return res.JSON, nil
+}
+
+// InvokeRich calls f(ctx, caller, name, rawInput).
+func (f RichInvokerFunc) InvokeRich(ctx context.Context, caller op.Caller, name string, rawInput []byte) (op.InvokeResult, error) {
+	return f(ctx, caller, name, rawInput)
+}
+
+func invokeRich(ctx context.Context, inv Invoker, caller op.Caller, name string, rawInput []byte) (op.InvokeResult, error) {
+	if rich, ok := inv.(RichInvoker); ok {
+		return rich.InvokeRich(ctx, caller, name, rawInput)
+	}
+	raw, err := inv.Invoke(ctx, caller, name, rawInput)
+	if err != nil {
+		return op.InvokeResult{}, err
+	}
+	return op.InvokeResult{JSON: raw}, nil
+}
+
 // InvokerFunc adapts a function to Invoker.
 type InvokerFunc func(ctx context.Context, caller op.Caller, name string, rawInput []byte) ([]byte, error)
 
@@ -74,17 +110,27 @@ type DaemonInvoker struct {
 
 // Invoke ensures the resident daemon is running and executes name with rawInput.
 func (d DaemonInvoker) Invoke(ctx context.Context, caller op.Caller, name string, rawInput []byte) ([]byte, error) {
+	res, err := d.InvokeRich(ctx, caller, name, rawInput)
+	if err != nil {
+		return nil, err
+	}
+	return res.JSON, nil
+}
+
+// InvokeRich ensures the resident daemon is running and executes name with
+// rawInput, preserving any binary attachment returned by the operation.
+func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name string, rawInput []byte) (op.InvokeResult, error) {
 	var clientOpts daemon.ClientOptions
 	if d.Options != nil {
 		clientOpts = d.Options()
 	}
 	client, err := daemon.EnsureRunning(ctx, clientOpts)
 	if err != nil {
-		return nil, err
+		return op.InvokeResult{}, err
 	}
 	defer client.Close()
 
-	return client.Invoke(ctx, daemon.Caller{
+	resp, err := client.InvokeRich(ctx, daemon.Caller{
 		Transport: string(caller.Transport),
 		LibraryID: caller.LibraryID,
 		Subject:   caller.Principal,
@@ -96,6 +142,17 @@ func (d DaemonInvoker) Invoke(ctx context.Context, caller op.Caller, name string
 			string(op.ScopeOnline),
 		},
 	}, name, rawInput)
+	if err != nil {
+		return op.InvokeResult{}, err
+	}
+	out := op.InvokeResult{JSON: resp.JSON}
+	if len(resp.AttachmentData) > 0 {
+		out.Attachment = &op.Attachment{
+			MIME: resp.AttachmentMIME,
+			Data: resp.AttachmentData,
+		}
+	}
+	return out, nil
 }
 
 // NewRootCommand constructs the Cobra command tree from opts.Registry without
@@ -423,6 +480,7 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 
 	var waitFlag bool
 	var waitTimeout time.Duration
+	var outFileFlag string
 
 	cmd := &cobra.Command{
 		Use:   use,
@@ -469,9 +527,33 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 
 			caller := newCLICaller(flags)
 
-			resBytes, err := opts.Invoker.Invoke(c.Context(), caller, entry.Spec.Name, payload)
+			res, err := invokeRich(c.Context(), opts.Invoker, caller, entry.Spec.Name, payload)
 			if err != nil {
 				return err
+			}
+			resBytes := res.JSON
+
+			if res.Attachment != nil && len(res.Attachment.Data) > 0 {
+				switch strings.TrimSpace(outFileFlag) {
+				case "-":
+					_, err := opts.Stdout.Write(res.Attachment.Data)
+					return err
+				case "":
+					var meta map[string]any
+					if json.Unmarshal(resBytes, &meta) == nil && meta != nil {
+						meta["mime"] = res.Attachment.MIME
+						meta["dataBase64"] = base64.StdEncoding.EncodeToString(res.Attachment.Data)
+						if encoded, merr := json.Marshal(meta); merr == nil {
+							resBytes = encoded
+						}
+					}
+					return renderSuccessOutput(opts.Stdout, opts.Stderr, flags, resBytes)
+				default:
+					if wErr := os.WriteFile(outFileFlag, res.Attachment.Data, 0o644); wErr != nil {
+						return errs.Wrap(errs.CodeInternal, "write binary output file", wErr)
+					}
+					return renderSuccessOutput(opts.Stdout, opts.Stderr, flags, resBytes)
+				}
 			}
 
 			if entry.Spec.LongRunning && waitFlag {
@@ -486,6 +568,9 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 	}
 
 	binder.registerFlags(cmd)
+	if entry.HasBinaryOutput() {
+		cmd.Flags().StringVar(&outFileFlag, "out", "", "write binary output (e.g. PNG) to file path; use '-' for stdout")
+	}
 	if entry.Spec.LongRunning {
 		cmd.Flags().BoolVar(&waitFlag, "wait", false, "wait for background job completion")
 		cmd.Flags().DurationVar(&waitTimeout, "timeout", 0, "maximum time to wait for completion")

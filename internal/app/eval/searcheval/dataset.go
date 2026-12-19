@@ -17,8 +17,11 @@ import (
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
 
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
+	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/domain/privacy"
 	"github.com/signalridge/armari/internal/domain/vindex"
 	"github.com/signalridge/armari/migrations"
@@ -463,12 +466,8 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 	}
 	defer db.Close()
 
-	ddl, err := fs.ReadFile(migrations.FS, "0001_init.sql")
-	if err != nil {
-		return nil, nil, fmt.Errorf("read migration: %w", err)
-	}
-	if _, err := db.ExecContext(ctx, string(ddl)); err != nil {
-		return nil, nil, fmt.Errorf("apply migration: %w", err)
+	if err := applyEvalMigrations(ctx, db); err != nil {
+		return nil, nil, err
 	}
 
 	emb := NewSynthEmbedder(cfg.Dim)
@@ -493,7 +492,6 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 	// Select one "needle" paper per topic (among the first len(evalTopics) fulltext papers)
 	// with unique landmark passages for deterministic quality evaluation.
 	var evalQueries []EvalQuery
-	var chunkIDSeq int64
 
 	const batchPapers = 250
 	for start := 0; start < cfg.NumPapers; start += batchPapers {
@@ -544,19 +542,7 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 			_ = tx.Rollback()
 			return nil, nil, err
 		}
-		chunkStmt, err := tx.PrepareContext(ctx, `
-			INSERT INTO chunks (id, paper_id, attachment_id, kind, section_path, ordinal, text, page_start, rects, token_count)
-			VALUES (?, ?, ?, 'text', ?, ?, ?, ?, ?, ?)`)
-		if err != nil {
-			_ = tx.Rollback()
-			return nil, nil, err
-		}
-		chunkFTSStmt, err := tx.PrepareContext(ctx, `INSERT INTO chunk_fts (rowid, text) VALUES (?, ?)`)
-		if err != nil {
-			_ = tx.Rollback()
-			return nil, nil, err
-		}
-		embStmt, err := tx.PrepareContext(ctx, `INSERT INTO embeddings (chunk_id, model_id, input_hash, vec) VALUES (?, ?, 'synth', ?)`)
+		embStmt, err := tx.PrepareContext(ctx, `INSERT INTO paper_embeddings (paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, 'synth', ?, ?)`)
 		if err != nil {
 			_ = tx.Rollback()
 			return nil, nil, err
@@ -637,19 +623,31 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 					return nil, nil, err
 				}
 
+				blocks := make([]docjson.Block, 0, cfg.ChunksPerPaper+4)
+				maxPage := 0
+				lastSec := ""
 				for c := 0; c < cfg.ChunksPerPaper; c++ {
-					chunkIDSeq++
 					page := c / 7
-					rects := fmt.Sprintf(`[{"page":%d,"rect":[72,120,520,210]}]`, page)
+					if page > maxPage {
+						maxPage = page
+					}
 					sec := fmt.Sprintf("Section %d", (c/10)+1)
+					if sec != lastSec {
+						blocks = append(blocks, docjson.Block{
+							ID:          fmt.Sprintf("h-%d-%d", idx, c),
+							Type:        docjson.BlockHeading,
+							Level:       1,
+							SectionPath: []string{sec},
+							Text:        sec,
+							Spans:       []docjson.Span{docjson.RectSpan(page, model.Rect{72, 80, 320, 100})},
+						})
+						lastSec = sec
+					}
 
 					var ctext string
-					var vec []float32
 					if isNeedle && c == 0 {
-						// Lexical + hybrid landmark passage.
 						ctext = fmt.Sprintf("Landmark finding for %s (%s): %s outperforms baseline using %s.",
 							tp.name, tp.cjkTerm, tp.bodyTerms[0], tp.bodyTerms[1])
-						vec = emb.projectText(ctext + " " + tp.paraphrase)
 						evalQueries = append(evalQueries,
 							EvalQuery{
 								ID:             fmt.Sprintf("q-lex-%d", topicIdx),
@@ -667,9 +665,7 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 							},
 						)
 					} else if isNeedle && c == 1 {
-						// Pure-semantic paraphrase passage (omits tp.semQuery words & tp.keywords).
 						ctext = fmt.Sprintf("Core mechanism of study %d: %s under strict resource limits.", idx, tp.paraphrase)
-						vec = emb.projectText(tp.paraphrase + " " + tp.semQuery)
 						evalQueries = append(evalQueries, EvalQuery{
 							ID:             fmt.Sprintf("q-sem-%d", topicIdx),
 							Category:       "semantic",
@@ -678,10 +674,8 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 							ExpectedQuotes: []string{tp.paraphrase},
 						})
 					} else if isNeedle && c == 2 {
-						// Hybrid synergy passage combining specific keyword + paraphrase.
 						ctext = fmt.Sprintf("Combined evaluation %d: %s achieves %s with %s.",
 							idx, tp.bodyTerms[2], tp.paraphrase, tp.bodyTerms[3])
-						vec = emb.projectText(ctext)
 						evalQueries = append(evalQueries, EvalQuery{
 							ID:             fmt.Sprintf("q-hyb-%d", topicIdx),
 							Category:       "hybrid",
@@ -694,31 +688,56 @@ func SeedSyntheticCorpus(ctx context.Context, dbPath string, cfg CorpusConfig) (
 						bt := tp.bodyTerms[(c+idx)%len(tp.bodyTerms)]
 						ctext = fmt.Sprintf("Section %d paragraph %d for paper %d discusses %s and %s in experimental runs.",
 							(c/10)+1, c, idx, kw, bt)
-						vec = makeTopicJitteredVec(topicBaseVecs[topicIdx], rng, isNeedle)
 					}
 
-					qVec := embed.QuantizeInt8(vec)
-					if _, err := chunkStmt.ExecContext(ctx,
-						chunkIDSeq, paperID, attID, sec, c, ctext, page, rects, 95,
-					); err != nil {
-						_ = tx.Rollback()
-						return nil, nil, err
-					}
-					if _, err := chunkFTSStmt.ExecContext(ctx, chunkIDSeq, ftsindex.IndexText(ctext)); err != nil {
-						_ = tx.Rollback()
-						return nil, nil, err
-					}
-					if _, err := embStmt.ExecContext(ctx, chunkIDSeq, emb.ModelID(), vindex.EncodeInt8(qVec)); err != nil {
-						_ = tx.Rollback()
-						return nil, nil, err
-					}
+					blocks = append(blocks, docjson.Block{
+						ID:          fmt.Sprintf("b-%d-%d", idx, c),
+						Type:        docjson.BlockParagraph,
+						SectionPath: []string{sec},
+						Text:        ctext,
+						Spans:       []docjson.Span{docjson.RectSpan(page, model.Rect{72, 120, 520, 210})},
+					})
+				}
+
+				pages := make([]docjson.Page, maxPage+1)
+				for pi := range pages {
+					pages[pi] = docjson.Page{Index: pi, Width: 612, Height: 792, Label: fmt.Sprintf("%d", pi+1)}
+				}
+				doc := &docjson.Document{
+					Parser:           "builtin",
+					ParserVersion:    "2.0.0",
+					ConfigHash:       "eval-synth",
+					AttachmentSHA256: sha,
+					Pages:            pages,
+					Blocks:           blocks,
+				}
+				prep, err := paperdoc.PrepareFromDoc(paperID, attID, sha, doc, addedAt)
+				if err != nil {
+					_ = tx.Rollback()
+					return nil, nil, err
+				}
+				if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
+					_ = tx.Rollback()
+					return nil, nil, err
+				}
+
+				var paperVec []float32
+				if isNeedle {
+					paperVec = emb.projectText(title + " " + abstract + " " + tp.paraphrase + " " + tp.semQuery)
+				} else {
+					paperVec = makeTopicJitteredVec(topicBaseVecs[topicIdx], rng, false)
+				}
+				qVec := embed.QuantizeInt8(paperVec)
+				if _, err := embStmt.ExecContext(ctx, paperID, emb.ModelID(), vindex.EncodeInt8(qVec), addedAt); err != nil {
+					_ = tx.Rollback()
+					return nil, nil, err
 				}
 			}
 		}
 
 		for _, stmt := range []*sql.Stmt{
 			paperStmt, paperFTSStmt, tagInsertStmt, paperTagStmt,
-			creatorStmt, paperCreatorStmt, attStmt, chunkStmt, chunkFTSStmt, embStmt,
+			creatorStmt, paperCreatorStmt, attStmt, embStmt,
 		} {
 			_ = stmt.Close()
 		}
@@ -905,8 +924,9 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 
 	totalStart := time.Now()
 	paperChunks := make([][]ExternalChunk, len(ds.Papers))
-	chunkInputs := make([]string, 0, len(ds.Papers)*4)
+	paperEmbedInputs := make([]string, len(ds.Papers))
 	hasPrivate := false
+	totalBlocks := 0
 	for i, p := range ds.Papers {
 		if p.Private {
 			hasPrivate = true
@@ -918,20 +938,40 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 				chunks[j] = ExternalChunk{SectionPath: "Body", Text: text}
 			}
 		}
-		chunks = append(chunks[:len(chunks):len(chunks)], userChunks(p)...)
 		paperChunks[i] = chunks
+		totalBlocks += len(chunks)
+
+		var parts []string
+		if t := strings.TrimSpace(p.Title); t != "" {
+			parts = append(parts, t)
+		}
+		if a := strings.TrimSpace(p.Abstract); a != "" {
+			parts = append(parts, a)
+		}
+		seenHeadings := make(map[string]struct{})
 		for _, ch := range chunks {
-			if isSynth {
-				chunkInputs = append(chunkInputs, p.Title+" "+ch.Text)
-			} else {
-				chunkInputs = append(chunkInputs, embed.FormatChunkInput(p.Title, ch.SectionPath, ch.Text))
+			sec := strings.TrimSpace(ch.SectionPath)
+			if sec != "" && sec != "Body" {
+				if _, dup := seenHeadings[sec]; !dup {
+					seenHeadings[sec] = struct{}{}
+					parts = append(parts, sec)
+				}
+			}
+			if isSynth && strings.TrimSpace(ch.Text) != "" {
+				parts = append(parts, strings.TrimSpace(ch.Text))
 			}
 		}
+		if isSynth {
+			for _, u := range userChunks(p) {
+				parts = append(parts, u.Text)
+			}
+		}
+		paperEmbedInputs[i] = strings.Join(parts, "\n")
 	}
-	stats.ChunkCount = len(chunkInputs)
+	stats.ChunkCount = totalBlocks
 
-	var chunkVecs [][]float32
-	if len(chunkInputs) > 0 {
+	var paperVecs [][]float32
+	if len(paperEmbedInputs) > 0 {
 		embStart := time.Now()
 		if !hasPrivate {
 			embCtx := privacy.WithRequestMeta(ctx, privacy.RequestMeta{
@@ -939,37 +979,30 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 				Private: false,
 				Source:  "searcheval",
 			})
-			chunkVecs, err = emb.EmbedDocuments(embCtx, chunkInputs)
+			paperVecs, err = emb.EmbedDocuments(embCtx, paperEmbedInputs)
 			if err != nil {
-				return nil, nil, stats, fmt.Errorf("embed external dataset chunks: %w", err)
+				return nil, nil, stats, fmt.Errorf("embed external dataset papers: %w", err)
 			}
-			if len(chunkVecs) != len(chunkInputs) {
-				return nil, nil, stats, fmt.Errorf("embed external dataset: got %d vectors for %d chunks", len(chunkVecs), len(chunkInputs))
+			if len(paperVecs) != len(paperEmbedInputs) {
+				return nil, nil, stats, fmt.Errorf("embed external dataset: got %d vectors for %d papers", len(paperVecs), len(paperEmbedInputs))
 			}
 		} else {
-			chunkVecs = make([][]float32, 0, len(chunkInputs))
-			offset := 0
+			paperVecs = make([][]float32, len(ds.Papers))
 			for i, p := range ds.Papers {
-				n := len(paperChunks[i])
-				if n == 0 {
-					continue
-				}
-				slice := chunkInputs[offset : offset+n]
-				offset += n
 				pCtx := privacy.WithRequestMeta(ctx, privacy.RequestMeta{
 					Kind:    privacy.KindEmbed,
 					PaperID: p.ID,
 					Private: p.Private,
 					Source:  "searcheval",
 				})
-				vecs, embErr := emb.EmbedDocuments(pCtx, slice)
+				vecs, embErr := emb.EmbedDocuments(pCtx, []string{paperEmbedInputs[i]})
 				if embErr != nil {
 					return nil, nil, stats, fmt.Errorf("embed paper %s (private=%t): %w", p.ID, p.Private, embErr)
 				}
-				if len(vecs) != n {
-					return nil, nil, stats, fmt.Errorf("embed paper %s: got %d vectors for %d chunks", p.ID, len(vecs), n)
+				if len(vecs) != 1 {
+					return nil, nil, stats, fmt.Errorf("embed paper %s: got %d vectors for 1 paper", p.ID, len(vecs))
 				}
-				chunkVecs = append(chunkVecs, vecs...)
+				paperVecs[i] = vecs[0]
 			}
 		}
 		stats.EmbedMS = float64(time.Since(embStart).Microseconds()) / 1000.0
@@ -988,11 +1021,7 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 	}
 	defer db.Close()
 
-	ddl, err := fs.ReadFile(migrations.FS, "0001_init.sql")
-	if err != nil {
-		return nil, nil, stats, err
-	}
-	if _, err := db.ExecContext(ctx, string(ddl)); err != nil {
+	if err := applyEvalMigrations(ctx, db); err != nil {
 		return nil, nil, stats, err
 	}
 
@@ -1017,8 +1046,6 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 	defer func() { _ = tx.Rollback() }()
 
 	baseTime := time.Now().UnixMilli()
-	var chunkID int64
-	vecIdx := 0
 	for i, p := range ds.Papers {
 		seq := int64(i + 1)
 		privInt := 0
@@ -1032,46 +1059,127 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 		); err != nil {
 			return nil, nil, stats, err
 		}
+
+		// Fold notes and annotations into paper_fts.notes and persist them in notes/annotations tables.
+		var noteParts []string
+		for ni, n := range p.Notes {
+			if t := strings.TrimSpace(n); t != "" {
+				noteParts = append(noteParts, t)
+				if _, err := tx.ExecContext(ctx, `
+					INSERT INTO notes (id, paper_id, body_md, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?)`,
+					fmt.Sprintf("note-%s-%d", p.ID, ni), p.ID, t, baseTime+seq, baseTime+seq,
+				); err != nil {
+					return nil, nil, stats, err
+				}
+			}
+		}
+
+		attID := fmt.Sprintf("att-ext-%s", p.ID)
+		sha := fmt.Sprintf("%064x", i+1)
+		needAtt := len(paperChunks[i]) > 0 || len(p.Annotations) > 0
+		if needAtt {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO attachments (id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, page_count, state, added_at)
+				VALUES (?, ?, 'main', 'managed', ?, 'application/pdf', ?, 1024, ?, 1, 'ok', ?)`,
+				attID, p.ID, fmt.Sprintf("%s/main.pdf", p.ID), sha, baseTime+seq, baseTime+seq,
+			); err != nil {
+				return nil, nil, stats, err
+			}
+		}
+		for ai, a := range p.Annotations {
+			t, c := strings.TrimSpace(a.Text), strings.TrimSpace(a.Comment)
+			if t != "" {
+				noteParts = append(noteParts, t)
+			}
+			if c != "" {
+				noteParts = append(noteParts, c)
+			}
+			if t != "" || c != "" {
+				if _, err := tx.ExecContext(ctx, `
+					INSERT INTO annotations (id, attachment_id, type, color, text, comment, page_index, sort_index, rects, created_at, updated_at)
+					VALUES (?, ?, 'highlight', 'yellow', ?, ?, ?, ?, '[]', ?, ?)`,
+					fmt.Sprintf("ann-%s-%d", p.ID, ai), attID, t, c, a.Page, fmt.Sprintf("%05d", ai), baseTime+seq, baseTime+seq,
+				); err != nil {
+					return nil, nil, stats, err
+				}
+			}
+		}
+
 		if err := ftsindex.InsertPaper(ctx, tx, seq, ftsindex.PaperDoc{
 			Title:    p.Title,
 			Creators: strings.Join(p.Authors, " "),
 			Abstract: p.Abstract,
 			Venue:    p.Venue,
 			Tags:     strings.Join(p.Tags, " "),
-			Notes:    strings.Join(p.Notes, "\n"),
+			Notes:    strings.Join(noteParts, "\n"),
 		}); err != nil {
 			return nil, nil, stats, err
 		}
-		for ord, ch := range paperChunks[i] {
-			chunkID++
-			sec := ch.SectionPath
-			if sec == "" {
-				sec = "Body"
+
+		if len(paperChunks[i]) > 0 {
+			blocks := make([]docjson.Block, 0, len(paperChunks[i])*2)
+			maxPage := 0
+			lastSec := ""
+			for ord, ch := range paperChunks[i] {
+				if ch.PageEnd > maxPage {
+					maxPage = ch.PageEnd
+				}
+				if ch.PageStart > maxPage {
+					maxPage = ch.PageStart
+				}
+				sec := strings.TrimSpace(ch.SectionPath)
+				if sec == "" {
+					sec = "Body"
+				}
+				if sec != lastSec && sec != "Body" {
+					blocks = append(blocks, docjson.Block{
+						ID:          fmt.Sprintf("h-%d-%d", i, ord),
+						Type:        docjson.BlockHeading,
+						Level:       1,
+						SectionPath: []string{sec},
+						Text:        sec,
+						Spans:       []docjson.Span{docjson.PageSpan(ch.PageStart)},
+					})
+					lastSec = sec
+				}
+				blocks = append(blocks, docjson.Block{
+					ID:          fmt.Sprintf("b-%d-%d", i, ord),
+					Type:        docjson.BlockParagraph,
+					SectionPath: []string{sec},
+					Text:        ch.Text,
+					Spans:       []docjson.Span{docjson.PageSpan(ch.PageStart)},
+				})
 			}
-			tok := max(1, len(strings.Fields(ch.Text))*4/3)
-			kind := ch.Kind
-			if kind == "" {
-				kind = "text"
+			pages := make([]docjson.Page, maxPage+1)
+			for pi := range pages {
+				pages[pi] = docjson.Page{Index: pi, Width: 612, Height: 792, Label: fmt.Sprintf("%d", pi+1)}
 			}
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO chunks (id, paper_id, kind, section_path, ordinal, text, page_start, page_end, token_count)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				chunkID, p.ID, kind, sec, ord, ch.Text, ch.PageStart, ch.PageEnd, tok,
-			); err != nil {
+			doc := &docjson.Document{
+				Parser:           "builtin",
+				ParserVersion:    "2.0.0",
+				ConfigHash:       "eval-ext",
+				AttachmentSHA256: sha,
+				Pages:            pages,
+				Blocks:           blocks,
+			}
+			prep, err := paperdoc.PrepareFromDoc(p.ID, attID, sha, doc, baseTime+seq)
+			if err != nil {
 				return nil, nil, stats, err
 			}
-			if err := ftsindex.InsertChunk(ctx, tx, chunkID, ch.Text); err != nil {
+			if _, _, err := paperdoc.UpsertTx(ctx, tx, prep); err != nil {
 				return nil, nil, stats, err
 			}
+		}
+
+		if i < len(paperVecs) && len(paperVecs[i]) > 0 {
 			inputHash := "ext"
 			if hasSpec {
-				inputHash = modelSpec.DocumentInputHash(chunkInputs[vecIdx])
+				inputHash = modelSpec.DocumentInputHash(paperEmbedInputs[i])
 			}
-			vec := chunkVecs[vecIdx]
-			vecIdx++
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO embeddings (chunk_id, model_id, input_hash, vec) VALUES (?, ?, ?, ?)`,
-				chunkID, modelSpec.ID, inputHash, vindex.EncodeInt8(embed.QuantizeInt8(vec)),
+				`INSERT INTO paper_embeddings (paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, ?, ?, ?)`,
+				p.ID, modelSpec.ID, inputHash, vindex.EncodeInt8(embed.QuantizeInt8(paperVecs[i])), baseTime+seq,
 			); err != nil {
 				return nil, nil, stats, err
 			}
@@ -1087,6 +1195,19 @@ func SeedExternalDatasetWithDistractors(ctx context.Context, dbPath, datasetPath
 		stats.DBBytes = fi.Size()
 	}
 	return ds.Queries, emb, stats, nil
+}
+
+func applyEvalMigrations(ctx context.Context, db *sql.DB) error {
+	for _, name := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		ddl, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			return fmt.Errorf("read migration %s: %w", name, err)
+		}
+		if _, err := db.ExecContext(ctx, string(ddl)); err != nil {
+			return fmt.Errorf("apply migration %s: %w", name, err)
+		}
+	}
+	return nil
 }
 
 // userChunks expands a paper's notes and annotations into chunks, mirroring the

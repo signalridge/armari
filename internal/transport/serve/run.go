@@ -652,23 +652,30 @@ func Run(ctx context.Context, contractReg *op.Registry, global *cli.GlobalFlags,
 			closeRouter(drainCtx)
 			return err
 		},
-		Invoker: daemon.InvokerFunc(func(invCtx context.Context, dc daemon.Caller, name string, input []byte) ([]byte, error) {
+		Invoker: daemon.RichInvokerFunc(func(invCtx context.Context, dc daemon.Caller, name string, input []byte) (daemon.InvokeResponse, error) {
 			lr, err := getRouter()
 			if err != nil {
-				return nil, err
+				return daemon.InvokeResponse{}, err
 			}
 			switch name {
 			case "resident.backup":
-				return lr.HandleResidentBackup(invCtx, dc.LibraryID, input)
+				out, err := lr.HandleResidentBackup(invCtx, dc.LibraryID, input)
+				return daemon.InvokeResponse{JSON: out}, err
 			case "resident.restore":
-				return lr.HandleResidentRestore(invCtx, dc.LibraryID, input)
+				out, err := lr.HandleResidentRestore(invCtx, dc.LibraryID, input)
+				return daemon.InvokeResponse{JSON: out}, err
 			}
 			caller := resident.DaemonCallerToOpCaller(dc, "")
 			res, err := invokeResident(invCtx, caller, dc.LibraryID, name, input)
 			if err != nil {
-				return nil, err
+				return daemon.InvokeResponse{}, err
 			}
-			return res.JSON, nil
+			out := daemon.InvokeResponse{JSON: res.JSON}
+			if res.Attachment != nil {
+				out.AttachmentMIME = res.Attachment.MIME
+				out.AttachmentData = res.Attachment.Data
+			}
+			return out, nil
 		}),
 	})
 }

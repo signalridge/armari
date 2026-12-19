@@ -17,9 +17,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/library"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/paperdoc"
 	"github.com/signalridge/armari/internal/platform/netutil"
 	"github.com/signalridge/armari/internal/platform/store"
 )
@@ -309,6 +311,37 @@ func SeedLibrary(ctx context.Context, db *store.DB, libDir string, cfg LibraryCo
 					attID, paperID, role, relPath, shaHex, len(content), addedAt, addedAt,
 				); err != nil {
 					return err
+				}
+				synthDoc := &docjson.Document{
+					Parser:           "builtin",
+					ParserVersion:    "2.0.0",
+					ConfigHash:       "seed-v2",
+					AttachmentSHA256: shaHex,
+					Pages:            []docjson.Page{{Index: 0, Width: 612, Height: 792, Label: "1"}},
+					Blocks: []docjson.Block{
+						{
+							ID:          "h1",
+							Type:        docjson.BlockHeading,
+							Level:       1,
+							SectionPath: []string{"1 Introduction"},
+							Text:        "1 Introduction",
+							Spans:       []docjson.Span{docjson.RectSpan(0, model.Rect{72, 72, 300, 92})},
+						},
+						{
+							ID:          "p1",
+							Type:        docjson.BlockParagraph,
+							SectionPath: []string{"1 Introduction"},
+							Text:        fmt.Sprintf("Synthetic body text for paper %03d attachment %d exploring retrieval and evidence.", i+1, a),
+							Spans:       []docjson.Span{docjson.RectSpan(0, model.Rect{72, 108, 540, 148})},
+						},
+					},
+				}
+				prep, prepErr := paperdoc.PrepareFromDoc(paperID, attID, shaHex, synthDoc, addedAt)
+				if prepErr != nil {
+					return prepErr
+				}
+				if _, _, uErr := paperdoc.UpsertTx(ctx, tx, prep); uErr != nil {
+					return uErr
 				}
 				seededAtts = append(seededAtts, SeededAttachment{
 					ID:      attID,

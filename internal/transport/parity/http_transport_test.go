@@ -3,6 +3,7 @@ package parity_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -41,6 +42,20 @@ func (h *parityHarness) invokeHTTP(ctx context.Context, opName, inputJSON string
 			surface:  "http",
 			errCode:  errs.CodeInternal,
 			httpCode: resp.StatusCode,
+		}
+	}
+	if metaEnc := strings.TrimSpace(resp.Header.Get("X-Armari-Meta-Json")); metaEnc != "" {
+		metaJSON, decErr := base64.StdEncoding.DecodeString(metaEnc)
+		if decErr != nil {
+			h.t.Fatalf("http %s decode X-Armari-Meta-Json: %v", opName, decErr)
+		}
+		return transportOutcome{
+			surface:    "http",
+			ok:         true,
+			bodyJSON:   canonicalJSON(h.t, metaJSON),
+			binaryMIME: resp.Header.Get("Content-Type"),
+			binaryData: append([]byte(nil), buf.Bytes()...),
+			httpCode:   resp.StatusCode,
 		}
 	}
 	return transportOutcome{

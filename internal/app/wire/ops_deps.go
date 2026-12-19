@@ -379,6 +379,7 @@ func (c *Container) BuildOpsDeps(ctx context.Context, opts OpsDepsOptions) (ops.
 		},
 		Search: ops.SearchDeps{
 			Searcher:      wireDynamicSearcher{c: c},
+			PageRenderer:  c.RenderPDFium,
 			DB:            c.DB,
 			LibraryDirFn:  libDirFn,
 			IndexBuilding: c.embeddingIndexBuilding,
