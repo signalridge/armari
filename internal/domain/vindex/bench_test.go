@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/signalridge/armari/migrations"
 	_ "modernc.org/sqlite"
 )
@@ -134,12 +133,16 @@ func BenchmarkFlatSearch500k_256d_Sparse1k(b *testing.B) {
 	benchmarkFlatSearch(b, 500_000, 256, 200, "sparse1k")
 }
 
+func BenchmarkSQLiteLoad156k_256d(b *testing.B) {
+	benchmarkSQLiteLoad(b, 156_000, 256)
+}
+
 func BenchmarkSQLiteLoad400k_256d(b *testing.B) {
-	const (
-		n       = 400_000
-		dim     = 256
-		modelID = "ollama/qwen3-embedding:0.6b#d=256"
-	)
+	benchmarkSQLiteLoad(b, 400_000, 256)
+}
+
+func benchmarkSQLiteLoad(b *testing.B, n, dim int) {
+	const modelID = "ollama/qwen3-embedding:0.6b#d=256"
 
 	dbPath := filepath.Join(b.TempDir(), "bench.db")
 	db, err := openBenchSQLite(dbPath)
@@ -225,24 +228,16 @@ func openBenchSQLite(dbPath string) (*sql.DB, error) {
 }
 
 func seedBenchSQLite(db *sql.DB, modelID string, n, dim int) error {
-	schemaSQL, err := migrations.FS.ReadFile("0001_init.sql")
-	if err != nil {
-		return err
-	}
-	if _, err := db.Exec(string(schemaSQL)); err != nil {
-		return err
-	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return err
+	for _, migFile := range []string{"0001_init.sql", "0002_paper_index.sql"} {
+		schemaSQL, err := migrations.FS.ReadFile(migFile)
+		if err != nil {
+			return err
+		}
+		if _, err := db.Exec(string(schemaSQL)); err != nil {
+			return fmt.Errorf("apply %s: %w", migFile, err)
+		}
 	}
 	now := time.Now().UnixMilli()
-	if _, err := db.Exec(
-		`INSERT INTO papers (id, seq, title, added_at, updated_at) VALUES (?, 1, 'Bench Paper', ?, ?)`,
-		id.String(), now, now,
-	); err != nil {
-		return err
-	}
 	if _, err := db.Exec(
 		`INSERT INTO embedding_models (id, provider, name, native_dim, dim, supports_truncation, quantization, query_instruction, active)
 		 VALUES (?, 'ollama', 'qwen3-embedding:0.6b', 1024, ?, 1, 'int8', '', 1)`,
@@ -257,13 +252,13 @@ func seedBenchSQLite(db *sql.DB, modelID string, n, dim int) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	chunkStmt, err := tx.Prepare(`INSERT INTO chunks (id, paper_id, kind, section_path, ordinal, text, token_count) VALUES (?, ?, 'text', 'Body', ?, 'text', 10)`)
+	paperStmt, err := tx.Prepare(`INSERT INTO papers (id, seq, title, added_at, updated_at) VALUES (?, ?, 'Bench Paper', ?, ?)`)
 	if err != nil {
 		return err
 	}
-	defer chunkStmt.Close()
+	defer paperStmt.Close()
 
-	embStmt, err := tx.Prepare(`INSERT INTO embeddings (chunk_id, model_id, input_hash, vec) VALUES (?, ?, 'h', ?)`)
+	embStmt, err := tx.Prepare(`INSERT INTO paper_embeddings (paper_id, model_id, input_hash, vec, updated_at) VALUES (?, ?, 'h', ?, ?)`)
 	if err != nil {
 		return err
 	}
@@ -272,13 +267,14 @@ func seedBenchSQLite(db *sql.DB, modelID string, n, dim int) error {
 	rng := rand.New(rand.NewSource(7))
 	vec := make([]byte, dim)
 	for i := 1; i <= n; i++ {
-		if _, err := chunkStmt.Exec(i, id.String(), i); err != nil {
+		pid := fmt.Sprintf("bench-paper-%06d", i)
+		if _, err := paperStmt.Exec(pid, i, now, now); err != nil {
 			return err
 		}
 		for d := 0; d < dim; d++ {
 			vec[d] = byte(int8(rng.Intn(255) - 127))
 		}
-		if _, err := embStmt.Exec(i, modelID, vec); err != nil {
+		if _, err := embStmt.Exec(pid, modelID, vec, now); err != nil {
 			return err
 		}
 	}

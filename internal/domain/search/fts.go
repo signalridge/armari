@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/signalridge/armari/internal/domain/embed"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
@@ -790,8 +791,8 @@ func (s *Searcher) shouldSkipHighDFBodyFTS(ctx context.Context, pq parsedQuery) 
 	if db == nil {
 		db = s.db
 	}
-	var docCount int64
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docCount); err != nil || docCount < minDocsForHighDFSkip {
+	docCount, err := s.countOKPaperDocs(ctx, db)
+	if err != nil || docCount < minDocsForHighDFSkip {
 		return false
 	}
 	threshold := int64(float64(docCount) * highDFSkipRatio)
@@ -807,6 +808,34 @@ func (s *Searcher) shouldSkipHighDFBodyFTS(ctx context.Context, pq parsedQuery) 
 		}
 	}
 	return true
+}
+
+// countOKPaperDocs returns COUNT(*) of status='ok' rows in paper_docs using
+// the partial covering index paper_docs_ok_seq. For large corpora
+// (>= minDocsForHighDFSkip) the count is cached briefly (2s) since it is only
+// used for the 25% high-DF broad-term heuristic; smaller corpora are never
+// cached so small libraries and unit tests always see exact counts.
+func (s *Searcher) countOKPaperDocs(ctx context.Context, db *sql.DB) (int64, error) {
+	now := time.Now()
+	s.okDocCountMu.RLock()
+	if !s.okDocCountExpires.IsZero() && now.Before(s.okDocCountExpires) {
+		n := s.okDocCount
+		s.okDocCountMu.RUnlock()
+		return n, nil
+	}
+	s.okDocCountMu.RUnlock()
+
+	var docCount int64
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM paper_docs WHERE status = 'ok'`).Scan(&docCount); err != nil {
+		return 0, err
+	}
+	if docCount >= minDocsForHighDFSkip {
+		s.okDocCountMu.Lock()
+		s.okDocCount = docCount
+		s.okDocCountExpires = now.Add(2 * time.Second)
+		s.okDocCountMu.Unlock()
+	}
+	return docCount, nil
 }
 
 type l1LegResult struct {

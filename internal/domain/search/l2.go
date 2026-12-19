@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/ftsindex"
@@ -74,6 +75,7 @@ type l2QueryMatcher struct {
 	terms         []l2Term
 	allASCIIWords bool
 	allHaveAnchor bool
+	allCJK        bool
 }
 
 func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
@@ -85,6 +87,7 @@ func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
 		terms:         make([]l2Term, 0, len(subs)),
 		allASCIIWords: true,
 		allHaveAnchor: true,
+		allCJK:        true,
 	}
 	seen := make(map[string]struct{}, len(subs))
 	for _, sub := range subs {
@@ -97,6 +100,9 @@ func newL2QueryMatcher(terms []HighlightTerm) *l2QueryMatcher {
 		t := l2Term{
 			sub:      sub,
 			isPhrase: sub.phrase,
+		}
+		if !sub.isCJK {
+			m.allCJK = false
 		}
 		if !sub.phrase && !sub.isCJK && isPureASCIIWordRunes(sub.folded) {
 			t.asciiWord = string(sub.folded)
@@ -218,6 +224,97 @@ func isPureASCIIString(s string) bool {
 	return true
 }
 
+// hasNonASCIIOutsideSafePunct reports whether s contains any non-ASCII byte
+// outside Unicode blocks that are provably non-token and never NFKC-fold to
+// ASCII alphanumerics: General Punctuation (U+2000..U+206F: dashes, curly
+// quotes, bullets, thin spaces) and Arrows/Math Operators (U+2190..U+22FF).
+// Lines returning false have identical token boundaries and matches under the
+// zero-allocation ASCII scanner as under full NFKC+NFD foldRunes.
+func hasNonASCIIOutsideSafePunct(s string) bool {
+	n := len(s)
+	for i := 0; i < n; i++ {
+		b := s[i]
+		if b < 128 {
+			continue
+		}
+		// 3-byte UTF-8 under U+2000..U+22FF starts with 0xE2 and has continuation bytes 0x80..0xBF.
+		if b == 0xE2 && i+2 < n {
+			b1, b2 := s[i+1], s[i+2]
+			if b2 >= 0x80 && b2 <= 0xBF {
+				// U+2000..U+203F (0xE2 0x80 0x80..0xBF) or U+2040..U+206F (0xE2 0x81 0x80..0xAF)
+				if b1 == 0x80 || (b1 == 0x81 && b2 <= 0xAF) {
+					i += 2
+					continue
+				}
+				// U+2190..U+22FF (0xE2 0x86 0x90..0xE2 0x8B 0xBF)
+				if (b1 == 0x86 && b2 >= 0x90) || (b1 >= 0x87 && b1 <= 0x8B) {
+					i += 2
+					continue
+				}
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// hasPotentialCJK reports whether s contains any UTF-8 sequence at or above
+// U+1100 (Hangul Jamo / CJK Radicals / Kana / Han / Fullwidth / Ext-B+) while
+// skipping U+2000..U+2DFF (punctuation, dashes, quotes, arrows, math operators).
+func hasPotentialCJK(s string) bool {
+	n := len(s)
+	for i := 0; i < n; i++ {
+		b := s[i]
+		if b < 0xE1 {
+			continue
+		}
+		if b == 0xE2 && i+2 < n && s[i+1] >= 0x80 && s[i+1] < 0xB8 && s[i+2] >= 0x80 && s[i+2] <= 0xBF {
+			i += 2
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// countUTF8Tokens counts unicode61-compatible tokens directly from UTF-8 bytes
+// without allocating a []rune slice.
+func countUTF8Tokens(s string) int {
+	tokens := 0
+	inWord := false
+	for i := 0; i < len(s); {
+		b := s[i]
+		if b < 128 {
+			if isASCIIWordByte(b) {
+				if !inWord {
+					tokens++
+					inWord = true
+				}
+			} else {
+				inWord = false
+			}
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		i += size
+		if ftsindex.IsCJK(r) {
+			tokens++
+			inWord = false
+			continue
+		}
+		if isTokenChar(r) {
+			if !inWord {
+				tokens++
+				inWord = true
+			}
+		} else {
+			inWord = false
+		}
+	}
+	return tokens
+}
+
 func asciiEqualLower(s, lower string) bool {
 	if len(s) != len(lower) {
 		return false
@@ -241,8 +338,10 @@ func (m *l2QueryMatcher) matchBlock(line string) (int, []uint16, bool, bool) {
 		return 0, nil, false, false
 	}
 
-	// Fast zero-allocation path for pure ASCII text & pure ASCII word queries.
-	if m.allASCIIWords && isPureASCIIString(line) {
+	// Fast zero-allocation path for pure ASCII word queries on pure-ASCII lines
+	// or lines whose only non-ASCII runes are safe punctuation/math separators
+	// (en/em dashes, curly quotes, arrows, math operators).
+	if m.allASCIIWords && !hasNonASCIIOutsideSafePunct(line) {
 		var tfs []uint16
 		matched := false
 		dl := 0
@@ -275,10 +374,19 @@ func (m *l2QueryMatcher) matchBlock(line string) (int, []uint16, bool, bool) {
 		return dl, tfs, matched, false
 	}
 
-	// ASCII fast prefilter for phrase / hyphen queries on pure-ASCII lines (P2-13):
+	// Fast skip for pure-CJK queries on lines containing no potential CJK codepoints
+	// (e.g. English/Latin/math paragraphs in mixed or predominantly English corpora).
+	if m.allCJK && !hasPotentialCJK(line) {
+		if isPureASCIIString(line) {
+			return countASCIIWords(line), nil, false, false
+		}
+		return countUTF8Tokens(line), nil, false, false
+	}
+
+	// ASCII fast prefilter for phrase / hyphen queries on ASCII + safe-punct lines (P2-13):
 	// skip NFKC folding on the ~99% of lines that contain none of the query's
 	// ASCII word anchors.
-	if m.allHaveAnchor && isPureASCIIString(line) {
+	if m.allHaveAnchor && !hasNonASCIIOutsideSafePunct(line) {
 		anyHit := false
 		for _, term := range m.terms {
 			if asciiContainsFold(line, term.asciiAnchor) {

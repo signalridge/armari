@@ -22,6 +22,16 @@ func foldRunes(runes []rune) foldedText {
 		origIdx: make([]int, 0, len(runes)),
 	}
 	for i, r := range runes {
+		// ASCII is closed under NFKC+NFD and contains no Mn combining marks;
+		// avoid 3 per-rune heap allocations on the dominant ASCII path.
+		if r < 128 {
+			if r >= 'A' && r <= 'Z' {
+				r += 'a' - 'A'
+			}
+			out.runes = append(out.runes, r)
+			out.origIdx = append(out.origIdx, i)
+			continue
+		}
 		// Apply NFKC then NFD so compatibility characters (ligatures, fullwidth)
 		// and precomposed accents normalize identically to FTS5 unicode61 remove_diacritics 2.
 		decomposed := norm.NFD.String(norm.NFKC.String(string(r)))

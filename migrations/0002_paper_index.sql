@@ -54,6 +54,7 @@ CREATE TABLE paper_docs (
   CHECK (status <> 'ok' OR text_z IS NOT NULL)
 );
 CREATE INDEX paper_docs_paper ON paper_docs(paper_id);
+CREATE INDEX paper_docs_ok_seq ON paper_docs(seq) WHERE status = 'ok';
 
 -- Contentless single-row-per-attachment body FTS5 index; headings weighted 3x.
 CREATE VIRTUAL TABLE paper_body_fts USING fts5(

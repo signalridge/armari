@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/embed"
@@ -35,6 +36,13 @@ type Searcher struct {
 	fileResolver     FileRefResolver
 	snippetMaxRunes  int
 	semanticStatusFn func(ctx context.Context, queryFailed bool) (bool, string)
+
+	// Short-TTL cache for COUNT(*) of status='ok' paper_docs on large corpora
+	// (>= minDocsForHighDFSkip) so high-DF heuristic checks avoid rescanning
+	// paper_docs_ok_seq on every query.
+	okDocCountMu      sync.RWMutex
+	okDocCount        int64
+	okDocCountExpires time.Time
 }
 
 // New constructs a Searcher backed by db and opts.
@@ -93,9 +101,13 @@ func clampRerankTopK(k int) int {
 	return k
 }
 
-// InvalidateCache is retained as a no-op now that vindex is keyed directly by
-// papers.seq with no paper-to-chunk mapping cache.
-func (s *Searcher) InvalidateCache() {}
+// InvalidateCache resets Searcher's lightweight read-side caches (currently
+// the large-corpus ok paper_docs count used for high-DF checks).
+func (s *Searcher) InvalidateCache() {
+	s.okDocCountMu.Lock()
+	s.okDocCountExpires = time.Time{}
+	s.okDocCountMu.Unlock()
+}
 
 func (s *Searcher) initialSemanticStatus(ctx context.Context, disableSemantic, semanticEnabled bool) (bool, string) {
 	if disableSemantic {
