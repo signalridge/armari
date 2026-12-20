@@ -944,6 +944,48 @@ func TestBuiltinV2_TwoColumnFullWidthTitleNotSplit(t *testing.T) {
 	if gotTitle != wantTitle {
 		t.Fatalf("full-width title was split across columns: got %q, want %q", gotTitle, wantTitle)
 	}
+
+	// Regression (Fable B1): pages with >= 4 crossing bands (title + author + 2 footnotes)
+	// must NOT exhaust xyCutOrder depth and return the 2-column body unsplit.
+	multiWords := append([]layoutWord(nil), words...)
+	multiWords = append(multiWords,
+		layoutWord{Text: "Author", FontSize: 10, Rect: model.Rect{220, 86, 265, 96}},
+		layoutWord{Text: "MiddleName", FontSize: 10, Rect: model.Rect{272, 86, 345, 96}},
+		layoutWord{Text: "University", FontSize: 10, Rect: model.Rect{352, 86, 410, 96}},
+		// Two spanning footnote lines at the bottom with gaps between them so multiple Y-strips peel off.
+		layoutWord{Text: "1Footnote", FontSize: 8, Rect: model.Rect{180, 710, 260, 718}},
+		layoutWord{Text: "SpanningCenter", FontSize: 8, Rect: model.Rect{266, 710, 355, 718}},
+		layoutWord{Text: "Proceedings", FontSize: 8, Rect: model.Rect{361, 710, 440, 718}},
+		layoutWord{Text: "2SecondNote", FontSize: 8, Rect: model.Rect{180, 740, 260, 748}},
+		layoutWord{Text: "AlsoCrosses", FontSize: 8, Rect: model.Rect{266, 740, 355, 748}},
+		layoutWord{Text: "Copyright", FontSize: 8, Rect: model.Rect{361, 740, 440, 748}},
+	)
+	multiRegions := xyCutOrder(multiWords, 612, 10, 0)
+	sawLeftOnly := false
+	sawRightOnly := false
+	for _, reg := range multiRegions {
+		hasLeft, hasRight := false, false
+		for _, w := range reg {
+			if strings.HasPrefix(w.Text, "left") {
+				hasLeft = true
+			}
+			if strings.HasPrefix(w.Text, "right") {
+				hasRight = true
+			}
+		}
+		if hasLeft && hasRight {
+			t.Fatalf("B1 regression: 2-column body region interleaved left and right columns (%d words)", len(reg))
+		}
+		if hasLeft {
+			sawLeftOnly = true
+		}
+		if hasRight {
+			sawRightOnly = true
+		}
+	}
+	if !sawLeftOnly || !sawRightOnly {
+		t.Fatalf("expected separate left and right body regions, got %d regions", len(multiRegions))
+	}
 }
 
 func TestBuiltinV2_IEEEBookmarksAndFullTierFallback(t *testing.T) {

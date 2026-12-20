@@ -937,6 +937,9 @@ func TestParseAndCompile_AuditFixes(t *testing.T) {
 	// 2. ParseSearch accepts colons on unknown prefixes (titles, DOIs, arXiv, URLs) while preserving known filters.
 	for _, q := range []string{
 		`QLoRA: Efficient Finetuning of Quantized LLMs`,
+		`TAG: Type Auxiliary Guiding for Code Comment Generation`,
+		`Origin: How Language Models Work`,
+		`Attention : is all you need`,
 		`doi:10.1000/p1`,
 		`arXiv:2001.00001`,
 		`https://doi.org/10.1000/p1`,
@@ -950,8 +953,8 @@ func TestParseAndCompile_AuditFixes(t *testing.T) {
 			t.Fatalf("Split(ParseSearch(%q)): err=%v textEmpty=%v", q, err, txt.Empty())
 		}
 	}
-	// Leading colon and malformed syntax still fail cleanly in ParseSearch.
-	for _, bad := range []string{`:::`, `:value`, `((()))`, `"unclosed`, `year:`} {
+	// Leading colon attached to value and malformed syntax still fail cleanly in ParseSearch.
+	for _, bad := range []string{`:::`, `:value`, `((()))`, `"unclosed`, `year:>=`} {
 		if _, err := query.ParseSearch(bad); err == nil {
 			t.Fatalf("ParseSearch(%q) expected error, got nil", bad)
 		}

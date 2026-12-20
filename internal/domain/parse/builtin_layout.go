@@ -382,7 +382,10 @@ func xyCutOrder(words []layoutWord, pageW, bodyFS float64, depth int) [][]layout
 					if st.isCrossing {
 						out = append(out, st.words)
 					} else {
-						out = append(out, xyCutOrder(st.words, pageW, bodyFS, depth+1)...)
+						// Do not increment depth for Y-strips: len(strips) > 1 strictly
+						// reduces band count, so recursion terminates without exhausting
+						// the X-cut depth budget on pages with title + author + footnote strips.
+						out = append(out, xyCutOrder(st.words, pageW, bodyFS, depth)...)
 					}
 				}
 				return out

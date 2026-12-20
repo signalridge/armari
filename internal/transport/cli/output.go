@@ -108,9 +108,34 @@ func printWarnings(stderr io.Writer, raw any) {
 		return
 	}
 	for _, item := range arr {
-		if m, ok := item.(map[string]any); ok {
-			_, _ = fmt.Fprintf(stderr, "warning [%v]: %v\n", m["code"], m["details"])
+		m, ok := item.(map[string]any)
+		if !ok {
+			continue
 		}
+		code := m["code"]
+		details := m["details"]
+		if details == nil {
+			_, _ = fmt.Fprintf(stderr, "warning [%v]\n", code)
+			continue
+		}
+		if dm, ok := details.(map[string]any); ok {
+			if len(dm) == 0 {
+				_, _ = fmt.Fprintf(stderr, "warning [%v]\n", code)
+				continue
+			}
+			if reason, ok := dm["reason"].(string); ok && len(dm) == 1 && strings.TrimSpace(reason) != "" {
+				_, _ = fmt.Fprintf(stderr, "warning [%v]: %s\n", code, reason)
+				continue
+			}
+			keys := sortedMapKeys(dm)
+			parts := make([]string, 0, len(keys))
+			for _, k := range keys {
+				parts = append(parts, fmt.Sprintf("%s=%v", k, dm[k]))
+			}
+			_, _ = fmt.Fprintf(stderr, "warning [%v]: %s\n", code, strings.Join(parts, ", "))
+			continue
+		}
+		_, _ = fmt.Fprintf(stderr, "warning [%v]: %v\n", code, details)
 	}
 }
 

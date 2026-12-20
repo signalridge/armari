@@ -79,6 +79,17 @@ func (l *lexer) skipSpace() {
 	}
 }
 
+// isFollowedByBoundary reports whether the byte at bytePos+offset is EOF,
+// whitespace, or a closing parenthesis.
+func (l *lexer) isFollowedByBoundary(offset int) bool {
+	idx := l.bytePos + offset
+	if idx >= len(l.src) {
+		return true
+	}
+	r, _ := utf8.DecodeRuneInString(l.src[idx:])
+	return unicode.IsSpace(r) || r == ')'
+}
+
 func (l *lexer) scanQuoted(startPos int) (string, error) {
 	l.advance() // consume opening '"'
 	var b strings.Builder
@@ -167,9 +178,13 @@ func (l *lexer) nextToken() (token, error) {
 			colonPos := l.runePos
 			fieldName := buf.String()
 			if fieldName == "" {
+				if l.lenientColons && l.isFollowedByBoundary(1) {
+					buf.WriteRune(l.advance())
+					continue
+				}
 				return token{}, &SyntaxError{Pos: colonPos, Message: "':' 前缺少字段名"}
 			}
-			if l.lenientColons && !isKnownField(fieldName) {
+			if l.lenientColons && (!isKnownField(fieldName) || l.isFollowedByBoundary(1)) {
 				buf.WriteRune(l.advance())
 				continue
 			}

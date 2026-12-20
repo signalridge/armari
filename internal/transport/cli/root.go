@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -110,6 +111,24 @@ type DaemonInvoker struct {
 	Registry *op.Registry
 	Stderr   io.Writer
 	Quiet    func() bool
+	warnOnce *sync.Once
+}
+
+type onceWriter struct {
+	once *sync.Once
+	w    io.Writer
+}
+
+func (o onceWriter) Write(p []byte) (int, error) {
+	if o.once == nil {
+		return o.w.Write(p)
+	}
+	n := len(p)
+	var err error
+	o.once.Do(func() {
+		n, err = o.w.Write(p)
+	})
+	return n, err
 }
 
 // Invoke ensures the resident daemon is running and executes name with rawInput.
@@ -137,7 +156,11 @@ func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name st
 	if isReadOnly {
 		clientOpts.AllowReadOnlyVersionMismatch = true
 		if d.Stderr != nil && (d.Quiet == nil || !d.Quiet()) {
-			clientOpts.WarningWriter = d.Stderr
+			if d.warnOnce != nil {
+				clientOpts.WarningWriter = onceWriter{once: d.warnOnce, w: d.Stderr}
+			} else {
+				clientOpts.WarningWriter = d.Stderr
+			}
 		}
 	}
 	client, err := daemon.EnsureRunning(ctx, clientOpts)
@@ -245,6 +268,7 @@ func newBaseRootCommand(opts *Options) (*cobra.Command, *GlobalFlags) {
 			Registry: opts.Registry,
 			Stderr:   opts.Stderr,
 			Quiet:    func() bool { return flags.Quiet },
+			warnOnce: new(sync.Once),
 		}
 	}
 
@@ -498,10 +522,19 @@ func addRegistryCommands(root *cobra.Command, opts Options, flags *GlobalFlags) 
 		searchParent.Args = cobra.ArbitraryArgs
 		origRunE := searchCmd.RunE
 		searchParent.RunE = func(c *cobra.Command, args []string) error {
-			if len(args) == 0 &&
-				!c.Flags().Changed("query") &&
-				!c.Flags().Changed("searches") &&
-				!c.Flags().Changed("input") {
+			hasSearchFlag := false
+			for _, fn := range []string{
+				"query", "searches", "input", "filter", "all", "ids", "collection",
+				"recursive", "scope", "smart-filter-id", "mode", "limit", "cursor",
+				"max-bytes", "semantic", "disable-semantic", "disable-keyword",
+				"match-any", "all-libraries",
+			} {
+				if c.Flags().Changed(fn) {
+					hasSearchFlag = true
+					break
+				}
+			}
+			if len(args) == 0 && !hasSearchFlag {
 				return c.Help()
 			}
 			return origRunE(c, args)
@@ -734,6 +767,17 @@ func runAllLibrariesSearch(
 			}
 		}
 	}
+	maxBytes := 0
+	if budgetObj, ok := reqObj["budget"].(map[string]any); ok {
+		if rawMB, exists := budgetObj["maxBytes"]; exists {
+			if iv, berr := parseStrictInt64(rawMB); berr == nil {
+				if iv < 0 {
+					return nil, errs.New(errs.CodeInvalidArgument, "budget.maxBytes must be >= 0")
+				}
+				maxBytes = int(iv)
+			}
+		}
+	}
 
 	listRes, err := invokeRich(ctx, opts.Invoker, caller, "library.list", []byte("{}"))
 	if err != nil {
@@ -830,17 +874,119 @@ func runAllLibrariesSearch(
 		mergedForest = mergedForest[:limit]
 	}
 
-	merged := map[string]any{
-		"data":  mergedData,
-		"total": total,
+	buildMerged := func(data []map[string]any, forest []map[string]any, trunc bool) map[string]any {
+		if data == nil {
+			data = []map[string]any{}
+		}
+		out := map[string]any{
+			"data":  data,
+			"total": total,
+		}
+		if isForest {
+			if forest == nil {
+				forest = []map[string]any{}
+			}
+			out["forest"] = forest
+		}
+		ws := append([]any(nil), mergedWarnings...)
+		if trunc {
+			hasTrunc := false
+			for _, w := range ws {
+				if m, ok := w.(map[string]any); ok && m["code"] == string(errs.CodeTruncatedByBudget) {
+					hasTrunc = true
+					break
+				}
+			}
+			if !hasTrunc {
+				ws = append(ws, map[string]any{"code": string(errs.CodeTruncatedByBudget)})
+			}
+		}
+		if len(ws) > 0 {
+			out["warnings"] = ws
+		}
+		return out
 	}
-	if isForest {
-		merged["forest"] = mergedForest
+
+	if maxBytes > 0 {
+		if isForest {
+			_, encoded, _, err := op.PackWithinBudget(mergedForest, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+				return buildMerged([]map[string]any{}, prefix, trunc), nil
+			})
+			if err != nil {
+				stripped := stripMergedForestSnippets(mergedForest)
+				_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+					return buildMerged([]map[string]any{}, prefix, true), nil
+				})
+				if err != nil {
+					return nil, err
+				}
+			}
+			return encoded, nil
+		}
+		_, encoded, _, err := op.PackWithinBudget(mergedData, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+			return buildMerged(prefix, nil, trunc), nil
+		})
+		if err != nil {
+			stripped := stripMergedDataSnippets(mergedData)
+			_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+				return buildMerged(prefix, nil, true), nil
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+		return encoded, nil
 	}
-	if len(mergedWarnings) > 0 {
-		merged["warnings"] = mergedWarnings
+
+	return op.Marshal(buildMerged(mergedData, mergedForest, false))
+}
+
+func stripMergedDataSnippets(in []map[string]any) []map[string]any {
+	out := make([]map[string]any, len(in))
+	for i, m := range in {
+		cp := make(map[string]any, len(m))
+		for k, v := range m {
+			if k == "snippets" {
+				continue
+			}
+			cp[k] = v
+		}
+		out[i] = cp
 	}
-	return json.Marshal(merged)
+	return out
+}
+
+func stripMergedForestSnippets(in []map[string]any) []map[string]any {
+	out := make([]map[string]any, len(in))
+	for i, m := range in {
+		cp := make(map[string]any, len(m))
+		for k, v := range m {
+			if k == "nodes" {
+				if nodes, ok := v.([]any); ok {
+					strippedNodes := make([]any, len(nodes))
+					for ni, rawNode := range nodes {
+						if nm, ok := rawNode.(map[string]any); ok {
+							ncp := make(map[string]any, len(nm))
+							for nk, nv := range nm {
+								if nk == "snippet" {
+									continue
+								}
+								ncp[nk] = nv
+							}
+							strippedNodes[ni] = ncp
+						} else {
+							strippedNodes[ni] = rawNode
+						}
+					}
+					cp[k] = strippedNodes
+					continue
+				}
+			}
+			cp[k] = v
+		}
+		out[i] = cp
+	}
+	return out
 }
 
 func waitAndStreamJob(

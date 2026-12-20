@@ -100,7 +100,16 @@ func expandCJKQuery(raw string) (string, bool) {
 	}
 	out := make([]string, len(toks))
 	hits := 0
+	termCount := 0
 	for i, tok := range toks {
+		if tok == "AND" {
+			if i == 0 || i == len(toks)-1 || toks[i-1] == "AND" {
+				return "", false
+			}
+			out[i] = "AND"
+			continue
+		}
+		termCount++
 		if strings.ContainsAny(tok, `"():`) || strings.HasPrefix(tok, "-") || tok == "OR" {
 			return "", false
 		}
@@ -126,7 +135,7 @@ func expandCJKQuery(raw string) (string, bool) {
 		}
 		out[i] = b.String()
 	}
-	if hits == 0 || hits != len(toks) {
+	if hits == 0 || hits != termCount {
 		return "", false
 	}
 	return strings.Join(out, " "), true

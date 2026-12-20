@@ -984,7 +984,7 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 			out = append(out, SearchSuggestionView{
 				Kind:  "tag",
 				Label: name,
-				Query: "tag:" + name,
+				Query: formatSuggestFieldQuery("tag", name),
 			})
 		}
 		rows.Close()
@@ -1010,7 +1010,7 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 				out = append(out, SearchSuggestionView{
 					Kind:  "collection",
 					Label: name,
-					Query: "collection:" + name,
+					Query: formatSuggestFieldQuery("collection", name),
 				})
 			}
 			rows.Close()
@@ -1050,6 +1050,24 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 		return SearchSuggestOut{}, err
 	}
 	return SearchSuggestOut{Items: items}, nil
+}
+
+func formatSuggestFieldQuery(field, value string) string {
+	needsQuote := value == "" || strings.HasPrefix(value, ">") || strings.HasPrefix(value, "<") || strings.HasPrefix(value, "=")
+	if !needsQuote {
+		for _, r := range value {
+			if r <= ' ' || r == '"' || r == '\\' || r == '(' || r == ')' || r == ':' {
+				needsQuote = true
+				break
+			}
+		}
+	}
+	if !needsQuote {
+		return field + ":" + value
+	}
+	escaped := strings.ReplaceAll(value, `\`, `\\`)
+	escaped = strings.ReplaceAll(escaped, `"`, `\"`)
+	return field + `:"` + escaped + `"`
 }
 
 func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, excludePrivate bool) (map[string]bool, bool) {

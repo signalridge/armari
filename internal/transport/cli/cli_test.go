@@ -1167,4 +1167,148 @@ func TestCLIDaemonInvoker_UnknownOpOnMismatchedDesktopReturnsUnsupported(t *test
 	if code != 2 || !strings.Contains(stderr.String(), "not supported by desktop daemon 0.1.5") {
 		t.Fatalf("unknown op across desktop version: code=%d out=%q err=%q", code, stdout.String(), stderr.String())
 	}
+
+	// 3. Desktop version-mismatch warning prints at most once under --all-libraries (Fable M5).
+	stdout.Reset()
+	stderr.Reset()
+	srv2Dir := t.TempDir()
+	srv2, err := daemon.NewServer(daemon.ServerOptions{
+		RuntimeDir:          srv2Dir,
+		Version:             "0.1.5",
+		Role:                daemon.RoleDesktop,
+		DrainLinger:         -1,
+		DisableFollowBinary: true,
+		ReadyCheck:          func(context.Context) error { return nil },
+		Invoker: daemon.InvokerFunc(func(_ context.Context, _ daemon.Caller, name string, _ []byte) ([]byte, error) {
+			if name == "library.list" {
+				return []byte(`{"libraries":[{"id":"l1","name":"default","current":true,"available":true},{"id":"l2","name":"second","current":false,"available":true}]}`), nil
+			}
+			return []byte(`{"data":[{"paperId":"p1","title":"Paper","score":1.0}],"total":1}`), nil
+		}),
+	})
+	if err != nil {
+		t.Fatalf("NewServer srv2: %v", err)
+	}
+	if err := srv2.Start(context.Background()); err != nil {
+		t.Fatalf("srv2.Start: %v", err)
+	}
+	t.Cleanup(func() { _ = srv2.Stop(context.Background()) })
+
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", srv2Dir, "search", "diffusion", "--all-libraries", "--json"})
+	if code != 0 {
+		t.Fatalf("--all-libraries against mismatched desktop: code=%d err=%q", code, stderr.String())
+	}
+	if got := strings.Count(stderr.String(), "read-only compatibility mode"); got != 1 {
+		t.Fatalf("expected compatibility warning once under --all-libraries, got %d: %q", got, stderr.String())
+	}
+}
+
+func TestCLIAllLibrariesBudgetAndSearchFlagValidationAndWarnings(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	makeHits := func(prefix string, n int) []map[string]any {
+		out := make([]map[string]any, n)
+		for i := 0; i < n; i++ {
+			out[i] = map[string]any{
+				"paperId":  prefix + string(rune('a'+i)),
+				"title":    strings.Repeat("Long Academic Paper Title ", 4),
+				"score":    float64(10 - i),
+				"snippets": []map[string]any{{"text": strings.Repeat("snippet text ", 15)}},
+			}
+		}
+		return out
+	}
+
+	// Test both 1-library (reproducing Astra P1 exact scenario) and 2-library cases.
+	for _, numLibs := range []int{1, 2} {
+		inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+			if name == "library.list" {
+				if numLibs == 1 {
+					return []byte(`{"libraries":[{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88b","name":"default","current":true,"available":true}]}`), nil
+				}
+				return []byte(`{"libraries":[{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88b","name":"default","current":true,"available":true},{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88c","name":"second","current":false,"available":true}]}`), nil
+			}
+			var in map[string]any
+			_ = json.Unmarshal(raw, &in)
+			if in["mode"] == "forest" {
+				return json.Marshal(map[string]any{
+					"data":  []any{},
+					"total": 4,
+					"forest": []map[string]any{
+						{"paperId": caller.LibraryID + "-1", "title": strings.Repeat("Forest Paper ", 5), "score": 0.9, "nodes": []map[string]any{{"id": "s1", "title": "1 Intro", "snippet": map[string]any{"text": strings.Repeat("node text ", 20)}}}},
+						{"paperId": caller.LibraryID + "-2", "title": strings.Repeat("Forest Paper ", 5), "score": 0.8, "nodes": []map[string]any{{"id": "s2", "title": "2 Method", "snippet": map[string]any{"text": strings.Repeat("node text ", 20)}}}},
+					},
+				})
+			}
+			return json.Marshal(map[string]any{
+				"data":  makeHits(caller.LibraryID+"-", 4),
+				"total": 4,
+			})
+		})
+
+		for _, tc := range []struct {
+			name     string
+			args     []string
+			maxBytes int
+		}{
+			{"papers_budget", []string{"search", "diffusion", "--all-libraries", "--max-bytes", "650", "--json"}, 650},
+			{"forest_budget", []string{"search", "diffusion", "--all-libraries", "--mode", "forest", "--max-bytes", "550", "--json"}, 550},
+		} {
+			var stdout, stderr bytes.Buffer
+			code := cli.Run(context.Background(), cli.Options{
+				Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+			}, tc.args)
+			if code != 0 {
+				t.Fatalf("libs=%d %s failed: code=%d err=%q", numLibs, tc.name, code, stderr.String())
+			}
+			trimmed := bytes.TrimSpace(stdout.Bytes())
+			if len(trimmed) > tc.maxBytes {
+				t.Fatalf("libs=%d %s exceeded maxBytes: got %d > %d", numLibs, tc.name, len(trimmed), tc.maxBytes)
+			}
+			if !strings.Contains(string(trimmed), "truncatedByBudget") {
+				t.Fatalf("libs=%d %s missing truncatedByBudget warning: %s", numLibs, tc.name, trimmed)
+			}
+		}
+	}
+
+	// Fable M3: `armari search` with search flags but no query returns error instead of silently printing help.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker: cli.InvokerFunc(func(_ context.Context, _ op.Caller, _ string, _ []byte) ([]byte, error) {
+			return nil, errs.New(errs.CodeInvalidArgument, "query or searches is required")
+		}),
+		Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+	}, []string{"search", "--filter", "venue:NeurIPS"})
+	if code != 2 || !strings.Contains(stderr.String(), "query or searches is required") {
+		t.Fatalf("search --filter without query expected exit 2, got code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+
+	// Astra P3 + Fable M7: warning output must not print "<nil>" or Go "map[...]".
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker: cli.InvokerFunc(func(_ context.Context, _ op.Caller, _ string, _ []byte) ([]byte, error) {
+			return []byte(`{"matches":[],"scannedPapers":1,"truncated":true,"warnings":[{"code":"truncatedByBudget"},{"code":"semanticUnavailable","details":{"reason":"embedding disabled"}}]}`), nil
+		}),
+		Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+	}, []string{"paper", "grep", "p1", "--query", "x"})
+	if code != 0 {
+		t.Fatalf("warning render test exited %d: %s", code, stderr.String())
+	}
+	if strings.Contains(stderr.String(), "<nil>") || strings.Contains(stderr.String(), "map[") {
+		t.Fatalf("warning stderr has raw Go formatting: %q", stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "warning [truncatedByBudget]\n") || !strings.Contains(stderr.String(), "warning [semanticUnavailable]: embedding disabled\n") {
+		t.Fatalf("unexpected formatted warnings: %q", stderr.String())
+	}
 }

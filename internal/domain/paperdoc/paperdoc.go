@@ -15,7 +15,7 @@ import (
 // cvfWatermarkRe matches the standard CVF Open Access boilerplate injected onto
 // CVPR/ICCV/WACV PDFs so image-only PDFs carrying only that watermark are
 // classified as StatusEmpty instead of StatusOK.
-var cvfWatermarkRe = regexp.MustCompile(`(?is)this\s+(?:cvpr|iccv|wacv)\s+(?:\d{4}\s+)?paper\s+is\s+the\s+open\s+access\s+version\b[^.]{0,200}computer\s+vision\s+foundation\.?(?:\s*except\s+for\s+this\s+watermark[^.]{0,300}ieee\s+xplore\.?)?`)
+var cvfWatermarkRe = regexp.MustCompile(`(?is)this\s+(?:cvpr|iccv|wacv)\s+(?:\d{4}\s+)?(?:workshop\s+)?paper\s+is\s+the\s+open\s+access\s+version\b[^.]{0,200}computer\s+vision\s+foundation\.?(?:\s*except\s+for\s+this\s+watermark[^.]{0,300}ieee\s+xplore\.?)?`)
 
 // Status values stored in paper_docs.status.
 const (

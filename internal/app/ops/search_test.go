@@ -965,4 +965,38 @@ func TestPaperSearch_ScopeAllFilterAndInvalidQueryCode(t *testing.T) {
 			t.Fatalf("paper.search(%q): got err=%v, want CodeInvalidArgument", bad, err)
 		}
 	}
+
+	// 4. search.suggest quotes collection and tag names containing spaces so suggestions round-trip cleanly (Astra P2).
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `INSERT INTO collections(id, name, position) VALUES ('col-cvpr-2012', 'CVPR 2012', 99)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seeded.DB.Writer().ExecContext(ctx, `INSERT INTO tags(id, name) VALUES ('tag-ml-space', 'CVPR Vision')`); err != nil {
+		t.Fatal(err)
+	}
+	sugRes, err := reg.Invoke(ctx, caller, "search.suggest", mustMarshal(t, ops.SearchSuggestIn{Prefix: "CVPR", Limit: 10}))
+	if err != nil {
+		t.Fatalf("search.suggest: %v", err)
+	}
+	var sugOut ops.SearchSuggestOut
+	if err := json.Unmarshal(sugRes.JSON, &sugOut); err != nil {
+		t.Fatal(err)
+	}
+	sawCol, sawTag := false, false
+	for _, item := range sugOut.Items {
+		if item.Kind == "collection" && item.Label == "CVPR 2012" {
+			if item.Query != `collection:"CVPR 2012"` {
+				t.Fatalf("collection suggestion query = %q, want %q", item.Query, `collection:"CVPR 2012"`)
+			}
+			sawCol = true
+		}
+		if item.Kind == "tag" && item.Label == "CVPR Vision" {
+			if item.Query != `tag:"CVPR Vision"` {
+				t.Fatalf("tag suggestion query = %q, want %q", item.Query, `tag:"CVPR Vision"`)
+			}
+			sawTag = true
+		}
+	}
+	if !sawCol || !sawTag {
+		t.Fatalf("expected quoted collection and tag suggestions, got %+v", sugOut.Items)
+	}
 }

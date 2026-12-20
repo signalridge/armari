@@ -63,6 +63,9 @@ func TestExpandCJKTerm(t *testing.T) {
 		{"強化学習 エージェント", `(強化学習 OR "reinforcement learning") (エージェント OR "agent" OR "agents")`, true},
 		{"拡散モデル 動画生成", "", false}, // unknown modifier: mixed queries are left alone
 		{"强化学习  智能体", `(强化学习 OR "reinforcement learning") (智能体 OR "agent" OR "agents")`, true},
+		{"语音编解码器 AND 残差量化", `(语音编解码器 OR "speech codec" OR "neural audio codec") AND (残差量化 OR "residual quantization" OR "residual vector quantization")`, true},
+		{"AND 残差量化", "", false},
+		{"残差量化 AND", "", false},
 		{"E5 多言語", "", false},
 		{"動画生成 手法", "", false},                // no glossary term
 		{"強化学習 OR 拡散モデル", "", false},          // operators
