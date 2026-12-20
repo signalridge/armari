@@ -330,10 +330,72 @@ func xyCutOrder(words []layoutWord, pageW, bodyFS float64, depth int) [][]layout
 	}
 
 	// 1. Try direct clean X-cut (vertical gutter across entire region).
+	// If any horizontal line band crosses the candidate gutter (e.g. a full-width
+	// title, author block, abstract, or spanning table above a 2-column body),
+	// defer to mixed-layout Y-band isolation first so titles/authors are never
+	// sliced vertically down the middle.
+	var directGX float64
+	hasDirectGX := false
 	if gx, ok := findVerticalGutter(words, minX, maxX, pageW, bodyFS); ok {
+		directGX = gx
+		hasDirectGX = true
+		if !hasBandCrossingGutter(words, gx, bodyFS) {
+			var left, right []layoutWord
+			for _, w := range words {
+				if (w.Rect[0]+w.Rect[2])*0.5 < gx {
+					left = append(left, w)
+				} else {
+					right = append(right, w)
+				}
+			}
+			if validateColumnSplit(left, right, pageW, bodyFS) {
+				out := xyCutOrder(left, pageW, bodyFS, depth+1)
+				out = append(out, xyCutOrder(right, pageW, bodyFS, depth+1)...)
+				return out
+			}
+		}
+	}
+
+	// 2. Mixed layout (e.g. full-width title/abstract/spanning table + multi-column body):
+	// Group words into horizontal Y-bands and search for a gutter that cleanly
+	// separates >= 50% of bands while isolating crossing full-width bands via Y-cut.
+	bands := groupWordsIntoYBands(words, bodyFS)
+	if len(bands) >= 4 {
+		bestGX, crossing := findMixedLayoutGutter(bands, minX, maxX, pageW, bodyFS)
+		if bestGX > 0 {
+			// Partition contiguous crossing vs non-crossing runs into Y-cut strips.
+			type strip struct {
+				isCrossing bool
+				words      []layoutWord
+			}
+			var strips []strip
+			for bi, band := range bands {
+				isCross := crossing[bi]
+				if len(strips) == 0 || strips[len(strips)-1].isCrossing != isCross {
+					strips = append(strips, strip{isCrossing: isCross})
+				}
+				strips[len(strips)-1].words = append(strips[len(strips)-1].words, band...)
+			}
+			if len(strips) > 1 {
+				var out [][]layoutWord
+				for _, st := range strips {
+					if st.isCrossing {
+						out = append(out, st.words)
+					} else {
+						out = append(out, xyCutOrder(st.words, pageW, bodyFS, depth+1)...)
+					}
+				}
+				return out
+			}
+		}
+	}
+
+	// 3. Fallback to direct X-cut if a valid gutter was found but mixed-layout
+	// strip partitioning could not separate it (e.g. stray watermark noise).
+	if hasDirectGX {
 		var left, right []layoutWord
 		for _, w := range words {
-			if (w.Rect[0]+w.Rect[2])*0.5 < gx {
+			if (w.Rect[0]+w.Rect[2])*0.5 < directGX {
 				left = append(left, w)
 			} else {
 				right = append(right, w)
@@ -345,46 +407,46 @@ func xyCutOrder(words []layoutWord, pageW, bodyFS float64, depth int) [][]layout
 			return out
 		}
 	}
+	return [][]layoutWord{words}
+}
 
-	// 2. Mixed layout (e.g. full-width title/abstract/spanning table + multi-column body):
-	// Group words into horizontal Y-bands and search for a gutter that cleanly
-	// separates >= 50% of bands while isolating crossing full-width bands via Y-cut.
+// hasBandCrossingGutter reports whether any horizontal text band crosses gx
+// (either a word overlaps the gutter band or left/right words in the same line
+// are separated by less than minGutter across gx).
+func hasBandCrossingGutter(words []layoutWord, gx, bodyFS float64) bool {
+	if bodyFS <= 0 {
+		bodyFS = 10.0
+	}
+	minGutter := math.Max(6.0, 0.6*bodyFS)
+	halfGap := minGutter * 0.5
+	for _, w := range words {
+		if w.Rect[0] < gx+halfGap && w.Rect[2] > gx-halfGap {
+			return true
+		}
+	}
 	bands := groupWordsIntoYBands(words, bodyFS)
-	if len(bands) < 4 {
-		return [][]layoutWord{words}
-	}
-
-	bestGX, crossing := findMixedLayoutGutter(bands, minX, maxX, pageW, bodyFS)
-	if bestGX <= 0 {
-		return [][]layoutWord{words}
-	}
-
-	// Partition contiguous crossing vs non-crossing runs into Y-cut strips.
-	type strip struct {
-		isCrossing bool
-		words      []layoutWord
-	}
-	var strips []strip
-	for bi, band := range bands {
-		isCross := crossing[bi]
-		if len(strips) == 0 || strips[len(strips)-1].isCrossing != isCross {
-			strips = append(strips, strip{isCrossing: isCross})
+	for _, band := range bands {
+		hasL, hasR := false, false
+		maxLeft := -1e9
+		minRight := 1e9
+		for _, w := range band {
+			if w.Rect[2] <= gx {
+				hasL = true
+				if w.Rect[2] > maxLeft {
+					maxLeft = w.Rect[2]
+				}
+			} else if w.Rect[0] >= gx {
+				hasR = true
+				if w.Rect[0] < minRight {
+					minRight = w.Rect[0]
+				}
+			}
 		}
-		strips[len(strips)-1].words = append(strips[len(strips)-1].words, band...)
-	}
-	if len(strips) <= 1 {
-		return [][]layoutWord{words}
-	}
-
-	var out [][]layoutWord
-	for _, st := range strips {
-		if st.isCrossing {
-			out = append(out, st.words)
-		} else {
-			out = append(out, xyCutOrder(st.words, pageW, bodyFS, depth+1)...)
+		if hasL && hasR && (minRight-maxLeft) < minGutter {
+			return true
 		}
 	}
-	return out
+	return false
 }
 
 func findVerticalGutter(words []layoutWord, minX, maxX, pageW, bodyFS float64) (float64, bool) {

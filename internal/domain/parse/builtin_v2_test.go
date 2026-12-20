@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
+	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/pdftext"
 )
 
@@ -886,5 +887,114 @@ func TestBuiltinV2_GoldenPDFCorpusEval(t *testing.T) {
 		totalHeadings, bogusHeadings, watermarkLeaks, stxLeaks, page0NonMonotonic)
 	if len(pdfs) >= 10 && totalHeadings > 0 && bogusHeadings*10 > totalHeadings {
 		t.Errorf("bogus heading ratio too high: %d/%d", bogusHeadings, totalHeadings)
+	}
+}
+
+func TestBuiltinV2_TwoColumnFullWidthTitleNotSplit(t *testing.T) {
+	// Simulate an ICML/IEEE 2-column first page with 400+ body words (so a single
+	// centered title word crossing the gutter is < 1% of words) and verify
+	// xyCutOrder keeps the full-width title intact instead of slicing it vertically.
+	var words []layoutWord
+	// Full-width centered title at y=60..76 spanning x=120..490 across center x=306.
+	titleWords := []struct {
+		text string
+		x0   float64
+		x1   float64
+	}{
+		{"Neural", 120, 175},
+		{"Residual", 182, 248},
+		{"Quantization", 255, 355},
+		{"for", 362, 385},
+		{"Speech", 392, 445},
+		{"Codecs", 452, 500},
+	}
+	for _, tw := range titleWords {
+		words = append(words, layoutWord{
+			Text: tw.text, FontSize: 14, Bold: true,
+			Rect: model.Rect{tw.x0, 60, tw.x1, 76},
+		})
+	}
+	// Two-column body: 40 lines per column * 5 words = 400 body words (gutter x=290..322).
+	for row := 0; row < 40; row++ {
+		y := 130.0 + float64(row)*14.0
+		for col := 0; col < 5; col++ {
+			lx := 50.0 + float64(col)*46.0
+			words = append(words, layoutWord{
+				Text: fmt.Sprintf("left%d_%d", row, col), FontSize: 10,
+				Rect: model.Rect{lx, y, lx + 40, y + 10},
+			})
+			rx := 326.0 + float64(col)*46.0
+			words = append(words, layoutWord{
+				Text: fmt.Sprintf("right%d_%d", row, col), FontSize: 10,
+				Rect: model.Rect{rx, y, rx + 40, y + 10},
+			})
+		}
+	}
+
+	regions := xyCutOrder(words, 612, 10, 0)
+	if len(regions) < 3 {
+		t.Fatalf("expected >= 3 regions (title + left col + right col), got %d", len(regions))
+	}
+	var firstLines []string
+	for _, ln := range assembleVisualLines(0, 0, regions[0], 10) {
+		firstLines = append(firstLines, ln.Text)
+	}
+	gotTitle := strings.Join(firstLines, " ")
+	wantTitle := "Neural Residual Quantization for Speech Codecs"
+	if gotTitle != wantTitle {
+		t.Fatalf("full-width title was split across columns: got %q, want %q", gotTitle, wantTitle)
+	}
+}
+
+func TestBuiltinV2_IEEEBookmarksAndFullTierFallback(t *testing.T) {
+	// Case A: IEEE bookmarks ("1  Introduction", "2.1 Architecture") must match
+	// punctuated/uppercase/letter-numbered page headings ("1. INTRODUCTION", "A. ARCHITECTURE").
+	pageLines := [][]visualLine{
+		{
+			{Text: "Paper Title", FontSize: 16, Bold: true},
+			{Text: "1. INTRODUCTION", FontSize: 11, Bold: true},
+			{Text: "Intro body paragraph text here.", FontSize: 10},
+			{Text: "2. PROPOSED METHOD", FontSize: 11, Bold: true},
+			{Text: "A. ARCHITECTURE", FontSize: 10, Bold: true},
+			{Text: "Method architecture details.", FontSize: 10},
+		},
+		{
+			{Text: "B. TRAINING", FontSize: 10, Bold: true},
+			{Text: "Training schedule.", FontSize: 10},
+			{Text: "3. EXPERIMENTS", FontSize: 11, Bold: true},
+			{Text: "Experimental setup and results.", FontSize: 10},
+			{Text: "4. CONCLUSION", FontSize: 11, Bold: true},
+			{Text: "Concluding remarks.", FontSize: 10},
+		},
+	}
+	bms := []pdftext.Bookmark{
+		{Title: "1  Introduction", Page: 1, Level: 1},
+		{Title: "2  Proposed Method", Page: 1, Level: 1, Children: []pdftext.Bookmark{
+			{Title: "2.1 Architecture", Page: 1, Level: 2},
+			{Title: "2.2 Training", Page: 2, Level: 2},
+		}},
+		{Title: "3  Experiments", Page: 2, Level: 1},
+		{Title: "4  Conclusion", Page: 2, Level: 1},
+	}
+	levels := detectHeadings(pageLines, []float64{792, 792}, bms, 10, 0, 0)
+	if levels[0][1] != 1 || levels[0][3] != 1 || levels[0][4] != 2 || levels[1][0] != 2 || levels[1][2] != 1 || levels[1][4] != 1 {
+		t.Fatalf("IEEE bookmark matching missed headings: p0=%v p1=%v", levels[0], levels[1])
+	}
+
+	// Case B: FULL bookmark tier where none of the bookmark titles match page text
+	// must fall back to heuristic heading detection instead of collapsing to 0 headings.
+	unmatchedBMs := []pdftext.Bookmark{
+		{Title: "Completely Different Section One", Page: 1, Level: 1, Children: []pdftext.Bookmark{
+			{Title: "Unrelated Sub A", Page: 1, Level: 2},
+			{Title: "Unrelated Sub B", Page: 2, Level: 2},
+		}},
+		{Title: "Completely Different Section Two", Page: 1, Level: 1},
+		{Title: "Completely Different Section Three", Page: 2, Level: 1},
+		{Title: "Completely Different Section Four", Page: 2, Level: 1},
+	}
+	levelsFallback := detectHeadings(pageLines, []float64{792, 792}, unmatchedBMs, 10, 0, 0)
+	total := len(levelsFallback[0]) + len(levelsFallback[1])
+	if total < 3 {
+		t.Fatalf("FULL bookmark fallback collapsed to %d headings (p0=%v p1=%v), want heuristic recovery", total, levelsFallback[0], levelsFallback[1])
 	}
 }

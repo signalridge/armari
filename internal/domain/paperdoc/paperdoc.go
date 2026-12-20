@@ -4,12 +4,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
 
 	"github.com/signalridge/armari/internal/domain/docjson"
 )
+
+// cvfWatermarkRe matches the standard CVF Open Access boilerplate injected onto
+// CVPR/ICCV/WACV PDFs so image-only PDFs carrying only that watermark are
+// classified as StatusEmpty instead of StatusOK.
+var cvfWatermarkRe = regexp.MustCompile(`(?is)this\s+(?:cvpr|iccv|wacv)\s+(?:\d{4}\s+)?paper\s+is\s+the\s+open\s+access\s+version\b[^.]{0,200}computer\s+vision\s+foundation\.?(?:\s*except\s+for\s+this\s+watermark[^.]{0,300}ieee\s+xplore\.?)?`)
 
 // Status values stored in paper_docs.status.
 const (
@@ -83,6 +89,7 @@ func PrepareFromDoc(
 
 	var hasSections, hasCoords, hasTables bool
 	textChars := 0
+	effectiveChars := 0
 	for _, b := range doc.Blocks {
 		if b.Type == docjson.BlockHeading || len(b.SectionPath) > 0 {
 			hasSections = true
@@ -99,6 +106,12 @@ func PrepareFromDoc(
 				textChars++
 			}
 		}
+		cleaned := cvfWatermarkRe.ReplaceAllString(content, "")
+		for _, r := range cleaned {
+			if !unicode.IsSpace(r) {
+				effectiveChars++
+			}
+		}
 		for _, sp := range b.Spans {
 			if sp.Rect != nil {
 				hasCoords = true
@@ -107,7 +120,7 @@ func PrepareFromDoc(
 	}
 
 	status := StatusOK
-	if textChars < DefaultMinTextChars {
+	if effectiveChars < DefaultMinTextChars {
 		status = StatusEmpty
 	}
 

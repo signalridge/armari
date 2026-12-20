@@ -34,6 +34,8 @@ var (
 	latexCmdRe      = regexp.MustCompile(`\\[a-zA-Z]+\*?\{([^}]*)\}|\\[a-zA-Z]+\*?`)
 	singleCounterRe = regexp.MustCompile(`(?i)^(?:chapter|section|part|appendix)\s+[0-9ivxlcdm]+$|^第[一二三四五六七八九十百千0-9]+[章节部分篇]$`)
 	romanPrefixRe   = regexp.MustCompile(`^([IVXLCDM]+)\.\s+(.*)$`)
+	sectionNumDotRe = regexp.MustCompile(`^(\d+(?:\.\d+)*|[a-zA-Z])[.:)]+\s+(.*)$`)
+	leadingSecNumRe = regexp.MustCompile(`^(?:\d+(?:\.\d+)*|[a-z])\s+(.*)$`)
 	numberedEngRe   = regexp.MustCompile(`^(\d+(?:\.\d+){0,3})\.?\s+(\S.*)$`)
 	// P1-8: require standalone single counter or explicit delimiter (whitespace/colon/pause)
 	// after 章节部分篇 so inline Chinese prose ("第3节中提到的...") never matches.
@@ -45,7 +47,9 @@ var (
 )
 
 // normalizeBookmarkTitle strips simple LaTeX wrappers, normalizes leading Roman
-// numerals to Arabic, and lowercases/collapses whitespace (PageIndex rules).
+// numerals to Arabic, strips trailing punctuation after leading section numbers
+// (so "1  Introduction", "1. INTRODUCTION", and "I. INTRODUCTION" normalize
+// identically), and lowercases/collapses whitespace.
 func normalizeBookmarkTitle(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -56,10 +60,20 @@ func normalizeBookmarkTitle(s string) string {
 	s = spaceRunRe.ReplaceAllString(strings.TrimSpace(s), " ")
 	if m := romanPrefixRe.FindStringSubmatch(s); len(m) == 3 {
 		if n := romanToInt(m[1]); n > 0 {
-			s = strconv.Itoa(n) + ". " + m[2]
+			s = strconv.Itoa(n) + " " + m[2]
 		}
 	}
+	if m := sectionNumDotRe.FindStringSubmatch(s); len(m) == 3 {
+		s = m[1] + " " + m[2]
+	}
 	return strings.ToLower(strings.TrimSpace(s))
+}
+
+func stripLeadingSectionNum(norm string) string {
+	if m := leadingSecNumRe.FindStringSubmatch(norm); len(m) == 2 {
+		return strings.TrimSpace(m[1])
+	}
+	return norm
 }
 
 func romanToInt(s string) int {
@@ -238,6 +252,7 @@ func detectHeadings(
 	// cursor (pdfctx/outline.py style) and exact/length-guarded scoring so stray
 	// short fragments never steal real section headings.
 	tier, flatBMs := classifyBookmarks(bookmarks, nPages)
+	matchedCount := 0
 	if tier != bookmarkTierIgnore {
 		cursorPage, cursorLine := 0, 0
 		matched := make(map[[2]int]bool, len(flatBMs))
@@ -252,11 +267,14 @@ func detectHeadings(
 				}
 			}
 		}
+		matchedCount = len(matched)
 	}
 
-	// In FULL bookmark mode, keep matched bookmarks + explicit StructTree headings;
-	// references isolation runs independently via referenceMarks.
-	if tier == bookmarkTierFull {
+	// In FULL bookmark mode, only skip heuristic heading detection when a
+	// meaningful fraction of bookmarks actually matched page lines; otherwise
+	// fall through to heuristic detection so bookmarked PDFs with mismatched
+	// numbering (e.g. IEEE Roman/letter headings) never collapse to Front Matter.
+	if tier == bookmarkTierFull && matchedCount >= 2 && matchedCount*2 >= len(flatBMs) {
 		return levels
 	}
 
@@ -587,6 +605,7 @@ func matchBookmarkToLine(
 	if len(bmPrefix) > 40 {
 		bmPrefix = bmPrefix[:40]
 	}
+	bmBare := stripLeadingSectionNum(bm.NormTitle)
 
 	bestP, bestI, bestScore := -1, -1, -1
 	for _, p := range searchPages {
@@ -613,12 +632,15 @@ func matchBookmarkToLine(
 			if norm == "" {
 				continue
 			}
+			normBare := stripLeadingSectionNum(norm)
 
 			tier := 0
 			switch {
 			case norm == bm.NormTitle:
 				tier = 3
 			case len(bmPrefix) >= 4 && strings.HasPrefix(norm, bmPrefix) && len(norm) <= len(bm.NormTitle)+20:
+				tier = 2
+			case len(bmBare) >= 5 && normBare == bmBare:
 				tier = 2
 			case len(bm.NormTitle) >= 5 && len(norm) >= 4 &&
 				((strings.Contains(norm, bm.NormTitle) && len(norm) <= len(bm.NormTitle)+12) ||
