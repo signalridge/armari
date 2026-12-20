@@ -658,8 +658,9 @@ func (s *Scheduler) InFlightCount() int {
 }
 
 // ActiveOrQueuedCount returns the number of River jobs currently running or
-// queued for immediate execution (available, pending, running), falling back
-// to InFlightCount if the reader is unavailable.
+// runnable (available/pending in non-paused queues, plus running), falling back
+// to InFlightCount if the reader is unavailable. Paused queues' available jobs
+// are excluded so a paused backlog does not block daemon idle-exit or restarts.
 func (s *Scheduler) ActiveOrQueuedCount(ctx context.Context) int {
 	if s == nil {
 		return 0
@@ -673,10 +674,25 @@ func (s *Scheduler) ActiveOrQueuedCount(ctx context.Context) int {
 	}
 	qCtx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
 	defer cancel()
+	paused, _ := s.IsUserPaused(qCtx)
 	var count int
+	if paused {
+		if err := s.reader.QueryRowContext(qCtx, `
+			SELECT COUNT(*) FROM river_job
+			WHERE state = 'running'
+		`).Scan(&count); err != nil {
+			return inFlight
+		}
+		return max(inFlight, count)
+	}
 	if err := s.reader.QueryRowContext(qCtx, `
-		SELECT COUNT(*) FROM river_job
-		WHERE state IN ('available', 'pending', 'running')
+		SELECT COUNT(*) FROM river_job j
+		WHERE j.state = 'running'
+		   OR (j.state IN ('available', 'pending')
+		       AND NOT EXISTS (
+		           SELECT 1 FROM river_queue q
+		           WHERE q.name = j.queue AND q.paused_at IS NOT NULL
+		       ))
 	`).Scan(&count); err != nil {
 		return inFlight
 	}

@@ -105,7 +105,10 @@ type Options struct {
 // DaemonInvoker forwards CLI operation calls to the resident daemon over UDS,
 // auto-starting `armari serve --auto` when no instance is running (M-A-15, §21.3).
 type DaemonInvoker struct {
-	Options func() daemon.ClientOptions
+	Options  func() daemon.ClientOptions
+	Registry *op.Registry
+	Stderr   io.Writer
+	Quiet    func() bool
 }
 
 // Invoke ensures the resident daemon is running and executes name with rawInput.
@@ -123,6 +126,18 @@ func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name st
 	var clientOpts daemon.ClientOptions
 	if d.Options != nil {
 		clientOpts = d.Options()
+	}
+	isReadOnly := false
+	if d.Registry != nil {
+		if entry, ok := d.Registry.Get(name); ok && entry.Spec.Effect == op.EffectRead {
+			isReadOnly = true
+		}
+	}
+	if isReadOnly {
+		clientOpts.AllowReadOnlyVersionMismatch = true
+		if d.Stderr != nil && (d.Quiet == nil || !d.Quiet()) {
+			clientOpts.WarningWriter = d.Stderr
+		}
 	}
 	client, err := daemon.EnsureRunning(ctx, clientOpts)
 	if err != nil {
@@ -143,6 +158,16 @@ func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name st
 		},
 	}, name, rawInput)
 	if err != nil {
+		info := client.RuntimeInfo()
+		if isReadOnly && info.Role == daemon.RoleDesktop &&
+			clientOpts.Version != "" && info.Version != "" && info.Version != clientOpts.Version {
+			if coded, ok := errs.As(err); ok && coded.Code == errs.CodeNotFound && strings.Contains(coded.Message, "unknown operation") {
+				return op.InvokeResult{}, errs.New(
+					errs.CodeUnsupported,
+					fmt.Sprintf("operation %q is not supported by desktop daemon %s (CLI %s); quit and relaunch the desktop app to upgrade", name, info.Version, clientOpts.Version),
+				)
+			}
+		}
 		return op.InvokeResult{}, err
 	}
 	out := op.InvokeResult{JSON: resp.JSON}
@@ -216,6 +241,9 @@ func newBaseRootCommand(opts *Options) (*cobra.Command, *GlobalFlags) {
 			Options: func() daemon.ClientOptions {
 				return buildDaemonClientOptions(*opts, flags)
 			},
+			Registry: opts.Registry,
+			Stderr:   opts.Stderr,
+			Quiet:    func() bool { return flags.Quiet },
 		}
 	}
 

@@ -793,6 +793,29 @@ func TestActiveOrQueuedCountIncludesAvailableJobs(t *testing.T) {
 	if got := s.ActiveOrQueuedCount(ctx); got != 1 {
 		t.Fatalf("ActiveOrQueuedCount with available job = %d, want 1", got)
 	}
+
+	// Pausing all queues (settings['pipeline.paused']='true') must exclude paused
+	// available jobs so paused backlogs do not block daemon restarts or idle-exit.
+	if err := s.PauseAllQueues(ctx); err != nil {
+		t.Fatalf("PauseAllQueues: %v", err)
+	}
+	if got := s.ActiveOrQueuedCount(ctx); got != 0 {
+		t.Fatalf("ActiveOrQueuedCount while PauseAllQueues = %d, want 0", got)
+	}
+	if err := s.ResumeAllQueues(ctx); err != nil {
+		t.Fatalf("ResumeAllQueues: %v", err)
+	}
+	if got := s.ActiveOrQueuedCount(ctx); got != 1 {
+		t.Fatalf("ActiveOrQueuedCount after ResumeAllQueues = %d, want 1", got)
+	}
+
+	// Pausing only the job's specific queue must also exclude its available jobs.
+	if err := s.PauseQueue(ctx, QueueDefault); err != nil {
+		t.Fatalf("PauseQueue: %v", err)
+	}
+	if got := s.ActiveOrQueuedCount(ctx); got != 0 {
+		t.Fatalf("ActiveOrQueuedCount while queue paused = %d, want 0", got)
+	}
 }
 
 // A deferred job keeps its reason (for example a provider quota and when it
