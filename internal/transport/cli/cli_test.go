@@ -965,3 +965,350 @@ func TestCLIBackupRestoreLibraryDirIsPayloadWithRunningDaemon(t *testing.T) {
 		t.Fatalf("daemon received %q, want the fresh library dir payload", got)
 	}
 }
+
+func TestCLIAuditUX_SearchAliasSelectorsTablesAndAllLibraries(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	var lastOp string
+	var lastCaller op.Caller
+	var lastPayload map[string]any
+	inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+		lastOp = name
+		lastCaller = caller
+		lastPayload = nil
+		_ = json.Unmarshal(raw, &lastPayload)
+		switch name {
+		case "library.list":
+			return []byte(`{"libraries":[{"id":"lib-1","name":"default","current":true,"available":true,"paperCount":10},{"id":"lib-2","name":"top-conferences","current":false,"available":true,"paperCount":156773}]}`), nil
+		case "paper.search":
+			if caller.LibraryID == "lib-1" {
+				return []byte(`{"data":[{"paperId":"p1","title":"Default Paper","score":0.5}],"total":1}`), nil
+			}
+			if caller.LibraryID == "lib-2" {
+				return []byte(`{"data":[{"paperId":"p2","title":"Top Conf Paper","score":0.9}],"total":42}`), nil
+			}
+			if m, _ := lastPayload["mode"].(string); m == "forest" {
+				return []byte(`{"data":[],"forest":[{"paperId":"p2","title":"Top Conf Paper","score":0.9,"nodes":[{"id":"s0001","level":1,"kind":"section","pages":[1,2],"title":"1 Intro","score":0.8,"tokens":200}]}],"total":1}`), nil
+			}
+			return []byte(`{"data":[{"paperId":"p1","title":"Matched Paper","year":2025,"venue":"NeurIPS","score":0.95}],"total":1}`), nil
+		case "search.suggest":
+			return []byte(`{"items":[{"kind":"tag","label":"diffusion","query":"tag:diffusion"}]}`), nil
+		case "paper.outline":
+			return []byte(`{"paperId":"p1","title":"Sample Paper","attachments":[{"attachmentId":"a1","role":"main","status":"ok","pageCount":8,"nodes":[{"id":"s0001","level":1,"kind":"section","pages":[1,2],"title":"1 Intro","tokens":300}]}]}`), nil
+		case "paper.get-content":
+			return []byte(`{"paperId":"p1","attachmentId":"a1","hash":"abcd1234","text":"Hello world","tokens":2,"pages":[1,1]}`), nil
+		case "paper.grep":
+			return []byte(`{"matches":[{"paperId":"p1","section":"1 Intro","line":4,"text":"residual quantization"}],"scannedPapers":1}`), nil
+		default:
+			return []byte(`{}`), nil
+		}
+	})
+
+	runCLI := func(args ...string) (int, string, string) {
+		var stdout, stderr bytes.Buffer
+		code := cli.Run(context.Background(), cli.Options{
+			Registry: reg,
+			Invoker:  inv,
+			Stdout:   &stdout,
+			Stderr:   &stderr,
+			Version:  "0.2.1",
+		}, args)
+		return code, stdout.String(), stderr.String()
+	}
+
+	// 1. Top-level `armari search "diffusion forcing"` routes to paper.search.
+	code, out, errOut := runCLI("search", "diffusion forcing", "--limit", "5")
+	if code != 0 || lastOp != "paper.search" || lastPayload["query"] != "diffusion forcing" {
+		t.Fatalf("top-level search: code=%d op=%q payload=%v out=%q err=%q", code, lastOp, lastPayload, out, errOut)
+	}
+	if !strings.Contains(out, "Matched Paper") || !strings.Contains(out, "p1") {
+		t.Fatalf("paper search human table missing paperId/title: %s", out)
+	}
+
+	// 2. `armari search suggest` still routes to search.suggest subcommand.
+	code, out, errOut = runCLI("search", "suggest", "--prefix", "diff")
+	if code != 0 || lastOp != "search.suggest" || !strings.Contains(out, "tag:diffusion") {
+		t.Fatalf("search suggest: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+
+	// 3. `armari paper search` accepts positional query and rejects conflict with --query.
+	code, _, errOut = runCLI("paper", "search", "neural", "codec")
+	if code != 0 || lastPayload["query"] != "neural codec" {
+		t.Fatalf("paper search positional multi-word: code=%d payload=%v err=%q", code, lastPayload, errOut)
+	}
+	code, _, _ = runCLI("paper", "search", "neural", "--query", "codec")
+	if code != 2 {
+		t.Fatalf("positional + --query conflict expected exit 2, got %d", code)
+	}
+
+	// 4. `armari paper search` does NOT expose --clear (EffectRead).
+	code, _, _ = runCLI("paper", "search", "neural", "--clear", "semantic")
+	if code != 2 {
+		t.Fatalf("expected --clear rejected on read-only paper.search, got code=%d", code)
+	}
+
+	// 5. `armari search --all-libraries` merges libraries by score and tags library column.
+	code, out, errOut = runCLI("search", "diffusion", "--all-libraries", "--json")
+	if code != 0 {
+		t.Fatalf("--all-libraries failed: code=%d err=%q", code, errOut)
+	}
+	var merged struct {
+		Data  []map[string]any `json:"data"`
+		Total int              `json:"total"`
+	}
+	if err := json.Unmarshal([]byte(out), &merged); err != nil || merged.Total != 43 || len(merged.Data) != 2 {
+		t.Fatalf("--all-libraries JSON = %s err=%v", out, err)
+	}
+	if merged.Data[0]["paperId"] != "p2" || merged.Data[0]["library"] != "top-conferences" {
+		t.Fatalf("--all-libraries ordering/annotation wrong: %+v", merged.Data)
+	}
+	code, _, _ = runCLI("search", "diffusion", "--all-libraries", "-L", "default")
+	if code != 2 {
+		t.Fatalf("--all-libraries with -L expected exit 2, got %d", code)
+	}
+
+	// 6. Unified selector flags (--id, positional @key, and backward-compatible --paper JSON) on paper outline & get-content.
+	code, out, errOut = runCLI("paper", "outline", "--id", "p1")
+	if code != 0 || lastOp != "paper.outline" || !strings.Contains(out, "1 Intro") {
+		t.Fatalf("paper outline --id: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+	if pObj, _ := lastPayload["paper"].(map[string]any); pObj["id"] != "p1" {
+		t.Fatalf("paper outline --id payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "get-content", "@smith2025", "--pages", "1")
+	if code != 0 || lastOp != "paper.get-content" {
+		t.Fatalf("paper get-content positional @key: code=%d op=%q err=%q", code, lastOp, errOut)
+	}
+	if pObj, _ := lastPayload["paper"].(map[string]any); pObj["citationKey"] != "smith2025" {
+		t.Fatalf("paper get-content @key payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "outline", "--paper", `{"id":"p1"}`)
+	if code != 0 {
+		t.Fatalf("paper outline legacy --paper JSON: code=%d err=%q", code, errOut)
+	}
+
+	// 7. Unified multi-selector flags on paper grep (--id, --ids, positional, legacy --papers).
+	code, out, errOut = runCLI("paper", "grep", "p1", "@smith2025", "--query", "residual")
+	if code != 0 || lastOp != "paper.grep" || !strings.Contains(out, "residual quantization") {
+		t.Fatalf("paper grep positional: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+	if arr, _ := lastPayload["papers"].([]any); len(arr) != 2 {
+		t.Fatalf("paper grep positional payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "grep", "--id", "p1", "--query", "residual")
+	if code != 0 {
+		t.Fatalf("paper grep --id: code=%d err=%q", code, errOut)
+	}
+
+	// 8. Human table output for library list and forest mode (no opaque "[N items]").
+	code, out, errOut = runCLI("library", "list")
+	if code != 0 || !strings.Contains(out, "top-conferences") || !strings.Contains(out, "156773") || strings.Contains(out, "[2 items]") {
+		t.Fatalf("library list human table unexpected: code=%d out=%q err=%q", code, out, errOut)
+	}
+	code, out, errOut = runCLI("paper", "search", "diffusion", "--mode", "forest")
+	if code != 0 || !strings.Contains(out, "Top Conf Paper") || !strings.Contains(out, "1 Intro") {
+		t.Fatalf("paper search forest human output unexpected: code=%d out=%q err=%q", code, out, errOut)
+	}
+	_ = lastCaller
+}
+
+func TestCLIDaemonInvoker_UnknownOpOnMismatchedDesktopReturnsUnsupported(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+	rtDir := t.TempDir()
+	srv, err := daemon.NewServer(daemon.ServerOptions{
+		RuntimeDir:          rtDir,
+		Version:             "0.1.5",
+		Role:                daemon.RoleDesktop,
+		DrainLinger:         -1,
+		DisableFollowBinary: true,
+		ReadyCheck:          func(context.Context) error { return nil },
+		Invoker: daemon.InvokerFunc(func(_ context.Context, _ daemon.Caller, name string, _ []byte) ([]byte, error) {
+			if name == "library.list" {
+				return []byte(`{"libraries":[{"id":"lib-1","name":"default","current":true,"available":true}]}`), nil
+			}
+			return nil, errs.New(errs.CodeNotFound, "unknown operation \""+name+"\"")
+		}),
+	})
+	if err != nil {
+		t.Fatalf("NewServer: %v", err)
+	}
+	if err := srv.Start(context.Background()); err != nil {
+		t.Fatalf("srv.Start: %v", err)
+	}
+	t.Cleanup(func() { _ = srv.Stop(context.Background()) })
+
+	// 1. Supported read-only op (library.list) succeeds against older RoleDesktop with stderr warning.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", rtDir, "library", "list"})
+	if code != 0 || !strings.Contains(stdout.String(), "default") || !strings.Contains(stderr.String(), "read-only compatibility mode") {
+		t.Fatalf("library list across desktop version: code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+
+	// 2. Unsupported read-only op (paper.outline) translates unknown-op notFound to unsupported upgrade hint.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", rtDir, "paper", "outline", "--id", "p1"})
+	if code != 2 || !strings.Contains(stderr.String(), "not supported by desktop daemon 0.1.5") {
+		t.Fatalf("unknown op across desktop version: code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+
+	// 3. Desktop version-mismatch warning prints at most once under --all-libraries (Fable M5).
+	stdout.Reset()
+	stderr.Reset()
+	srv2Dir := t.TempDir()
+	srv2, err := daemon.NewServer(daemon.ServerOptions{
+		RuntimeDir:          srv2Dir,
+		Version:             "0.1.5",
+		Role:                daemon.RoleDesktop,
+		DrainLinger:         -1,
+		DisableFollowBinary: true,
+		ReadyCheck:          func(context.Context) error { return nil },
+		Invoker: daemon.InvokerFunc(func(_ context.Context, _ daemon.Caller, name string, _ []byte) ([]byte, error) {
+			if name == "library.list" {
+				return []byte(`{"libraries":[{"id":"l1","name":"default","current":true,"available":true},{"id":"l2","name":"second","current":false,"available":true}]}`), nil
+			}
+			return []byte(`{"data":[{"paperId":"p1","title":"Paper","score":1.0}],"total":1}`), nil
+		}),
+	})
+	if err != nil {
+		t.Fatalf("NewServer srv2: %v", err)
+	}
+	if err := srv2.Start(context.Background()); err != nil {
+		t.Fatalf("srv2.Start: %v", err)
+	}
+	t.Cleanup(func() { _ = srv2.Stop(context.Background()) })
+
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", srv2Dir, "search", "diffusion", "--all-libraries", "--json"})
+	if code != 0 {
+		t.Fatalf("--all-libraries against mismatched desktop: code=%d err=%q", code, stderr.String())
+	}
+	if got := strings.Count(stderr.String(), "read-only compatibility mode"); got != 1 {
+		t.Fatalf("expected compatibility warning once under --all-libraries, got %d: %q", got, stderr.String())
+	}
+}
+
+func TestCLIAllLibrariesBudgetAndSearchFlagValidationAndWarnings(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	makeHits := func(prefix string, n int) []map[string]any {
+		out := make([]map[string]any, n)
+		for i := 0; i < n; i++ {
+			out[i] = map[string]any{
+				"paperId":  prefix + string(rune('a'+i)),
+				"title":    strings.Repeat("Long Academic Paper Title ", 4),
+				"score":    float64(10 - i),
+				"snippets": []map[string]any{{"text": strings.Repeat("snippet text ", 15)}},
+			}
+		}
+		return out
+	}
+
+	// Test both 1-library (reproducing Astra P1 exact scenario) and 2-library cases.
+	for _, numLibs := range []int{1, 2} {
+		inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+			if name == "library.list" {
+				if numLibs == 1 {
+					return []byte(`{"libraries":[{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88b","name":"default","current":true,"available":true}]}`), nil
+				}
+				return []byte(`{"libraries":[{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88b","name":"default","current":true,"available":true},{"id":"01a28f14-5ba0-73b5-98ec-4f4756a4b88c","name":"second","current":false,"available":true}]}`), nil
+			}
+			var in map[string]any
+			_ = json.Unmarshal(raw, &in)
+			if in["mode"] == "forest" {
+				return json.Marshal(map[string]any{
+					"data":  []any{},
+					"total": 4,
+					"forest": []map[string]any{
+						{"paperId": caller.LibraryID + "-1", "title": strings.Repeat("Forest Paper ", 5), "score": 0.9, "nodes": []map[string]any{{"id": "s1", "title": "1 Intro", "snippet": map[string]any{"text": strings.Repeat("node text ", 20)}}}},
+						{"paperId": caller.LibraryID + "-2", "title": strings.Repeat("Forest Paper ", 5), "score": 0.8, "nodes": []map[string]any{{"id": "s2", "title": "2 Method", "snippet": map[string]any{"text": strings.Repeat("node text ", 20)}}}},
+					},
+				})
+			}
+			return json.Marshal(map[string]any{
+				"data":  makeHits(caller.LibraryID+"-", 4),
+				"total": 4,
+			})
+		})
+
+		for _, tc := range []struct {
+			name     string
+			args     []string
+			maxBytes int
+		}{
+			{"papers_budget", []string{"search", "diffusion", "--all-libraries", "--max-bytes", "650", "--json"}, 650},
+			{"forest_budget", []string{"search", "diffusion", "--all-libraries", "--mode", "forest", "--max-bytes", "550", "--json"}, 550},
+		} {
+			var stdout, stderr bytes.Buffer
+			code := cli.Run(context.Background(), cli.Options{
+				Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+			}, tc.args)
+			if code != 0 {
+				t.Fatalf("libs=%d %s failed: code=%d err=%q", numLibs, tc.name, code, stderr.String())
+			}
+			trimmed := bytes.TrimSpace(stdout.Bytes())
+			if len(trimmed) > tc.maxBytes {
+				t.Fatalf("libs=%d %s exceeded maxBytes: got %d > %d", numLibs, tc.name, len(trimmed), tc.maxBytes)
+			}
+			if !strings.Contains(string(trimmed), "truncatedByBudget") {
+				t.Fatalf("libs=%d %s missing truncatedByBudget warning: %s", numLibs, tc.name, trimmed)
+			}
+		}
+	}
+
+	// Fable M3: `armari search` with search flags but no query returns error instead of silently printing help.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker: cli.InvokerFunc(func(_ context.Context, _ op.Caller, _ string, _ []byte) ([]byte, error) {
+			return nil, errs.New(errs.CodeInvalidArgument, "query or searches is required")
+		}),
+		Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+	}, []string{"search", "--filter", "venue:NeurIPS"})
+	if code != 2 || !strings.Contains(stderr.String(), "query or searches is required") {
+		t.Fatalf("search --filter without query expected exit 2, got code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+
+	// Astra P3 + Fable M7: warning output must not print "<nil>" or Go "map[...]".
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker: cli.InvokerFunc(func(_ context.Context, _ op.Caller, _ string, _ []byte) ([]byte, error) {
+			return []byte(`{"matches":[],"scannedPapers":1,"truncated":true,"warnings":[{"code":"truncatedByBudget"},{"code":"semanticUnavailable","details":{"reason":"embedding disabled"}}]}`), nil
+		}),
+		Stdout: &stdout, Stderr: &stderr, Version: "0.2.1",
+	}, []string{"paper", "grep", "p1", "--query", "x"})
+	if code != 0 {
+		t.Fatalf("warning render test exited %d: %s", code, stderr.String())
+	}
+	if strings.Contains(stderr.String(), "<nil>") || strings.Contains(stderr.String(), "map[") {
+		t.Fatalf("warning stderr has raw Go formatting: %q", stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "warning [truncatedByBudget]\n") || !strings.Contains(stderr.String(), "warning [semanticUnavailable]: embedding disabled\n") {
+		t.Fatalf("unexpected formatted warnings: %q", stderr.String())
+	}
+}

@@ -410,3 +410,53 @@ func TestUpsertTx_SameParserUpgradeFailurePreservesContentAndAdvancesVersion(t *
 		t.Fatalf("working v1 FTS lost: hits=%d err=%v", ftsHits, err)
 	}
 }
+
+func TestPrepareFromDoc_CVFWatermarkOnlyIsEmpty(t *testing.T) {
+	wm := "This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore."
+
+	// 1. Watermark-only image PDF must be classified StatusEmpty.
+	emptyDoc := &docjson.Document{
+		Parser: "builtin", ParserVersion: "2.0.0", ConfigHash: "v2", AttachmentSHA256: "sha-wm-empty",
+		Pages:  []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: wm, Spans: []docjson.Span{docjson.PageSpan(0)}}},
+	}
+	prepEmpty, err := PrepareFromDoc("p1", "a1", "sha-wm-empty", emptyDoc, 1000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc empty watermark: %v", err)
+	}
+	if prepEmpty.Record.Status != StatusEmpty {
+		t.Fatalf("watermark-only doc status = %q, want %q", prepEmpty.Record.Status, StatusEmpty)
+	}
+
+	// 2. Real CVPR paper containing watermark plus body text must remain StatusOK.
+	okDoc := &docjson.Document{
+		Parser: "builtin", ParserVersion: "2.0.0", ConfigHash: "v2", AttachmentSHA256: "sha-wm-ok",
+		Pages: []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{
+			{ID: "b1", Type: docjson.BlockParagraph, Text: wm, Spans: []docjson.Span{docjson.PageSpan(0)}},
+			{ID: "b2", Type: docjson.BlockParagraph, Text: "We present a novel residual vector quantization model for visual generation.", Spans: []docjson.Span{docjson.PageSpan(0)}},
+		},
+	}
+	prepOK, err := PrepareFromDoc("p2", "a2", "sha-wm-ok", okDoc, 1000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc real CVPR: %v", err)
+	}
+	if prepOK.Record.Status != StatusOK {
+		t.Fatalf("real CVPR doc status = %q, want %q", prepOK.Record.Status, StatusOK)
+	}
+
+	// 3. CVPR Workshop watermark-only PDF must also be classified StatusEmpty (Fable M4).
+	wmWorkshop := "This CVPR Workshop paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore."
+	wsDoc := &docjson.Document{
+		Parser: "builtin", ParserVersion: "2.0.0", ConfigHash: "v2", AttachmentSHA256: "sha-wm-ws",
+		Pages:  []docjson.Page{{Index: 0, Label: "1", Width: 612, Height: 792}},
+		Blocks: []docjson.Block{{ID: "b1", Type: docjson.BlockParagraph, Text: wmWorkshop, Spans: []docjson.Span{docjson.PageSpan(0)}}},
+	}
+	prepWS, err := PrepareFromDoc("p3", "a3", "sha-wm-ws", wsDoc, 1000)
+	if err != nil {
+		t.Fatalf("PrepareFromDoc workshop watermark: %v", err)
+	}
+	if prepWS.Record.Status != StatusEmpty {
+		t.Fatalf("workshop watermark-only doc status = %q, want %q", prepWS.Record.Status, StatusEmpty)
+	}
+}

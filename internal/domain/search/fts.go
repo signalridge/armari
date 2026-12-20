@@ -88,53 +88,138 @@ func (s *Searcher) searchPaperIdentifiers(
 		privClause = " AND p.private = 0"
 	}
 
+	// Small candidate scope: query scoped papers directly by primary key and
+	// match in Go so global LIMIT never truncates prefix hits (e.g. wang20 with --ids).
+	if !candidates.AllPapers {
+		if len(candidates.Papers) == 0 {
+			return nil, nil, nil
+		}
+		if len(candidates.Papers) <= maxInlinePaperIDs {
+			ph := strings.Repeat("?,", len(candidates.Papers)-1) + "?"
+			args := make([]any, 0, len(candidates.Papers))
+			for _, pc := range candidates.Papers {
+				args = append(args, pc.ID)
+			}
+			rows, qErr := s.db.QueryContext(ctx, `
+				SELECT p.id, p.added_at, COALESCE(p.citation_key, ''), COALESCE(p.doi, ''), COALESCE(p.arxiv_id, '')
+				FROM papers p
+				WHERE p.id IN (`+ph+`) AND p.deleted_at IS NULL`+privClause, args...)
+			if qErr != nil {
+				return nil, nil, fmt.Errorf("search: query scoped paper identifiers: %w", qErr)
+			}
+			defer rows.Close()
+
+			type scopedIdentMatch struct {
+				paperID   string
+				addedAt   int64
+				exactRank int
+			}
+			var matched []scopedIdentMatch
+			arxivVPrefix := normArXiv + "v"
+			for rows.Next() {
+				var id, citekey, doi, arxiv string
+				var addedAt int64
+				if err := rows.Scan(&id, &addedAt, &citekey, &doi, &arxiv); err != nil {
+					return nil, nil, fmt.Errorf("search: scan scoped paper identifier: %w", err)
+				}
+				exact := (citekey != "" && (citekey == clean || citekey == lower)) ||
+					(doi != "" && (doi == normDOI || doi == clean)) ||
+					(arxiv != "" && (arxiv == normArXiv || arxiv == normArXivVersioned || arxiv == clean))
+				if exact {
+					matched = append(matched, scopedIdentMatch{paperID: id, addedAt: addedAt, exactRank: 0})
+					continue
+				}
+				prefix := (citekey != "" && (strings.HasPrefix(citekey, clean) || strings.HasPrefix(citekey, lower))) ||
+					(arxiv != "" && strings.HasPrefix(arxiv, arxivVPrefix))
+				if prefix {
+					matched = append(matched, scopedIdentMatch{paperID: id, addedAt: addedAt, exactRank: 1})
+				}
+			}
+			if err := rows.Err(); err != nil {
+				return nil, nil, fmt.Errorf("search: iterate scoped paper identifiers: %w", err)
+			}
+			sort.Slice(matched, func(i, j int) bool {
+				if matched[i].exactRank != matched[j].exactRank {
+					return matched[i].exactRank < matched[j].exactRank
+				}
+				if matched[i].addedAt != matched[j].addedAt {
+					return matched[i].addedAt > matched[j].addedAt
+				}
+				return matched[i].paperID < matched[j].paperID
+			})
+			for _, m := range matched {
+				score := -1000.0
+				if m.exactRank == 0 {
+					exactIDs = append(exactIDs, m.paperID)
+				} else {
+					score = -500.0
+				}
+				hits = append(hits, paperRankHit{
+					paperID: m.paperID,
+					addedAt: m.addedAt,
+					score:   score,
+				})
+				if len(hits) >= limit {
+					break
+				}
+			}
+			return hits, exactIDs, nil
+		}
+	}
+
 	// Drive exact lookups from indexed columns (papers_citekey, papers_doi, papers_arxiv)
 	// via UNION ALL, keeping exact matches ranked 0 and prefix matches ranked 1.
-	rows, qErr := s.db.QueryContext(ctx, `
+	// Only apply SQL LIMIT when AllPapers is true so filtered queries never truncate
+	// candidate matches before filtering by candidates.ByID.
+	identSQL := `
 		SELECT id, added_at, MIN(exact_rank) AS erank
 		FROM (
 			SELECT p.id, p.added_at, 0 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.citation_key IS NOT NULL
 			  AND (p.citation_key = ? OR p.citation_key = ?)
 			UNION ALL
 			SELECT p.id, p.added_at, 0 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.doi IS NOT NULL AND (p.doi = ? OR p.doi = ?)
 			UNION ALL
 			SELECT p.id, p.added_at, 0 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.arxiv_id IS NOT NULL AND (p.arxiv_id = ? OR p.arxiv_id = ? OR p.arxiv_id = ?)
 			UNION ALL
 			SELECT p.id, p.added_at, 1 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.citation_key IS NOT NULL AND p.citation_key >= ? AND p.citation_key < ?
 			UNION ALL
 			SELECT p.id, p.added_at, 1 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.citation_key IS NOT NULL AND p.citation_key >= ? AND p.citation_key < ?
 			UNION ALL
 			SELECT p.id, p.added_at, 1 AS exact_rank
 			FROM papers p
-			WHERE p.deleted_at IS NULL`+privClause+`
+			WHERE p.deleted_at IS NULL` + privClause + `
 			  AND p.arxiv_id IS NOT NULL AND p.arxiv_id >= ? AND p.arxiv_id < ?
 		)
 		GROUP BY id
-		ORDER BY erank ASC, added_at DESC, id ASC
-		LIMIT ?`,
+		ORDER BY erank ASC, added_at DESC, id ASC`
+	identArgs := []any{
 		clean, lower,
 		normDOI, clean,
 		normArXiv, normArXivVersioned, clean,
 		clean, keyRangeEnd,
 		lower, lowerKeyRangeEnd,
 		arxivVStart, arxivVEnd,
-		limit*2,
-	)
+	}
+	if candidates.AllPapers {
+		identSQL += ` LIMIT ?`
+		identArgs = append(identArgs, limit)
+	}
+	rows, qErr := s.db.QueryContext(ctx, identSQL, identArgs...)
 	if qErr != nil {
 		return nil, nil, fmt.Errorf("search: query paper identifiers: %w", qErr)
 	}
@@ -277,6 +362,52 @@ func (s *Searcher) searchPaperFTS(ctx context.Context, matchExpr string, candida
 			fetchLimit *= 2
 		}
 		return nil, nil
+	}
+
+	// Small candidate scope: push candidate seqs directly into FTS5 rowid IN (...)
+	// to avoid scanning the full posting list on scoped/single-paper queries (#7).
+	const smallMetaCandidateLimit = 100
+	if len(candidates.Papers) == 0 {
+		return nil, nil
+	}
+	if len(candidates.Papers) <= smallMetaCandidateLimit {
+		ph := strings.Repeat("?,", len(candidates.Papers)-1) + "?"
+		args := make([]any, 0, len(candidates.Papers)+1)
+		args = append(args, matchExpr)
+		for _, pc := range candidates.Papers {
+			args = append(args, pc.Seq)
+		}
+		rows, err := s.db.QueryContext(ctx, `
+			SELECT rowid, bm25(paper_fts, 8.0, 4.0, 5.0, 2.0, 3.0, 3.0) AS score
+			FROM paper_fts
+			WHERE paper_fts MATCH ? AND rowid IN (`+ph+`)`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("search: query scoped paper_fts: %w", err)
+		}
+		defer rows.Close()
+		var hits []paperRankHit
+		for rows.Next() {
+			var seq int64
+			var score float64
+			if err := rows.Scan(&seq, &score); err != nil {
+				return nil, fmt.Errorf("search: scan scoped paper_fts: %w", err)
+			}
+			if c, ok := candidates.BySeq[seq]; ok {
+				hits = append(hits, paperRankHit{
+					paperID: c.ID,
+					addedAt: c.AddedAt,
+					score:   score,
+				})
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("search: iterate scoped paper_fts: %w", err)
+		}
+		sortFTSHitsAsc(hits)
+		if len(hits) > limit {
+			hits = hits[:limit]
+		}
+		return hits, nil
 	}
 
 	// Filtered: materialize FTS matches first, join papers for deleted/private
@@ -425,6 +556,95 @@ func (s *Searcher) searchBodyFTS(ctx context.Context, matchExpr string, candidat
 		return nil, nil
 	}
 
+	// Small candidate scope: resolve candidate attachment seqs first and push rowid
+	// IN (...) into FTS5 so single-paper/small-set --ids searches run in <5ms instead
+	// of scanning the full 133k-doc posting list (#7).
+	const smallBodyCandidateLimit = 25
+	if len(candidates.Papers) == 0 {
+		return nil, nil
+	}
+	if len(candidates.Papers) <= smallBodyCandidateLimit {
+		ph := strings.Repeat("?,", len(candidates.Papers)-1) + "?"
+		idArgs := make([]any, 0, len(candidates.Papers))
+		for _, pc := range candidates.Papers {
+			idArgs = append(idArgs, pc.ID)
+		}
+		docRows, err := db.QueryContext(ctx, `
+			SELECT d.seq, d.paper_id
+			FROM paper_docs d
+			WHERE d.status = 'ok' AND d.paper_id IN (`+ph+`)`, idArgs...)
+		if err != nil {
+			return nil, fmt.Errorf("search: query scoped paper_docs: %w", err)
+		}
+		docToPaper := make(map[int64]paperCandidate, len(candidates.Papers))
+		docSeqs := make([]int64, 0, len(candidates.Papers))
+		for docRows.Next() {
+			var docSeq int64
+			var pid string
+			if err := docRows.Scan(&docSeq, &pid); err != nil {
+				docRows.Close()
+				return nil, fmt.Errorf("search: scan scoped paper_docs: %w", err)
+			}
+			if pc, ok := candidates.ByID[pid]; ok {
+				docToPaper[docSeq] = pc
+				docSeqs = append(docSeqs, docSeq)
+			}
+		}
+		rerr := docRows.Err()
+		docRows.Close()
+		if rerr != nil {
+			return nil, fmt.Errorf("search: iterate scoped paper_docs: %w", rerr)
+		}
+		if len(docSeqs) == 0 {
+			return nil, nil
+		}
+		if len(docSeqs) <= smallBodyCandidateLimit {
+			docPH := strings.Repeat("?,", len(docSeqs)-1) + "?"
+			ftsArgs := make([]any, 0, len(docSeqs)+1)
+			ftsArgs = append(ftsArgs, matchExpr)
+			for _, seq := range docSeqs {
+				ftsArgs = append(ftsArgs, seq)
+			}
+			rows, err := db.QueryContext(ctx, `
+				SELECT rowid, rank AS score
+				FROM paper_body_fts
+				WHERE paper_body_fts MATCH ? AND rowid IN (`+docPH+`)`, ftsArgs...)
+			if err != nil {
+				return nil, fmt.Errorf("search: query scoped paper_body_fts: %w", err)
+			}
+			defer rows.Close()
+
+			bestByPaper := make(map[string]paperRankHit, len(docSeqs))
+			for rows.Next() {
+				var docSeq int64
+				var score float64
+				if err := rows.Scan(&docSeq, &score); err != nil {
+					return nil, fmt.Errorf("search: scan scoped paper_body_fts: %w", err)
+				}
+				pc, ok := docToPaper[docSeq]
+				if !ok {
+					continue
+				}
+				h := paperRankHit{paperID: pc.ID, addedAt: pc.AddedAt, score: score}
+				if cur, exists := bestByPaper[h.paperID]; !exists || h.score < cur.score {
+					bestByPaper[h.paperID] = h
+				}
+			}
+			if err := rows.Err(); err != nil {
+				return nil, fmt.Errorf("search: iterate scoped paper_body_fts: %w", err)
+			}
+			hits := make([]paperRankHit, 0, len(bestByPaper))
+			for _, h := range bestByPaper {
+				hits = append(hits, h)
+			}
+			sortFTSHitsAsc(hits)
+			if len(hits) > limit {
+				hits = hits[:limit]
+			}
+			return hits, nil
+		}
+	}
+
 	// Filtered: materialize FTS hits, join paper_docs + papers without inner LIMIT,
 	// filter against candidates.BySeq, and keep best attachment score per paper.
 	rows, err := db.QueryContext(ctx, `
@@ -498,7 +718,7 @@ func compilePaperCombinedFTSSQL(expr ftsindex.Expr) (string, []any, error) {
 		if err != nil || m == "" {
 			return "", nil, nil
 		}
-		clause := `(p.seq IN (SELECT rowid FROM paper_fts WHERE paper_fts MATCH ?) OR EXISTS (SELECT 1 FROM paper_docs d WHERE d.paper_id = p.id AND d.status = 'ok' AND d.seq IN (SELECT rowid FROM paper_body_fts WHERE paper_body_fts MATCH ?)))`
+		clause := `(p.seq IN (SELECT rowid FROM paper_fts WHERE paper_fts MATCH ?) OR p.id IN (SELECT d.paper_id FROM paper_docs d JOIN paper_body_fts ON paper_body_fts.rowid = d.seq WHERE d.status = 'ok' AND paper_body_fts MATCH ?))`
 		if e.Term.Negated {
 			clause = "NOT " + clause
 		}
@@ -555,7 +775,22 @@ func (s *Searcher) searchPaperFTSSQL(ctx context.Context, expr ftsindex.Expr, ca
 	if excludePrivate {
 		privClause = " AND p.private = 0"
 	}
-	querySQL := `SELECT p.id, p.added_at FROM papers p WHERE p.deleted_at IS NULL` + privClause + ` AND (` + where + `) ORDER BY p.added_at DESC, p.id ASC`
+	querySQL := `SELECT p.id, p.added_at FROM papers p WHERE p.deleted_at IS NULL` + privClause
+	if !candidates.AllPapers {
+		if len(candidates.Papers) == 0 {
+			return nil, nil
+		}
+		if len(candidates.Papers) <= maxInlinePaperIDs {
+			ph := strings.Repeat("?,", len(candidates.Papers)-1) + "?"
+			idArgs := make([]any, 0, len(candidates.Papers)+len(args))
+			for _, pc := range candidates.Papers {
+				idArgs = append(idArgs, pc.ID)
+			}
+			args = append(idArgs, args...)
+			querySQL += ` AND p.id IN (` + ph + `)`
+		}
+	}
+	querySQL += ` AND (` + where + `) ORDER BY p.added_at DESC, p.id ASC`
 	if candidates.AllPapers {
 		querySQL += ` LIMIT ?`
 		args = append(args, limit)

@@ -903,3 +903,126 @@ func TestEndToEnd_OriginFilter(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAndCompile_AuditFixes(t *testing.T) {
+	// 1. Explicit uppercase AND works in both Parse and ParseSearch; invalid positions fail cleanly.
+	for _, valid := range []string{
+		`year:2022 AND is:unread`,
+		`tag:表格 AND year:>=2022 AND has:pdf`,
+		`(tag:表格 OR tag:NLP) AND -is:private`,
+		`contrastive AND learning`,
+	} {
+		ast, err := query.Parse(valid)
+		if err != nil {
+			t.Fatalf("Parse(%q) unexpected error: %v", valid, err)
+		}
+		if _, _, err := query.Split(ast); err != nil {
+			t.Fatalf("Split(%q) unexpected error: %v", valid, err)
+		}
+	}
+	for _, invalid := range []string{
+		`AND tag:a`,
+		`tag:a AND`,
+		`tag:a AND AND tag:b`,
+		`tag:a AND OR tag:b`,
+		`tag:a OR AND tag:b`,
+		`-AND`,
+		`(tag:a AND)`,
+	} {
+		if _, err := query.Parse(invalid); err == nil {
+			t.Fatalf("Parse(%q) expected syntax error, got nil", invalid)
+		}
+	}
+
+	// 2. ParseSearch accepts colons on unknown prefixes (titles, DOIs, arXiv, URLs) while preserving known filters.
+	for _, q := range []string{
+		`QLoRA: Efficient Finetuning of Quantized LLMs`,
+		`TAG: Type Auxiliary Guiding for Code Comment Generation`,
+		`Origin: How Language Models Work`,
+		`Attention : is all you need`,
+		`doi:10.1000/p1`,
+		`arXiv:2001.00001`,
+		`https://doi.org/10.1000/p1`,
+		`QLoRA: Efficient venue:NeurIPS`,
+	} {
+		ast, err := query.ParseSearch(q)
+		if err != nil {
+			t.Fatalf("ParseSearch(%q) unexpected error: %v", q, err)
+		}
+		if _, txt, err := query.Split(ast); err != nil || txt.Empty() {
+			t.Fatalf("Split(ParseSearch(%q)): err=%v textEmpty=%v", q, err, txt.Empty())
+		}
+	}
+	// Leading colon attached to value and malformed syntax still fail cleanly in ParseSearch.
+	for _, bad := range []string{`:::`, `:value`, `((()))`, `"unclosed`, `year:>=`} {
+		if _, err := query.ParseSearch(bad); err == nil {
+			t.Fatalf("ParseSearch(%q) expected error, got nil", bad)
+		}
+	}
+	// Strict Parse still rejects unknown filter fields (used by --filter).
+	if _, err := query.Parse(`bogus:yes`); err == nil {
+		t.Fatal("strict Parse must reject unknown field bogus:yes")
+	}
+
+	// 3. Venue word-bounded / parenthetical acronym matching (#8) + non-correlated collection/tag/author IN.
+	db := openQueryTestDB(t)
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO papers(id, seq, status, type, title, abstract, year, venue, venue_short, added_at, updated_at) VALUES
+		('p-icml', 20, 'ok', 'conference', 'ICML Paper', '', 2025, 'International Conference on Machine Learning (ICML)', '', 5000, 5000),
+		('p-cvpr', 21, 'ok', 'conference', 'CVPR Paper', '', 2025, 'IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)', '', 6000, 6000),
+		('p-naacl', 22, 'ok', 'conference', 'NAACL Paper', '', 2025, 'North American Chapter Conference (NAACL)', '', 7000, 7000)
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		name    string
+		input   string
+		wantIDs []string
+	}{
+		{"venue_parenthetical_acronym", `venue:ICML`, []string{"p-icml"}},
+		{"venue_full_without_parens", `venue:"International Conference on Machine Learning"`, []string{"p-icml"}},
+		{"venue_slash_delimited", `venue:"IEEE/CVF"`, []string{"p-cvpr"}},
+		{"venue_cvpr_acronym", `venue:CVPR`, []string{"p-cvpr"}},
+		{"venue_no_substring_false_positive", `venue:ML`, nil},
+		{"venue_acl_no_naacl_false_positive", `venue:ACL`, nil},
+		{"venue_naacl_exact", `venue:NAACL`, []string{"p-naacl"}},
+		{"venue_punct_only_no_wildcard", `venue:"("`, nil},
+		{"explicit_AND_filters", `year:2025 AND venue:ICML`, []string{"p-icml"}},
+		{"negated_collection_IN", `-collection:Tabular year:<=2023`, []string{"p3"}},
+		{"negated_tag_IN", `-tag:表格 year:<=2023`, []string{"p2"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ast, err := query.Parse(tc.input)
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tc.input, err)
+			}
+			f, _, err := query.Split(ast)
+			if err != nil {
+				t.Fatalf("Split(%q): %v", tc.input, err)
+			}
+			w, args, err := query.CompileFilter(f)
+			if err != nil {
+				t.Fatalf("CompileFilter(%q): %v", tc.input, err)
+			}
+			rows, err := db.QueryContext(ctx, "SELECT id FROM papers WHERE "+w+" ORDER BY id", args...)
+			if err != nil {
+				t.Fatalf("SQL %q: %v", w, err)
+			}
+			defer rows.Close()
+			var got []string
+			for rows.Next() {
+				var id string
+				if err := rows.Scan(&id); err != nil {
+					t.Fatal(err)
+				}
+				got = append(got, id)
+			}
+			if !slices.Equal(got, tc.wantIDs) {
+				t.Fatalf("query %q: got %v, want %v", tc.input, got, tc.wantIDs)
+			}
+		})
+	}
+}

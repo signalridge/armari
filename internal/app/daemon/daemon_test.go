@@ -1105,3 +1105,71 @@ func TestDaemonRestartRequestedRightAfterEnqueueWaitsAndCallsBusyCountOutsideSta
 	}
 	<-serveDone
 }
+
+func TestEnsureRunning_ReadOnlyReusesVersionMismatchedDesktopDaemon(t *testing.T) {
+	ctx := context.Background()
+	rtDir := t.TempDir()
+	srv, err := NewServer(ServerOptions{
+		RuntimeDir:          rtDir,
+		Version:             "0.1.5",
+		Role:                RoleDesktop,
+		DrainTimeout:        2 * time.Second,
+		DisableFollowBinary: true,
+		Invoker: InvokerFunc(func(_ context.Context, _ Caller, opName string, _ []byte) ([]byte, error) {
+			if opName == "library.list" {
+				return []byte(`{"libraries":[]}`), nil
+			}
+			return nil, errs.New(errs.CodeNotFound, fmt.Sprintf("unknown operation %q", opName))
+		}),
+	})
+	if err != nil {
+		t.Fatalf("NewServer RoleDesktop: %v", err)
+	}
+	go func() { _ = srv.Serve(ctx) }()
+	t.Cleanup(func() { _ = srv.Stop(context.Background()) })
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if c, _, err := Discover(ctx, rtDir); err == nil {
+			_ = c.Close()
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+
+	// 1. Default (writes) still fails with quit-the-desktop-app error.
+	if c, err := EnsureRunning(ctx, ClientOptions{
+		RuntimeDir:   rtDir,
+		Version:      "0.2.1",
+		StartTimeout: 2 * time.Second,
+	}); err == nil {
+		_ = c.Close()
+		t.Fatal("expected write EnsureRunning to reject mismatched RoleDesktop")
+	}
+
+	// 2. Read-only compatibility mode reuses RoleDesktop (both newer and older CLI) and emits warning.
+	for _, cliVer := range []string{"0.2.1", "0.1.0"} {
+		var warnBuf strings.Builder
+		c, err := EnsureRunning(ctx, ClientOptions{
+			RuntimeDir:                   rtDir,
+			Version:                      cliVer,
+			StartTimeout:                 2 * time.Second,
+			AllowReadOnlyVersionMismatch: true,
+			WarningWriter:                &warnBuf,
+		})
+		if err != nil {
+			t.Fatalf("read-only EnsureRunning (CLI %s vs desktop 0.1.5): %v", cliVer, err)
+		}
+		raw, err := c.Invoke(ctx, Caller{Transport: "cli"}, "library.list", nil)
+		_ = c.Close()
+		if err != nil || string(raw) != `{"libraries":[]}` {
+			t.Fatalf("Invoke library.list over mismatched desktop: raw=%s err=%v", raw, err)
+		}
+		if !strings.Contains(warnBuf.String(), "read-only compatibility mode") {
+			t.Fatalf("expected compatibility warning on WarningWriter, got %q", warnBuf.String())
+		}
+		if srv.Draining() {
+			t.Fatal("RoleDesktop should never enter draining state")
+		}
+	}
+}

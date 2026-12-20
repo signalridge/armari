@@ -55,6 +55,12 @@ type ClientOptions struct {
 	Library   string
 	SpawnEnv  []string
 	SpawnFunc func(ctx context.Context, logPath string) (*SpawnedProcess, error)
+	// AllowReadOnlyVersionMismatch permits reusing a running RoleDesktop daemon
+	// whose version differs from Version for read-only operations instead of
+	// requesting a desktop restart.
+	AllowReadOnlyVersionMismatch bool
+	// WarningWriter optionally receives non-fatal compatibility notices.
+	WarningWriter io.Writer
 }
 
 func (o *ClientOptions) withDefaults() (ClientOptions, error) {
@@ -268,6 +274,15 @@ func ensureRunning(ctx context.Context, rawOpts ClientOptions, beforePostLockDis
 			if !versionMismatches(opts.Version, info.Version) {
 				return client, nil
 			}
+			if opts.AllowReadOnlyVersionMismatch && info.Role == RoleDesktop {
+				if opts.WarningWriter != nil {
+					_, _ = fmt.Fprintf(opts.WarningWriter,
+						"warning: desktop daemon version (%s) differs from CLI (%s); proceeding in read-only compatibility mode (quit desktop app to upgrade)\n",
+						info.Version, opts.Version,
+					)
+				}
+				return client, nil
+			}
 			cmp, comparable := CompareVersions(info.Version, opts.Version)
 			if comparable && cmp > 0 {
 				_ = client.Close()
@@ -334,9 +349,21 @@ func ensureRunning(ctx context.Context, rawOpts ClientOptions, beforePostLockDis
 		}
 		client, info, health, derr = discoverWithTimeout(ctx, opts.RuntimeDir, opts.HTTPTimeout)
 		if derr == nil {
-			if !health.Draining && !versionMismatches(opts.Version, info.Version) {
-				unlockAutostart()
-				return client, nil
+			if !health.Draining {
+				if !versionMismatches(opts.Version, info.Version) {
+					unlockAutostart()
+					return client, nil
+				}
+				if opts.AllowReadOnlyVersionMismatch && info.Role == RoleDesktop {
+					unlockAutostart()
+					if opts.WarningWriter != nil {
+						_, _ = fmt.Fprintf(opts.WarningWriter,
+							"warning: desktop daemon version (%s) differs from CLI (%s); proceeding in read-only compatibility mode (quit desktop app to upgrade)\n",
+							info.Version, opts.Version,
+						)
+					}
+					return client, nil
+				}
 			}
 			_ = client.Close()
 			unlockAutostart()

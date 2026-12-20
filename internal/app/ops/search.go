@@ -11,6 +11,7 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/pipeline"
 	"github.com/signalridge/armari/internal/domain/library"
+	"github.com/signalridge/armari/internal/domain/library/query"
 	"github.com/signalridge/armari/internal/domain/pdftext"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
@@ -310,9 +311,6 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	if err != nil {
 		return PaperSearchOut{}, err
 	}
-	if limit > 50 {
-		limit = 50
-	}
 
 	disableSemantic := in.DisableSemantic
 	if in.Semantic != nil {
@@ -398,12 +396,13 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	if err != nil {
 		return PaperSearchOut{}, err
 	}
+	var scopeFilter string
 	if !in.Scope.IsZero() || len(extraQueries) > 0 {
-		ids, empty, err := resolveVisibleScopePaperIDsWithQueries(ctx, deps.DB, caller, in.Scope, false, false, 0, extraQueries...)
-		if err != nil {
-			return PaperSearchOut{}, err
+		scopeKind, sErr := in.Scope.Validate(false)
+		if sErr != nil {
+			return PaperSearchOut{}, sErr
 		}
-		if empty {
+		if scopeKind == op.ScopeEmpty {
 			out := PaperSearchOut{Data: []PaperSearchHitView{}}
 			if mode == search.SearchModeForest {
 				out.Forest = []ForestPaperView{}
@@ -413,11 +412,52 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 			}
 			return out, nil
 		}
-		scopedIDs = ids
+		// Fast path 1: explicit {all:true} without extra smart-filter queries needs
+		// no ID expansion at all (avoids loading 156k IDs and hitting SQL var limits).
+		// Fast path 2: pure metadata scope.filter without extra queries passes
+		// directly into Searcher.Filter to avoid a duplicate DB pass + ID expansion.
+		pushFilterDirect := false
+		if len(extraQueries) == 0 {
+			switch scopeKind {
+			case op.ScopeAll:
+				pushFilterDirect = true
+			case op.ScopeFilter:
+				ast, pErr := query.Parse(in.Scope.Filter)
+				if pErr != nil {
+					return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, pErr.Error())
+				}
+				_, ft, spErr := query.Split(ast)
+				if spErr != nil {
+					return PaperSearchOut{}, errs.New(errs.CodeInvalidArgument, spErr.Error())
+				}
+				if ft.Empty() {
+					scopeFilter = in.Scope.Filter
+					pushFilterDirect = true
+				}
+			}
+		}
+		if !pushFilterDirect {
+			ids, empty, err := resolveVisibleScopePaperIDsWithQueries(ctx, deps.DB, caller, in.Scope, false, false, 0, extraQueries...)
+			if err != nil {
+				return PaperSearchOut{}, err
+			}
+			if empty {
+				out := PaperSearchOut{Data: []PaperSearchHitView{}}
+				if mode == search.SearchModeForest {
+					out.Forest = []ForestPaperView{}
+				}
+				if err := checkEmptyBudget(out, in.Budget.MaxBytes); err != nil {
+					return PaperSearchOut{}, err
+				}
+				return out, nil
+			}
+			scopedIDs = ids
+		}
 	}
 
 	res, err := deps.Searcher.SearchPapers(ctx, search.PaperSearchRequest{
 		Query:           queryStr,
+		Filter:          scopeFilter,
 		Searches:        subQueries,
 		Mode:            mode,
 		PaperIDs:        scopedIDs,
@@ -542,7 +582,7 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 	if queryStr != "" {
 		matchAnyTerms = offerMatchAny(in.Query, in.MatchAny, in.DisableKeyword, len(items), offset, func(relaxed string) bool {
 			probe, err := deps.Searcher.SearchPapers(ctx, search.PaperSearchRequest{
-				Query: relaxed, PaperIDs: scopedIDs, Limit: 1,
+				Query: relaxed, Filter: scopeFilter, PaperIDs: scopedIDs, Limit: 1,
 				ExcludePrivate: !caller.CanSeePrivate(), DisableSemantic: true, SkipContent: true,
 			})
 			return err == nil && len(probe.Hits) > 0
@@ -944,7 +984,7 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 			out = append(out, SearchSuggestionView{
 				Kind:  "tag",
 				Label: name,
-				Query: "tag:" + name,
+				Query: formatSuggestFieldQuery("tag", name),
 			})
 		}
 		rows.Close()
@@ -970,7 +1010,7 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 				out = append(out, SearchSuggestionView{
 					Kind:  "collection",
 					Label: name,
-					Query: "collection:" + name,
+					Query: formatSuggestFieldQuery("collection", name),
 				})
 			}
 			rows.Close()
@@ -1010,6 +1050,24 @@ func handleSearchSuggest(ctx context.Context, deps SearchDeps, caller op.Caller,
 		return SearchSuggestOut{}, err
 	}
 	return SearchSuggestOut{Items: items}, nil
+}
+
+func formatSuggestFieldQuery(field, value string) string {
+	needsQuote := value == "" || strings.HasPrefix(value, ">") || strings.HasPrefix(value, "<") || strings.HasPrefix(value, "=")
+	if !needsQuote {
+		for _, r := range value {
+			if r <= ' ' || r == '"' || r == '\\' || r == '(' || r == ')' || r == ':' {
+				needsQuote = true
+				break
+			}
+		}
+	}
+	if !needsQuote {
+		return field + ":" + value
+	}
+	escaped := strings.ReplaceAll(value, `\`, `\\`)
+	escaped = strings.ReplaceAll(escaped, `"`, `\"`)
+	return field + `:"` + escaped + `"`
 }
 
 func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, excludePrivate bool) (map[string]bool, bool) {

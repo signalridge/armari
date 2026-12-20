@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -10,6 +11,8 @@ import (
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/library/query"
 )
+
+const maxInlinePaperIDs = 500
 
 // HighlightTerm represents a positive search term or phrase used for snippet highlighting.
 type HighlightTerm struct {
@@ -40,7 +43,7 @@ func parseAndSplitQuery(rawQuery, extraFilter string) (parsedQuery, error) {
 	var origTerms []HighlightTerm
 	if expanded, ok := expandCJKQuery(rawQuery); ok {
 		expandedQuery = true
-		if oast, oerr := query.Parse(rawQuery); oerr == nil {
+		if oast, oerr := query.ParseSearch(rawQuery); oerr == nil {
 			if _, ot, serr := query.Split(oast); serr == nil && !ot.Empty() {
 				_, origBare = ot.Expr.(query.TermExpr)
 				origTerms = extractPositiveTerms(ot.Expr)
@@ -48,13 +51,13 @@ func parseAndSplitQuery(rawQuery, extraFilter string) (parsedQuery, error) {
 		}
 		rawQuery = expanded
 	}
-	ast, err := query.Parse(rawQuery)
+	ast, err := query.ParseSearch(rawQuery)
 	if err != nil {
-		return parsedQuery{}, err
+		return parsedQuery{}, fmt.Errorf("%w: %v", ErrInvalidQuery, err)
 	}
 	f, t, err := query.Split(ast)
 	if err != nil {
-		return parsedQuery{}, err
+		return parsedQuery{}, fmt.Errorf("%w: %v", ErrInvalidQuery, err)
 	}
 
 	if strings.TrimSpace(extraFilter) != "" {
@@ -222,6 +225,13 @@ func buildPaperWhere(f query.Filter, paperIDs []string, excludePrivate bool) (st
 	if paperIDs != nil {
 		if len(paperIDs) == 0 {
 			clauses = append(clauses, "1 = 0")
+		} else if len(paperIDs) > maxInlinePaperIDs {
+			raw, err := json.Marshal(paperIDs)
+			if err != nil {
+				return "", nil, fmt.Errorf("search: marshal paper ids: %w", err)
+			}
+			clauses = append(clauses, "papers.id IN (SELECT value FROM json_each(?))")
+			args = append(args, string(raw))
 		} else {
 			placeholders := strings.Repeat("?,", len(paperIDs)-1) + "?"
 			clauses = append(clauses, "papers.id IN ("+placeholders+")")
@@ -280,7 +290,7 @@ func loadCandidates(ctx context.Context, db *sql.DB, f query.Filter, paperIDs []
 // ("a OR b OR c"). It reports false for everything else: a single word, quoted phrases, explicit
 // OR or negation, grouping and field filters keep their own semantics and are never relaxed.
 func MatchAnyQuery(raw string) (relaxed string, terms []string, ok bool) {
-	ast, err := query.Parse(raw)
+	ast, err := query.ParseSearch(raw)
 	if err != nil {
 		return "", nil, false
 	}

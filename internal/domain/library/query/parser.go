@@ -16,6 +16,7 @@ const (
 	tokPhrase
 	tokField
 	tokOR
+	tokAND
 	tokMinus
 	tokLParen
 	tokRParen
@@ -36,13 +37,24 @@ type token struct {
 }
 
 type lexer struct {
-	src     string
-	bytePos int
-	runePos int
+	src           string
+	bytePos       int
+	runePos       int
+	lenientColons bool
 }
 
-func newLexer(s string) *lexer {
-	return &lexer{src: s, runePos: 1}
+func newLexer(s string, lenientColons bool) *lexer {
+	return &lexer{src: s, runePos: 1, lenientColons: lenientColons}
+}
+
+func isKnownField(name string) bool {
+	switch Field(strings.ToLower(name)) {
+	case FieldTag, FieldYear, FieldAuthor, FieldVenue, FieldRating,
+		FieldIs, FieldHas, FieldType, FieldCollection, FieldSHA256, FieldOrigin:
+		return true
+	default:
+		return false
+	}
 }
 
 func (l *lexer) eof() bool {
@@ -65,6 +77,17 @@ func (l *lexer) skipSpace() {
 	for !l.eof() && unicode.IsSpace(l.peek()) {
 		l.advance()
 	}
+}
+
+// isFollowedByBoundary reports whether the byte at bytePos+offset is EOF,
+// whitespace, or a closing parenthesis.
+func (l *lexer) isFollowedByBoundary(offset int) bool {
+	idx := l.bytePos + offset
+	if idx >= len(l.src) {
+		return true
+	}
+	r, _ := utf8.DecodeRuneInString(l.src[idx:])
+	return unicode.IsSpace(r) || r == ')'
 }
 
 func (l *lexer) scanQuoted(startPos int) (string, error) {
@@ -155,7 +178,15 @@ func (l *lexer) nextToken() (token, error) {
 			colonPos := l.runePos
 			fieldName := buf.String()
 			if fieldName == "" {
+				if l.lenientColons && l.isFollowedByBoundary(1) {
+					buf.WriteRune(l.advance())
+					continue
+				}
 				return token{}, &SyntaxError{Pos: colonPos, Message: "':' 前缺少字段名"}
+			}
+			if l.lenientColons && (!isKnownField(fieldName) || l.isFollowedByBoundary(1)) {
+				buf.WriteRune(l.advance())
+				continue
 			}
 			l.advance() // consume ':'
 			return l.scanFieldValue(startPos, colonPos, fieldName)
@@ -166,6 +197,9 @@ func (l *lexer) nextToken() (token, error) {
 	word := buf.String()
 	if word == "OR" {
 		return token{kind: tokOR, pos: startPos, val: word}, nil
+	}
+	if word == "AND" {
+		return token{kind: tokAND, pos: startPos, val: word}, nil
 	}
 	return token{kind: tokWord, pos: startPos, val: word}, nil
 }
@@ -272,7 +306,20 @@ func (l *lexer) scanFieldValue(startPos, colonPos int, fieldName string) (token,
 // Parse parses a query string according to spec.md §6.3 into an AST.
 // An empty or whitespace-only input returns (nil, nil).
 func Parse(input string) (Expr, error) {
-	l := newLexer(input)
+	return parseInput(input, false)
+}
+
+// ParseSearch parses a free-form search query into an AST while treating colons
+// attached to non-filter prefixes (such as paper titles "QLoRA: ...", "doi:...",
+// "arXiv:...", and URLs "https://...") as literal search words rather than
+// unknown filter field errors. Known filter fields (tag:, year:, venue:, etc.)
+// keep full filter syntax.
+func ParseSearch(input string) (Expr, error) {
+	return parseInput(input, true)
+}
+
+func parseInput(input string, lenientColons bool) (Expr, error) {
+	l := newLexer(input, lenientColons)
 	var tokens []token
 	for {
 		tok, err := l.nextToken()
@@ -323,13 +370,17 @@ func (p *parser) next() token {
 	return t
 }
 
-// Grammar (OR binds tighter than space-separated implicit AND; parentheses override grouping):
+// Grammar (OR binds tighter than space-separated/explicit AND; parentheses override grouping):
 //
-//	andExpr := orExpr (orExpr)*
+//	andExpr := orExpr (("AND")? orExpr)*
 //	orExpr  := unary ("OR" unary)*
 //	unary   := "-" primary | primary
 //	primary := "(" andExpr ")" | WORD | PHRASE | FIELD
 func (p *parser) parseAnd(stopAtRParen bool) (Expr, error) {
+	if p.hasNext() && p.peek().kind == tokAND {
+		t := p.next()
+		return nil, &SyntaxError{Pos: t.pos, Message: "运算符 AND 缺少左侧表达式"}
+	}
 	left, err := p.parseOr()
 	if err != nil {
 		return nil, err
@@ -340,6 +391,18 @@ func (p *parser) parseAnd(stopAtRParen bool) (Expr, error) {
 				break
 			}
 			return nil, &SyntaxError{Pos: p.peek().pos, Message: "多余的右括号 ')'"}
+		}
+		if p.peek().kind == tokAND {
+			andTok := p.next()
+			if !p.hasNext() || p.peek().kind == tokRParen {
+				return nil, &SyntaxError{Pos: andTok.pos, Message: "运算符 AND 缺少右侧表达式"}
+			}
+			if p.peek().kind == tokAND {
+				return nil, &SyntaxError{Pos: p.peek().pos, Message: "不能连续使用运算符 AND"}
+			}
+			if p.peek().kind == tokOR {
+				return nil, &SyntaxError{Pos: p.peek().pos, Message: "运算符 AND 后不能直接跟 OR"}
+			}
 		}
 		right, err := p.parseOr()
 		if err != nil {
@@ -367,6 +430,9 @@ func (p *parser) parseOr() (Expr, error) {
 		if p.peek().kind == tokOR {
 			return nil, &SyntaxError{Pos: p.peek().pos, Message: "不能连续使用运算符 OR"}
 		}
+		if p.peek().kind == tokAND {
+			return nil, &SyntaxError{Pos: p.peek().pos, Message: "运算符 OR 后不能直接跟 AND"}
+		}
 		right, err := p.parseUnary()
 		if err != nil {
 			return nil, err
@@ -384,6 +450,9 @@ func (p *parser) parseUnary() (Expr, error) {
 		}
 		if p.peek().kind == tokOR {
 			return nil, &SyntaxError{Pos: p.peek().pos, Message: "'-' 后面不能是运算符 OR"}
+		}
+		if p.peek().kind == tokAND {
+			return nil, &SyntaxError{Pos: p.peek().pos, Message: "'-' 后面不能是运算符 AND"}
 		}
 		child, err := p.parsePrimary()
 		if err != nil {
@@ -428,6 +497,8 @@ func (p *parser) parsePrimary() (Expr, error) {
 		return buildFieldExpr(t)
 	case tokOR:
 		return nil, &SyntaxError{Pos: t.pos, Message: "运算符 OR 缺少左侧表达式"}
+	case tokAND:
+		return nil, &SyntaxError{Pos: t.pos, Message: "运算符 AND 缺少左侧表达式"}
 	default:
 		return nil, &SyntaxError{Pos: t.pos, Message: "意外的语法符号"}
 	}

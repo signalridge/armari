@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -105,7 +107,28 @@ type Options struct {
 // DaemonInvoker forwards CLI operation calls to the resident daemon over UDS,
 // auto-starting `armari serve --auto` when no instance is running (M-A-15, §21.3).
 type DaemonInvoker struct {
-	Options func() daemon.ClientOptions
+	Options  func() daemon.ClientOptions
+	Registry *op.Registry
+	Stderr   io.Writer
+	Quiet    func() bool
+	warnOnce *sync.Once
+}
+
+type onceWriter struct {
+	once *sync.Once
+	w    io.Writer
+}
+
+func (o onceWriter) Write(p []byte) (int, error) {
+	if o.once == nil {
+		return o.w.Write(p)
+	}
+	n := len(p)
+	var err error
+	o.once.Do(func() {
+		n, err = o.w.Write(p)
+	})
+	return n, err
 }
 
 // Invoke ensures the resident daemon is running and executes name with rawInput.
@@ -123,6 +146,22 @@ func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name st
 	var clientOpts daemon.ClientOptions
 	if d.Options != nil {
 		clientOpts = d.Options()
+	}
+	isReadOnly := false
+	if d.Registry != nil {
+		if entry, ok := d.Registry.Get(name); ok && entry.Spec.Effect == op.EffectRead {
+			isReadOnly = true
+		}
+	}
+	if isReadOnly {
+		clientOpts.AllowReadOnlyVersionMismatch = true
+		if d.Stderr != nil && (d.Quiet == nil || !d.Quiet()) {
+			if d.warnOnce != nil {
+				clientOpts.WarningWriter = onceWriter{once: d.warnOnce, w: d.Stderr}
+			} else {
+				clientOpts.WarningWriter = d.Stderr
+			}
+		}
 	}
 	client, err := daemon.EnsureRunning(ctx, clientOpts)
 	if err != nil {
@@ -143,6 +182,16 @@ func (d DaemonInvoker) InvokeRich(ctx context.Context, caller op.Caller, name st
 		},
 	}, name, rawInput)
 	if err != nil {
+		info := client.RuntimeInfo()
+		if isReadOnly && info.Role == daemon.RoleDesktop &&
+			clientOpts.Version != "" && info.Version != "" && info.Version != clientOpts.Version {
+			if coded, ok := errs.As(err); ok && coded.Code == errs.CodeNotFound && strings.Contains(coded.Message, "unknown operation") {
+				return op.InvokeResult{}, errs.New(
+					errs.CodeUnsupported,
+					fmt.Sprintf("operation %q is not supported by desktop daemon %s (CLI %s); quit and relaunch the desktop app to upgrade", name, info.Version, clientOpts.Version),
+				)
+			}
+		}
 		return op.InvokeResult{}, err
 	}
 	out := op.InvokeResult{JSON: resp.JSON}
@@ -216,6 +265,10 @@ func newBaseRootCommand(opts *Options) (*cobra.Command, *GlobalFlags) {
 			Options: func() daemon.ClientOptions {
 				return buildDaemonClientOptions(*opts, flags)
 			},
+			Registry: opts.Registry,
+			Stderr:   opts.Stderr,
+			Quiet:    func() bool { return flags.Quiet },
+			warnOnce: new(sync.Once),
 		}
 	}
 
@@ -454,8 +507,56 @@ func addRegistryCommands(root *cobra.Command, opts Options, flags *GlobalFlags) 
 			aliasParent.AddCommand(aliasCmd)
 		}
 	}
+
+	// Expose top-level `armari search [query]` as an intuitive alias for
+	// `paper.search` while preserving `armari search suggest` as a subcommand (#6).
+	if searchEntry, ok := opts.Registry.Get("paper.search"); ok && searchEntry.Spec.Surfaces.CLI.Mode != op.SurfaceOff {
+		searchCmd, err := buildOpCommandWithMapping(searchEntry, opts, flags, "search", nil)
+		if err != nil {
+			return err
+		}
+		searchParent := ensureNoun("search")
+		searchParent.Use = "search [query]"
+		searchParent.Short = "Search papers across the library (alias for 'paper search')"
+		searchParent.Long = searchCmd.Long
+		searchParent.Args = cobra.ArbitraryArgs
+		origRunE := searchCmd.RunE
+		searchParent.RunE = func(c *cobra.Command, args []string) error {
+			hasSearchFlag := false
+			for _, fn := range []string{
+				"query", "searches", "input", "filter", "all", "ids", "collection",
+				"recursive", "scope", "smart-filter-id", "mode", "limit", "cursor",
+				"max-bytes", "semantic", "disable-semantic", "disable-keyword",
+				"match-any", "all-libraries",
+			} {
+				if c.Flags().Changed(fn) {
+					hasSearchFlag = true
+					break
+				}
+			}
+			if len(args) == 0 && !hasSearchFlag {
+				return c.Help()
+			}
+			return origRunE(c, args)
+		}
+		searchParent.Flags().AddFlagSet(searchCmd.Flags())
+	}
+
 	return nil
 }
+
+const paperSearchLongHelp = `Search papers with two-stage L1+L2 hybrid retrieval, highlighted excerpts, or cross-paper RIT-RAG sub-forest (mode=forest).
+
+Filter syntax (--filter or inline in query):
+  tag:<name>  year:[=|>|>=|<|<=]<YYYY>  author:<name>  venue:<name|acronym>
+  collection:<id|name>  rating:[=|>|>=|<|<=]<0-5>  type:<article|conference|preprint|...>
+  is:<unread|reading|read|flagged|private|draft|needs_review|ok|retracted|concern>
+  has:<pdf|attachment|note|abstract|doi|arxiv>  sha256:<hex8+>  origin:<user|mcp|...>
+  Operators: AND, OR, -exclude, "exact phrase", (...)
+
+Examples:
+  armari search "diffusion forcing" --filter "venue:NeurIPS year:>=2024"
+  armari paper search --all-libraries "residual quantization" --limit 10`
 
 func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalFlags, verb string, mapping *op.CLICommandMapping) (*cobra.Command, error) {
 	binder, err := newSchemaFlagBinder(entry)
@@ -470,12 +571,19 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 		}
 	}
 
+	isPaperSearch := entry.Spec.Name == "paper.search"
 	use := verb
 	desc := entry.Spec.Description
-	if effectiveMapping != nil && strings.TrimSpace(effectiveMapping.PositionalArgs) != "" {
+	longDesc := ""
+	if isPaperSearch {
+		use = verb + " [query]"
+		longDesc = paperSearchLongHelp
+	} else if effectiveMapping != nil && strings.TrimSpace(effectiveMapping.PositionalArgs) != "" {
 		use = verb + " [" + toKebabCase(effectiveMapping.PositionalArgs) + "]"
 	} else if binder.hasSelector {
 		use = verb + " [selector]"
+	} else if binder.hasSelectors {
+		use = verb + " [selector...]"
 	}
 	if mapping != nil && strings.TrimSpace(mapping.Short) != "" {
 		desc = mapping.Short
@@ -484,11 +592,16 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 	var waitFlag bool
 	var waitTimeout time.Duration
 	var outFileFlag string
+	var allLibrariesFlag bool
 
 	cmd := &cobra.Command{
 		Use:   use,
 		Short: desc,
+		Long:  longDesc,
 		Args: func(c *cobra.Command, args []string) error {
+			if isPaperSearch || binder.hasSelectors {
+				return nil
+			}
 			if effectiveMapping != nil && strings.TrimSpace(effectiveMapping.PositionalArgs) != "" {
 				return nil
 			}
@@ -517,9 +630,19 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 					WithCommitState(errs.CommitNotCommitted)
 			}
 
-			payload, err := binder.buildPayloadWithMapping(c, args, flags, opts.Stdin, effectiveMapping)
+			binderArgs := args
+			if isPaperSearch {
+				binderArgs = nil
+			}
+			payload, err := binder.buildPayloadWithMapping(c, binderArgs, flags, opts.Stdin, effectiveMapping)
 			if err != nil {
 				return err
+			}
+			if isPaperSearch && len(args) > 0 {
+				payload, err = injectPositionalSearchQuery(c, payload, args)
+				if err != nil {
+					return err
+				}
 			}
 			if strings.HasPrefix(entry.Spec.Name, "skill.") {
 				payload, err = injectSkillClientProjectDir(payload)
@@ -529,6 +652,13 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 			}
 
 			caller := newCLICaller(flags)
+			if isPaperSearch && allLibrariesFlag {
+				resBytes, err := runAllLibrariesSearch(c.Context(), opts, flags, caller, payload)
+				if err != nil {
+					return err
+				}
+				return renderSuccessOutput(opts.Stdout, opts.Stderr, flags, resBytes)
+			}
 
 			res, err := invokeRich(c.Context(), opts.Invoker, caller, entry.Spec.Name, payload)
 			if err != nil {
@@ -577,6 +707,9 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 	}
 
 	binder.registerFlags(cmd)
+	if isPaperSearch {
+		cmd.Flags().BoolVar(&allLibrariesFlag, "all-libraries", false, "search across all available libraries and merge results")
+	}
 	if entry.HasBinaryOutput() {
 		cmd.Flags().StringVar(&outFileFlag, "out", "", "write binary output (e.g. PNG) to file path; use '-' for stdout")
 	}
@@ -586,6 +719,274 @@ func buildOpCommandWithMapping(entry *op.Operation, opts Options, flags *GlobalF
 	}
 
 	return cmd, nil
+}
+
+func injectPositionalSearchQuery(cmd *cobra.Command, payload []byte, args []string) ([]byte, error) {
+	posQuery := strings.TrimSpace(strings.Join(args, " "))
+	if posQuery == "" {
+		return payload, nil
+	}
+	if cmd.Flags().Changed("query") || cmd.Flags().Changed("searches") {
+		return nil, errs.New(errs.CodeInvalidArgument, "cannot combine positional query with --query or --searches").
+			WithCommitState(errs.CommitNotCommitted)
+	}
+	m, err := decodeJSONObjectWithNumbers(payload)
+	if err != nil {
+		return nil, errs.Wrap(errs.CodeInternal, "decode search payload", err)
+	}
+	if hasNonEmptyFieldValue(m["query"]) || hasNonEmptyFieldValue(m["searches"]) {
+		return nil, errs.New(errs.CodeInvalidArgument, "cannot combine positional query with --query or --searches").
+			WithCommitState(errs.CommitNotCommitted)
+	}
+	m["query"] = posQuery
+	return op.Marshal(m)
+}
+
+func runAllLibrariesSearch(
+	ctx context.Context,
+	opts Options,
+	flags *GlobalFlags,
+	caller op.Caller,
+	payload []byte,
+) ([]byte, error) {
+	if flags != nil && strings.TrimSpace(flags.Library) != "" {
+		return nil, errs.New(errs.CodeInvalidArgument, "--all-libraries cannot be combined with --library/-L")
+	}
+	reqObj, err := decodeJSONObjectWithNumbers(payload)
+	if err != nil {
+		return nil, errs.Wrap(errs.CodeInvalidArgument, "invalid search payload", err)
+	}
+	limit := op.DefaultPageLimit
+	if pageObj, ok := reqObj["page"].(map[string]any); ok {
+		if cur, _ := pageObj["cursor"].(string); strings.TrimSpace(cur) != "" {
+			return nil, errs.New(errs.CodeInvalidArgument, "--all-libraries cannot be combined with --cursor")
+		}
+		if rawLim, exists := pageObj["limit"]; exists {
+			if iv, lerr := parseStrictInt64(rawLim); lerr == nil && iv > 0 {
+				limit = int(iv)
+			}
+		}
+	}
+	maxBytes := 0
+	if budgetObj, ok := reqObj["budget"].(map[string]any); ok {
+		if rawMB, exists := budgetObj["maxBytes"]; exists {
+			if iv, berr := parseStrictInt64(rawMB); berr == nil {
+				if iv < 0 {
+					return nil, errs.New(errs.CodeInvalidArgument, "budget.maxBytes must be >= 0")
+				}
+				maxBytes = int(iv)
+			}
+		}
+	}
+
+	listRes, err := invokeRich(ctx, opts.Invoker, caller, "library.list", []byte("{}"))
+	if err != nil {
+		return nil, err
+	}
+	var libList struct {
+		Libraries []struct {
+			ID        string `json:"id"`
+			Name      string `json:"name"`
+			Available bool   `json:"available"`
+		} `json:"libraries"`
+	}
+	if err := json.Unmarshal(listRes.JSON, &libList); err != nil {
+		return nil, errs.Wrap(errs.CodeInternal, "decode library.list output", err)
+	}
+
+	mergedData := make([]map[string]any, 0)
+	mergedForest := make([]map[string]any, 0)
+	mergedWarnings := make([]any, 0)
+	seenWarnings := make(map[string]bool)
+	total := 0
+	isForest := false
+	if mode, _ := reqObj["mode"].(string); strings.EqualFold(strings.TrimSpace(mode), "forest") {
+		isForest = true
+	}
+
+	for _, lib := range libList.Libraries {
+		if !lib.Available {
+			continue
+		}
+		libCaller := caller
+		libCaller.LibraryID = lib.ID
+		if libCaller.LibraryID == "" {
+			libCaller.LibraryID = lib.Name
+		}
+		res, serr := invokeRich(ctx, opts.Invoker, libCaller, "paper.search", payload)
+		if serr != nil {
+			return nil, serr
+		}
+		var out map[string]any
+		if uerr := json.Unmarshal(res.JSON, &out); uerr != nil {
+			return nil, errs.Wrap(errs.CodeInternal, "decode paper.search output", uerr)
+		}
+		if t, ok := out["total"].(float64); ok {
+			total += int(t)
+		}
+		if ws, ok := out["warnings"].([]any); ok {
+			for _, w := range ws {
+				wb, _ := json.Marshal(w)
+				key := string(wb)
+				if !seenWarnings[key] {
+					seenWarnings[key] = true
+					mergedWarnings = append(mergedWarnings, w)
+				}
+			}
+		}
+		if data, ok := out["data"].([]any); ok {
+			for _, item := range data {
+				if m, ok := item.(map[string]any); ok {
+					m["library"] = lib.Name
+					if lib.ID != "" {
+						m["libraryId"] = lib.ID
+					}
+					mergedData = append(mergedData, m)
+				}
+			}
+		}
+		if forest, ok := out["forest"].([]any); ok {
+			for _, item := range forest {
+				if m, ok := item.(map[string]any); ok {
+					m["library"] = lib.Name
+					if lib.ID != "" {
+						m["libraryId"] = lib.ID
+					}
+					mergedForest = append(mergedForest, m)
+				}
+			}
+		}
+	}
+
+	sortByScore := func(items []map[string]any) {
+		sort.SliceStable(items, func(i, j int) bool {
+			si, _ := items[i]["score"].(float64)
+			sj, _ := items[j]["score"].(float64)
+			return si > sj
+		})
+	}
+	sortByScore(mergedData)
+	if len(mergedData) > limit {
+		mergedData = mergedData[:limit]
+	}
+	sortByScore(mergedForest)
+	if len(mergedForest) > limit {
+		mergedForest = mergedForest[:limit]
+	}
+
+	buildMerged := func(data []map[string]any, forest []map[string]any, trunc bool) map[string]any {
+		if data == nil {
+			data = []map[string]any{}
+		}
+		out := map[string]any{
+			"data":  data,
+			"total": total,
+		}
+		if isForest {
+			if forest == nil {
+				forest = []map[string]any{}
+			}
+			out["forest"] = forest
+		}
+		ws := append([]any(nil), mergedWarnings...)
+		if trunc {
+			hasTrunc := false
+			for _, w := range ws {
+				if m, ok := w.(map[string]any); ok && m["code"] == string(errs.CodeTruncatedByBudget) {
+					hasTrunc = true
+					break
+				}
+			}
+			if !hasTrunc {
+				ws = append(ws, map[string]any{"code": string(errs.CodeTruncatedByBudget)})
+			}
+		}
+		if len(ws) > 0 {
+			out["warnings"] = ws
+		}
+		return out
+	}
+
+	if maxBytes > 0 {
+		if isForest {
+			_, encoded, _, err := op.PackWithinBudget(mergedForest, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+				return buildMerged([]map[string]any{}, prefix, trunc), nil
+			})
+			if err != nil {
+				stripped := stripMergedForestSnippets(mergedForest)
+				_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+					return buildMerged([]map[string]any{}, prefix, true), nil
+				})
+				if err != nil {
+					return nil, err
+				}
+			}
+			return encoded, nil
+		}
+		_, encoded, _, err := op.PackWithinBudget(mergedData, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+			return buildMerged(prefix, nil, trunc), nil
+		})
+		if err != nil {
+			stripped := stripMergedDataSnippets(mergedData)
+			_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+				return buildMerged(prefix, nil, true), nil
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+		return encoded, nil
+	}
+
+	return op.Marshal(buildMerged(mergedData, mergedForest, false))
+}
+
+func stripMergedDataSnippets(in []map[string]any) []map[string]any {
+	out := make([]map[string]any, len(in))
+	for i, m := range in {
+		cp := make(map[string]any, len(m))
+		for k, v := range m {
+			if k == "snippets" {
+				continue
+			}
+			cp[k] = v
+		}
+		out[i] = cp
+	}
+	return out
+}
+
+func stripMergedForestSnippets(in []map[string]any) []map[string]any {
+	out := make([]map[string]any, len(in))
+	for i, m := range in {
+		cp := make(map[string]any, len(m))
+		for k, v := range m {
+			if k == "nodes" {
+				if nodes, ok := v.([]any); ok {
+					strippedNodes := make([]any, len(nodes))
+					for ni, rawNode := range nodes {
+						if nm, ok := rawNode.(map[string]any); ok {
+							ncp := make(map[string]any, len(nm))
+							for nk, nv := range nm {
+								if nk == "snippet" {
+									continue
+								}
+								ncp[nk] = nv
+							}
+							strippedNodes[ni] = ncp
+						} else {
+							strippedNodes[ni] = rawNode
+						}
+					}
+					cp[k] = strippedNodes
+					continue
+				}
+			}
+			cp[k] = v
+		}
+		out[i] = cp
+	}
+	return out
 }
 
 func waitAndStreamJob(
