@@ -93,7 +93,7 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 			return "", fmt.Errorf("query: empty tag value")
 		}
 		c.addArg(f.Value)
-		return `EXISTS (SELECT 1 FROM paper_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.paper_id = papers.id AND LOWER(t.name) = LOWER(?))`, nil
+		return `papers.id IN (SELECT pt.paper_id FROM paper_tags pt JOIN tags t ON t.id = pt.tag_id WHERE LOWER(t.name) = LOWER(?))`, nil
 
 	case FieldCollection:
 		if f.Value == "" {
@@ -101,7 +101,7 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 		}
 		c.addArg(f.Value)
 		c.addArg(f.Value)
-		return `EXISTS (SELECT 1 FROM collection_papers cp JOIN collections col ON col.id = cp.collection_id WHERE cp.paper_id = papers.id AND (col.id = ? OR LOWER(col.name) = LOWER(?)))`, nil
+		return `papers.id IN (SELECT cp.paper_id FROM collection_papers cp JOIN collections col ON col.id = cp.collection_id WHERE col.id = ? OR LOWER(col.name) = LOWER(?))`, nil
 
 	case FieldAuthor:
 		if f.Value == "" {
@@ -110,10 +110,10 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 		for range 6 {
 			c.addArg(f.Value)
 		}
-		return `EXISTS (` +
-			`SELECT 1 FROM paper_creators pc ` +
+		return `papers.id IN (` +
+			`SELECT pc.paper_id FROM paper_creators pc ` +
 			`JOIN creators cr ON cr.id = pc.creator_id ` +
-			`WHERE pc.paper_id = papers.id AND pc.role = 'author' AND (` +
+			`WHERE pc.role = 'author' AND (` +
 			`LOWER(cr.family) = LOWER(?) OR ` +
 			`LOWER(cr.given) = LOWER(?) OR ` +
 			`LOWER(TRIM(cr.given || ' ' || cr.family)) = LOWER(?) OR ` +
@@ -123,12 +123,18 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 			`))`, nil
 
 	case FieldVenue:
-		if f.Value == "" {
+		val := strings.TrimSpace(f.Value)
+		if val == "" {
 			return "", fmt.Errorf("query: empty venue value")
 		}
-		c.addArg(f.Value)
-		c.addArg(f.Value)
-		return `(LOWER(papers.venue) = LOWER(?) OR LOWER(papers.venue_short) = LOWER(?))`, nil
+		c.addArg(val)
+		c.addArg(val)
+		normToken := normalizeVenueToken(val)
+		if normToken == "" {
+			return `(LOWER(papers.venue) = LOWER(?) OR LOWER(papers.venue_short) = LOWER(?))`, nil
+		}
+		c.addArg("% " + escapeLike(normToken) + " %")
+		return `(LOWER(papers.venue) = LOWER(?) OR LOWER(papers.venue_short) = LOWER(?) OR (' ' || REPLACE(REPLACE(REPLACE(REPLACE(LOWER(papers.venue), '(', ' '), ')', ' '), '/', ' '), ',', ' ') || ' ') LIKE ? ESCAPE '\')`, nil
 
 	case FieldYear:
 		opSQL, err := sqlCompareOp(f.Op)
@@ -228,4 +234,17 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 	default:
 		return "", fmt.Errorf("query: unsupported field %q", f.Field)
 	}
+}
+
+var venueDelimiterReplacer = strings.NewReplacer("(", " ", ")", " ", "/", " ", ",", " ")
+
+func normalizeVenueToken(s string) string {
+	return strings.TrimSpace(venueDelimiterReplacer.Replace(strings.ToLower(s)))
+}
+
+func escapeLike(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `%`, `\%`)
+	s = strings.ReplaceAll(s, `_`, `\_`)
+	return s
 }

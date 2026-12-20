@@ -248,6 +248,7 @@ type SubQuery struct {
 // PaperSearchRequest specifies parameters for two-stage paper search (Spec §5.3, §5.4).
 type PaperSearchRequest struct {
 	Query           string
+	Filter          string // optional standalone metadata filter expression (strict query.Parse)
 	Searches        []SubQuery
 	Mode            string // "" or "papers" (default), or "forest"
 	PaperIDs        []string

@@ -153,7 +153,7 @@ func (s *Searcher) SearchPapers(ctx context.Context, req PaperSearchRequest) (*P
 		return s.searchPapersMulti(ctx, req, mode, limit, offset, semanticEnabled)
 	}
 
-	pq, err := parseAndSplitQuery(req.Query, "")
+	pq, err := parseAndSplitQuery(req.Query, req.Filter)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +287,23 @@ func (s *Searcher) searchPapersMulti(
 		parsedLegs[i] = pl
 	}
 
-	candidates, err := loadCandidates(ctx, s.db, query.Filter{}, req.PaperIDs, req.ExcludePrivate)
+	var baseFilter query.Filter
+	if strings.TrimSpace(req.Filter) != "" {
+		fast, err := query.Parse(req.Filter)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalidFilter, err)
+		}
+		ff, ft, err := query.Split(fast)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalidFilter, err)
+		}
+		if !ft.Empty() {
+			return nil, fmt.Errorf("%w: filter must contain only field predicates", ErrInvalidFilter)
+		}
+		baseFilter = ff
+	}
+
+	candidates, err := loadCandidates(ctx, s.db, baseFilter, req.PaperIDs, req.ExcludePrivate)
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +355,7 @@ func (s *Searcher) searchPapersMulti(
 		legCands := candidates
 		if !pl.pq.Filter.Empty() {
 			var cerr error
-			legCands, cerr = loadCandidates(ctx, s.db, pl.pq.Filter, req.PaperIDs, req.ExcludePrivate)
+			legCands, cerr = loadCandidates(ctx, s.db, mergeFilters(baseFilter, pl.pq.Filter), req.PaperIDs, req.ExcludePrivate)
 			if cerr != nil {
 				legOuts[pl.idx].err = cerr
 				return

@@ -134,3 +134,5 @@
 スケーリング則	缩放定律	scaling laws|scaling law
 説明可能性	可解释性	interpretability|explainability
 コード生成	代码生成	code generation
+残差量子化	残差量化	residual quantization|residual vector quantization
+音声コーデック	语音编解码器	speech codec|neural audio codec

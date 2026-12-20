@@ -904,3 +904,65 @@ func TestSearchOpsPaperBudgetSnippetDowngradeAndSemanticCursorInvalidation(t *te
 		t.Fatalf("P2-18: expected cursor invalidation after toggling indexing.semantic_enabled")
 	}
 }
+
+func TestPaperSearch_ScopeAllFilterAndInvalidQueryCode(t *testing.T) {
+	ctx := t.Context()
+	seeded := testkit.VisibilityFixture(t)
+	searcher, err := search.New(seeded.DB.Reader(), search.Options{LibraryDir: seeded.LibraryDir})
+	if err != nil {
+		t.Fatalf("search.New: %v", err)
+	}
+	reg := op.NewRegistry()
+	if err := ops.RegisterSearch(reg, ops.SearchDeps{Searcher: searcher, DB: seeded.DB, LibraryDir: seeded.LibraryDir}); err != nil {
+		t.Fatalf("RegisterSearch: %v", err)
+	}
+	caller := localOwnerCaller()
+	firstWord := strings.Fields(seeded.Papers[0].Paper.Title)[0]
+
+	// 1. Scope{All: true} must work without ID expansion.
+	resAll, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query:           firstWord,
+		Scope:           op.Scope{All: true},
+		DisableSemantic: true,
+	}))
+	if err != nil {
+		t.Fatalf("paper.search with Scope.All: %v", err)
+	}
+	var outAll ops.PaperSearchOut
+	if err := json.Unmarshal(resAll.JSON, &outAll); err != nil {
+		t.Fatal(err)
+	}
+	if len(outAll.Data) == 0 {
+		t.Fatalf("expected hits with Scope.All for %q, got 0", firstWord)
+	}
+
+	// 2. Scope{Filter: ...} passes pure metadata filter directly without double scan, and limit > 50 is accepted.
+	resFlt, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+		Query:           firstWord,
+		Scope:           op.Scope{Filter: "is:ok"},
+		DisableSemantic: true,
+		Page:            op.Page{Limit: 60},
+	}))
+	if err != nil {
+		t.Fatalf("paper.search with Scope.Filter and limit 60: %v", err)
+	}
+	var outFlt ops.PaperSearchOut
+	if err := json.Unmarshal(resFlt.JSON, &outFlt); err != nil {
+		t.Fatal(err)
+	}
+	if len(outFlt.Data) == 0 {
+		t.Fatalf("expected hits with Scope.Filter for %q, got 0", firstWord)
+	}
+
+	// 3. Malformed query syntax must return errs.CodeInvalidArgument (not CodeInternal).
+	for _, bad := range []string{`:::`, `((()))`, `"unclosed`} {
+		_, err := reg.Invoke(ctx, caller, "paper.search", mustMarshal(t, ops.PaperSearchIn{
+			Query:           bad,
+			DisableSemantic: true,
+		}))
+		coded, ok := errs.As(err)
+		if !ok || coded.Code != errs.CodeInvalidArgument {
+			t.Fatalf("paper.search(%q): got err=%v, want CodeInvalidArgument", bad, err)
+		}
+	}
+}

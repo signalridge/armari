@@ -1301,3 +1301,129 @@ func TestSearchV2_GetContentCrossPageLocatorAlignment(t *testing.T) {
 		t.Fatalf("Pages mode cross-page locator Rects = %+v, want [%+v]", p2.Locator.Rects, rectP1)
 	}
 }
+
+func TestSearchV2_AuditRegressions(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	yr2025 := 2025
+	insertPaper(t, db, seedPaper{
+		id: "p-qlora", seq: 1, title: "QLoRA: Efficient Finetuning of Quantized LLMs",
+		venue: "Advances in Neural Information Processing Systems (NeurIPS)", year: &yr2025,
+		citationKey: "dettmers2023qlora", addedAt: 1000,
+	})
+	if _, err := db.ExecContext(ctx, `UPDATE papers SET doi = ?, arxiv_id = ? WHERE id = ?`,
+		"10.1000/qlora-test", "2305.14314", "p-qlora"); err != nil {
+		t.Fatal(err)
+	}
+	insertPaperDocBlocks(t, db, "p-qlora", "att-qlora", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Introduction", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Quantized low rank adapters with residual quantization and speech codec evaluation.", Spans: []docjson.Span{{Page: 0}}},
+	})
+	insertPaper(t, db, seedPaper{
+		id: "p-diff", seq: 2, title: "Diffusion Forcing Policies",
+		venue: "International Conference on Machine Learning (ICML)", year: &yr2025,
+		citationKey: "wang2026msrl", addedAt: 2000,
+	})
+	insertPaperDocBlocks(t, db, "p-diff", "att-diff", []docjson.Block{
+		{Type: docjson.BlockHeading, Level: 1, Text: "1 Method", Spans: []docjson.Span{{Page: 0}}},
+		{Type: docjson.BlockParagraph, Text: "Diffusion models generate high-fidelity sequences.", Spans: []docjson.Span{{Page: 0}}},
+	})
+
+	// Seed 450 competing wang20* papers so a global LIMIT 400 in searchPaperIdentifiers would truncate p-diff.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 450; i++ {
+		id := fmt.Sprintf("p-wang-%04d", i)
+		seq := int64(10 + i)
+		ck := fmt.Sprintf("wang20%04d", i)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO papers(id, seq, status, type, title, abstract, citation_key, added_at, updated_at)
+			VALUES (?, ?, 'ok', 'conference', ?, '', ?, ?, ?)`, id, seq, "Other Paper "+ck, ck, int64(5000+i), int64(5000+i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	s, err := search.New(db, search.Options{LibraryDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Scoped citationKey prefix must NEVER truncate on competing global matches.
+	resIdent, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "wang20", PaperIDs: []string{"p-diff"}, DisableSemantic: true, Limit: 10,
+	})
+	if err != nil || len(resIdent.Hits) != 1 || resIdent.Hits[0].PaperID != "p-diff" {
+		t.Fatalf("scoped citekey prefix wang20 got %+v err=%v, want [p-diff]", resIdent, err)
+	}
+
+	// 2. Small-set PaperIDs fast path hits both meta and body FTS cleanly.
+	resScoped, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "residual quantization", PaperIDs: []string{"p-qlora"}, DisableSemantic: true, Limit: 10,
+	})
+	if err != nil || len(resScoped.Hits) != 1 || resScoped.Hits[0].PaperID != "p-qlora" {
+		t.Fatalf("scoped body search got %+v err=%v, want [p-qlora]", resScoped, err)
+	}
+
+	// 3. Pure negation (-diffusion) uses non-correlated paper_docs/paper_body_fts rewrite and excludes p-diff.
+	resNeg, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "-diffusion", PaperIDs: []string{"p-qlora", "p-diff"}, DisableSemantic: true, Limit: 10,
+	})
+	if err != nil || len(resNeg.Hits) != 1 || resNeg.Hits[0].PaperID != "p-qlora" {
+		t.Fatalf("pure negation -diffusion got %+v err=%v, want [p-qlora]", resNeg, err)
+	}
+
+	// 4. Raw titles with colons, doi:, arXiv:, and https://doi.org/ queries parse and resolve cleanly.
+	for _, q := range []string{
+		`QLoRA: Efficient Finetuning`,
+		`doi:10.1000/qlora-test`,
+		`https://doi.org/10.1000/qlora-test`,
+		`arXiv:2305.14314`,
+	} {
+		r, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: q, DisableSemantic: true, Limit: 5})
+		if err != nil || len(r.Hits) == 0 || r.Hits[0].PaperID != "p-qlora" {
+			t.Fatalf("colon/identifier query %q got %+v err=%v, want p-qlora #1", q, r, err)
+		}
+	}
+
+	// 5. Malformed queries return ErrInvalidQuery (never raw parse error -> CodeInternal).
+	for _, bad := range []string{`:::`, `((()))`, `"unclosed`} {
+		_, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: bad, DisableSemantic: true})
+		if !errors.Is(err, search.ErrInvalidQuery) {
+			t.Fatalf("malformed query %q: err=%v, want ErrInvalidQuery", bad, err)
+		}
+	}
+
+	// 6. PaperSearchRequest.Filter supports venue acronyms (#8) and explicit AND.
+	resFlt, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "quantized", Filter: "venue:NeurIPS AND year:2025", DisableSemantic: true, Limit: 10,
+	})
+	if err != nil || len(resFlt.Hits) != 1 || resFlt.Hits[0].PaperID != "p-qlora" {
+		t.Fatalf("Filter venue:NeurIPS AND year:2025 got %+v err=%v, want [p-qlora]", resFlt, err)
+	}
+
+	// 7. >32,766 PaperIDs succeeds via json_each(?) without SQLite parameter overflow.
+	hugeIDs := make([]string, 35000)
+	hugeIDs[0] = "p-qlora"
+	for i := 1; i < len(hugeIDs); i++ {
+		hugeIDs[i] = fmt.Sprintf("missing-%05d", i)
+	}
+	resHuge, err := s.SearchPapers(ctx, search.PaperSearchRequest{
+		Query: "quantized", PaperIDs: hugeIDs, DisableSemantic: true, Limit: 10,
+	})
+	if err != nil || len(resHuge.Hits) != 1 || resHuge.Hits[0].PaperID != "p-qlora" {
+		t.Fatalf("35,000 PaperIDs search got %+v err=%v, want [p-qlora]", resHuge, err)
+	}
+
+	// 8. CJK glossary expansions for 残差量化 and 语音编解码器.
+	for _, cq := range []string{"残差量化", "语音编解码器"} {
+		r, err := s.SearchPapers(ctx, search.PaperSearchRequest{Query: cq, DisableSemantic: true, Limit: 5})
+		if err != nil || len(r.Hits) == 0 || r.Hits[0].PaperID != "p-qlora" {
+			t.Fatalf("CJK query %q got %+v err=%v, want p-qlora", cq, r, err)
+		}
+	}
+}
