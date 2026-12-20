@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/signalridge/armari/compare/v0.2.0...v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* resolve search, CLI, daemon, and parser issues ([#9](https://github.com/signalridge/armari/issues/9)) ([f66a2bf](https://github.com/signalridge/armari/commit/f66a2bf3f117f4b7da30087acb3592e00a47801c))
+
 ## [0.2.0](https://github.com/signalridge/armari/compare/v0.1.5...v0.2.0) (2026-12-19)
 
 
