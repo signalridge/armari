@@ -44,14 +44,22 @@ type schemaFlagSpec struct {
 }
 
 type schemaFlagBinder struct {
-	entry       *op.Operation
-	hasSelector bool
-	hasScope    bool
-	hasClear    bool
+	entry         *op.Operation
+	hasSelector   bool
+	selectorProp  string
+	hasSelectors  bool
+	selectorsProp string
+	hasScope      bool
+	hasClear      bool
 
 	selectorShorthand string
+	selectorRawPaper  string
 	selectorFlags     map[string]*string
 	selectorPrefix    string
+
+	selectorsJSON string
+	selectorsIDs  []string
+	selectorsID   []string
 
 	scopeAll        bool
 	scopeIDs        []string
@@ -96,15 +104,21 @@ func newSchemaFlagBinder(entry *op.Operation) (*schemaFlagBinder, error) {
 		if ps == nil {
 			continue
 		}
-		if prop == "selector" && isSelectorSchema(ps) {
+		if (prop == "selector" || prop == "paper") && isSelectorSchema(ps) && !b.hasSelector {
 			b.hasSelector = true
+			b.selectorProp = prop
+			continue
+		}
+		if prop == "papers" && isSelectorArraySchema(ps) && !b.hasSelectors {
+			b.hasSelectors = true
+			b.selectorsProp = prop
 			continue
 		}
 		if prop == "scope" && isScopeSchema(ps) {
 			b.hasScope = true
 			continue
 		}
-		if isNullableSchema(ps) {
+		if isNullableSchema(ps) && entry.Spec.Effect != op.EffectRead {
 			b.hasClear = true
 		}
 		if isNestedObjectSchema(ps) {
@@ -136,6 +150,9 @@ func newSchemaFlagBinder(entry *op.Operation) (*schemaFlagBinder, error) {
 
 	if b.hasSelector {
 		usedFlags["selector"] = true
+		if b.selectorProp != "" && b.selectorProp != "selector" {
+			usedFlags[toKebabCase(b.selectorProp)] = true
+		}
 		for _, k := range []string{"id", "doi", "arxiv", "citation-key", "sha256"} {
 			if topSet[k] || topSet[toCamel(k)] {
 				b.selectorPrefix = "selector-"
@@ -146,6 +163,16 @@ func newSchemaFlagBinder(entry *op.Operation) (*schemaFlagBinder, error) {
 			v := ""
 			b.selectorFlags[k] = &v
 			usedFlags[b.selectorPrefix+toKebabCase(k)] = true
+		}
+	}
+
+	if b.hasSelectors {
+		usedFlags[toKebabCase(b.selectorsProp)] = true
+		if !topSet["ids"] && !usedFlags["ids"] {
+			usedFlags["ids"] = true
+		}
+		if !topSet["id"] && !usedFlags["id"] {
+			usedFlags["id"] = true
 		}
 	}
 
@@ -168,7 +195,10 @@ func newSchemaFlagBinder(entry *op.Operation) (*schemaFlagBinder, error) {
 		if ps == nil {
 			continue
 		}
-		if prop == "selector" && b.hasSelector {
+		if prop == b.selectorProp && b.hasSelector {
+			continue
+		}
+		if prop == b.selectorsProp && b.hasSelectors {
 			continue
 		}
 		if prop == "scope" && b.hasScope {
@@ -242,9 +272,22 @@ func (b *schemaFlagBinder) registerFlags(cmd *cobra.Command) {
 
 	if b.hasSelector {
 		f.StringVar(&b.selectorShorthand, "selector", "", "paper selector shorthand (doi:, arxiv:, @key, sha256:, or id)")
+		if b.selectorProp != "" && b.selectorProp != "selector" {
+			f.StringVar(&b.selectorRawPaper, toKebabCase(b.selectorProp), "", "paper selector shorthand or JSON object")
+		}
 		for _, k := range []string{"id", "doi", "arxiv", "citationKey", "sha256"} {
 			flagName := b.selectorPrefix + toKebabCase(k)
 			f.StringVar(b.selectorFlags[k], flagName, "", "paper selector "+k)
+		}
+	}
+
+	if b.hasSelectors {
+		f.StringVar(&b.selectorsJSON, toKebabCase(b.selectorsProp), "", "paper selectors (JSON array)")
+		if f.Lookup("ids") == nil {
+			f.StringSliceVar(&b.selectorsIDs, "ids", nil, "paper selector(s) shorthand (doi:, arxiv:, @key, sha256:, or id)")
+		}
+		if f.Lookup("id") == nil {
+			f.StringSliceVar(&b.selectorsID, "id", nil, "paper selector shorthand (repeatable)")
 		}
 	}
 
@@ -315,7 +358,16 @@ func (b *schemaFlagBinder) buildPayloadWithMapping(cmd *cobra.Command, args []st
 			return nil, err
 		}
 		if set {
-			payload["selector"] = sel
+			payload[b.selectorProp] = sel
+			hasOverrides = true
+		}
+	} else if b.hasSelectors {
+		sels, set, err := b.resolveSelectors(cmd, args)
+		if err != nil {
+			return nil, err
+		}
+		if set {
+			payload[b.selectorsProp] = sels
 			hasOverrides = true
 		}
 	}
@@ -650,7 +702,7 @@ func parseStrictInt64(v any) (int64, error) {
 	}
 }
 
-func (b *schemaFlagBinder) resolveSelector(cmd *cobra.Command, args []string) (op.Selector, bool, error) {
+func (b *schemaFlagBinder) resolveSelector(cmd *cobra.Command, args []string) (any, bool, error) {
 	var posArg string
 	if len(args) > 0 {
 		posArg = strings.TrimSpace(args[0])
@@ -658,6 +710,10 @@ func (b *schemaFlagBinder) resolveSelector(cmd *cobra.Command, args []string) (o
 	flagShort := ""
 	if cmd.Flags().Changed("selector") {
 		flagShort = strings.TrimSpace(b.selectorShorthand)
+	}
+	rawPaper := ""
+	if b.selectorProp != "" && b.selectorProp != "selector" && cmd.Flags().Changed(toKebabCase(b.selectorProp)) {
+		rawPaper = strings.TrimSpace(b.selectorRawPaper)
 	}
 
 	var explicitKind string
@@ -691,34 +747,93 @@ func (b *schemaFlagBinder) resolveSelector(cmd *cobra.Command, args []string) (o
 	if flagShort != "" {
 		sources++
 	}
+	if rawPaper != "" {
+		sources++
+	}
 	if sources == 0 {
-		return op.Selector{}, false, nil
+		return nil, false, nil
 	}
 	if sources > 1 {
-		return op.Selector{}, false, errs.New(errs.CodeInvalidArgument, "specify at most one selector argument or flag").
+		return nil, false, errs.New(errs.CodeInvalidArgument, "specify at most one selector argument or flag").
 			WithCommitState(errs.CommitNotCommitted)
 	}
 
+	if rawPaper != "" {
+		if strings.HasPrefix(rawPaper, "{") {
+			parsed, err := decodeJSONValueWithNumbers([]byte(rawPaper))
+			if err != nil {
+				return nil, false, errs.Wrap(errs.CodeInvalidArgument, fmt.Sprintf("invalid JSON for --%s", toKebabCase(b.selectorProp)), err).
+					WithCommitState(errs.CommitNotCommitted)
+			}
+			return parsed, true, nil
+		}
+		parsed, err := op.ParseSelectorCLI(rawPaper)
+		if err != nil {
+			return nil, false, err
+		}
+		return parsed, true, nil
+	}
 	if posArg != "" {
 		parsed, err := op.ParseSelectorCLI(posArg)
 		if err != nil {
-			return op.Selector{}, false, err
+			return nil, false, err
 		}
 		return parsed, true, nil
 	}
 	if flagShort != "" {
 		parsed, err := op.ParseSelectorCLI(flagShort)
 		if err != nil {
-			return op.Selector{}, false, err
+			return nil, false, err
 		}
 		return parsed, true, nil
 	}
 	if explicitKind != "" {
 		if _, _, err := sel.Validate(); err != nil {
-			return op.Selector{}, false, err
+			return nil, false, err
 		}
 	}
 	return sel, true, nil
+}
+
+func (b *schemaFlagBinder) resolveSelectors(cmd *cobra.Command, args []string) (any, bool, error) {
+	propFlag := toKebabCase(b.selectorsProp)
+	changedJSON := cmd.Flags().Changed(propFlag)
+	changedIDs := cmd.Flags().Lookup("ids") != nil && cmd.Flags().Changed("ids")
+	changedID := cmd.Flags().Lookup("id") != nil && cmd.Flags().Changed("id")
+	hasPos := len(args) > 0
+
+	if changedJSON && (changedIDs || changedID || hasPos) {
+		return nil, false, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("cannot combine --%s with --id, --ids, or positional selectors", propFlag)).
+			WithCommitState(errs.CommitNotCommitted)
+	}
+	if changedJSON {
+		parsed, err := decodeJSONValueWithNumbers([]byte(b.selectorsJSON))
+		if err != nil {
+			return nil, false, errs.Wrap(errs.CodeInvalidArgument, fmt.Sprintf("invalid JSON for --%s", propFlag), err).
+				WithCommitState(errs.CommitNotCommitted)
+		}
+		return parsed, true, nil
+	}
+	if !changedIDs && !changedID && !hasPos {
+		return nil, false, nil
+	}
+	rawList := make([]string, 0, len(b.selectorsIDs)+len(b.selectorsID)+len(args))
+	rawList = append(rawList, b.selectorsIDs...)
+	rawList = append(rawList, b.selectorsID...)
+	rawList = append(rawList, args...)
+	out := make([]op.Selector, 0, len(rawList))
+	for _, raw := range rawList {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		sel, err := op.ParseSelectorCLI(trimmed)
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, sel)
+	}
+	return out, true, nil
 }
 
 func (b *schemaFlagBinder) resolveScope(cmd *cobra.Command) (any, bool, error) {
@@ -808,6 +923,10 @@ func isSelectorSchema(s *jsonschema.Schema) bool {
 		}
 	}
 	return true
+}
+
+func isSelectorArraySchema(s *jsonschema.Schema) bool {
+	return s != nil && primarySchemaType(s) == "array" && isSelectorSchema(s.Items)
 }
 
 func isScopeSchema(s *jsonschema.Schema) bool {

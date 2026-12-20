@@ -965,3 +965,206 @@ func TestCLIBackupRestoreLibraryDirIsPayloadWithRunningDaemon(t *testing.T) {
 		t.Fatalf("daemon received %q, want the fresh library dir payload", got)
 	}
 }
+
+func TestCLIAuditUX_SearchAliasSelectorsTablesAndAllLibraries(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	var lastOp string
+	var lastCaller op.Caller
+	var lastPayload map[string]any
+	inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+		lastOp = name
+		lastCaller = caller
+		lastPayload = nil
+		_ = json.Unmarshal(raw, &lastPayload)
+		switch name {
+		case "library.list":
+			return []byte(`{"libraries":[{"id":"lib-1","name":"default","current":true,"available":true,"paperCount":10},{"id":"lib-2","name":"top-conferences","current":false,"available":true,"paperCount":156773}]}`), nil
+		case "paper.search":
+			if caller.LibraryID == "lib-1" {
+				return []byte(`{"data":[{"paperId":"p1","title":"Default Paper","score":0.5}],"total":1}`), nil
+			}
+			if caller.LibraryID == "lib-2" {
+				return []byte(`{"data":[{"paperId":"p2","title":"Top Conf Paper","score":0.9}],"total":42}`), nil
+			}
+			if m, _ := lastPayload["mode"].(string); m == "forest" {
+				return []byte(`{"data":[],"forest":[{"paperId":"p2","title":"Top Conf Paper","score":0.9,"nodes":[{"id":"s0001","level":1,"kind":"section","pages":[1,2],"title":"1 Intro","score":0.8,"tokens":200}]}],"total":1}`), nil
+			}
+			return []byte(`{"data":[{"paperId":"p1","title":"Matched Paper","year":2025,"venue":"NeurIPS","score":0.95}],"total":1}`), nil
+		case "search.suggest":
+			return []byte(`{"items":[{"kind":"tag","label":"diffusion","query":"tag:diffusion"}]}`), nil
+		case "paper.outline":
+			return []byte(`{"paperId":"p1","title":"Sample Paper","attachments":[{"attachmentId":"a1","role":"main","status":"ok","pageCount":8,"nodes":[{"id":"s0001","level":1,"kind":"section","pages":[1,2],"title":"1 Intro","tokens":300}]}]}`), nil
+		case "paper.get-content":
+			return []byte(`{"paperId":"p1","attachmentId":"a1","hash":"abcd1234","text":"Hello world","tokens":2,"pages":[1,1]}`), nil
+		case "paper.grep":
+			return []byte(`{"matches":[{"paperId":"p1","section":"1 Intro","line":4,"text":"residual quantization"}],"scannedPapers":1}`), nil
+		default:
+			return []byte(`{}`), nil
+		}
+	})
+
+	runCLI := func(args ...string) (int, string, string) {
+		var stdout, stderr bytes.Buffer
+		code := cli.Run(context.Background(), cli.Options{
+			Registry: reg,
+			Invoker:  inv,
+			Stdout:   &stdout,
+			Stderr:   &stderr,
+			Version:  "0.2.1",
+		}, args)
+		return code, stdout.String(), stderr.String()
+	}
+
+	// 1. Top-level `armari search "diffusion forcing"` routes to paper.search.
+	code, out, errOut := runCLI("search", "diffusion forcing", "--limit", "5")
+	if code != 0 || lastOp != "paper.search" || lastPayload["query"] != "diffusion forcing" {
+		t.Fatalf("top-level search: code=%d op=%q payload=%v out=%q err=%q", code, lastOp, lastPayload, out, errOut)
+	}
+	if !strings.Contains(out, "Matched Paper") || !strings.Contains(out, "p1") {
+		t.Fatalf("paper search human table missing paperId/title: %s", out)
+	}
+
+	// 2. `armari search suggest` still routes to search.suggest subcommand.
+	code, out, errOut = runCLI("search", "suggest", "--prefix", "diff")
+	if code != 0 || lastOp != "search.suggest" || !strings.Contains(out, "tag:diffusion") {
+		t.Fatalf("search suggest: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+
+	// 3. `armari paper search` accepts positional query and rejects conflict with --query.
+	code, _, errOut = runCLI("paper", "search", "neural", "codec")
+	if code != 0 || lastPayload["query"] != "neural codec" {
+		t.Fatalf("paper search positional multi-word: code=%d payload=%v err=%q", code, lastPayload, errOut)
+	}
+	code, _, _ = runCLI("paper", "search", "neural", "--query", "codec")
+	if code != 2 {
+		t.Fatalf("positional + --query conflict expected exit 2, got %d", code)
+	}
+
+	// 4. `armari paper search` does NOT expose --clear (EffectRead).
+	code, _, _ = runCLI("paper", "search", "neural", "--clear", "semantic")
+	if code != 2 {
+		t.Fatalf("expected --clear rejected on read-only paper.search, got code=%d", code)
+	}
+
+	// 5. `armari search --all-libraries` merges libraries by score and tags library column.
+	code, out, errOut = runCLI("search", "diffusion", "--all-libraries", "--json")
+	if code != 0 {
+		t.Fatalf("--all-libraries failed: code=%d err=%q", code, errOut)
+	}
+	var merged struct {
+		Data  []map[string]any `json:"data"`
+		Total int              `json:"total"`
+	}
+	if err := json.Unmarshal([]byte(out), &merged); err != nil || merged.Total != 43 || len(merged.Data) != 2 {
+		t.Fatalf("--all-libraries JSON = %s err=%v", out, err)
+	}
+	if merged.Data[0]["paperId"] != "p2" || merged.Data[0]["library"] != "top-conferences" {
+		t.Fatalf("--all-libraries ordering/annotation wrong: %+v", merged.Data)
+	}
+	code, _, _ = runCLI("search", "diffusion", "--all-libraries", "-L", "default")
+	if code != 2 {
+		t.Fatalf("--all-libraries with -L expected exit 2, got %d", code)
+	}
+
+	// 6. Unified selector flags (--id, positional @key, and backward-compatible --paper JSON) on paper outline & get-content.
+	code, out, errOut = runCLI("paper", "outline", "--id", "p1")
+	if code != 0 || lastOp != "paper.outline" || !strings.Contains(out, "1 Intro") {
+		t.Fatalf("paper outline --id: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+	if pObj, _ := lastPayload["paper"].(map[string]any); pObj["id"] != "p1" {
+		t.Fatalf("paper outline --id payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "get-content", "@smith2025", "--pages", "1")
+	if code != 0 || lastOp != "paper.get-content" {
+		t.Fatalf("paper get-content positional @key: code=%d op=%q err=%q", code, lastOp, errOut)
+	}
+	if pObj, _ := lastPayload["paper"].(map[string]any); pObj["citationKey"] != "smith2025" {
+		t.Fatalf("paper get-content @key payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "outline", "--paper", `{"id":"p1"}`)
+	if code != 0 {
+		t.Fatalf("paper outline legacy --paper JSON: code=%d err=%q", code, errOut)
+	}
+
+	// 7. Unified multi-selector flags on paper grep (--id, --ids, positional, legacy --papers).
+	code, out, errOut = runCLI("paper", "grep", "p1", "@smith2025", "--query", "residual")
+	if code != 0 || lastOp != "paper.grep" || !strings.Contains(out, "residual quantization") {
+		t.Fatalf("paper grep positional: code=%d op=%q out=%q err=%q", code, lastOp, out, errOut)
+	}
+	if arr, _ := lastPayload["papers"].([]any); len(arr) != 2 {
+		t.Fatalf("paper grep positional payload = %+v", lastPayload)
+	}
+	code, _, errOut = runCLI("paper", "grep", "--id", "p1", "--query", "residual")
+	if code != 0 {
+		t.Fatalf("paper grep --id: code=%d err=%q", code, errOut)
+	}
+
+	// 8. Human table output for library list and forest mode (no opaque "[N items]").
+	code, out, errOut = runCLI("library", "list")
+	if code != 0 || !strings.Contains(out, "top-conferences") || !strings.Contains(out, "156773") || strings.Contains(out, "[2 items]") {
+		t.Fatalf("library list human table unexpected: code=%d out=%q err=%q", code, out, errOut)
+	}
+	code, out, errOut = runCLI("paper", "search", "diffusion", "--mode", "forest")
+	if code != 0 || !strings.Contains(out, "Top Conf Paper") || !strings.Contains(out, "1 Intro") {
+		t.Fatalf("paper search forest human output unexpected: code=%d out=%q err=%q", code, out, errOut)
+	}
+	_ = lastCaller
+}
+
+func TestCLIDaemonInvoker_UnknownOpOnMismatchedDesktopReturnsUnsupported(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+	rtDir := t.TempDir()
+	srv, err := daemon.NewServer(daemon.ServerOptions{
+		RuntimeDir:          rtDir,
+		Version:             "0.1.5",
+		Role:                daemon.RoleDesktop,
+		DrainLinger:         -1,
+		DisableFollowBinary: true,
+		ReadyCheck:          func(context.Context) error { return nil },
+		Invoker: daemon.InvokerFunc(func(_ context.Context, _ daemon.Caller, name string, _ []byte) ([]byte, error) {
+			if name == "library.list" {
+				return []byte(`{"libraries":[{"id":"lib-1","name":"default","current":true,"available":true}]}`), nil
+			}
+			return nil, errs.New(errs.CodeNotFound, "unknown operation \""+name+"\"")
+		}),
+	})
+	if err != nil {
+		t.Fatalf("NewServer: %v", err)
+	}
+	if err := srv.Start(context.Background()); err != nil {
+		t.Fatalf("srv.Start: %v", err)
+	}
+	t.Cleanup(func() { _ = srv.Stop(context.Background()) })
+
+	// 1. Supported read-only op (library.list) succeeds against older RoleDesktop with stderr warning.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", rtDir, "library", "list"})
+	if code != 0 || !strings.Contains(stdout.String(), "default") || !strings.Contains(stderr.String(), "read-only compatibility mode") {
+		t.Fatalf("library list across desktop version: code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+
+	// 2. Unsupported read-only op (paper.outline) translates unknown-op notFound to unsupported upgrade hint.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Version:  "0.2.1",
+	}, []string{"--runtime-dir", rtDir, "paper", "outline", "--id", "p1"})
+	if code != 2 || !strings.Contains(stderr.String(), "not supported by desktop daemon 0.1.5") {
+		t.Fatalf("unknown op across desktop version: code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+}
