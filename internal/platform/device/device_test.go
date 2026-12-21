@@ -971,3 +971,68 @@ func TestDenyOutboundIsAtomicIdempotentAndNeverApproves(t *testing.T) {
 		t.Fatalf("bad url err = %v, want ErrInvalidArgument", err)
 	}
 }
+
+func TestRenameLibrary(t *testing.T) {
+	ctx := context.Background()
+	dev, err := Open(ctx, t.TempDir(), Options{})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer dev.Close()
+	a, err := dev.RegisterLibrary(ctx, RegisterLibraryInput{
+		Name:          "default",
+		LibraryUUID:   "uuid-a",
+		DBPath:        filepath.Join(t.TempDir(), "a.db"),
+		AttachmentDir: filepath.Join(t.TempDir(), "att-a"),
+	})
+	if err != nil {
+		t.Fatalf("RegisterLibrary a: %v", err)
+	}
+	b, err := dev.RegisterLibrary(ctx, RegisterLibraryInput{
+		Name:          "research",
+		LibraryUUID:   "uuid-b",
+		DBPath:        filepath.Join(t.TempDir(), "b.db"),
+		AttachmentDir: filepath.Join(t.TempDir(), "att-b"),
+	})
+	if err != nil {
+		t.Fatalf("RegisterLibrary b: %v", err)
+	}
+
+	rev0, _ := dev.PolicyRevision(ctx)
+	renamed, err := dev.RenameLibrary(ctx, b.ID, "papers")
+	if err != nil {
+		t.Fatalf("RenameLibrary: %v", err)
+	}
+	if renamed.Name != "papers" || renamed.ID != b.ID {
+		t.Fatalf("renamed = %+v", renamed)
+	}
+	rev1, _ := dev.PolicyRevision(ctx)
+	if rev1 <= rev0 {
+		t.Fatalf("policy revision did not advance: %d -> %d", rev0, rev1)
+	}
+
+	// No-op rename to current name succeeds without bumping policy revision.
+	same, err := dev.RenameLibrary(ctx, b.ID, "papers")
+	if err != nil || same.Name != "papers" {
+		t.Fatalf("idempotent rename = (%+v, %v)", same, err)
+	}
+	if rev2, _ := dev.PolicyRevision(ctx); rev2 != rev1 {
+		t.Fatalf("no-op rename bumped revision: %d -> %d", rev1, rev2)
+	}
+
+	// Duplicate name is rejected.
+	if _, err := dev.RenameLibrary(ctx, b.ID, a.Name); !errors.Is(err, ErrAlreadyExists) {
+		t.Fatalf("duplicate rename err = %v, want ErrAlreadyExists", err)
+	}
+	// Renaming to another binding's ID or LibraryUUID is rejected so IDs cannot be hijacked.
+	if _, err := dev.RenameLibrary(ctx, b.ID, a.ID); !errors.Is(err, ErrAlreadyExists) {
+		t.Fatalf("rename to sibling ID err = %v, want ErrAlreadyExists", err)
+	}
+	if _, err := dev.RenameLibrary(ctx, b.ID, a.LibraryUUID); !errors.Is(err, ErrAlreadyExists) {
+		t.Fatalf("rename to sibling UUID err = %v, want ErrAlreadyExists", err)
+	}
+	// Unknown ID returns ErrNotFound.
+	if _, err := dev.RenameLibrary(ctx, "missing", "other"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing id err = %v, want ErrNotFound", err)
+	}
+}

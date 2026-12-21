@@ -21,11 +21,13 @@ type LibraryMover interface {
 type LibraryDeps struct {
 	CommonDeps
 	Mover LibraryMover
-	// Catalog and Switcher back library.list and library.switch. The resident
-	// host supplies them after wire has built the rest of the deps; both may be
-	// nil (contract-only registries), in which case those ops report unavailable.
+	// Catalog, Switcher and Manager back library.list, library.switch,
+	// library.rename and library.delete. The resident host supplies them after
+	// wire has built the rest of the deps; they may be nil (contract-only
+	// registries), in which case those ops report unavailable.
 	Catalog     LibraryCatalog
 	Switcher    LibrarySwitcher
+	Manager     LibraryManager
 	memReceipts *memReceiptStore
 }
 

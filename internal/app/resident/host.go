@@ -50,6 +50,7 @@ type HostOptions struct {
 	OnFamilyRevoked  func(familyID string)
 	OnPasskeyRevoked func(passkeyID string)
 	OnLibraryOpened  func()
+	OnLibraryDeleted func(libraryID string)
 	AllowNetworkFS   bool
 	Headless         bool
 	StartRuntime     bool
@@ -86,6 +87,12 @@ type HostOptions struct {
 	// LibrarySwitcher backs the desktop-only library.switch op; nil on
 	// headless hosts, where the op reports unavailable.
 	LibrarySwitcher ops.LibrarySwitcher
+
+	// OnBeforeLibraryDelete is called before DeleteLibrary closes deletingID.
+	// The desktop runtime uses it to reject external deletion of the displayed
+	// library, or (when callerIsDesktop is true and !dryRun) switch away from
+	// deletingID to fallbackID and return the resulting active library ID.
+	OnBeforeLibraryDelete func(ctx context.Context, deletingID, fallbackID string, callerIsDesktop, dryRun bool) (string, error)
 }
 
 // Host manages the set of bound libraries open inside a resident process.
@@ -98,6 +105,7 @@ type Host struct {
 	devStore      *device.Store
 
 	mu         sync.Mutex
+	manageMu   sync.Mutex
 	byID       map[string]*Library
 	defaultLib *Library
 	schemaReg  *op.Registry
@@ -107,6 +115,9 @@ type Host struct {
 	// stay out of byID so the rest of the host keeps serving; Resolve retries
 	// the open lazily so a remounted library recovers without a restart.
 	skipped map[string]skippedLibrary
+	// deleting tracks binding IDs currently being torn down by DeleteLibrary so
+	// concurrent Resolve, Catalog and SwitchLibrary calls cannot reopen them.
+	deleting map[string]struct{}
 	// needsSetup is true while the host runs without any library, waiting for
 	// the first-run wizard (HostOptions.FirstRun).
 	needsSetup bool
@@ -154,6 +165,7 @@ func NewHost(ctx context.Context, dataDir, defaultLibDir, version string, opts H
 		opts:          opts,
 		byID:          make(map[string]*Library),
 		skipped:       make(map[string]skippedLibrary),
+		deleting:      make(map[string]struct{}),
 	}
 
 	devPath := filepath.Join(dataDir, device.DBFileName)
@@ -410,10 +422,11 @@ func (h *Host) openLibraryAt(ctx context.Context, id, name, dbDir, dbFile, attDi
 		OnPasskeyRevoked: h.opts.OnPasskeyRevoked,
 	})
 	if err == nil {
-		// library.list / library.switch need host-wide state no single
-		// container has.
+		// library.list / library.switch / library.rename / library.delete need
+		// host-wide state no single container has.
 		opsDeps.Library.Catalog = hostLibraryCatalog{h}
 		opsDeps.Library.Switcher = h.opts.LibrarySwitcher
+		opsDeps.Library.Manager = hostLibraryManager{h}
 		if opsDeps.Library.Mover != nil {
 			opsDeps.Library.Mover = hostLibraryMover{
 				h:     h,
@@ -489,8 +502,15 @@ func (h *Host) LookupBinding(ctx context.Context, selector string) (device.Libra
 		return device.LibraryBinding{}, errs.Wrap(errs.CodeUnavailable, "lookup library binding", err)
 	}
 	var uuidMatches []device.LibraryBinding
+	// Exact binding ID always wins over name so a library named after another
+	// binding's ID can never hijack resolution or authorization.
 	for _, b := range libs {
-		if b.ID == sel || b.Name == sel {
+		if b.ID == sel {
+			return b, nil
+		}
+	}
+	for _, b := range libs {
+		if b.Name == sel {
 			return b, nil
 		}
 		if b.LibraryUUID != "" && b.LibraryUUID == sel {
@@ -584,6 +604,24 @@ func (h *Host) Resolve(ctx context.Context, selector string) (*Library, error) {
 			if len(names) == 0 {
 				return nil, errs.New(errs.CodeUnavailable, "no bound libraries found")
 			}
+			if len(libs) == 1 {
+				only := libs[0]
+				if _, isDel := h.deleting[only.ID]; isDel {
+					return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", only.Name))
+				}
+				if cached, ok := h.byID[only.ID]; ok {
+					return cached, nil
+				}
+				lib, err := h.openLibraryAt(h.runtimeCtx, only.ID, only.Name, filepath.Dir(only.DBPath), filepath.Base(only.DBPath), only.AttachmentDir)
+				if err != nil {
+					return nil, err
+				}
+				delete(h.skipped, only.ID)
+				h.byID[only.ID] = lib
+				h.refreshSchedSnapLocked()
+				onOpened = h.opts.OnLibraryOpened
+				return lib, nil
+			}
 			return nil, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("no library specified (-L) and no 'default' binding found; available libraries: %s", strings.Join(names, ", ")))
 		}
 		return nil, errs.New(errs.CodeUnavailable, "library backend is not initialized")
@@ -592,6 +630,9 @@ func (h *Host) Resolve(ctx context.Context, selector string) (*Library, error) {
 	b, err := h.LookupBinding(ctx, sel)
 	if err != nil {
 		return nil, err
+	}
+	if _, isDel := h.deleting[b.ID]; isDel {
+		return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", b.Name))
 	}
 
 	if cached, ok := h.byID[b.ID]; ok {

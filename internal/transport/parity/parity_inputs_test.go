@@ -146,6 +146,10 @@ func synthesizeOpInputForHarness(h *parityHarness, entry *op.Operation, samplePa
 		return mustJSON(map[string]any{"targetDir": h.seeded.LibraryDir})
 	case "library.switch":
 		return mustJSON(map[string]any{"library": h.libraryID})
+	case "library.rename":
+		return mustJSON(map[string]any{"library": h.libraryID, "name": "renamed-parity", "dryRun": true})
+	case "library.delete":
+		return mustJSON(map[string]any{"library": "parity-secondary-lib", "dryRun": true})
 	case "setting.apply":
 		return mustJSON(map[string]any{"changes": map[string]any{"ui.theme": "light"}, "expectedRevision": h.cfgRevision, "dryRun": true})
 	case "library-setting.get":

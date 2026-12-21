@@ -81,7 +81,7 @@ export function renderLibrarySwitcher(opts: { switchable: boolean; fallbackLabel
   const state = librariesStore.get();
   const cur = currentLibrary(state);
   const label = cur ? libraryDisplayName(cur, m) : opts.fallbackLabel;
-  const openSettings = () => navigate({ name: "settings", section: "general" });
+  const openSettings = () => navigate({ name: "settings", section: "storage" });
 
   const trigger = (extra: TemplateResult | typeof nothing, onClick: () => void) => html`<button
     type="button"

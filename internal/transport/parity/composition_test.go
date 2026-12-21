@@ -944,6 +944,9 @@ func isAllowedCompositionRootHandlerErr(opName string, coded *errs.Error) bool {
 	// metadata.apply verifies candidateToken issued by an online metadata.candidates lookup.
 	case "metadata.apply":
 		return coded.Code == errs.CodeConflict || coded.Code == errs.CodeInvalidArgument
+	// A single-library composition root refuses to delete its only library.
+	case "library.delete":
+		return coded.Code == errs.CodeConflict
 	default:
 		return false
 	}
@@ -1029,6 +1032,10 @@ func smokeInputForCompositionRoot(t *testing.T, entry *op.Operation, fx composit
 		return must(map[string]any{"targetDir": fx.libraryDir})
 	case "library.switch":
 		return must(map[string]any{"library": fx.libraryID})
+	case "library.rename":
+		return must(map[string]any{"library": fx.libraryID, "name": "renamed-smoke", "dryRun": true})
+	case "library.delete":
+		return must(map[string]any{"library": fx.libraryID, "dryRun": true})
 	case "library-setting.set":
 		return must(map[string]any{"key": "citekey_template", "value": "{author}-{year}", "dryRun": true})
 	case "paper.search":

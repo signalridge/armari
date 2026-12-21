@@ -20169,6 +20169,280 @@ func (msgs Messages) LibSwitchUnavailable() string {
 	return Catalog.Format(msgs.locale, "libSwitchUnavailable", nil)
 }
 
+// LibManageSectionTitle says "Libraries"
+// in the language the app shows.
+//
+// Section title for managing bound libraries in Settings -> Storage.
+func LibManageSectionTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageSectionTitle() })
+}
+
+// LibManageSectionTitle says "Libraries"
+// in the language of msgs.
+//
+// Section title for managing bound libraries in Settings -> Storage.
+func (msgs Messages) LibManageSectionTitle() string {
+	return Catalog.Format(msgs.locale, "libManageSectionTitle", nil)
+}
+
+// LibManageSectionDesc says "Switch, rename, or remove libraries bound on this device."
+// in the language the app shows.
+//
+// Subtitle for the Libraries management section in Settings.
+func LibManageSectionDesc() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageSectionDesc() })
+}
+
+// LibManageSectionDesc says "Switch, rename, or remove libraries bound on this device."
+// in the language of msgs.
+//
+// Subtitle for the Libraries management section in Settings.
+func (msgs Messages) LibManageSectionDesc() string {
+	return Catalog.Format(msgs.locale, "libManageSectionDesc", nil)
+}
+
+// LibManageCurrentBadge says "Current"
+// in the language the app shows.
+//
+// Badge marking the active library in the Libraries management list.
+func LibManageCurrentBadge() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageCurrentBadge() })
+}
+
+// LibManageCurrentBadge says "Current"
+// in the language of msgs.
+//
+// Badge marking the active library in the Libraries management list.
+func (msgs Messages) LibManageCurrentBadge() string {
+	return Catalog.Format(msgs.locale, "libManageCurrentBadge", nil)
+}
+
+// LibManageSwitchBtn says "Switch"
+// in the language the app shows.
+//
+// Button label to switch to another bound library.
+func LibManageSwitchBtn() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageSwitchBtn() })
+}
+
+// LibManageSwitchBtn says "Switch"
+// in the language of msgs.
+//
+// Button label to switch to another bound library.
+func (msgs Messages) LibManageSwitchBtn() string {
+	return Catalog.Format(msgs.locale, "libManageSwitchBtn", nil)
+}
+
+// LibManageRenameBtn says "Rename"
+// in the language the app shows.
+//
+// Button label to rename a bound library.
+func LibManageRenameBtn() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageRenameBtn() })
+}
+
+// LibManageRenameBtn says "Rename"
+// in the language of msgs.
+//
+// Button label to rename a bound library.
+func (msgs Messages) LibManageRenameBtn() string {
+	return Catalog.Format(msgs.locale, "libManageRenameBtn", nil)
+}
+
+// LibManageDeleteBtn says "Delete"
+// in the language the app shows.
+//
+// Button label to delete a bound library.
+func LibManageDeleteBtn() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageDeleteBtn() })
+}
+
+// LibManageDeleteBtn says "Delete"
+// in the language of msgs.
+//
+// Button label to delete a bound library.
+func (msgs Messages) LibManageDeleteBtn() string {
+	return Catalog.Format(msgs.locale, "libManageDeleteBtn", nil)
+}
+
+// LibManageCannotDeleteLastTitle says "At least one library must remain on this device."
+// in the language the app shows.
+//
+// Tooltip shown when delete is disabled because only one library exists.
+func LibManageCannotDeleteLastTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LibManageCannotDeleteLastTitle() })
+}
+
+// LibManageCannotDeleteLastTitle says "At least one library must remain on this device."
+// in the language of msgs.
+//
+// Tooltip shown when delete is disabled because only one library exists.
+func (msgs Messages) LibManageCannotDeleteLastTitle() string {
+	return Catalog.Format(msgs.locale, "libManageCannotDeleteLastTitle", nil)
+}
+
+// LibRenameDialogTitle says "Rename library"
+// in the language the app shows.
+//
+// Title of the dialog to rename a bound library.
+func LibRenameDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LibRenameDialogTitle() })
+}
+
+// LibRenameDialogTitle says "Rename library"
+// in the language of msgs.
+//
+// Title of the dialog to rename a bound library.
+func (msgs Messages) LibRenameDialogTitle() string {
+	return Catalog.Format(msgs.locale, "libRenameDialogTitle", nil)
+}
+
+// LibRenameNameLabel says "Library name"
+// in the language the app shows.
+//
+// Input label for the new library name.
+func LibRenameNameLabel() string {
+	return i18n.Say(func(l string) string { return In(l).LibRenameNameLabel() })
+}
+
+// LibRenameNameLabel says "Library name"
+// in the language of msgs.
+//
+// Input label for the new library name.
+func (msgs Messages) LibRenameNameLabel() string {
+	return Catalog.Format(msgs.locale, "libRenameNameLabel", nil)
+}
+
+// LibRenameNamePlaceholder says "Enter a unique library name"
+// in the language the app shows.
+//
+// Placeholder text for the new library name input.
+func LibRenameNamePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).LibRenameNamePlaceholder() })
+}
+
+// LibRenameNamePlaceholder says "Enter a unique library name"
+// in the language of msgs.
+//
+// Placeholder text for the new library name input.
+func (msgs Messages) LibRenameNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "libRenameNamePlaceholder", nil)
+}
+
+// LibRenameSuccessToast says "Library renamed to {name}."
+// in the language the app shows.
+//
+// Toast shown after renaming a library.
+func LibRenameSuccessToast(name string) string {
+	return i18n.Say(func(l string) string { return In(l).LibRenameSuccessToast(name) })
+}
+
+// LibRenameSuccessToast says "Library renamed to {name}."
+// in the language of msgs.
+//
+// Toast shown after renaming a library.
+func (msgs Messages) LibRenameSuccessToast(name string) string {
+	return Catalog.Format(msgs.locale, "libRenameSuccessToast", map[string]any{"name": name})
+}
+
+// LibDeleteDialogTitle says "Delete library"
+// in the language the app shows.
+//
+// Title of the confirmation dialog to delete a library.
+func LibDeleteDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LibDeleteDialogTitle() })
+}
+
+// LibDeleteDialogTitle says "Delete library"
+// in the language of msgs.
+//
+// Title of the confirmation dialog to delete a library.
+func (msgs Messages) LibDeleteDialogTitle() string {
+	return Catalog.Format(msgs.locale, "libDeleteDialogTitle", nil)
+}
+
+// LibDeleteUnbindDesc says "Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local file…"
+// in the language the app shows.
+//
+// Explanation of default unbind behavior in the delete library dialog.
+func LibDeleteUnbindDesc(name string) string {
+	return i18n.Say(func(l string) string { return In(l).LibDeleteUnbindDesc(name) })
+}
+
+// LibDeleteUnbindDesc says "Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local file…"
+// in the language of msgs.
+//
+// Explanation of default unbind behavior in the delete library dialog.
+func (msgs Messages) LibDeleteUnbindDesc(name string) string {
+	return Catalog.Format(msgs.locale, "libDeleteUnbindDesc", map[string]any{"name": name})
+}
+
+// LibDeletePurgeToggle says "Also permanently delete local database and PDF files"
+// in the language the app shows.
+//
+// Toggle label to also delete the library's SQLite database and attachment
+// folder from disk.
+func LibDeletePurgeToggle() string {
+	return i18n.Say(func(l string) string { return In(l).LibDeletePurgeToggle() })
+}
+
+// LibDeletePurgeToggle says "Also permanently delete local database and PDF files"
+// in the language of msgs.
+//
+// Toggle label to also delete the library's SQLite database and attachment
+// folder from disk.
+func (msgs Messages) LibDeletePurgeToggle() string {
+	return Catalog.Format(msgs.locale, "libDeletePurgeToggle", nil)
+}
+
+// LibDeletePurgeWarning says "This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone."
+// in the language the app shows.
+//
+// Danger warning shown when permanent local file deletion is toggled on.
+func LibDeletePurgeWarning(path string) string {
+	return i18n.Say(func(l string) string { return In(l).LibDeletePurgeWarning(path) })
+}
+
+// LibDeletePurgeWarning says "This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone."
+// in the language of msgs.
+//
+// Danger warning shown when permanent local file deletion is toggled on.
+func (msgs Messages) LibDeletePurgeWarning(path string) string {
+	return Catalog.Format(msgs.locale, "libDeletePurgeWarning", map[string]any{"path": path})
+}
+
+// LibDeleteSuccessToast says "Library “{name}” removed."
+// in the language the app shows.
+//
+// Toast shown after unbinding a library.
+func LibDeleteSuccessToast(name string) string {
+	return i18n.Say(func(l string) string { return In(l).LibDeleteSuccessToast(name) })
+}
+
+// LibDeleteSuccessToast says "Library “{name}” removed."
+// in the language of msgs.
+//
+// Toast shown after unbinding a library.
+func (msgs Messages) LibDeleteSuccessToast(name string) string {
+	return Catalog.Format(msgs.locale, "libDeleteSuccessToast", map[string]any{"name": name})
+}
+
+// LibDeletePurgedSuccessToast says "Library “{name}” and its local files were deleted."
+// in the language the app shows.
+//
+// Toast shown after deleting a library together with its local files.
+func LibDeletePurgedSuccessToast(name string) string {
+	return i18n.Say(func(l string) string { return In(l).LibDeletePurgedSuccessToast(name) })
+}
+
+// LibDeletePurgedSuccessToast says "Library “{name}” and its local files were deleted."
+// in the language of msgs.
+//
+// Toast shown after deleting a library together with its local files.
+func (msgs Messages) LibDeletePurgedSuccessToast(name string) string {
+	return Catalog.Format(msgs.locale, "libDeletePurgedSuccessToast", map[string]any{"name": name})
+}
+
 // DetailNoAuthors says "No authors"
 // in the language the app shows.
 //

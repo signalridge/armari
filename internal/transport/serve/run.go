@@ -577,11 +577,15 @@ func Run(ctx context.Context, contractReg *op.Registry, global *cli.GlobalFlags,
 					}
 				},
 				OnLibraryOpened: srv.NotifyExternalChanged,
-				AllowNetworkFS:  opts.AllowNetworkFS,
-				Headless:        true,
-				StartRuntime:    true,
-				AppNotices:      opts.AppNotices,
-				Logger:          srvLogger.Slog(),
+				OnLibraryDeleted: func(libID string) {
+					revHub.CancelLibrary(libID)
+					bus.Publish(event.DomainConfig)
+				},
+				AllowNetworkFS: opts.AllowNetworkFS,
+				Headless:       true,
+				StartRuntime:   true,
+				AppNotices:     opts.AppNotices,
+				Logger:         srvLogger.Slog(),
 			})
 			if lerr != nil {
 				return lerr

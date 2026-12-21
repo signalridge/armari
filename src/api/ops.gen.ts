@@ -1703,6 +1703,23 @@ export interface LLMTestResult {
   error?: string;
 }
 
+export interface LibraryDeleteIn {
+  requestId?: string;
+  dryRun?: boolean;
+  library: string;
+  purgeFiles?: boolean;
+}
+
+export interface LibraryDeleteOut {
+  deleted: boolean;
+  libraryId: string;
+  name: string;
+  activeLibraryId?: string;
+  purgedFiles: boolean;
+  dryRun?: boolean;
+  changes?: DryRunChange[];
+}
+
 export interface LibraryItemView {
   id: string;
   name: string;
@@ -1733,6 +1750,21 @@ export interface LibraryMoveOut {
   libraryDir: string;
   movedFiles: boolean;
   warning?: string;
+}
+
+export interface LibraryRenameIn {
+  requestId?: string;
+  dryRun?: boolean;
+  library: string;
+  name: string;
+}
+
+export interface LibraryRenameOut {
+  libraryId: string;
+  previousName: string;
+  name: string;
+  dryRun?: boolean;
+  changes?: DryRunChange[];
 }
 
 export interface LibrarySettingGetIn {
@@ -4009,8 +4041,10 @@ export type OpName =
   | 'job.wait'
   | 'library-setting.get'
   | 'library-setting.set'
+  | 'library.delete'
   | 'library.list'
   | 'library.move'
+  | 'library.rename'
   | 'library.switch'
   | 'llm.test'
   | 'locale.get'
@@ -4486,6 +4520,10 @@ export interface OpContracts {
     in: LibrarySettingSetIn;
     out: LibrarySettingSetOut;
   };
+  'library.delete': {
+    in: LibraryDeleteIn;
+    out: LibraryDeleteOut;
+  };
   'library.list': {
     in: LibraryListIn;
     out: LibraryListOut;
@@ -4493,6 +4531,10 @@ export interface OpContracts {
   'library.move': {
     in: LibraryMoveIn;
     out: LibraryMoveOut;
+  };
+  'library.rename': {
+    in: LibraryRenameIn;
+    out: LibraryRenameOut;
   };
   'library.switch': {
     in: LibrarySwitchIn;
@@ -5965,6 +6007,18 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'localOnly' },
     },
   },
+  'library.delete': {
+    name: 'library.delete',
+    effect: 'write',
+    dryRun: true,
+    idempotent: true,
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'off', reason: 'security' },
+      desktop: { mode: 'on' },
+      http: { mode: 'off', reason: 'security' },
+    },
+  },
   'library.list': {
     name: 'library.list',
     effect: 'read',
@@ -5984,6 +6038,18 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       mcp: { mode: 'off', reason: 'cliOnly' },
       desktop: { mode: 'off', reason: 'cliOnly' },
       http: { mode: 'off', reason: 'cliOnly' },
+    },
+  },
+  'library.rename': {
+    name: 'library.rename',
+    effect: 'write',
+    dryRun: true,
+    idempotent: true,
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'off', reason: 'security' },
+      desktop: { mode: 'on' },
+      http: { mode: 'off', reason: 'security' },
     },
   },
   'library.switch': {
@@ -7382,8 +7448,10 @@ export interface OpClient {
     readonly wait: (input: OpContracts['job.wait']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['job.wait']['out']>;
   };
   readonly library: {
+    readonly delete: (input: OpContracts['library.delete']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['library.delete']['out']>;
     readonly list: (input: OpContracts['library.list']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['library.list']['out']>;
     readonly move: (input: OpContracts['library.move']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['library.move']['out']>;
+    readonly rename: (input: OpContracts['library.rename']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['library.rename']['out']>;
     readonly switch: (input: OpContracts['library.switch']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['library.switch']['out']>;
   };
   readonly librarySetting: {
@@ -7691,8 +7759,10 @@ function attachOpNamespaces(invoke: OpClient['invoke'], subscribeEvents: OpClien
       wait: (input, opts) => invoke('job.wait', input, opts),
     },
     library: {
+      delete: (input, opts) => invoke('library.delete', input, opts),
       list: (input, opts) => invoke('library.list', input, opts),
       move: (input, opts) => invoke('library.move', input, opts),
+      rename: (input, opts) => invoke('library.rename', input, opts),
       switch: (input, opts) => invoke('library.switch', input, opts),
     },
     librarySetting: {

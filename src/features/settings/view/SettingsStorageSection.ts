@@ -19,6 +19,12 @@ import { registerLibraryScopedReset, registerRouteLeaveReset } from "../../../sh
 import { registerModalOverlay } from "../../../ui/overlay";
 import { backupStore } from "../state/backup";
 import { closeRestoreConfirm, isRestoreConfirmOpen, renderBackupSection } from "./SettingsBackupSection";
+import {
+  closeLibraryManageDialog,
+  isLibraryManageDialogOpen,
+  renderLibrariesSection,
+  resetLibraryManageDrafts,
+} from "./SettingsLibrariesSection";
 
 let bibCollectionId = "";
 let bibTargetPath = "";
@@ -28,13 +34,14 @@ let confirmRebuildDerivedOpen = false;
 let rebuildDerivedSubmitting = false;
 
 export function isStorageRebuildConfirmOpen(): boolean {
-  return confirmRebuildDerivedOpen || isRestoreConfirmOpen();
+  return confirmRebuildDerivedOpen || isRestoreConfirmOpen() || isLibraryManageDialogOpen();
 }
 
 export function closeStorageRebuildConfirm(): void {
   if (rebuildDerivedSubmitting) return;
   confirmRebuildDerivedOpen = false;
   closeRestoreConfirm();
+  closeLibraryManageDialog();
 }
 
 export function resetStorageSectionDrafts(): void {
@@ -45,6 +52,7 @@ export function resetStorageSectionDrafts(): void {
   confirmRebuildDerivedOpen = false;
   rebuildDerivedSubmitting = false;
   closeRestoreConfirm();
+  resetLibraryManageDrafts();
 }
 
 registerRouteLeaveReset("settings", resetStorageSectionDrafts);
@@ -64,6 +72,8 @@ export function renderStorageSection(onRefresh?: () => void): TemplateResult {
     : m.headlessWebSummary();
 
   return html`
+    ${renderLibrariesSection(() => onRefresh?.())}
+
     ${section({
       ariaLabel: m.settingsNavStorage(),
       children: card({
