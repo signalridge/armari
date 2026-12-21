@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/signalridge/armari/compare/v0.2.1...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* **library:** add library rename and delete management ([#11](https://github.com/signalridge/armari/issues/11)) ([47600bf](https://github.com/signalridge/armari/commit/47600bf5dba95f6ddac037670b51930fd4160c97))
+
 ## [0.2.1](https://github.com/signalridge/armari/compare/v0.2.0...v0.2.1) (2026-12-20)
 
 
