@@ -426,7 +426,14 @@ func (b *schemaFlagBinder) buildPayloadWithMapping(cmd *cobra.Command, args []st
 		} else if mapped, ok := b.clearAliases[toKebabCase(k)]; ok {
 			k = mapped
 		}
+		if k == "dryRun" || k == "requestId" {
+			return nil, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("control field %q cannot be cleared", k)).
+				WithCommitState(errs.CommitNotCommitted)
+		}
 		payload[k] = nil
+	}
+	if global != nil && global.DryRun && b.entry.Spec.DryRun {
+		payload["dryRun"] = true
 	}
 
 	if mapping != nil && mapping.PositionalArgs != "" && !hasNonEmptyFieldValue(payload[mapping.PositionalArgs]) {

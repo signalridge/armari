@@ -106,7 +106,7 @@ func (s *Store) RegisterLibrary(ctx context.Context, in RegisterLibraryInput) (L
 			return err
 		}
 		for _, cur := range existing {
-			if cur.Name == name {
+			if cur.Name == name || cur.ID == name || (cur.LibraryUUID != "" && cur.LibraryUUID == name) {
 				return fmt.Errorf("%w: library name %q", ErrAlreadyExists, name)
 			}
 			sameDB, dbErr := sameFileIdentity(cur.DBPath, canonDB)
@@ -157,7 +157,7 @@ func (s *Store) RegisterLibrary(ctx context.Context, in RegisterLibraryInput) (L
 	return out, nil
 }
 
-// GetLibrary returns a library binding by its ID or unique name.
+// GetLibrary returns a library binding by its ID (checked first) or unique name.
 func (s *Store) GetLibrary(ctx context.Context, idOrName string) (LibraryBinding, error) {
 	if err := s.requireReadable(); err != nil {
 		return LibraryBinding{}, err
@@ -171,8 +171,9 @@ func (s *Store) GetLibrary(ctx context.Context, idOrName string) (LibraryBinding
 		`SELECT id, name, library_uuid, db_path, attachment_dir, network_mode, created_at, updated_at
 		 FROM library_bindings
 		 WHERE id = ? OR name = ?
+		 ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END
 		 LIMIT 1`,
-		key, key,
+		key, key, key,
 	)
 	b, err := scanLibraryBinding(row)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -339,6 +340,67 @@ func (s *Store) UpdateLibraryNetworkModeChecked(ctx context.Context, id string, 
 		return err
 	})
 	return nextRev, err
+}
+
+// RenameLibrary changes the unique name of library id and bumps policy_revision.
+// Renaming to the library's current name is a no-op and returns the existing binding.
+func (s *Store) RenameLibrary(ctx context.Context, id, newName string) (LibraryBinding, error) {
+	if err := s.requireWritable(); err != nil {
+		return LibraryBinding{}, err
+	}
+	id = strings.TrimSpace(id)
+	newName = strings.TrimSpace(newName)
+	if id == "" || newName == "" {
+		return LibraryBinding{}, fmt.Errorf("%w: library id and name are required", ErrInvalidArgument)
+	}
+	now := s.nowMs()
+	var out LibraryBinding
+	err := s.db.WithTx(ctx, func(tx *sql.Tx) error {
+		existing, err := listLibrariesTx(ctx, tx)
+		if err != nil {
+			return err
+		}
+		var target *LibraryBinding
+		for i := range existing {
+			cur := existing[i]
+			if cur.ID == id {
+				copyCur := cur
+				target = &copyCur
+				continue
+			}
+			if cur.Name == newName || cur.ID == newName || (cur.LibraryUUID != "" && cur.LibraryUUID == newName) {
+				return fmt.Errorf("%w: library name %q conflicts with existing library", ErrAlreadyExists, newName)
+			}
+		}
+		if target == nil {
+			return ErrNotFound
+		}
+		if target.Name == newName {
+			out = *target
+			return nil
+		}
+		if _, err := tx.ExecContext(
+			ctx,
+			`UPDATE library_bindings SET name = ?, updated_at = ? WHERE id = ?`,
+			newName, now, id,
+		); err != nil {
+			if isSQLiteConstraint(err) {
+				return fmt.Errorf("%w: %v", ErrAlreadyExists, err)
+			}
+			return fmt.Errorf("device: rename library binding: %w", err)
+		}
+		if _, err := bumpPolicyRevisionTx(ctx, tx); err != nil {
+			return err
+		}
+		target.Name = newName
+		target.UpdatedAt = now
+		out = *target
+		return nil
+	})
+	if err != nil {
+		return LibraryBinding{}, err
+	}
+	return out, nil
 }
 
 // DeleteLibrary removes a library binding and cascades its approvals and tokens.

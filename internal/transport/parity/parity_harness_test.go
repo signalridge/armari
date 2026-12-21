@@ -359,6 +359,7 @@ func newParityHarness(t *testing.T, extraReg func(*op.Registry, *testkit.SeededL
 	}
 	opsDeps.Library.Catalog = parityLibraryCatalog{id: container.LibraryID}
 	opsDeps.Library.Switcher = parityLibrarySwitcher{}
+	opsDeps.Library.Manager = parityLibraryManager{}
 	if err := ops.RegisterAll(reg, opsDeps); err != nil {
 		t.Fatalf("ops.RegisterAll: %v", err)
 	}
@@ -578,14 +579,30 @@ func isSurfaceAllowed(pol op.SurfacePolicy, caller op.Caller) bool {
 	}
 }
 
-// parityLibraryCatalog reports the harness library as the only bound library.
+// parityLibraryCatalog reports the harness library plus a second sibling so
+// library.delete dry-run parity checks can exercise a non-final deletion.
 type parityLibraryCatalog struct{ id string }
 
 func (c parityLibraryCatalog) Libraries(context.Context, bool) ([]ops.LibraryEntry, error) {
-	return []ops.LibraryEntry{{ID: c.id, Name: "default", Available: true, PaperCount: 1}}, nil
+	return []ops.LibraryEntry{
+		{ID: c.id, Name: "default", Available: true, PaperCount: 1},
+		{ID: "parity-secondary-lib", Name: "secondary", Available: true, PaperCount: 0},
+	}, nil
 }
 
 // parityLibrarySwitcher accepts every switch; real switching is covered in the shell package.
 type parityLibrarySwitcher struct{}
 
 func (parityLibrarySwitcher) SwitchLibrary(context.Context, string) error { return nil }
+
+// parityLibraryManager accepts rename/delete in parity harnesses; real host lifecycle
+// is covered in internal/app/resident.
+type parityLibraryManager struct{}
+
+func (parityLibraryManager) RenameLibrary(_ context.Context, sel, name string, _ bool) (ops.LibraryRenameResult, error) {
+	return ops.LibraryRenameResult{ID: sel, PreviousName: "default", Name: name}, nil
+}
+
+func (parityLibraryManager) DeleteLibrary(_ context.Context, sel string, opts ops.LibraryDeleteOptions) (ops.LibraryDeleteResult, error) {
+	return ops.LibraryDeleteResult{DeletedID: sel, DeletedName: "secondary", PurgedFiles: opts.PurgeFiles}, nil
+}

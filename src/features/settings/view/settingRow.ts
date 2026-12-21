@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 
 export interface SettingRowProps {
   /** Omit when the surrounding section heading already names the row. */
-  title?: string;
+  title?: string | TemplateResult;
   description?: string;
   /** Extra classes on the description line (monospace, truncation). */
   descriptionClass?: string;

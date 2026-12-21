@@ -162,11 +162,12 @@ func (d *DesktopRuntime) startResidentHost(ctx context.Context, appVersion strin
 				},
 			}
 		},
-		LibrarySwitcher:   d,
-		Shell:             desktopHostShell{},
-		Clipboard:         clipReader,
-		Locale:            desktopLocaleBackend{},
-		RuntimeOptionsFor: d.runtimeOptionsFor,
+		LibrarySwitcher:       d,
+		OnBeforeLibraryDelete: d.handleBeforeLibraryDelete,
+		Shell:                 desktopHostShell{},
+		Clipboard:             clipReader,
+		Locale:                desktopLocaleBackend{},
+		RuntimeOptionsFor:     d.runtimeOptionsFor,
 	})
 	if err != nil {
 		_ = cfgMgr.Close()
@@ -214,7 +215,18 @@ func defaultDesktopLibrary(ctx context.Context, host *resident.Host) (*resident.
 	if lerr != nil || len(bindings) == 0 {
 		return nil, err
 	}
-	return host.Resolve(ctx, bindings[0].ID)
+	var lastErr error
+	for _, b := range bindings {
+		if lib, rerr := host.Resolve(ctx, b.ID); rerr == nil {
+			return lib, nil
+		} else {
+			lastErr = rerr
+		}
+	}
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return nil, err
 }
 
 func (d *DesktopRuntime) stopResidentHost() error {
@@ -283,6 +295,10 @@ func (d *DesktopRuntime) SwitchLibrary(ctx context.Context, selector string) err
 	// transport's registry always change together against a live host.
 	d.switchMu.Lock()
 	defer d.switchMu.Unlock()
+	return d.switchLibraryLocked(ctx, sel)
+}
+
+func (d *DesktopRuntime) switchLibraryLocked(ctx context.Context, sel string) error {
 	d.mu.Lock()
 	host := d.host
 	bus := d.eventBus
@@ -319,6 +335,51 @@ func (d *DesktopRuntime) SwitchLibrary(ctx context.Context, selector string) err
 		scoped.Publish(event.DomainJob)
 	}
 	return nil
+}
+
+// handleBeforeLibraryDelete runs while deletingID is already marked deleting on
+// the host (so no concurrent switch can re-enter it). Under switchMu it either
+// refuses external deletion of the displayed library (protecting unsaved edits)
+// or switches the desktop cleanly to a live fallback library.
+func (d *DesktopRuntime) handleBeforeLibraryDelete(ctx context.Context, deletingID, fallbackID string, callerIsDesktop, dryRun bool) (string, error) {
+	d.switchMu.Lock()
+	defer d.switchMu.Unlock()
+
+	activeID := d.ActiveLibraryID()
+	if activeID != deletingID {
+		return activeID, nil
+	}
+	if !callerIsDesktop {
+		return "", errs.New(errs.CodeConflict, "cannot delete the library currently open in the desktop app; switch libraries first or delete it from the desktop app").
+			WithCommitState(errs.CommitNotCommitted)
+	}
+	if dryRun {
+		return fallbackID, nil
+	}
+	if strings.TrimSpace(fallbackID) != "" {
+		if err := d.switchLibraryLocked(ctx, fallbackID); err == nil {
+			return fallbackID, nil
+		}
+	}
+	host := d.Host()
+	if host == nil {
+		return "", errs.New(errs.CodeUnavailable, "desktop runtime is not ready").
+			WithCommitState(errs.CommitNotCommitted)
+	}
+	bindings, err := host.Bindings(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, b := range bindings {
+		if b.ID == deletingID || b.ID == fallbackID {
+			continue
+		}
+		if serr := d.switchLibraryLocked(ctx, b.ID); serr == nil {
+			return b.ID, nil
+		}
+	}
+	return "", errs.New(errs.CodeConflict, "cannot delete the active library because no other available library can be opened").
+		WithCommitState(errs.CommitNotCommitted)
 }
 
 // resolveLibrary returns the open library for selector ("" means the stable default library).

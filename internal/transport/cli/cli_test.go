@@ -1312,3 +1312,28 @@ func TestCLIAllLibrariesBudgetAndSearchFlagValidationAndWarnings(t *testing.T) {
 		t.Fatalf("unexpected formatted warnings: %q", stderr.String())
 	}
 }
+
+func TestCLIDryRunCannotBeClearedByFlag(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+	invoked := false
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Version:  "1.0.0-test",
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+		Invoker: cli.InvokerFunc(func(context.Context, op.Caller, string, []byte) ([]byte, error) {
+			invoked = true
+			return []byte(`{}`), nil
+		}),
+	}, []string{"--no-input", "--dry-run", "library", "delete", "second", "--clear", "dryRun"})
+	if code == 0 {
+		t.Fatalf("expected non-zero exit when clearing dryRun, stdout=%s stderr=%s", stdout.String(), stderr.String())
+	}
+	if invoked {
+		t.Fatal("destructive op must never be invoked when --clear dryRun is attempted")
+	}
+}

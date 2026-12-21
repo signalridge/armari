@@ -22,6 +22,9 @@ func (c hostLibraryCatalog) Libraries(ctx context.Context, includePrivate bool) 
 	}
 	out := make([]ops.LibraryEntry, 0, len(bindings))
 	for _, b := range bindings {
+		if c.h.isDeleting(b.ID) {
+			continue
+		}
 		e := ops.LibraryEntry{
 			ID:            b.ID,
 			Name:          b.Name,

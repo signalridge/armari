@@ -5735,6 +5735,99 @@
   "@libSwitchUnavailable": {
     "description": "Short secondary line of a library the app could not open; the technical cause is only in the tooltip."
   },
+  "libManageSectionTitle": "Libraries",
+  "@libManageSectionTitle": {
+    "description": "Section title for managing bound libraries in Settings -> Storage."
+  },
+  "libManageSectionDesc": "Switch, rename, or remove libraries bound on this device.",
+  "@libManageSectionDesc": {
+    "description": "Subtitle for the Libraries management section in Settings."
+  },
+  "libManageCurrentBadge": "Current",
+  "@libManageCurrentBadge": {
+    "description": "Badge marking the active library in the Libraries management list."
+  },
+  "libManageSwitchBtn": "Switch",
+  "@libManageSwitchBtn": {
+    "description": "Button label to switch to another bound library."
+  },
+  "libManageRenameBtn": "Rename",
+  "@libManageRenameBtn": {
+    "description": "Button label to rename a bound library."
+  },
+  "libManageDeleteBtn": "Delete",
+  "@libManageDeleteBtn": {
+    "description": "Button label to delete a bound library."
+  },
+  "libManageCannotDeleteLastTitle": "At least one library must remain on this device.",
+  "@libManageCannotDeleteLastTitle": {
+    "description": "Tooltip shown when delete is disabled because only one library exists."
+  },
+  "libRenameDialogTitle": "Rename library",
+  "@libRenameDialogTitle": {
+    "description": "Title of the dialog to rename a bound library."
+  },
+  "libRenameNameLabel": "Library name",
+  "@libRenameNameLabel": {
+    "description": "Input label for the new library name."
+  },
+  "libRenameNamePlaceholder": "Enter a unique library name",
+  "@libRenameNamePlaceholder": {
+    "description": "Placeholder text for the new library name input."
+  },
+  "libRenameSuccessToast": "Library renamed to {name}.",
+  "@libRenameSuccessToast": {
+    "description": "Toast shown after renaming a library.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libDeleteDialogTitle": "Delete library",
+  "@libDeleteDialogTitle": {
+    "description": "Title of the confirmation dialog to delete a library."
+  },
+  "libDeleteUnbindDesc": "Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local files below.",
+  "@libDeleteUnbindDesc": {
+    "description": "Explanation of default unbind behavior in the delete library dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libDeletePurgeToggle": "Also permanently delete local database and PDF files",
+  "@libDeletePurgeToggle": {
+    "description": "Toggle label to also delete the library's SQLite database and attachment folder from disk."
+  },
+  "libDeletePurgeWarning": "This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone.",
+  "@libDeletePurgeWarning": {
+    "description": "Danger warning shown when permanent local file deletion is toggled on.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "libDeleteSuccessToast": "Library “{name}” removed.",
+  "@libDeleteSuccessToast": {
+    "description": "Toast shown after unbinding a library.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libDeletePurgedSuccessToast": "Library “{name}” and its local files were deleted.",
+  "@libDeletePurgedSuccessToast": {
+    "description": "Toast shown after deleting a library together with its local files.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "detailNoAuthors": "No authors",
   "@detailNoAuthors": {
     "description": "Muted fallback shown when a paper has no listed authors."

@@ -14709,6 +14709,108 @@
       }
     },
     {
+      "name": "library.delete",
+      "description": "Unbind a library from this device and optionally delete its database and attachment files.",
+      "effect": "write",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "off",
+          "reason": "security"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "off",
+          "reason": "security"
+        }
+      },
+      "dryRun": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Idempotency request identifier"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview changes without writing"
+          },
+          "library": {
+            "type": "string",
+            "description": "Target library id or name"
+          },
+          "purgeFiles": {
+            "type": "boolean",
+            "description": "Also delete the library database and attachment directory from disk"
+          }
+        },
+        "required": [
+          "library"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "libraryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "activeLibraryId": {
+            "type": "string"
+          },
+          "purgedFiles": {
+            "type": "boolean"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "target"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "deleted",
+          "libraryId",
+          "name",
+          "purgedFiles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "library.list",
       "description": "List every library bound on this device with its attachment directory, availability, paper count and whether it is the current one.",
       "effect": "read",
@@ -14855,6 +14957,102 @@
           "previousDir",
           "libraryDir",
           "movedFiles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "library.rename",
+      "description": "Rename a bound library on this device without moving its files.",
+      "effect": "write",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "off",
+          "reason": "security"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "off",
+          "reason": "security"
+        }
+      },
+      "dryRun": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Idempotency request identifier"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview changes without writing"
+          },
+          "library": {
+            "type": "string",
+            "description": "Target library id or name"
+          },
+          "name": {
+            "type": "string",
+            "description": "New unique library name"
+          }
+        },
+        "required": [
+          "library",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "libraryId": {
+            "type": "string"
+          },
+          "previousName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "target"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "libraryId",
+          "previousName",
+          "name"
         ],
         "additionalProperties": false
       }

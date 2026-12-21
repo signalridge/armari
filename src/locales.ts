@@ -7498,6 +7498,108 @@ export interface Messages {
    */
   libSwitchUnavailable(): string;
   /**
+   * Section title for managing bound libraries in Settings -> Storage.
+   *
+   * `Libraries`
+   */
+  libManageSectionTitle(): string;
+  /**
+   * Subtitle for the Libraries management section in Settings.
+   *
+   * `Switch, rename, or remove libraries bound on this device.`
+   */
+  libManageSectionDesc(): string;
+  /**
+   * Badge marking the active library in the Libraries management list.
+   *
+   * `Current`
+   */
+  libManageCurrentBadge(): string;
+  /**
+   * Button label to switch to another bound library.
+   *
+   * `Switch`
+   */
+  libManageSwitchBtn(): string;
+  /**
+   * Button label to rename a bound library.
+   *
+   * `Rename`
+   */
+  libManageRenameBtn(): string;
+  /**
+   * Button label to delete a bound library.
+   *
+   * `Delete`
+   */
+  libManageDeleteBtn(): string;
+  /**
+   * Tooltip shown when delete is disabled because only one library exists.
+   *
+   * `At least one library must remain on this device.`
+   */
+  libManageCannotDeleteLastTitle(): string;
+  /**
+   * Title of the dialog to rename a bound library.
+   *
+   * `Rename library`
+   */
+  libRenameDialogTitle(): string;
+  /**
+   * Input label for the new library name.
+   *
+   * `Library name`
+   */
+  libRenameNameLabel(): string;
+  /**
+   * Placeholder text for the new library name input.
+   *
+   * `Enter a unique library name`
+   */
+  libRenameNamePlaceholder(): string;
+  /**
+   * Toast shown after renaming a library.
+   *
+   * `Library renamed to {name}.`
+   */
+  libRenameSuccessToast(name: string): string;
+  /**
+   * Title of the confirmation dialog to delete a library.
+   *
+   * `Delete library`
+   */
+  libDeleteDialogTitle(): string;
+  /**
+   * Explanation of default unbind behavior in the delete library dialog.
+   *
+   * `Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local files below.`
+   */
+  libDeleteUnbindDesc(name: string): string;
+  /**
+   * Toggle label to also delete the library's SQLite database and attachment folder from disk.
+   *
+   * `Also permanently delete local database and PDF files`
+   */
+  libDeletePurgeToggle(): string;
+  /**
+   * Danger warning shown when permanent local file deletion is toggled on.
+   *
+   * `This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone.`
+   */
+  libDeletePurgeWarning(path: string): string;
+  /**
+   * Toast shown after unbinding a library.
+   *
+   * `Library “{name}” removed.`
+   */
+  libDeleteSuccessToast(name: string): string;
+  /**
+   * Toast shown after deleting a library together with its local files.
+   *
+   * `Library “{name}” and its local files were deleted.`
+   */
+  libDeletePurgedSuccessToast(name: string): string;
+  /**
    * Muted fallback shown when a paper has no listed authors.
    *
    * `No authors`
@@ -12115,6 +12217,23 @@ const catalog = createCatalog<Messages>({
     "libSwitchAria": [],
     "libSwitchSettings": [],
     "libSwitchUnavailable": [],
+    "libManageSectionTitle": [],
+    "libManageSectionDesc": [],
+    "libManageCurrentBadge": [],
+    "libManageSwitchBtn": [],
+    "libManageRenameBtn": [],
+    "libManageDeleteBtn": [],
+    "libManageCannotDeleteLastTitle": [],
+    "libRenameDialogTitle": [],
+    "libRenameNameLabel": [],
+    "libRenameNamePlaceholder": [],
+    "libRenameSuccessToast": ["name"],
+    "libDeleteDialogTitle": [],
+    "libDeleteUnbindDesc": ["name"],
+    "libDeletePurgeToggle": [],
+    "libDeletePurgeWarning": ["path"],
+    "libDeleteSuccessToast": ["name"],
+    "libDeletePurgedSuccessToast": ["name"],
     "detailNoAuthors": [],
     "topbarSearchPlaceholder": [],
     "statusProcessingShort": ["done", "total"],
@@ -13950,6 +14069,23 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "Switch library",
       "libSwitchSettings": "Library settings…",
       "libSwitchUnavailable": "Unavailable",
+      "libManageSectionTitle": "Libraries",
+      "libManageSectionDesc": "Switch, rename, or remove libraries bound on this device.",
+      "libManageCurrentBadge": "Current",
+      "libManageSwitchBtn": "Switch",
+      "libManageRenameBtn": "Rename",
+      "libManageDeleteBtn": "Delete",
+      "libManageCannotDeleteLastTitle": "At least one library must remain on this device.",
+      "libRenameDialogTitle": "Rename library",
+      "libRenameNameLabel": "Library name",
+      "libRenameNamePlaceholder": "Enter a unique library name",
+      "libRenameSuccessToast": "Library renamed to {name}.",
+      "libDeleteDialogTitle": "Delete library",
+      "libDeleteUnbindDesc": "Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local files below.",
+      "libDeletePurgeToggle": "Also permanently delete local database and PDF files",
+      "libDeletePurgeWarning": "This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone.",
+      "libDeleteSuccessToast": "Library “{name}” removed.",
+      "libDeletePurgedSuccessToast": "Library “{name}” and its local files were deleted.",
       "detailNoAuthors": "No authors",
       "topbarSearchPlaceholder": "Search…",
       "statusProcessingShort": "Processing {done, number} / {total, number}",
@@ -15784,6 +15920,23 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "Bibliothek wechseln",
       "libSwitchSettings": "Bibliothekseinstellungen…",
       "libSwitchUnavailable": "Nicht verfügbar",
+      "libManageSectionTitle": "Bibliotheken",
+      "libManageSectionDesc": "Bibliotheken auf diesem Gerät wechseln, umbenennen oder entfernen.",
+      "libManageCurrentBadge": "Aktiv",
+      "libManageSwitchBtn": "Wechseln",
+      "libManageRenameBtn": "Umbenennen",
+      "libManageDeleteBtn": "Löschen",
+      "libManageCannotDeleteLastTitle": "Auf diesem Gerät muss mindestens eine Bibliothek verbleiben.",
+      "libRenameDialogTitle": "Bibliothek umbenennen",
+      "libRenameNameLabel": "Bibliotheksname",
+      "libRenameNamePlaceholder": "Eindeutigen Bibliotheksnamen eingeben",
+      "libRenameSuccessToast": "Bibliothek in „{name}“ umbenannt.",
+      "libDeleteDialogTitle": "Bibliothek löschen",
+      "libDeleteUnbindDesc": "„{name}“ aus Armari entfernen. Datenbank und PDF-Dateien bleiben auf der Festplatte erhalten, sofern Sie unten nicht das Löschen lokaler Dateien aktivieren.",
+      "libDeletePurgeToggle": "Lokale Datenbank und PDF-Dateien ebenfalls endgültig löschen",
+      "libDeletePurgeWarning": "Die SQLite-Datenbank und der Anhangsordner ({path}) werden endgültig und unwiderruflich gelöscht.",
+      "libDeleteSuccessToast": "Bibliothek „{name}“ wurde entfernt.",
+      "libDeletePurgedSuccessToast": "Bibliothek „{name}“ und ihre lokalen Dateien wurden gelöscht.",
       "detailNoAuthors": "Keine Autoren",
       "topbarSearchPlaceholder": "Suchen…",
       "statusProcessingShort": "Verarbeite {done, number} / {total, number}",
@@ -17618,6 +17771,23 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "ライブラリを切り替え",
       "libSwitchSettings": "ライブラリ設定…",
       "libSwitchUnavailable": "利用不可",
+      "libManageSectionTitle": "ライブラリ管理",
+      "libManageSectionDesc": "このデバイスに紐づくライブラリの切り替え・名前変更・削除を行います。",
+      "libManageCurrentBadge": "現在",
+      "libManageSwitchBtn": "切替",
+      "libManageRenameBtn": "名前変更",
+      "libManageDeleteBtn": "削除",
+      "libManageCannotDeleteLastTitle": "このデバイスには少なくとも 1 つのライブラリが必要です。",
+      "libRenameDialogTitle": "ライブラリ名を変更",
+      "libRenameNameLabel": "ライブラリ名",
+      "libRenameNamePlaceholder": "一意のライブラリ名を入力",
+      "libRenameSuccessToast": "ライブラリ名を「{name}」に変更しました。",
+      "libDeleteDialogTitle": "ライブラリを削除",
+      "libDeleteUnbindDesc": "「{name}」を Armari から登録解除します。下のローカルファイル削除をオンにしない限り、データベースと PDF はディスク上に残ります。",
+      "libDeletePurgeToggle": "ローカルのデータベースと PDF フォルダも完全に削除する",
+      "libDeletePurgeWarning": "SQLite データベースと添付フォルダ（{path}）が完全に削除され、元に戻せません。",
+      "libDeleteSuccessToast": "ライブラリ「{name}」を削除しました。",
+      "libDeletePurgedSuccessToast": "ライブラリ「{name}」とローカルファイルを削除しました。",
       "detailNoAuthors": "著者なし",
       "topbarSearchPlaceholder": "検索…",
       "statusProcessingShort": "処理中 {done, number} / {total, number}",
@@ -19452,6 +19622,23 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "切换文献库",
       "libSwitchSettings": "文献库设置…",
       "libSwitchUnavailable": "不可用",
+      "libManageSectionTitle": "文献库管理",
+      "libManageSectionDesc": "切换、重命名或删除此设备上绑定的文献库。",
+      "libManageCurrentBadge": "当前",
+      "libManageSwitchBtn": "切换",
+      "libManageRenameBtn": "重命名",
+      "libManageDeleteBtn": "删除",
+      "libManageCannotDeleteLastTitle": "设备上至少需要保留一个文献库。",
+      "libRenameDialogTitle": "重命名文献库",
+      "libRenameNameLabel": "文献库名称",
+      "libRenameNamePlaceholder": "输入唯一的文献库名称",
+      "libRenameSuccessToast": "文献库已重命名为“{name}”。",
+      "libDeleteDialogTitle": "删除文献库",
+      "libDeleteUnbindDesc": "将“{name}”从 Armari 中移除。除非开启下方删除本地文件选项，否则数据库和 PDF 附件仍会保留在硬盘上。",
+      "libDeletePurgeToggle": "同时永久删除本地数据库和 PDF 附件目录",
+      "libDeletePurgeWarning": "将永久删除该库的 SQLite 数据库及附件目录（{path}），此操作不可撤销。",
+      "libDeleteSuccessToast": "已移除文献库“{name}”。",
+      "libDeletePurgedSuccessToast": "已彻底删除文献库“{name}”及其本地文件。",
       "detailNoAuthors": "暂无作者",
       "topbarSearchPlaceholder": "检索…",
       "statusProcessingShort": "正在处理 {done, number} / {total, number}",
@@ -21286,6 +21473,23 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "切換文獻庫",
       "libSwitchSettings": "文獻庫設定…",
       "libSwitchUnavailable": "無法使用",
+      "libManageSectionTitle": "文獻庫管理",
+      "libManageSectionDesc": "切換、重新命名或刪除此裝置上綁定的文獻庫。",
+      "libManageCurrentBadge": "目前",
+      "libManageSwitchBtn": "切換",
+      "libManageRenameBtn": "重新命名",
+      "libManageDeleteBtn": "刪除",
+      "libManageCannotDeleteLastTitle": "裝置上至少需要保留一個文獻庫。",
+      "libRenameDialogTitle": "重新命名文獻庫",
+      "libRenameNameLabel": "文獻庫名稱",
+      "libRenameNamePlaceholder": "輸入唯一的文獻庫名稱",
+      "libRenameSuccessToast": "文獻庫已重新命名為「{name}」。",
+      "libDeleteDialogTitle": "刪除文獻庫",
+      "libDeleteUnbindDesc": "將「{name}」從 Armari 中移除。除非開啟下方刪除本機檔案選項，否則資料庫與 PDF 附件仍會保留在硬碟上。",
+      "libDeletePurgeToggle": "同時永久刪除本機資料庫與 PDF 附件目錄",
+      "libDeletePurgeWarning": "將永久刪除該庫的 SQLite 資料庫與附件目錄（{path}），此操作無法復原。",
+      "libDeleteSuccessToast": "已移除文獻庫「{name}」。",
+      "libDeletePurgedSuccessToast": "已徹底刪除文獻庫「{name}」及其本機檔案。",
       "detailNoAuthors": "暫無作者",
       "topbarSearchPlaceholder": "搜尋…",
       "statusProcessingShort": "正在處理 {done, number} / {total, number}",
