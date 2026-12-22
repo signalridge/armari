@@ -692,12 +692,12 @@ func loadCreatorsForPapers(ctx context.Context, q rowQueryer, paperIDs []string)
 	if len(paperIDs) == 0 {
 		return res, nil
 	}
-	ph, args := InPlaceholders(paperIDs)
+	inClause, args := IDInClause("pc.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT pc.paper_id, c.id, c.family, c.given, c.literal, c.orcid, pc.role
 		FROM paper_creators pc
 		JOIN creators c ON c.id = pc.creator_id
-		WHERE pc.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY pc.paper_id,
 			CASE pc.role WHEN 'author' THEN 0 WHEN 'editor' THEN 1 WHEN 'translator' THEN 2 ELSE 3 END,
 			pc.position ASC
@@ -729,12 +729,12 @@ func loadTagsForPapers(ctx context.Context, q rowQueryer, paperIDs []string) (ma
 	if len(paperIDs) == 0 {
 		return res, nil
 	}
-	ph, args := InPlaceholders(paperIDs)
+	inClause, args := IDInClause("pt.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT pt.paper_id, t.id, t.name, t.color, pt.source
 		FROM paper_tags pt
 		JOIN tags t ON t.id = pt.tag_id
-		WHERE pt.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY t.name COLLATE NOCASE ASC
 	`, args...)
 	if err != nil {
@@ -763,12 +763,12 @@ func loadCollectionsForPapers(ctx context.Context, q rowQueryer, paperIDs []stri
 	if len(paperIDs) == 0 {
 		return res, nil
 	}
-	ph, args := InPlaceholders(paperIDs)
+	inClause, args := IDInClause("cp.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT cp.paper_id, cp.collection_id
 		FROM collection_papers cp
 		JOIN collections c ON c.id = cp.collection_id
-		WHERE cp.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY c.position ASC, c.name COLLATE NOCASE ASC
 	`, args...)
 	if err != nil {
@@ -794,12 +794,12 @@ func loadAttachmentsForPapers(ctx context.Context, q rowQueryer, paperIDs []stri
 	if len(paperIDs) == 0 {
 		return res, nil
 	}
-	ph, args := InPlaceholders(paperIDs)
+	inClause, args := IDInClause("paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT id, paper_id, role, link_mode, path, content_type, sha256,
 		       size, mtime, page_count, has_text_layer, state, added_at
 		FROM attachments
-		WHERE paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY CASE role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END, added_at ASC
 	`, args...)
 	if err != nil {
@@ -830,6 +830,24 @@ func loadAttachmentsForPapers(ctx context.Context, q rowQueryer, paperIDs []stri
 		return nil, fmt.Errorf("library: iterate attachments: %w", err)
 	}
 	return res, nil
+}
+
+const idInClauseJSONThreshold = 500
+
+// IDInClause returns a SQL predicate and bind arguments matching col against
+// ids. Up to 500 IDs it emits "col IN (?,...,?)"; above that threshold it
+// emits "col IN (SELECT value FROM json_each(?))" with a single JSON array
+// parameter so queries never hit SQLite's MAX_VARIABLE_NUMBER (32766) limit.
+func IDInClause(col string, ids []string) (string, []any) {
+	if len(ids) == 0 {
+		return "1 = 0", nil
+	}
+	if len(ids) <= idInClauseJSONThreshold {
+		ph, args := InPlaceholders(ids)
+		return col + " IN (" + ph + ")", args
+	}
+	raw, _ := json.Marshal(ids)
+	return col + " IN (SELECT value FROM json_each(?))", []any{string(raw)}
 }
 
 // InPlaceholders builds a comma-separated SQL "?" placeholder list and

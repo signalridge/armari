@@ -730,14 +730,14 @@ func handleExtractionList(ctx context.Context, deps ExtractDeps, caller op.Calle
 	}
 
 	candidateIDs, err := withReadTx(ctx, deps.DB.Reader(), func(tx *sql.Tx) ([]string, error) {
-		ph, args := library.InPlaceholders(uniq)
+		inClause, args := library.IDInClause("p.id", uniq)
 		privClause := ""
 		if !caller.CanSeePrivate() {
 			privClause = " AND p.private = 0"
 		}
 		q := `
 			SELECT p.id FROM papers p
-			WHERE p.id IN (` + ph + `)
+			WHERE ` + inClause + `
 			  AND p.deleted_at IS NULL` + privClause + `
 			  AND (
 			    EXISTS (SELECT 1 FROM extractions e WHERE e.paper_id = p.id AND e.schema_id = ?)

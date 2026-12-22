@@ -1002,38 +1002,43 @@ func hardDeletePapersTx(ctx context.Context, tx *sql.Tx, paperIDs []string) erro
 	if len(paperIDs) == 0 {
 		return nil
 	}
-	ph, args := InPlaceholders(paperIDs)
 
-	// Delete paper_fts entries explicitly (papers_fts_ad trigger also cleans them,
-	// and paper_docs_fts_ad trigger cleans paper_body_fts via CASCADE).
-	seqRows, err := tx.QueryContext(ctx, `SELECT seq FROM papers WHERE id IN (`+ph+`)`, args...)
-	if err != nil {
-		return fmt.Errorf("library: list seqs for deleted papers: %w", err)
-	}
-	var seqs []int64
-	for seqRows.Next() {
-		var seq int64
-		if err := seqRows.Scan(&seq); err != nil {
+	for start := 0; start < len(paperIDs); start += purgeChunkSize {
+		end := min(start+purgeChunkSize, len(paperIDs))
+		chunk := paperIDs[start:end]
+		inClause, args := IDInClause("id", chunk)
+
+		// Delete paper_fts entries explicitly (papers_fts_ad trigger also cleans them,
+		// and paper_docs_fts_ad trigger cleans paper_body_fts via CASCADE).
+		seqRows, err := tx.QueryContext(ctx, `SELECT seq FROM papers WHERE `+inClause, args...)
+		if err != nil {
+			return fmt.Errorf("library: list seqs for deleted papers: %w", err)
+		}
+		var seqs []int64
+		for seqRows.Next() {
+			var seq int64
+			if err := seqRows.Scan(&seq); err != nil {
+				_ = seqRows.Close()
+				return fmt.Errorf("library: scan paper seq: %w", err)
+			}
+			seqs = append(seqs, seq)
+		}
+		if err := seqRows.Err(); err != nil {
 			_ = seqRows.Close()
-			return fmt.Errorf("library: scan paper seq: %w", err)
+			return fmt.Errorf("library: iterate paper seqs: %w", err)
 		}
-		seqs = append(seqs, seq)
-	}
-	if err := seqRows.Err(); err != nil {
-		_ = seqRows.Close()
-		return fmt.Errorf("library: iterate paper seqs: %w", err)
-	}
-	if err := seqRows.Close(); err != nil {
-		return fmt.Errorf("library: close paper seq rows: %w", err)
-	}
-	for _, seq := range seqs {
-		if err := ftsindex.DeletePaper(ctx, tx, seq); err != nil {
-			return err
+		if err := seqRows.Close(); err != nil {
+			return fmt.Errorf("library: close paper seq rows: %w", err)
 		}
-	}
+		for _, seq := range seqs {
+			if err := ftsindex.DeletePaper(ctx, tx, seq); err != nil {
+				return err
+			}
+		}
 
-	if _, err := tx.ExecContext(ctx, `DELETE FROM papers WHERE id IN (`+ph+`)`, args...); err != nil {
-		return fmt.Errorf("library: hard delete papers: %w", err)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM papers WHERE `+inClause, args...); err != nil {
+			return fmt.Errorf("library: hard delete papers: %w", err)
+		}
 	}
 
 	if err := cleanupOrphanCreatorsTx(ctx, tx); err != nil {

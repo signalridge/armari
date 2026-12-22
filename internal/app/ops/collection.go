@@ -513,10 +513,10 @@ func computeNetCollectionMembershipIDsTx(ctx context.Context, tx *sql.Tx, collec
 	if len(scopeIDs) == 0 {
 		return []string{}, nil
 	}
-	ph, args := library.InPlaceholders(scopeIDs)
+	inClause, args := library.IDInClause("paper_id", scopeIDs)
 	qArgs := append([]any{collectionID}, args...)
 	rows, err := tx.QueryContext(ctx,
-		`SELECT paper_id FROM collection_papers WHERE collection_id = ? AND paper_id IN (`+ph+`)`,
+		`SELECT paper_id FROM collection_papers WHERE collection_id = ? AND `+inClause,
 		qArgs...,
 	)
 	if err != nil {

@@ -302,61 +302,59 @@ func purgeWhereTx(ctx context.Context, tx *sql.Tx, nowMilli int64, where string,
 	return purgePaperIDsTx(ctx, tx, ids, nowMilli)
 }
 
+const purgeChunkSize = 500
+
 func purgePaperIDsTx(ctx context.Context, tx *sql.Tx, paperIDs []string, now int64) (PurgeResult, error) {
 	res := PurgeResult{PurgedPaperIDs: append([]string(nil), paperIDs...)}
-	ph, args := InPlaceholders(paperIDs)
 
-	// Only 'managed' attachments live in the library directory and are eligible
-	// for disk deletion; 'linked' attachments point to external user files.
-	rows, err := tx.QueryContext(ctx, `
-		SELECT id, paper_id, path, sha256
-		FROM attachments
-		WHERE paper_id IN (`+ph+`) AND link_mode = ?
-		ORDER BY added_at ASC, id ASC
-	`, append(args, model.LinkManaged)...)
-	if err != nil {
-		return PurgeResult{}, fmt.Errorf("library: collect managed attachments for purge: %w", err)
-	}
-	for rows.Next() {
-		var pa PurgedAttachment
-		if err := rows.Scan(&pa.AttachmentID, &pa.PaperID, &pa.Path, &pa.SHA256); err != nil {
-			_ = rows.Close()
-			return PurgeResult{}, fmt.Errorf("library: scan purged attachment: %w", err)
+	// Collect managed attachments in bounded chunks inside the same transaction
+	// so large purges never hit SQLite's bind-variable limit. Only 'managed'
+	// attachments live in the library directory and are eligible for disk
+	// deletion; 'linked' attachments point to external user files.
+	for start := 0; start < len(paperIDs); start += purgeChunkSize {
+		end := min(start+purgeChunkSize, len(paperIDs))
+		chunk := paperIDs[start:end]
+		inClause, args := IDInClause("paper_id", chunk)
+		rows, err := tx.QueryContext(ctx, `
+			SELECT id, paper_id, path, sha256
+			FROM attachments
+			WHERE `+inClause+` AND link_mode = ?
+			ORDER BY added_at ASC, id ASC
+		`, append(args, model.LinkManaged)...)
+		if err != nil {
+			return PurgeResult{}, fmt.Errorf("library: collect managed attachments for purge: %w", err)
 		}
-		res.ManagedAttachments = append(res.ManagedAttachments, pa)
-		res.AttachmentPaths = append(res.AttachmentPaths, pa.Path)
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return PurgeResult{}, fmt.Errorf("library: iterate purged attachments: %w", err)
-	}
-	if err := rows.Close(); err != nil {
-		return PurgeResult{}, fmt.Errorf("library: close purged attachments: %w", err)
+		for rows.Next() {
+			var pa PurgedAttachment
+			if err := rows.Scan(&pa.AttachmentID, &pa.PaperID, &pa.Path, &pa.SHA256); err != nil {
+				_ = rows.Close()
+				return PurgeResult{}, fmt.Errorf("library: scan purged attachment: %w", err)
+			}
+			res.ManagedAttachments = append(res.ManagedAttachments, pa)
+			res.AttachmentPaths = append(res.AttachmentPaths, pa.Path)
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return PurgeResult{}, fmt.Errorf("library: iterate purged attachments: %w", err)
+		}
+		if err := rows.Close(); err != nil {
+			return PurgeResult{}, fmt.Errorf("library: close purged attachments: %w", err)
+		}
 	}
 
-	if len(res.ManagedAttachments) > 0 {
-		for _, pa := range res.ManagedAttachments {
-			if pa.Path == "" {
-				continue
-			}
-			var stillRef int
-			err := tx.QueryRowContext(ctx,
-				`SELECT 1 FROM attachments WHERE link_mode = ? AND path = ? AND paper_id NOT IN (`+ph+`) LIMIT 1`,
-				append([]any{model.LinkManaged, pa.Path}, args...)...,
-			).Scan(&stillRef)
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return PurgeResult{}, fmt.Errorf("library: check managed attachment references: %w", err)
-			}
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO pending_file_deletes(rel_path, created_at)
-				VALUES (?, ?)
-				ON CONFLICT(rel_path) DO NOTHING
-			`, pa.Path, now); err != nil {
-				return PurgeResult{}, fmt.Errorf("library: queue pending delete %q: %w", pa.Path, err)
-			}
+	// attachments.path is globally UNIQUE, so no other paper row can reference
+	// the same path; flush-time isManagedPathReferenced remains the filesystem
+	// safety check for case-insensitive / hardlink collisions.
+	for _, pa := range res.ManagedAttachments {
+		if pa.Path == "" {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO pending_file_deletes(rel_path, created_at)
+			VALUES (?, ?)
+			ON CONFLICT(rel_path) DO NOTHING
+		`, pa.Path, now); err != nil {
+			return PurgeResult{}, fmt.Errorf("library: queue pending delete %q: %w", pa.Path, err)
 		}
 	}
 
