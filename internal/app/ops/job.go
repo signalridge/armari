@@ -669,7 +669,13 @@ func handleJobWait(ctx context.Context, deps JobDeps, caller op.Caller, in JobWa
 
 	deadline := time.NewTimer(timeout)
 	defer deadline.Stop()
-	ticker := time.NewTicker(25 * time.Millisecond)
+	// Job events drive the wait; the ticker only covers hosts without an event
+	// bus and events dropped by a full subscription.
+	poll := time.Second
+	if sub == nil {
+		poll = 25 * time.Millisecond
+	}
+	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
 
 	for {

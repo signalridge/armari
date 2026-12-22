@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/signalridge/armari/internal/app/ops"
@@ -275,8 +276,23 @@ func TestHostPurgeExternalAttachmentDirPreservesUnrelatedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Text extracted from the purged PDFs goes too; other folders named derived stay.
+	derived := filepath.Join(extDir, "derived", strings.Repeat("ab", 32))
+	ownNotes := filepath.Join(extDir, "derived", "my-notes")
+	for _, d := range []string{derived, ownNotes} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	if _, err := h.DeleteLibrary(ctx, "ext", ops.LibraryDeleteOptions{PurgeFiles: true, CallerIsDesktop: true}); err != nil {
 		t.Fatalf("DeleteLibrary(ext, purge=true): %v", err)
+	}
+	if _, err := os.Stat(derived); !os.IsNotExist(err) {
+		t.Fatalf("derived text should have been purged, err = %v", err)
+	}
+	if _, err := os.Stat(ownNotes); err != nil {
+		t.Fatalf("unrelated folder under derived/ must survive: %v", err)
 	}
 	// Managed PDF and empty papers/ tree are removed; unrelated personal file survives!
 	if _, err := os.Stat(managedFull); !os.IsNotExist(err) {

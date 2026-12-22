@@ -334,7 +334,7 @@ func handleLibraryRename(ctx context.Context, deps LibraryDeps, caller op.Caller
 		nil,
 		nil,
 		deps.memReceipts,
-		newIdempotentReceiptKey(caller, "library.rename", in.IdempotentMeta),
+		deviceReceiptKey(caller, "library.rename", in.IdempotentMeta),
 		inputHash,
 		func() (LibraryRenameOut, LibraryRenameOut, error) {
 			res, rerr := deps.Manager.RenameLibrary(ctx, sel, newName, false)
@@ -410,7 +410,7 @@ func handleLibraryDelete(ctx context.Context, deps LibraryDeps, caller op.Caller
 		nil,
 		nil,
 		deps.memReceipts,
-		newIdempotentReceiptKey(caller, "library.delete", in.IdempotentMeta),
+		deviceReceiptKey(caller, "library.delete", in.IdempotentMeta),
 		inputHash,
 		func() (LibraryDeleteOut, LibraryDeleteOut, error) {
 			res, derr := deps.Manager.DeleteLibrary(ctx, sel, opts)

@@ -261,7 +261,11 @@ func TestLibraryRenameAndDeleteOps(t *testing.T) {
 	if ierr != nil || !del.Deleted || del.LibraryID != "lib-b" || del.ActiveLibraryID != "lib-a" || !del.PurgedFiles || len(mgr.deleted) != 1 || !mgr.lastDelOpts.CallerIsDesktop {
 		t.Fatalf("desktop delete = (%+v, %v), calls=%v, opts=%+v", del, ierr, mgr.deleted, mgr.lastDelOpts)
 	}
-	delReplay, ierr := invokeOp[ops.LibraryDeleteOut](t, reg, desktopCaller(), "library.delete", ops.LibraryDeleteIn{
+	// The retry may come from a session bound to another library by now, for
+	// example because the deleted one was active.
+	retry := desktopCaller()
+	retry.LibraryID = "lib-other"
+	delReplay, ierr := invokeOp[ops.LibraryDeleteOut](t, reg, retry, "library.delete", ops.LibraryDeleteIn{
 		IdempotentMeta: ops.IdempotentMeta{RequestID: "req-delete-1"},
 		Library:        "second",
 		PurgeFiles:     true,

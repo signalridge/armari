@@ -79,6 +79,41 @@ func (s *memReceiptStore) save(r op.Receipt) {
 	s.m[r.Key] = r
 }
 
+// keyedLocks serializes work per receipt key and drops unused entries.
+type keyedLocks struct {
+	mu sync.Mutex
+	m  map[op.ReceiptKey]*keyedLock
+}
+
+type keyedLock struct {
+	mu   sync.Mutex
+	refs int
+}
+
+var externalOpLocks = keyedLocks{m: make(map[op.ReceiptKey]*keyedLock)}
+
+// lock acquires key's lock and returns the function that releases it.
+func (l *keyedLocks) lock(key op.ReceiptKey) func() {
+	l.mu.Lock()
+	k := l.m[key]
+	if k == nil {
+		k = &keyedLock{}
+		l.m[key] = k
+	}
+	k.refs++
+	l.mu.Unlock()
+	k.mu.Lock()
+	return func() {
+		k.mu.Unlock()
+		l.mu.Lock()
+		k.refs--
+		if k.refs == 0 {
+			delete(l.m, key)
+		}
+		l.mu.Unlock()
+	}
+}
+
 func runExternalIdempotent[Out any](
 	ctx context.Context,
 	txDB *store.DB,
@@ -93,6 +128,10 @@ func runExternalIdempotent[Out any](
 		res, _, err := fn()
 		return res, false, err
 	}
+
+	// Lookup, side effect and save are separate steps, so concurrent calls with
+	// the same requestId must run one after another to execute fn only once.
+	defer externalOpLocks.lock(key)()
 
 	nowMs := time.Now().UnixMilli()
 	store := receiptStoreFor(txDB, override)
@@ -156,7 +195,8 @@ func runExternalIdempotent[Out any](
 		if err := txDB.WithTx(ctx, func(tx *sql.Tx) error {
 			return store.SaveTx(ctx, tx, rec)
 		}); err != nil {
-			return zero, false, errs.Wrap(errs.CodeInternal, "save idempotency receipt", err)
+			return zero, false, errs.Wrap(errs.CodeInternal, "save idempotency receipt", err).
+				WithCommitState(errs.CommitCommitted)
 		}
 	} else if mem != nil {
 		mem.save(rec)
@@ -392,6 +432,15 @@ func newIdempotentReceiptKey(caller op.Caller, opName string, meta IdempotentMet
 		Principal: caller.Principal,
 		RequestID: meta.RequestID,
 	}
+}
+
+// deviceReceiptKey builds a receipt key for operations on the device's library
+// registry. It leaves out the caller's active library, which library.delete
+// itself can change, so a retry still finds its receipt.
+func deviceReceiptKey(caller op.Caller, opName string, meta IdempotentMeta) op.ReceiptKey {
+	key := newIdempotentReceiptKey(caller, opName, meta)
+	key.LibraryID = ""
+	return key
 }
 
 func decodeOffsetCursor(raw, expectedOp, fp, sortName string) (int, error) {
