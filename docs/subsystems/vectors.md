@@ -12,8 +12,8 @@
 
 ## 数据的唯一来源
 
-- **持久真值**：SQLite 的 `embedding_models` 和 `embeddings`（见 [`migrations/0001_init.sql`](../../migrations/0001_init.sql)）。在单驻留进程架构下，不再维护 `embedding_changes` 表或 SQL 变更日志轮询。
-- **内存副本**：[`Flat`](../../internal/domain/vindex/flat.go) 按当前 `modelID` 持有一块连续的 `int8` 向量数组与 `chunk_id -> slot` 映射，启动首次检索时从 `embeddings` 全量加载，之后由同一进程内的写路径直接增删。
+- **持久真值**：SQLite 的 `embedding_models` 和 `paper_embeddings`（每篇论文一条向量，见 [`migrations/0002_paper_index.sql`](../../migrations/0002_paper_index.sql)）。在单驻留进程架构下，不再维护 `embedding_changes` 表或 SQL 变更日志轮询。
+- **内存副本**：[`Flat`](../../internal/domain/vindex/flat.go) 按当前 `modelID` 持有一块连续的 `int8` 向量数组与 `paper_seq -> slot` 映射，启动首次检索时从 `paper_embeddings` 全量加载，之后由同一进程内的写路径直接增删。
 - **模型身份**：[`FormatModelID`](../../internal/domain/embed/registry.go) 由 `Provider`、`Name`、`Dim`、`Quantization`、指令/前缀摘要（`QueryInstruction`、`QueryPrefix`、`DocumentPrefix`）及 `Version`（Ollama manifest digest 或用户声明版本）共同决定。
 
 ## 主要运行路径
@@ -25,8 +25,8 @@
    - Ollama 在 `Version` 为空时通过 [`RemoteEmbedder.ResolveVersion`](../../internal/domain/embed/remote.go) 查询 `/api/tags`（必要时回退 `/api/show`）获取 `digest` 并更新 `ModelID()`。
    - [`ProcessVector`](../../internal/domain/embed/postprocess.go) 与 [`QuantizeInt8`](../../internal/domain/embed/postprocess.go) 执行截短、L2 归一化及按 [`QuantizeScale`](../../internal/domain/embed/postprocess.go)（127.0）的对称 int8 量化；[`FormatChunkInput`](../../internal/domain/embed/embed.go) 与 [`ModelSpec.DocumentInputHash`](../../internal/domain/embed/registry.go) 生成缓存哈希。
 2. **落库与内存索引直写**：
-   - 所有对 `embeddings` 的写入与删除必须通过 [`UpsertEmbedding`](../../internal/domain/vindex/store.go) 与 `DeleteEmbedding*` 系列函数在写事务中完成。
-   - 事务提交后，同一驻留进程中的写路径（`embed`、`chunk`、`scrape`、`preprint_recheck`、自动去重合并与 `trash_purge`）统一经 [`pipeline.VecDelta`](../../internal/app/pipeline/vec_delta.go) 精确记录该事务实际删除或写入的 `chunk_id`（不按 `paper_id` 粗粒度驱逐，避免多附件论文误删兄弟附件向量或空抓取误删摘要向量），提交后调用 [`Flat.DeleteBatch`](../../internal/domain/vindex/flat.go) / [`Flat.UpsertForModel`](../../internal/domain/vindex/flat.go)；`rebuild_index` 调用 [`Flat.Reset`](../../internal/domain/vindex/flat.go)；`ops` 写路径同样仅在事务提交后删除精确变更的 `chunk_id`。
+   - 所有对 `paper_embeddings` 的写入与删除必须通过 [`UpsertEmbedding`](../../internal/domain/vindex/store.go) 与 `DeleteEmbedding*` 系列函数在写事务中完成。
+   - 事务提交后，同一驻留进程中的写路径（`embed`、`scrape`、`preprint_recheck`、自动去重合并与 `trash_purge`）统一经 [`pipeline.VecDelta`](../../internal/app/pipeline/vec_delta.go) 精确记录该事务实际删除或写入的论文向量 ID，提交后调用 [`Flat.DeleteBatch`](../../internal/domain/vindex/flat.go) / [`Flat.UpsertForModel`](../../internal/domain/vindex/flat.go)；`rebuild_index` 调用 [`Flat.Reset`](../../internal/domain/vindex/flat.go)；`ops` 写路径同样仅在事务提交后删除精确变更的向量条目。
 3. **加载与检索**：
    - 首次检索或 `modelID` 切换时，[`Flat.EnsureLoaded`](../../internal/domain/vindex/flat.go) 经 [`NewSQLSource`](../../internal/domain/vindex/source.go) 的 `ScanAll` 在单次只读事务快照中按目标 `modelID` 全量加载；已加载且 `modelID` 未变时，[`Flat.EnsureLoaded`](../../internal/domain/vindex/flat.go) 直接返回（零 SQL 查询）。
    - [`Flat.Search`](../../internal/domain/vindex/flat.go) 在 `allow != nil` 且为空时立即返回空；稀疏过滤走 `slotByID` 探针，大规模数据集走多线程并行点积与局部最小堆合并。
@@ -42,7 +42,7 @@
 ## 重要约束
 
 - **隐私策略**：[`ValidateEndpoint`](../../internal/domain/embed/embed.go) 与 [`rerank.ValidateEndpoint`](../../internal/domain/rerank/rerank.go) 均委托 [`aihttp.ValidateEndpointWithErrors`](../../internal/domain/aihttp/aihttp.go) 与 [`netutil.IsLoopbackHost`](../../internal/platform/netutil/netutil.go)，默认仅放行回环地址（`localhost`、`*.localhost`、`netip.Addr.IsLoopback`）。[`NewRemote`](../../internal/domain/embed/remote.go) 与 [`rerank.NewClient`](../../internal/domain/rerank/rerank.go) 向 `aisdk-go` 提供方显式开启 `WithAllowCrossOriginRedirects(true)`（`aisdk-go` 仍会在跨源重定向时剥离敏感认证头），由 `aihttp.NewClient` 的 `policyTransport` 与 `CheckRedirect` 在每一跳 HTTP 请求前统一执行回环检查与 `privacy.Checker` 校验（放行经批准的 HTTPS 重定向，阻断未批准或非回环跳转并返回 armari 类型化错误），即使外部注入了自定义 `Transport` 也不得绕过。上层接线在远程索引、检索查询与重排路径统一注入 `privacy.KindEmbed` / `privacy.KindRerank` 上下文元数据，且检索命中任一私密论文时跳过远程重排；内置提供商推理纯进程内离线运行，首次模型下载经 `privacy.KindModelDownload`（携带触发论文的 `Private` 属性）与 `modelstore` HTTPS 白名单 / 私有 IP 封锁联合拦截（离线模式、`privacy.embedding = false` 或私有论文触发均 fail-closed 拒绝）。
-- **内存与持久一致性**：`embeddings` 依赖外键 `ON DELETE CASCADE` 与 `DeleteEmbedding*` 清理持久行；同时上层写路径在事务提交后必须调用 `Flat.DeleteBatch` / `Flat.Reset` 清理被删除或替换的分块 ID，确保已删除分块不会留在内存中被检索命中。
+- **内存与持久一致性**：`paper_embeddings` 依赖外键 `ON DELETE CASCADE` 与 `DeleteEmbedding*` 清理持久行；同时上层写路径在事务提交后必须调用 `Flat.DeleteBatch` / `Flat.Reset` 清理被删除或替换的论文条目，确保已删除论文不会留在内存中被检索命中。
 - **并发与锁**：`Flat` 使用 `loadMu` 串行化 `Load`/`EnsureLoaded`/`Reset`，`mu` 保护内存切片/映射且持锁期间不做任何 I/O；`RemoteEmbedder` 使用 `versionMu` 串行化 Ollama 版本解析，`mu` 仅在读写内存 `spec` 时短暂持有。
 - **模型切换与版本一致性**：`configureEmbedder` 与 `runEmbedStage` 先通过 `ResolveVersion` 解析 Ollama digest 再确定 `model_id` 并写入库/索引；切换新模型或内置档位（`embed-builtin` `fast`/`quality`/`max`）时保持旧模型 `active = 1` 继续服务检索，为已分块但缺少新模型向量的论文排队重算，全部完成后原子切换 `active = 1` 并经 `EnsureLoaded` 切换 `Flat` 索引。`activateEmbeddingModelTx` 在活跃模型 ID 变更时（含直接切换、回切或延迟晋升）、以及 `runSchedEmbedStage` 为当前活跃模型写入新向量时均在同一事务内递增 `meta.embeddings_gen`，使既有检索游标失效。配置或隐私策略热重载替换 embedder / 内置重排器时，[`ReconfigureServices`](../../internal/app/wire/container.go) 在 `reconfigMu` 下完成 `rebuildSearcher` 后再通过 [`closeRetiredEmbedders`](../../internal/app/wire/embed_builtin_helpers.go) 退役旧实例；`managedCloser` 通过引用计数等待正在进行的批次/检索完成再 `Close()`，实时检索（`managedEmbedder.EmbedQuery` / `managedReranker.Rerank`）在命中退役实例时透明重试同模型的新活跃实例，后台批次返回可重试错误并在新实例上重跑；[`Container.Close`](../../internal/app/wire/container.go) 在 `reconfigMu` 下设置 `closed` 标记拒绝后续重配安装，并对未排空的退役实例在 `2s` 超时后停止等待并返回 [`ErrEmbedderDrainTimeout`](../../internal/app/wire/embed_builtin_helpers.go)（不在 `refs > 0` 时强行调用 `Close()`，待最后一次 `release()` 时自行关闭）。
 

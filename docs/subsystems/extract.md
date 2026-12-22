@@ -1,6 +1,6 @@
 # 结构化抽取（extract & llm）
 
-负责 LLM 抽象、多提供方接入、内置论文卡片模式、分块抽取与合并、稳定键计算、证据定位与自动核对，以及用户修改的持久化叠加。
+负责 LLM 抽象、多提供方接入、内置论文卡片模式、分段抽取与合并、稳定键计算、证据定位与自动核对，以及用户修改的持久化叠加。
 
 ## 职责与边界
 
@@ -18,7 +18,7 @@
 | 数据 | 所在表 / 来源 | 说明 |
 |---|---|---|
 | 抽取模式 | `extraction_schemas` | 内置 `paper_card`（v1）由 `EnsureBuiltinSchemas` 写入；含 JSON Schema、`instructions` 与 `x-key-fields` |
-| 论文输入文本 | `chunks` + `attachments` + `parsed_docs` | 按 `ordinal, id` 顺序读取 `kind <> 'note'` 且 `(doc_id IS NULL OR parsed_docs.is_current = 1)` 的分块 |
+| 论文输入文本 | `paper_docs` + `attachments` + `papers` | 通过 `paperdoc` 从主附件（或回退摘要）解压正文与坐标供抽取与证据核对 |
 | 机器抽取结果（派生） | `extractions` | 按 `(paper_id, schema_id, schema_version, model, input_hash)` 缓存；可删除重建 |
 | 用户修改（用户数据） | `extraction_edits` | 主键 `(paper_id, schema_id, path)`；支持 `set` / `remove` / `add` 与 `locator` 确认；重建派生数据时保留 |
 
@@ -26,12 +26,12 @@
 
 1. **抽取流程（`Service.ExtractPaper`）**（[service.go](../../internal/domain/extract/service.go)）：
    - 校验论文存在性及 `papers.private`（若为私密条目且模型 `IsLoopback() == false`，拒绝发送并返回 `ErrPrivatePaperRemote`）。
-   - 加载有序分块并计算 `ComputeChunksInputHash`；命中 `extractions` 缓存（且未设置 `Force`）时直接叠加返回。
-   - 若总 token 超过 `MaxInputTokens`（默认 `24000`），按分块边界分段（`splitChunksByTokenBudget`）。
+   - 加载论文输入文本（优先 `paper_docs.text_z`，回退摘要）并计算输入哈希；命中 `extractions` 缓存（且未设置 `Force`）时直接叠加返回。
+   - 若总 token 超过 `MaxInputTokens`（默认 `24000`），按段落边界分段（`splitByTokenBudget`）。
    - 每段构造 `{data, evidence}` 包装模式（`BuildExtractionEnvelopeSchema`）调用 `LLM.Generate`，对返回结果执行 `ValidateJSONSchema`；当 `aisdk.GenerateObject` 返回 `*spec.SchemaValidationError`（封装于 `*spec.NoObjectGeneratedError`）时，适配器映射为永久类错误 `llm.ErrSchema` 并保留原始输出 `RawText`，交由 `runSegmentWithRetry` 按 armari 自身的重试语义将校验错误与原始输出拼入对话历史重试，最多 `2` 次（`DefaultMaxSchemaRetries`）。
    - 为对象数组计算稳定键 `k`（`AssignStableKeys` / `ComputeStableKey`），将 `results[0]` 类索引路径改写为 `results[k=<k>]`（`RemapEvidencePath`），多段输出按 `k` 合并去重（`mergeSegmentOutputs`）。
-   - 调用 `ApplyOutputGuards`（[guard.go](../../internal/domain/extract/guard.go)）：`code_url` 必须是合法 http(s) URL，且其主机+路径（忽略大小写、`www.`、末尾 `/` 与 `.git`，容忍 PDF 断行）出现在论文分块文本中，否则丢弃该值及其证据条目。`results` 无引句的行不丢弃，按  保留并标为 `no_quote`。
-   - 调用 `VerifyEvidence` 对全部 `chunks` 做引句定位与数值核对，随后在事务中写入 `extractions`（不触碰 `extraction_edits`）。
+   - 调用 `ApplyOutputGuards`（[guard.go](../../internal/domain/extract/guard.go)）：`code_url` 必须是合法 http(s) URL，且其主机+路径（忽略大小写、`www.`、末尾 `/` 与 `.git`，容忍 PDF 断行）出现在论文输入文本中，否则丢弃该值及其证据条目。`results` 无引句的行不丢弃，按  保留并标为 `no_quote`。
+   - 调用 `VerifyEvidence` 对论文文本做引句定位与数值核对，随后在事务中写入 `extractions`（不触碰 `extraction_edits`）。
 2. **读取与修改叠加（`Service.GetExtraction` / `ApplyOverlay`）**（[overlay.go](../../internal/domain/extract/overlay.go)）：
    - 没有机器抽取结果时返回 `Extracted=false`、`Message="尚未抽取"`（供 MCP `get_extraction` 与界面使用）。
    - 有结果时按 `schema_version DESC, created_at DESC` 取最新机器结果，依次叠加 `extraction_edits` 中的 `add` → `set` → `remove` 与 `locator` 确认状态，不修改底层 `extractions`。
@@ -49,8 +49,8 @@
 
 ### 证据核对状态（`evidence[].check`，[evidence.go](../../internal/domain/extract/evidence.go)）
 
-- `no_quote`：引句在 `chunks` 中找不到，或 LLM 未提供对应 `results` 项的引句；证据引句匹配会对 PDFium 断行软连字符（`U+FFFE`、`U+00AD`）及换行连字符做折叠匹配。
-- `quote_found`：引句在 `chunks` 中找到，但未同时满足数值、指标与数据集核对；非 `results` 字段自动核对最高到此档。
+- `no_quote`：引句在论文文本中找不到，或 LLM 未提供对应 `results` 项的引句；证据引句匹配会对 PDFium 断行软连字符（`U+FFFE`、`U+00AD`）及换行连字符做折叠匹配。
+- `quote_found`：引句在论文文本中找到，但未同时满足数值、指标与数据集核对；非 `results` 字段自动核对最高到此档。
 - `value_in_quote`：仅适用于 `results` 项（含同一稳定键 `results[k]` 拆分出的已定位子字段引句 `.value` / `.metric` / `.dataset` 的合并核对）；在 `quote_found` 基础上，引句同时包含边界安全的 `value`（兼容表头 `%`/单位分离）、`metric`（兼容去括号与常见缩写如 `R@100`）与 `dataset`（`ResultMatchesQuote`）。**自动核对永远不会升级到 `confirmed`**。
 - `confirmed`：仅当用户在 `extraction_edits` 中显式调用 `ConfirmEvidence`（或附带 `locator`）后在叠加阶段产生。
 
@@ -74,7 +74,7 @@
 
 ## 失败时的行为
 
-- 论文不存在返回 `ErrPaperNotFound`；无可用分块返回 `ErrNoChunks`；私密论文尝试发往非回环 LLM 返回 `ErrPrivatePaperRemote`。
+- 论文不存在返回 `ErrPaperNotFound`；无可用解析文本返回 `ErrNoChunks`；私密论文尝试发往非回环 LLM 返回 `ErrPrivatePaperRemote`。
 - 模式校验连续重试 `2` 次仍失败返回 `ErrSchemaValidation`，不写入部分抽取结果。
 - 传输或提供方错误保留 `ErrorClass`（`transient` / `needs_user` / `permanent`），供上游任务队列映射 `jobs.error_class`。
 

@@ -88,4 +88,3 @@ docker image inspect --format '{{.Config.User}}' ghcr.io/signalridge/armari:0.2.
 - macOS：有 Apple Developer ID 证书（`.p12` 与密码）和 notarytool 凭据后，在 `desktop-macos` 里设置 mygo 的 `macos.signingIdentity` / `macos.notarize`，再恢复 `.dmg` 并去掉 cask 里的 `postflight`。
 - Windows：有 Authenticode 证书（或 Azure Trusted Signing / SignPath）后，在 `desktop-windows` 与 `windows-check` 之间接入签名步，未配置签名时保持降级发布未签名包。
 - WinGet：首次提交 `signalridge.armari` 与 `signalridge.armari.CLI` 到 `microsoft/winget-pkgs` 并配置 `WINGET_TOKEN` 后，`winget.yml` 会每日自动提交新版本 PR。
-- 另外：`CHANGELOG.md` 尚不存在，Release 说明目前由 GitHub 自动生成。

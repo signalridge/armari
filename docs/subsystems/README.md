@@ -5,7 +5,11 @@
 | 子系统 | 页面 | 代码 |
 |---|---|---|
 | 错误、事件与操作内核、契约快照、archtest 与 testkit | [kernel.md](kernel.md) | `internal/platform/errs`、`internal/platform/event`、`internal/app/op`、`internal/app/ops`、`internal/archtest`、`internal/testkit` |
+| 配置 schema、校验与热监听 | [config.md](config.md) | `internal/platform/config` |
+| 设备本地状态（库绑定、令牌、Passkey、审计） | [device.md](device.md) | `internal/platform/device` |
 | 数据库、迁移、进程锁、备份与恢复 | [store.md](store.md) | `internal/platform/store` |
+| 本机守护进程 UDS 控制面与发现 | [daemon.md](daemon.md) | `internal/app/daemon` |
+| 密钥凭据存储后端（Keychain / env / 文件） | [secret.md](secret.md) | `internal/platform/secret` |
 | 条目、作者、标签、文件夹、去重与合并、回收站 | [library.md](library.md) | `internal/domain/library` |
 | 查询语法 | [query.md](query.md) | `internal/domain/library/query` |
 | 附件存放、命名、状态检查、文件引用 | [files.md](files.md) | `internal/domain/files` |
@@ -14,8 +18,10 @@
 | 流水线阶段、作业种类与负载 | [pipeline.md](pipeline.md) | `internal/app/pipeline`、`internal/app/wire`（装配与嵌入模型状态） |
 | 嵌入器/重排器生命周期（租约、退役、排空、隐私包装） | [embedlife.md](embedlife.md) | `internal/app/embedlife`、`internal/app/wire`（`embed_*.go`） |
 | 隐私判定与元数据补全 | [scrape.md](scrape.md) | `internal/domain/privacy`、`internal/domain/scrape`、`internal/domain/scrape/sites` |
+| 多源在线文献发现与聚合 | [discover.md](discover.md) | `internal/domain/discover` |
+| 外部版面解析器（GROBID、Docling、MinerU、PaddleOCR） | [parse-external.md](parse-external.md) | `internal/domain/parse`（外部适配器） |
 | 各解析引擎的字段矩阵与共同核心 | [parse-fields.md](parse-fields.md) | `internal/domain/parse`（适配器与 `capabilities.go`） |
-| 解析、DocJSON 与分块 | [parse.md](parse.md) | `internal/domain/parse`、`internal/domain/docjson`、`internal/domain/chunk` |
+| 解析、DocJSON 与 `paperdoc` 索引 | [parse.md](parse.md) | `internal/domain/parse`、`internal/domain/docjson`、`internal/domain/paperdoc` |
 | 全文索引 | [ftsindex.md](ftsindex.md) | `internal/domain/ftsindex` |
 | 向量索引与 embedding | [vectors.md](vectors.md) | `internal/domain/vindex`、`internal/domain/embed` |
 | 检索 | [search.md](search.md) | `internal/domain/search` |
