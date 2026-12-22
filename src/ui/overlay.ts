@@ -192,6 +192,7 @@ function handleGlobalModalKeyDown(e: KeyboardEvent): void {
     if (onClose) {
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation?.();
       onClose();
     }
     return;

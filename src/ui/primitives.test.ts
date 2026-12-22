@@ -1282,8 +1282,9 @@ describe("overlay LIFO stack and accessibility", () => {
       // Focus should have moved into the menu item on open.
       expect(menuItemEl.focusCalls).toBeGreaterThanOrEqual(1);
 
-      // Escape via capture listener must close ONLY the menu, NOT the dialog.
+      // Escape via capture listener must close ONLY the menu, NOT the dialog, and stop immediate propagation.
       let stopped = false;
+      let stoppedImmediate = false;
       let prevented = false;
       const esc = {
         key: "Escape",
@@ -1291,11 +1292,13 @@ describe("overlay LIFO stack and accessibility", () => {
         keyCode: 27,
         preventDefault: () => { prevented = true; },
         stopPropagation: () => { stopped = true; },
+        stopImmediatePropagation: () => { stoppedImmediate = true; },
       } as unknown as KeyboardEvent;
       for (const l of [...listeners]) l(esc);
 
       expect(prevented).toBe(true);
       expect(stopped).toBe(true);
+      expect(stoppedImmediate).toBe(true);
       expect(menuClosed).toBe(1);
       expect(dialogClosed).toBe(0);
 

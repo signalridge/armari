@@ -9,7 +9,7 @@ import {
 import type { Annotation } from "../engine/types";
 import { appStore, showToast, showOpError } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
-import { registerModalOverlay } from "../../../ui/overlay";
+import { hasActiveModalOverlay, registerModalOverlay } from "../../../ui/overlay";
 import { buildAgentContextMarkdown } from "../../library/state";
 import { button, iconButton } from "../../../ui/controls";
 import { isEditableTarget, isImeComposing, isInteractiveTarget } from "../../../ui/keyboard";
@@ -180,7 +180,7 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
   boundKeyboardElement = el;
 
   const onKeyDown = (ev: KeyboardEvent) => {
-    if (isImeComposing(ev)) return;
+    if (ev.defaultPrevented || isImeComposing(ev)) return;
     const isMeta = ev.metaKey || ev.ctrlKey;
     const key = ev.key.toLowerCase();
 
@@ -223,6 +223,7 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
     if (isEditableTarget(ev.target)) return;
 
     if (ev.key === "Escape") {
+      if (hasActiveModalOverlay()) return;
       const state = readerStore.get();
       if (exportModalOpen || activePopoverAnnotation || pendingExportOverwrite || state.pendingExternalUrl) {
         return;
