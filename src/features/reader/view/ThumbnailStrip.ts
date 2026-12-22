@@ -12,6 +12,8 @@ interface ThumbnailController {
   /** Cards currently registered with the observer, so renders only observe the difference. */
   observedCards: Set<HTMLElement>;
   viewerId: string;
+  lastScrolledPage: number;
+  lastScrolledDoc: string;
 }
 
 const controllers = new WeakMap<HTMLElement, ThumbnailController>();
@@ -114,6 +116,8 @@ function syncThumbnailObserver(el: HTMLElement): void {
       renderedKey: new Map<number, string>(),
       observedCards: new Set<HTMLElement>(),
       viewerId: docKey,
+      lastScrolledPage: -1,
+      lastScrolledDoc: "",
     };
 
     if (typeof IntersectionObserver !== "undefined") {
@@ -143,6 +147,8 @@ function syncThumbnailObserver(el: HTMLElement): void {
   if (ctrl.viewerId !== docKey) {
     ctrl.viewerId = docKey;
     ctrl.renderedKey.clear();
+    ctrl.lastScrolledPage = -1;
+    ctrl.lastScrolledDoc = "";
     // New document: drop every registration so observer callbacks re-deliver fresh state.
     ctrl.observer?.disconnect();
     ctrl.observedCards.clear();
@@ -173,6 +179,20 @@ function syncThumbnailObserver(el: HTMLElement): void {
   for (const p of ctrl.visiblePages) {
     if (p <= numPages) {
       scheduleThumbRender(ctrl, state.viewer, docKey, p);
+    }
+  }
+
+  if (
+    state.currentPage > 0 &&
+    (ctrl.lastScrolledPage !== state.currentPage || ctrl.lastScrolledDoc !== docKey)
+  ) {
+    const activeCard = el.querySelector?.<HTMLElement>(
+      `.reader-thumb-btn[data-page="${state.currentPage}"]`,
+    );
+    if (activeCard) {
+      ctrl.lastScrolledPage = state.currentPage;
+      ctrl.lastScrolledDoc = docKey;
+      activeCard.scrollIntoView?.({ block: "nearest" });
     }
   }
 }

@@ -141,4 +141,76 @@ describe("ThumbnailStrip lifecycle", () => {
       localDom.cleanup();
     }
   });
+
+  test("scrolls the active thumbnail into view with block: 'nearest' when currentPage changes", async () => {
+    const localDom = installFakeDom();
+    const scrolled: Array<{ page: string; opts: unknown }> = [];
+
+    class MockIntersectionObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+
+    const restoreIO = patchProperties(globalThis, {
+      IntersectionObserver: MockIntersectionObserver,
+    });
+
+    try {
+      readerStore.update((s) => ({
+        ...s,
+        activeTabId: "tab-thumb-scroll",
+        numPages: 3,
+        currentPage: 1,
+      }));
+
+      const stripEl = new FakeElement("div", localDom.document);
+      const makeCard = (p: number) => {
+        const card = new FakeElement("button", localDom.document);
+        card.setAttribute("data-page", String(p));
+        (card as unknown as { dataset: Record<string, string> }).dataset = { page: String(p) };
+        (card as unknown as { scrollIntoView: (opts?: unknown) => void }).scrollIntoView = (opts?: unknown) => {
+          scrolled.push({ page: String(p), opts });
+        };
+        return card;
+      };
+      const c1 = makeCard(1);
+      const c2 = makeCard(2);
+      const c3 = makeCard(3);
+      stripEl.appendChild(c1);
+      stripEl.appendChild(c2);
+      stripEl.appendChild(c3);
+      (stripEl as unknown as { isConnected: boolean }).isConnected = true;
+      stripEl.querySelectorAll = () => [c1, c2, c3];
+      (stripEl as unknown as { querySelector: (sel: string) => FakeElement | null }).querySelector = (sel: string) => {
+        if (sel.includes('"1"')) return c1;
+        if (sel.includes('"2"')) return c2;
+        if (sel.includes('"3"')) return c3;
+        return null;
+      };
+
+      const tpl1 = renderThumbnailStrip();
+      invokeRefCallback(tpl1, stripEl as unknown as Element);
+      expect(scrolled).toEqual([{ page: "1", opts: { block: "nearest" } }]);
+
+      // Re-rendering on the same page should not scroll redundantly.
+      const tplSame = renderThumbnailStrip();
+      invokeRefCallback(tplSame, stripEl as unknown as Element);
+      expect(scrolled).toHaveLength(1);
+
+      // Moving to page 3 scrolls page 3's thumbnail into view.
+      readerStore.update((s) => ({ ...s, currentPage: 3 }));
+      const tpl3 = renderThumbnailStrip();
+      invokeRefCallback(tpl3, stripEl as unknown as Element);
+      expect(scrolled).toEqual([
+        { page: "1", opts: { block: "nearest" } },
+        { page: "3", opts: { block: "nearest" } },
+      ]);
+
+      invokeRefCallback(tpl3, undefined);
+    } finally {
+      restoreIO();
+      localDom.cleanup();
+    }
+  });
 });

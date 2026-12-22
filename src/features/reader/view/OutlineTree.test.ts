@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { OutlineNode } from "../engine/types";
-import { findActiveOutlineNode } from "./OutlineTree";
+import { FakeElement, flattenTemplate, flushMicrotasks, installFakeDom } from "./dom.testkit";
+import { findActiveOutlineNode, renderOutlineTree } from "./OutlineTree";
 
 const node = (id: string, pageIndex: number | null, items: OutlineNode[] = []): OutlineNode => ({
   id,
@@ -28,5 +29,46 @@ describe("findActiveOutlineNode", () => {
   test("returns null before the first entry and ignores entries without a page", () => {
     expect(findActiveOutlineNode([node("later", 5), node("nowhere", null)], 2)).toBeNull();
     expect(findActiveOutlineNode([], 1)).toBeNull();
+  });
+
+  test("scrolls active outline line into view with block: 'nearest' when activePage changes", async () => {
+    const localDom = installFakeDom();
+    const scrolled: unknown[] = [];
+    try {
+      const rootUl = new FakeElement("ul", localDom.document);
+      (rootUl as unknown as { isConnected: boolean }).isConnected = true;
+      const activeLine = new FakeElement("div", localDom.document);
+      (activeLine as unknown as { scrollIntoView: (opts?: unknown) => void }).scrollIntoView = (opts?: unknown) => {
+        scrolled.push(opts);
+      };
+      (rootUl as unknown as { querySelector: (sel: string) => FakeElement | null }).querySelector = (sel: string) =>
+        sel.includes("is-active") ? activeLine : null;
+
+      const nodes = [node("intro", 0), node("methods", 3)];
+      const runRef = (tpl: unknown) => {
+        for (const v of flattenTemplate(tpl).values) {
+          if (v && typeof v === "object" && "values" in v) {
+            const fn = (v as { values: unknown[] }).values?.[0];
+            if (typeof fn === "function") (fn as (el?: Element) => void)(rootUl as unknown as Element);
+          }
+        }
+      };
+
+      runRef(renderOutlineTree({ nodes, activePage: 1, onChanged: () => {} }));
+      await flushMicrotasks(2);
+      expect(scrolled).toEqual([{ block: "nearest" }]);
+
+      // Same active page & node should not scroll again.
+      runRef(renderOutlineTree({ nodes, activePage: 1, onChanged: () => {} }));
+      await flushMicrotasks(2);
+      expect(scrolled).toHaveLength(1);
+
+      // Moving to page 4 scrolls again.
+      runRef(renderOutlineTree({ nodes, activePage: 4, onChanged: () => {} }));
+      await flushMicrotasks(2);
+      expect(scrolled).toHaveLength(2);
+    } finally {
+      localDom.cleanup();
+    }
   });
 });
