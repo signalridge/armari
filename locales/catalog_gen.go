@@ -2680,7 +2680,7 @@ func (msgs Messages) TableSelectAll() string {
 //
 // Button label when Select All covers only currently loaded paginated rows.
 func TableSelectLoaded(loaded int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectLoaded(loaded, total) })
+	return Catalog.Say("tableSelectLoaded", map[string]any{"loaded": loaded, "total": total})
 }
 
 // TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
@@ -2697,7 +2697,7 @@ func (msgs Messages) TableSelectLoaded(loaded int, total int) string {
 // Batch count label when selected papers are a paginated subset of a larger
 // total.
 func TableSelectedLoadedOfTotal(selected int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectedLoadedOfTotal(selected, total) })
+	return Catalog.Say("tableSelectedLoadedOfTotal", map[string]any{"selected": selected, "total": total})
 }
 
 // TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
@@ -4414,7 +4414,7 @@ func (msgs Messages) ReaderNextPage() string {
 //
 // Button label to navigate back to the previous reading position.
 func ReaderNavHistoryBack() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryBack() })
+	return Catalog.Say("readerNavHistoryBack", nil)
 }
 
 // ReaderNavHistoryBack says "Back in Reading History"
@@ -4430,7 +4430,7 @@ func (msgs Messages) ReaderNavHistoryBack() string {
 //
 // Button label to navigate forward in reading history.
 func ReaderNavHistoryForward() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryForward() })
+	return Catalog.Say("readerNavHistoryForward", nil)
 }
 
 // ReaderNavHistoryForward says "Forward in Reading History"
@@ -4446,7 +4446,7 @@ func (msgs Messages) ReaderNavHistoryForward() string {
 //
 // Accessible label and tooltip for internal PDF page link.
 func ReaderLinkGoToPage(page int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLinkGoToPage(page) })
+	return Catalog.Say("readerLinkGoToPage", map[string]any{"page": page})
 }
 
 // ReaderLinkGoToPage says "Jump to page {page, number}"
@@ -4462,7 +4462,7 @@ func (msgs Messages) ReaderLinkGoToPage(page int) string {
 //
 // Confirmation dialog title when clicking an external URL inside a PDF.
 func ReaderExternalLinkTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkTitle() })
+	return Catalog.Say("readerExternalLinkTitle", nil)
 }
 
 // ReaderExternalLinkTitle says "Open external link?"
@@ -4478,7 +4478,7 @@ func (msgs Messages) ReaderExternalLinkTitle() string {
 //
 // Confirmation dialog explanation for external PDF link.
 func ReaderExternalLinkBody() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkBody() })
+	return Catalog.Say("readerExternalLinkBody", nil)
 }
 
 // ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
@@ -4494,7 +4494,7 @@ func (msgs Messages) ReaderExternalLinkBody() string {
 //
 // Primary confirm button to open external PDF URL.
 func ReaderExternalLinkConfirmBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkConfirmBtn() })
+	return Catalog.Say("readerExternalLinkConfirmBtn", nil)
 }
 
 // ReaderExternalLinkConfirmBtn says "Open Link"
@@ -5422,7 +5422,7 @@ func (msgs Messages) ReaderSearching() string {
 //
 // Shown in the reader search bar when searching the PDF fails.
 func ReaderSearchFailed(msg string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchFailed(msg) })
+	return Catalog.Say("readerSearchFailed", map[string]any{"msg": msg})
 }
 
 // ReaderSearchFailed says "Search failed: {msg}"
@@ -8792,7 +8792,7 @@ func (msgs Messages) CmdkActionOpenReader() string {
 //
 // Shortcut label for extending multi-selection downward.
 func CmdkActionExtendNextPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendNextPaper() })
+	return Catalog.Say("cmdkActionExtendNextPaper", nil)
 }
 
 // CmdkActionExtendNextPaper says "Extend selection to next paper"
@@ -8808,7 +8808,7 @@ func (msgs Messages) CmdkActionExtendNextPaper() string {
 //
 // Shortcut label for extending multi-selection upward.
 func CmdkActionExtendPrevPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendPrevPaper() })
+	return Catalog.Say("cmdkActionExtendPrevPaper", nil)
 }
 
 // CmdkActionExtendPrevPaper says "Extend selection to previous paper"
@@ -8824,7 +8824,7 @@ func (msgs Messages) CmdkActionExtendPrevPaper() string {
 //
 // Action label for selecting all loaded papers in library.
 func CmdkActionSelectAllPapers() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionSelectAllPapers() })
+	return Catalog.Say("cmdkActionSelectAllPapers", nil)
 }
 
 // CmdkActionSelectAllPapers says "Select all visible papers"
@@ -8840,7 +8840,7 @@ func (msgs Messages) CmdkActionSelectAllPapers() string {
 //
 // Action label for toggling flagged status on selection.
 func CmdkActionToggleFlag() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionToggleFlag() })
+	return Catalog.Say("cmdkActionToggleFlag", nil)
 }
 
 // CmdkActionToggleFlag says "Toggle flag on selected papers"
@@ -8856,7 +8856,7 @@ func (msgs Messages) CmdkActionToggleFlag() string {
 //
 // Action label for opening metadata editor on selected paper.
 func CmdkActionEditMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionEditMetadata() })
+	return Catalog.Say("cmdkActionEditMetadata", nil)
 }
 
 // CmdkActionEditMetadata says "Edit metadata for selected paper"
@@ -8872,7 +8872,7 @@ func (msgs Messages) CmdkActionEditMetadata() string {
 //
 // Action label for moving selected papers to Trash.
 func CmdkActionMoveToTrash() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionMoveToTrash() })
+	return Catalog.Say("cmdkActionMoveToTrash", nil)
 }
 
 // CmdkActionMoveToTrash says "Move selected papers to Trash"
