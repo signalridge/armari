@@ -1027,4 +1027,58 @@ describe("settings store", () => {
     expect(await pPatSwitch).toBe(false);
     expect(settingsStore.get().lastCreatedPatPlaintext).toBeNull();
   });
+
+  test("serializes concurrent applySettingsChanges writes so configRevision stays sequential", async () => {
+    let curRev = "rev-1";
+    const seenExpectedRevs: string[] = [];
+    let releaseFirstApply: () => void = () => {};
+    let applyCount = 0;
+
+    setOpClientForTests(
+      makeFakeSettingsClient({
+        settingGet: async () => ({
+          revision: curRev,
+          generation: applyCount + 1,
+          path: "~/.config/armari/config.toml",
+          fileExists: true,
+          items: { "ui.theme": "system" },
+        }),
+        settingApply: async (input) => {
+          applyCount += 1;
+          seenExpectedRevs.push(input.expectedRevision ?? "");
+          if (input.expectedRevision !== curRev) {
+            throw new OpClientError({
+              code: "revisionConflict",
+              message: "stale revision",
+              retryable: true,
+            });
+          }
+          if (applyCount === 1) {
+            await new Promise<void>((r) => {
+              releaseFirstApply = r;
+            });
+          }
+          const prev = curRev;
+          curRev = `rev-${applyCount + 1}`;
+          return {
+            revision: curRev,
+            previousRevision: prev,
+            generation: applyCount + 1,
+            results: {},
+            restartRequired: false,
+          };
+        },
+      }),
+    );
+
+    await loadSettings();
+    const p1 = applySettingsChanges({ "ui.theme": "light" });
+    const p2 = applySettingsChanges({ "ui.theme": "dark" });
+    await Promise.resolve();
+    releaseFirstApply();
+    const [ok1, ok2] = await Promise.all([p1, p2]);
+    expect(ok1).toBe(true);
+    expect(ok2).toBe(true);
+    expect(seenExpectedRevs).toEqual(["rev-1", "rev-2"]);
+  });
 });

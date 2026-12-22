@@ -16,7 +16,7 @@ import {
   formatPaperCreators,
   libraryStore,
   loadLibrary,
-  loadPaperDetail,
+  reloadDetailIfSelected,
   selectPaper,
 } from "../state/library";
 import { badge } from "../../../ui/badge";
@@ -347,7 +347,7 @@ export async function confirmMergeTransaction(onRefresh?: () => void): Promise<b
     state.submitting = false;
     closeMergeDialog();
     selectPaper(keptId);
-    await Promise.all([loadPaperDetail(keptId), loadLibrary(true, { preserveSelection: true })]);
+    await Promise.all([reloadDetailIfSelected(keptId), loadLibrary(true, { preserveSelection: true })]);
     return true;
   } catch (err) {
     state.submitting = false;

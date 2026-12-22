@@ -21,7 +21,7 @@ import { getActiveMessages } from "../../../i18n/localeState";
 import { copyToClipboard, triggerBlobDownload } from "../../../ui/platform";
 import { openReader, showToast, showOpError } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
-import { libraryStore, loadLibrary, loadPaperDetail, type SidebarSelection } from "../../library/state";
+import { libraryStore, loadLibrary, reloadDetailIfSelected, type SidebarSelection } from "../../library/state";
 import { registerModalOverlay } from "../../../ui/overlay";
 import { createStore } from "../../../ui/store";
 
@@ -137,7 +137,7 @@ export async function regenerateCitationKey(
       paper: { id: paperId },
       expectedRevision,
     });
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
   } catch (err) {
     showOpError(err, "danger");
   }
@@ -312,7 +312,7 @@ export async function runPaperExtraction(
     ) {
       libraryStore.update((s) => ({ ...s, detailExtraction: res }));
     }
-    await loadPaperDetail(paperId, { skipExtraction: true });
+    await reloadDetailIfSelected(paperId, { skipExtraction: true });
     return true;
   } catch (err) {
     // The skipped job surfaces as a generic "temporarily unavailable"; say what to configure instead.
@@ -435,10 +435,10 @@ async function runExtractionMutation(
   try {
     await fn();
     const [, freshExt] = await Promise.all([
-      loadPaperDetail(paperId, { skipExtraction: true }),
+      reloadDetailIfSelected(paperId, { skipExtraction: true }),
       loadDetailExtraction(paperId, effectiveSchema),
     ]);
-    if (freshExt && freshExt.paperId === paperId) {
+    if (freshExt && freshExt.paperId === paperId && libraryStore.get().selectedPaperId === paperId) {
       const summary = summaryFromView(freshExt);
       summaryGenById.set(paperId, (summaryGenById.get(paperId) ?? 0) + 1);
       extractionStore.update((s) => ({
@@ -450,7 +450,7 @@ async function runExtractionMutation(
   } catch (err) {
     if (isRevisionConflictError(err)) {
       await Promise.all([
-        loadPaperDetail(paperId, { skipExtraction: true }),
+        reloadDetailIfSelected(paperId, { skipExtraction: true }),
         loadDetailExtraction(paperId, effectiveSchema),
       ]);
     }

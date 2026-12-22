@@ -754,6 +754,34 @@
   "@tableSelectAll": {
     "description": "UI label for table selectAll."
   },
+  "tableSelectLoaded": "Select loaded ({loaded, number} of {total, number})",
+  "@tableSelectLoaded": {
+    "description": "Button label when Select All covers only currently loaded paginated rows.",
+    "placeholders": {
+      "loaded": {
+        "type": "int",
+        "example": "50"
+      },
+      "total": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "tableSelectedLoadedOfTotal": "{selected, number} selected (of {total, number})",
+  "@tableSelectedLoadedOfTotal": {
+    "description": "Batch count label when selected papers are a paginated subset of a larger total.",
+    "placeholders": {
+      "selected": {
+        "type": "int",
+        "example": "50"
+      },
+      "total": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
   "tableClearSelection": "Clear Selection",
   "@tableClearSelection": {
     "description": "UI label for table clearSelection."
@@ -1254,6 +1282,36 @@
   "@readerNextPage": {
     "description": "UI label for reader nextPage."
   },
+  "readerNavHistoryBack": "Back in Reading History",
+  "@readerNavHistoryBack": {
+    "description": "Button label to navigate back to the previous reading position."
+  },
+  "readerNavHistoryForward": "Forward in Reading History",
+  "@readerNavHistoryForward": {
+    "description": "Button label to navigate forward in reading history."
+  },
+  "readerLinkGoToPage": "Jump to page {page, number}",
+  "@readerLinkGoToPage": {
+    "description": "Accessible label and tooltip for internal PDF page link.",
+    "placeholders": {
+      "page": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "readerExternalLinkTitle": "Open external link?",
+  "@readerExternalLinkTitle": {
+    "description": "Confirmation dialog title when clicking an external URL inside a PDF."
+  },
+  "readerExternalLinkBody": "This PDF link points to an external address outside Armari:",
+  "@readerExternalLinkBody": {
+    "description": "Confirmation dialog explanation for external PDF link."
+  },
+  "readerExternalLinkConfirmBtn": "Open Link",
+  "@readerExternalLinkConfirmBtn": {
+    "description": "Primary confirm button to open external PDF URL."
+  },
   "readerPageInputAria": "Page number",
   "@readerPageInputAria": {
     "description": "UI label for reader pageInputAria."
@@ -1515,6 +1573,16 @@
   "readerSearching": "Searching…",
   "@readerSearching": {
     "description": "UI label for reader searching."
+  },
+  "readerSearchFailed": "Search failed: {msg}",
+  "@readerSearchFailed": {
+    "description": "Shown in the reader search bar when searching the PDF fails.",
+    "placeholders": {
+      "msg": {
+        "type": "String",
+        "example": "worker crashed"
+      }
+    }
   },
   "readerNotesTitle": "Paper Notes",
   "@readerNotesTitle": {
@@ -2076,7 +2144,7 @@
   "@sortRatingDesc": {
     "description": "UI copy for sortRatingDesc."
   },
-  "unreadInlineCount": "{n} unread",
+  "unreadInlineCount": "{n, plural, one {# unread} other {# unread}}",
   "@unreadInlineCount": {
     "description": "UI copy for unreadInlineCount.",
     "placeholders": {
@@ -2331,7 +2399,7 @@
   "@emptySearchDesc": {
     "description": "UI copy for emptySearchDesc."
   },
-  "emptySearchReset": "Clear filters (search all {total} papers)",
+  "emptySearchReset": "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}",
   "@emptySearchReset": {
     "description": "UI copy for emptySearchReset.",
     "placeholders": {
@@ -2474,6 +2542,30 @@
   "@cmdkActionOpenReader": {
     "description": "UI copy for cmdkActionOpenReader."
   },
+  "cmdkActionExtendNextPaper": "Extend selection to next paper",
+  "@cmdkActionExtendNextPaper": {
+    "description": "Shortcut label for extending multi-selection downward."
+  },
+  "cmdkActionExtendPrevPaper": "Extend selection to previous paper",
+  "@cmdkActionExtendPrevPaper": {
+    "description": "Shortcut label for extending multi-selection upward."
+  },
+  "cmdkActionSelectAllPapers": "Select all visible papers",
+  "@cmdkActionSelectAllPapers": {
+    "description": "Action label for selecting all loaded papers in library."
+  },
+  "cmdkActionToggleFlag": "Toggle flag on selected papers",
+  "@cmdkActionToggleFlag": {
+    "description": "Action label for toggling flagged status on selection."
+  },
+  "cmdkActionEditMetadata": "Edit metadata for selected paper",
+  "@cmdkActionEditMetadata": {
+    "description": "Action label for opening metadata editor on selected paper."
+  },
+  "cmdkActionMoveToTrash": "Move selected papers to Trash",
+  "@cmdkActionMoveToTrash": {
+    "description": "Action label for moving selected papers to Trash."
+  },
   "keyUp": "Up",
   "@keyUp": {
     "description": "UI copy for keyUp."
@@ -2490,7 +2582,7 @@
   "@keyEscape": {
     "description": "UI copy for keyEscape."
   },
-  "importDialogTitle": "Import Papers ({count} staged)",
+  "importDialogTitle": "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}",
   "@importDialogTitle": {
     "description": "UI copy for importDialogTitle.",
     "placeholders": {
@@ -2588,7 +2680,7 @@
   "@importOutcomeFailed": {
     "description": "UI copy for importOutcomeFailed."
   },
-  "importBatchSummary": "Imported {imported} · {duplicates} duplicate · {failed} failed",
+  "importBatchSummary": "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed",
   "@importBatchSummary": {
     "description": "UI copy for importBatchSummary.",
     "placeholders": {
@@ -2848,7 +2940,7 @@
   "@settingsSecretPlaceholderNew": {
     "description": "UI copy for settingsSecretPlaceholderNew."
   },
-  "jobsFailedInline": "{count} failed",
+  "jobsFailedInline": "{count, plural, one {# failed} other {# failed}}",
   "@jobsFailedInline": {
     "description": "UI copy for jobsFailedInline.",
     "placeholders": {
@@ -2925,7 +3017,7 @@
   "@discoverSourcesLabel": {
     "description": "UI copy for discoverSourcesLabel."
   },
-  "discoverResultsCount": "{count} results",
+  "discoverResultsCount": "{count, plural, one {# result} other {# results}}",
   "@discoverResultsCount": {
     "description": "UI copy for discoverResultsCount.",
     "placeholders": {

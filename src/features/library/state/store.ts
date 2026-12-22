@@ -46,6 +46,7 @@ export function maybeLoadVisibleCardSummaries(): void {
 }
 
 export const COMFORTABLE_ROW_HEIGHT = 76;
+export const SEARCH_ROW_HEIGHT = 108;
 export const TABLE_ROW_HEIGHT = 36;
 export const TABLE_HEADER_HEIGHT = 33;
 export const LIST_PAGE_LIMIT = 50;

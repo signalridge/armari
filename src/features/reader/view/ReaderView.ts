@@ -9,10 +9,10 @@ import {
 import type { Annotation } from "../engine/types";
 import { appStore, showToast, showOpError } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
-import { registerModalOverlay } from "../../../ui/overlay";
+import { hasActiveModalOverlay, registerModalOverlay } from "../../../ui/overlay";
 import { buildAgentContextMarkdown } from "../../library/state";
 import { button, iconButton } from "../../../ui/controls";
-import { isEditableTarget } from "../../../ui/keyboard";
+import { isEditableTarget, isImeComposing, isInteractiveTarget } from "../../../ui/keyboard";
 import { dialog } from "../../../ui/dialog";
 import { useMessages } from "../../../i18n/i18n";
 import { copyToClipboard, formatBytes } from "../../../ui/platform";
@@ -30,8 +30,10 @@ import { renderReaderSidebar } from "./ReaderSidebar";
 import { renderReaderToolbar } from "./ReaderToolbar";
 import { renderReaderViewport, resetViewportInteractionState } from "./ReaderViewport";
 import {
+  cancelOpenExternalLink,
   clearSearch,
   closeTab,
+  confirmOpenExternalLink,
   dismissActionError,
   retryActiveDocument,
   dismissFontWarning,
@@ -41,6 +43,8 @@ import {
   fitPage,
   fitWidth,
   getActiveTab,
+  navigateBack,
+  navigateForward,
   nextPage,
   prevPage,
   rangeStatsStore,
@@ -176,6 +180,7 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
   boundKeyboardElement = el;
 
   const onKeyDown = (ev: KeyboardEvent) => {
+    if (ev.defaultPrevented || isImeComposing(ev)) return;
     const isMeta = ev.metaKey || ev.ctrlKey;
     const key = ev.key.toLowerCase();
 
@@ -204,11 +209,25 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
       return;
     }
 
+    if ((isMeta && ev.key === "[") || (ev.altKey && !isMeta && ev.key === "ArrowLeft")) {
+      ev.preventDefault();
+      navigateBack();
+      return;
+    }
+    if ((isMeta && ev.key === "]") || (ev.altKey && !isMeta && ev.key === "ArrowRight")) {
+      ev.preventDefault();
+      navigateForward();
+      return;
+    }
+
     if (isEditableTarget(ev.target)) return;
 
     if (ev.key === "Escape") {
-      if (exportModalOpen || activePopoverAnnotation || pendingExportOverwrite) return;
+      if (hasActiveModalOverlay()) return;
       const state = readerStore.get();
+      if (exportModalOpen || activePopoverAnnotation || pendingExportOverwrite || state.pendingExternalUrl) {
+        return;
+      }
       if (state.searchOpen) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -228,6 +247,8 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
       }
       return;
     }
+
+    if (isInteractiveTarget(ev.target)) return;
 
     if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
       ev.preventDefault();
@@ -306,16 +327,20 @@ export function renderReaderViewShell(opts: ReaderViewOptions): TemplateResult {
                     title=${t.title}
                     @click=${() => void switchTab(t.id)}
                     @keydown=${(ev: KeyboardEvent) => {
+                      if (isImeComposing(ev)) return;
                       if (ev.key === "ArrowRight") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         const next = state.tabs[(index + 1) % state.tabs.length];
                         if (next) void switchTab(next.id);
                       } else if (ev.key === "ArrowLeft") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         const prev = state.tabs[(index - 1 + state.tabs.length) % state.tabs.length];
                         if (prev) void switchTab(prev.id);
                       } else if (ev.key === "Enter" || ev.key === " ") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         void switchTab(t.id);
                       }
                     }}
@@ -614,6 +639,39 @@ export function renderReaderViewShell(opts: ReaderViewOptions): TemplateResult {
                       pdfAnnotBusy = false;
                       opts.onChanged();
                     });
+                },
+              })}`,
+          })
+        : nothing}
+      ${state.pendingExternalUrl
+        ? dialog({
+            open: true,
+            size: "sm",
+            title: m.readerExternalLinkTitle(),
+            closeLabel: m.dismissBtn(),
+            onClose: () => {
+              cancelOpenExternalLink();
+              opts.onChanged();
+            },
+            content: html`<div class="dlg-stack">
+              <div class="dlg-note">${m.readerExternalLinkBody()}</div>
+              <div class="mono dlg-note reader-external-url">${state.pendingExternalUrl}</div>
+            </div>`,
+            footer: html`<span class="grow"></span>
+              ${button({
+                label: m.settingsCancel(),
+                variant: "secondary",
+                onClick: () => {
+                  cancelOpenExternalLink();
+                  opts.onChanged();
+                },
+              })}
+              ${button({
+                label: m.readerExternalLinkConfirmBtn(),
+                variant: "primary",
+                onClick: () => {
+                  confirmOpenExternalLink();
+                  opts.onChanged();
                 },
               })}`,
           })

@@ -10,7 +10,7 @@ import {
   formatPaperCreators,
   libraryStore,
   loadLibrary,
-  loadPaperDetail,
+  reloadDetailIfSelected,
   rejectPaperCandidates,
 } from "../../library/state";
 import { badge } from "../../../ui/badge";
@@ -187,14 +187,14 @@ export async function applySelectedMetadataCandidate(onRefresh?: () => void): Pr
     showToast(m.candidatesAppliedToast(), "ok");
     resetCandidatesDialogState();
     closeCandidatesDialog();
-    await Promise.all([loadPaperDetail(targetId), loadLibrary(true, { preserveSelection: true })]);
+    await Promise.all([reloadDetailIfSelected(targetId), loadLibrary(true, { preserveSelection: true })]);
     return true;
   } catch (err) {
     state.applying = false;
     const parsed = parseOpError(err);
     state.error = formatOpError(err);
     if (parsed.code === "planChanged" || parsed.code === "revisionConflict") {
-      void loadPaperDetail(state.paperId);
+      void reloadDetailIfSelected(state.paperId);
     }
     onRefresh?.();
     return false;

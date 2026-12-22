@@ -245,8 +245,10 @@ export async function submitStagedImports(
               target.outcome = "failed";
             } else if ((res.duplicates ?? 0) > 0 && (res.imported ?? 0) === 0 && (res.failed ?? 0) === 0) {
               target.outcome = "duplicate";
+              target.selected = false;
             } else {
               target.outcome = "imported";
+              target.selected = false;
             }
             continue;
           }
@@ -257,8 +259,10 @@ export async function submitStagedImports(
             if (errItem.error) errors.push(errItem.error);
           } else if (matches.every((x) => Boolean(x.duplicate) || x.outcome === "duplicate")) {
             target.outcome = "duplicate";
+            target.selected = false;
           } else {
             target.outcome = "imported";
+            target.selected = false;
           }
         }
       } catch (err) {
@@ -286,9 +290,11 @@ export async function submitStagedImports(
         if (res.duplicate) {
           duplicates += 1;
           it.outcome = "duplicate";
+          it.selected = false;
         } else {
           imported += 1;
           it.outcome = "imported";
+          it.selected = false;
         }
       } catch (err) {
         const msg = formatOpError(err);
@@ -314,8 +320,10 @@ export async function submitStagedImports(
           if (it.error) errors.push(it.error);
         } else if ((res.duplicates ?? 0) > 0 && (res.imported ?? 0) === 0) {
           it.outcome = "duplicate";
+          it.selected = false;
         } else {
           it.outcome = "imported";
+          it.selected = false;
         }
       } catch (err) {
         const msg = formatOpError(err);
@@ -338,6 +346,7 @@ export async function submitStagedImports(
           });
           imported += 1;
           it.outcome = "imported";
+          it.selected = false;
         } catch (err) {
           const msg = formatOpError(err);
           failed += 1;
@@ -367,52 +376,86 @@ export async function submitStagedImports(
           };
           continue;
         }
-        // Check for existing duplicate by scraped DOI or arXiv ID before creating a new row.
-        let isDup = false;
-        if (cand.doi?.trim() && typeof client.paper.get === "function") {
-          try {
-            const existing = await client.paper.get({ selector: { doi: cand.doi.trim() } });
-            if (existing?.id) isDup = true;
-          } catch {
-            // Not found or unavailable -> proceed to create.
+        const candDoi = cand.doi?.trim();
+        const candArxiv = cand.arxivId?.trim();
+        if (candDoi || candArxiv) {
+          const identifier = candDoi || `arXiv:${candArxiv}`;
+          const res = await client.import.identifier({
+            identifier,
+            private: itemPrivate,
+            collectionId: targetCollectionId,
+          });
+          if (res.duplicate) {
+            duplicates += 1;
+            it.outcome = "duplicate";
+            it.selected = false;
+          } else {
+            if (cand.candidateToken && cand.openAccessPdfUrl && !candArxiv && res.paper?.id) {
+              await client.scrape
+                .apply({
+                  paper: { id: res.paper.id },
+                  source: "site",
+                  candidateToken: cand.candidateToken,
+                  status: "ok",
+                })
+                .catch(() => {});
+            }
+            imported += 1;
+            it.outcome = "imported";
+            it.selected = false;
           }
-        }
-        if (!isDup && cand.arxivId?.trim() && typeof client.paper.get === "function") {
-          try {
-            const existing = await client.paper.get({ selector: { arxiv: cand.arxivId.trim() } });
-            if (existing?.id) isDup = true;
-          } catch {
-            // Not found -> proceed to create.
-          }
-        }
-        if (isDup) {
-          duplicates += 1;
-          it.outcome = "duplicate";
           continue;
         }
-        await client.paper.create({
-          status: "ok",
+        // No DOI/arXiv: create a minimal draft, then apply the verified scrape.site candidate so
+        // openAccessPdfUrl (JobFetchPDF), field provenance ("site"), and the pipeline run.
+        const created = await client.paper.create({
+          status: "draft",
           type: cand.type || "article",
           title: cand.title.trim(),
-          abstract: cand.abstract || undefined,
-          year: cand.year ?? undefined,
-          date: cand.date || undefined,
-          venue: cand.venue || undefined,
-          venueShort: cand.venueShort || undefined,
-          volume: cand.volume || undefined,
-          issue: cand.issue || undefined,
-          pages: cand.pages || undefined,
-          publisher: cand.publisher || undefined,
-          doi: cand.doi || undefined,
-          arxivId: cand.arxivId || undefined,
-          pmid: cand.pmid || undefined,
           url: cand.url || pageUrl,
-          language: cand.language || undefined,
-          creators: cand.creators,
           collections: targetCollectionId ? [targetCollectionId] : undefined,
         });
+        let applied = false;
+        if (cand.candidateToken) {
+          // An expired token must not leave an empty draft behind: fill it in from the candidate.
+          applied = await client.scrape
+            .apply({
+              paper: { id: created.id },
+              source: "site",
+              candidateToken: cand.candidateToken,
+              overwriteUser: true,
+              status: "ok",
+            })
+            .then(
+              () => true,
+              () => false,
+            );
+        }
+        if (!applied) {
+          await client.paper.update({
+            selector: { id: created.id },
+            expectedRevision: created.revision,
+            status: "ok",
+            type: cand.type || "article",
+            title: cand.title.trim(),
+            abstract: cand.abstract || undefined,
+            year: cand.year ?? undefined,
+            date: cand.date || undefined,
+            venue: cand.venue || undefined,
+            venueShort: cand.venueShort || undefined,
+            volume: cand.volume || undefined,
+            issue: cand.issue || undefined,
+            pages: cand.pages || undefined,
+            publisher: cand.publisher || undefined,
+            pmid: cand.pmid || undefined,
+            url: cand.url || pageUrl,
+            language: cand.language || undefined,
+            creators: cand.creators,
+          });
+        }
         imported += 1;
         it.outcome = "imported";
+        it.selected = false;
       } catch (err) {
         const msg = formatOpError(err);
         failed += 1;

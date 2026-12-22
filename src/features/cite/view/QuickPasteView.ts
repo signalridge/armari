@@ -64,6 +64,12 @@ function renderQuickPasteSearchBar(standalone: boolean): TemplateResult {
   const totalCount = qp.items.length + (qp.detectedIdentifier ? 1 : 0);
   const clampedActive =
     totalCount > 0 ? Math.max(0, Math.min(qp.activeIndex, totalCount - 1)) : 0;
+  const activeDomId =
+    totalCount === 0
+      ? undefined
+      : clampedActive < qp.items.length
+        ? `qp-row-${clampedActive}`
+        : "ui-list-item-qp-detected-id";
 
   return html`<div class="ui-search pal-search-wrap">
     <span class="ui-search-ic" aria-hidden="true">${icon("quote", 16)}</span>
@@ -71,6 +77,11 @@ function renderQuickPasteSearchBar(standalone: boolean): TemplateResult {
       type="text"
       class="ui-search-input pal-input qp-input"
       data-dialog-focus
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded=${totalCount > 0 ? "true" : "false"}
+      aria-controls="qp-results"
+      aria-activedescendant=${activeDomId ?? nothing}
       aria-label=${m.quickPasteSearchPlaceholder()}
       .value=${qp.query}
       placeholder=${m.quickPasteSearchPlaceholder()}
@@ -122,7 +133,7 @@ function renderQuickPasteResults(standalone: boolean): TemplateResult {
   const clampedActive =
     totalCount > 0 ? Math.max(0, Math.min(qp.activeIndex, totalCount - 1)) : 0;
 
-  return html`<div class="ui-list ui-list-compact pal-results" role="list" aria-label=${m.quickPasteTitle()}>
+  return html`<div class="ui-list ui-list-compact pal-results" id="qp-results" role="listbox" aria-label=${m.quickPasteTitle()}>
     ${qp.error ? html`<div class="dlg-error">${qp.error}</div>` : nothing}
 
     ${qp.items.map((item, idx) => {
@@ -136,9 +147,10 @@ function renderQuickPasteResults(standalone: boolean): TemplateResult {
       const venueYear = formatVenueBadge(item.venue, undefined, item.year).text;
       const meta = [authors, venueYear].filter(Boolean).join(" · ");
       return html`<div
+        id=${`qp-row-${idx}`}
         class="ui-list-item is-interactive qp-row ${active ? "is-selected" : ""}"
-        role="listitem"
-        aria-current=${active ? "true" : nothing}
+        role="option"
+        aria-selected=${active ? "true" : "false"}
         @click=${() => void copyQuickPasteItem(item, "key", { hideAfterCopy: true })}
       >
         <span class="ui-list-leading">${icon("file-text", 16)}</span>
@@ -179,7 +191,7 @@ function renderQuickPasteResults(standalone: boolean): TemplateResult {
     ${qp.detectedIdentifier
       ? listItem({
           id: "qp-detected-id",
-          role: "listitem",
+          role: "option",
           selected: clampedActive === qp.items.length,
           className: "qp-row",
           leading: icon("plus", 16),

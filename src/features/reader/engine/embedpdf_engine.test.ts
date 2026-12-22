@@ -1108,4 +1108,68 @@ describe("EmbedPDF WASM engine", () => {
       session.destroy();
     }
   });
+
+  test("extracts internal GoTo/named-destination links with Y offsets and safe external URIs while dropping colored link borders", async () => {
+    const wasmBytes = fs.readFileSync(WASM_PATH);
+    const session = await EmbedPDFSession.create({ wasmBinary: wasmBytes });
+    try {
+      const pdfBytes = buildRawPdf([
+        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Names << /Dests 10 0 R >> >>\nendobj\n",
+        "2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n",
+        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Annots [5 0 R 6 0 R 7 0 R 8 0 R] /Resources << /Font << /F1 9 0 R >> >> /Contents 11 0 R >>\nendobj\n",
+        "4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 9 0 R >> >> /Contents 12 0 R >>\nendobj\n",
+        // Direct GoTo to page 2 at Y=600 (top-left Y = 800 - 600 = 200)
+        "5 0 obj\n<< /Type /Annot /Subtype /Link /Rect [50 700 150 730] /Border [0 0 2] /C [1 0 0] /Dest [4 0 R /XYZ 0 600 0] >>\nendobj\n",
+        // Named destination GoTo to "sec-two" -> page 2 at Y=500 (top-left Y = 300)
+        "6 0 obj\n<< /Type /Annot /Subtype /Link /Rect [50 650 180 680] /Border [0 0 2] /C [0 1 0] /A << /S /GoTo /D (sec-two) >> >>\nendobj\n",
+        // External HTTPS URI link
+        "7 0 obj\n<< /Type /Annot /Subtype /Link /Rect [50 600 220 630] /A << /S /URI /URI (https://arxiv.org/abs/1706.03762) >> >>\nendobj\n",
+        // Dangerous javascript: URI link must be rejected
+        "8 0 obj\n<< /Type /Annot /Subtype /Link /Rect [50 550 200 580] /A << /S /URI /URI (javascript:alert\\(1\\)) >> >>\nendobj\n",
+        "9 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        "10 0 obj\n<< /Names [(sec-two) [4 0 R /XYZ 0 500 0]] >>\nendobj\n",
+        "11 0 obj\n<< /Length 25 >>\nstream\nBT /F1 12 Tf 60 710 Td ( ) Tj ET\nendstream\nendobj\n",
+        "12 0 obj\n<< /Length 25 >>\nstream\nBT /F1 12 Tf 60 600 Td ( ) Tj ET\nendstream\nendobj\n",
+      ]);
+
+      await session.openDocument({
+        docId: 91,
+        totalBytes: pdfBytes.byteLength,
+        chunkSize: pdfBytes.byteLength,
+        initialChunk: pdfBytes,
+        fetcher: { async fetchRange(b, e) { return pdfBytes.slice(b, e); } },
+      });
+
+      // Render page 0 first (drops visual /Border boxes) and verify links remain intact in cache.
+      const rendered = await session.renderPage(91, 0, 300, 400);
+      expect(countNonWhitePixels(rendered.buffer)).toBe(0);
+
+      const links = await session.getPageLinks(91, 0);
+      expect(links).toHaveLength(3);
+
+      const internalDirect = links.find((l) => l.kind === "internal" && Math.abs((l.destYPoints ?? 0) - 200) < 2);
+      expect(internalDirect).toBeDefined();
+      expect(internalDirect?.kind).toBe("internal");
+      if (internalDirect?.kind === "internal") {
+        expect(internalDirect.destPageIndex).toBe(1);
+      }
+
+      const internalNamed = links.find((l) => l.kind === "internal" && Math.abs((l.destYPoints ?? 0) - 300) < 2);
+      expect(internalNamed).toBeDefined();
+      if (internalNamed?.kind === "internal") {
+        expect(internalNamed.destPageIndex).toBe(1);
+      }
+
+      const externalHttps = links.find((l) => l.kind === "external");
+      expect(externalHttps).toBeDefined();
+      if (externalHttps?.kind === "external") {
+        expect(externalHttps.url).toBe("https://arxiv.org/abs/1706.03762");
+      }
+
+      // Clean up document clears cache cleanly without errors.
+      session.closeDocument(91);
+    } finally {
+      session.destroy();
+    }
+  });
 });

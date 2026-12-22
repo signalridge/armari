@@ -236,6 +236,72 @@ export const ACTION_TABLE: readonly ActionTableEntry[] = [
     "requiresSelection": true
   },
   {
+    "id": "library.extendNext",
+    "defaultShortcut": "Shift+J",
+    "aliases": [
+      "Shift+Down"
+    ],
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionExtendNextPaper",
+    "inPalette": false,
+    "inShortcuts": true
+  },
+  {
+    "id": "library.extendPrev",
+    "defaultShortcut": "Shift+K",
+    "aliases": [
+      "Shift+Up"
+    ],
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionExtendPrevPaper",
+    "inPalette": false,
+    "inShortcuts": true
+  },
+  {
+    "id": "library.selectAll",
+    "defaultShortcut": "CmdOrCtrl+A",
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionSelectAllPapers",
+    "inPalette": true,
+    "inShortcuts": true
+  },
+  {
+    "id": "library.toggleFlag",
+    "defaultShortcut": "F",
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionToggleFlag",
+    "inPalette": true,
+    "inShortcuts": true,
+    "requiresSelection": true
+  },
+  {
+    "id": "library.editMetadata",
+    "defaultShortcut": "E",
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionEditMetadata",
+    "inPalette": true,
+    "inShortcuts": true,
+    "requiresSelection": true
+  },
+  {
+    "id": "library.moveToTrash",
+    "defaultShortcut": "Delete",
+    "aliases": [
+      "Backspace"
+    ],
+    "category": "paper",
+    "scope": "library",
+    "titleKey": "cmdkActionMoveToTrash",
+    "inPalette": true,
+    "inShortcuts": true,
+    "requiresSelection": true
+  },
+  {
     "id": "overlay.escape",
     "defaultShortcut": "Escape",
     "category": "navigation",

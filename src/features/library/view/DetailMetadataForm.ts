@@ -131,16 +131,28 @@ export interface MetadataEditDraft {
   error: string | null;
 }
 
-let metaDraft: MetadataEditDraft | null = null;
+const metaDrafts = new Map<string, MetadataEditDraft>();
+let activeDraftPaperId: string | null = null;
+
+function setPaperDraft(paperId: string, next: MetadataEditDraft | null): void {
+  if (next === null) {
+    metaDrafts.delete(paperId);
+    if (activeDraftPaperId === paperId) activeDraftPaperId = null;
+  } else {
+    metaDrafts.set(paperId, next);
+    activeDraftPaperId = paperId;
+  }
+}
 
 export function resetDetailMetadataDraft(): void {
-  metaDraft = null;
+  metaDrafts.clear();
+  activeDraftPaperId = null;
 }
 
 registerLibraryScopedReset(resetDetailMetadataDraft);
 
 export function startPaperMetadataEdit(paper: PaperGetOut): void {
-  metaDraft = {
+  setPaperDraft(paper.id, {
     paperId: paper.id,
     revision: paper.revision,
     initialPaper: paper,
@@ -171,32 +183,41 @@ export function startPaperMetadataEdit(paper: PaperGetOut): void {
     })),
     busy: false,
     error: null,
-  };
+  });
   refreshDetailView();
 }
 
-export function cancelPaperMetadataEdit(): void {
-  metaDraft = null;
+export function cancelPaperMetadataEdit(paperId?: string): void {
+  const targetId = paperId ?? libraryStore.get().detailPaper?.id ?? activeDraftPaperId;
+  if (targetId) {
+    setPaperDraft(targetId, null);
+  } else {
+    resetDetailMetadataDraft();
+  }
   refreshDetailView();
 }
 
-export function getMetadataEditDraft(): MetadataEditDraft | null {
-  return metaDraft;
+export function getMetadataEditDraft(paperId?: string): MetadataEditDraft | null {
+  const targetId = paperId ?? libraryStore.get().detailPaper?.id ?? activeDraftPaperId;
+  if (!targetId) return null;
+  return metaDrafts.get(targetId) ?? null;
 }
 
 export function syncMetadataDraftForPaper(paper: PaperGetOut): void {
-  if (metaDraft && (metaDraft.paperId !== paper.id || paper.deletedAt != null)) {
-    metaDraft = null;
+  activeDraftPaperId = metaDrafts.has(paper.id) ? paper.id : activeDraftPaperId;
+  if (paper.deletedAt != null) {
+    setPaperDraft(paper.id, null);
   }
 }
 
 export function bumpMetadataDraftAfterQuickPatch(paper: PaperGetOut, startRev: number): void {
-  if (metaDraft && metaDraft.paperId === paper.id && metaDraft.revision === startRev) {
-    metaDraft = {
-      ...metaDraft,
+  const existing = metaDrafts.get(paper.id);
+  if (existing && existing.revision === startRev) {
+    setPaperDraft(paper.id, {
+      ...existing,
       revision: paper.revision,
       initialPaper: paper,
-    };
+    });
   }
 }
 
@@ -272,38 +293,42 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
   const yearInvalid = Boolean(draft.year.trim() && !/^\d{1,4}$/.test(draft.year.trim()));
 
   const submit = async () => {
-    if (draft.busy) return;
-    if (paper.revision !== draft.revision) {
-      metaDraft = { ...draft, error: m.detailEditorRevisionChangedWarning() };
+    const curDraft = metaDrafts.get(paper.id) ?? draft;
+    if (curDraft.busy) return;
+    if (paper.revision !== curDraft.revision) {
+      setPaperDraft(paper.id, { ...curDraft, error: m.detailEditorRevisionChangedWarning() });
       refreshDetailView();
       return;
     }
-    if (!draft.title.trim()) {
-      metaDraft = { ...draft, error: m.detailTitleRequiredError() };
+    if (!curDraft.title.trim()) {
+      setPaperDraft(paper.id, { ...curDraft, error: m.detailTitleRequiredError() });
       refreshDetailView();
       return;
     }
-    const trimmedYear = draft.year.trim();
+    const trimmedYear = curDraft.year.trim();
     if (trimmedYear && !/^\d{1,4}$/.test(trimmedYear)) {
-      metaDraft = { ...draft, error: m.detailInvalidYearError() };
+      setPaperDraft(paper.id, { ...curDraft, error: m.detailInvalidYearError() });
       refreshDetailView();
       return;
     }
-    const patch = buildPaperUpdateFromDraft(draft.initialPaper, draft);
+    const patch = buildPaperUpdateFromDraft(curDraft.initialPaper, curDraft);
     if (Object.keys(patch).length === 0) {
-      metaDraft = null;
+      setPaperDraft(paper.id, null);
       refreshDetailView();
       return;
     }
-    metaDraft = { ...draft, busy: true, error: null };
+    setPaperDraft(paper.id, { ...curDraft, busy: true, error: null });
     refreshDetailView();
-    const res = await updatePaperMetadata(paper.id, draft.revision, patch, {
+    const res = await updatePaperMetadata(paper.id, curDraft.revision, patch, {
       showSavedToast: true,
     });
     if (res.ok) {
-      metaDraft = null;
-    } else if (metaDraft && metaDraft.paperId === paper.id) {
-      metaDraft = { ...metaDraft, busy: false };
+      setPaperDraft(paper.id, null);
+    } else {
+      const latest = metaDrafts.get(paper.id);
+      if (latest) {
+        setPaperDraft(paper.id, { ...latest, busy: false });
+      }
     }
     refreshDetailView();
   };
@@ -349,8 +374,9 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
               variant: "ghost",
               disabled: draft.busy,
               onClick: () => {
-                if (metaDraft) {
-                  metaDraft = { ...metaDraft, title: toSentenceCaseTitle(metaDraft.title), error: null };
+                const d = metaDrafts.get(paper.id);
+                if (d) {
+                  setPaperDraft(paper.id, { ...d, title: toSentenceCaseTitle(d.title), error: null });
                   refreshDetailView();
                 }
               },
@@ -363,8 +389,14 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
         disabled: draft.busy,
         ariaLabel: m.paperEditFieldTitle(),
         onInput: (val) => {
-          if (metaDraft) {
-            metaDraft = { ...metaDraft, title: val, error: null };
+          const d = metaDrafts.get(paper.id);
+          if (!d) return;
+          const hadErr = Boolean(d.error);
+          const wasBlank = !d.title.trim();
+          const isBlank = !val.trim();
+          d.title = val;
+          d.error = null;
+          if (hadErr || wasBlank !== isBlank) {
             refreshDetailView();
           }
         },
@@ -390,8 +422,9 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
             { value: "other", label: m.paperTypeOther() },
           ],
           onChange: (next) => {
-            if (metaDraft) {
-              metaDraft = { ...metaDraft, type: next };
+            const d = metaDrafts.get(paper.id);
+            if (d) {
+              setPaperDraft(paper.id, { ...d, type: next });
               refreshDetailView();
             }
           },
@@ -411,8 +444,9 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
             { value: "ok", label: formatPaperStatusLabel("ok", m) },
           ],
           onChange: (next) => {
-            if (metaDraft) {
-              metaDraft = { ...metaDraft, status: next };
+            const d = metaDrafts.get(paper.id);
+            if (d) {
+              setPaperDraft(paper.id, { ...d, status: next });
               refreshDetailView();
             }
           },
@@ -431,11 +465,12 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           iconName: "plus",
           disabled: draft.busy,
           onClick: () => {
-            if (!metaDraft) return;
-            metaDraft = {
-              ...metaDraft,
-              creators: [...metaDraft.creators, { role: "author", given: "", family: "", literal: "" }],
-            };
+            const d = metaDrafts.get(paper.id);
+            if (!d) return;
+            setPaperDraft(paper.id, {
+              ...d,
+              creators: [...d.creators, { role: "author", given: "", family: "", literal: "" }],
+            });
             refreshDetailView();
           },
         })}
@@ -455,13 +490,14 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
                   { value: "translator", label: m.paperCreatorRoleTranslator() },
                 ],
                 onChange: (next) => {
-                  if (!metaDraft) return;
-                  metaDraft = {
-                    ...metaDraft,
-                    creators: metaDraft.creators.map((item, i) =>
+                  const d = metaDrafts.get(paper.id);
+                  if (!d) return;
+                  setPaperDraft(paper.id, {
+                    ...d,
+                    creators: d.creators.map((item, i) =>
                       i === idx ? { ...item, role: next } : item,
                     ),
-                  };
+                  });
                   refreshDetailView();
                 },
               })}
@@ -472,13 +508,10 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
                 value: c.given,
                 disabled: draft.busy,
                 onInput: (val) => {
-                  if (!metaDraft) return;
-                  metaDraft = {
-                    ...metaDraft,
-                    creators: metaDraft.creators.map((item, i) =>
-                      i === idx ? { ...item, given: val } : item,
-                    ),
-                  };
+                  const d = metaDrafts.get(paper.id);
+                  if (!d) return;
+                  const target = d.creators[idx];
+                  if (target) target.given = val;
                 },
               })}
               ${textInput({
@@ -488,13 +521,10 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
                 value: c.family,
                 disabled: draft.busy,
                 onInput: (val) => {
-                  if (!metaDraft) return;
-                  metaDraft = {
-                    ...metaDraft,
-                    creators: metaDraft.creators.map((item, i) =>
-                      i === idx ? { ...item, family: val } : item,
-                    ),
-                  };
+                  const d = metaDrafts.get(paper.id);
+                  if (!d) return;
+                  const target = d.creators[idx];
+                  if (target) target.family = val;
                 },
               })}
               ${iconButton({
@@ -503,11 +533,12 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
                 ariaLabel: m.paperCreatorRemoveAria(),
                 disabled: draft.busy,
                 onClick: () => {
-                  if (!metaDraft) return;
-                  metaDraft = {
-                    ...metaDraft,
-                    creators: metaDraft.creators.filter((_, i) => i !== idx),
-                  };
+                  const d = metaDrafts.get(paper.id);
+                  if (!d) return;
+                  setPaperDraft(paper.id, {
+                    ...d,
+                    creators: d.creators.filter((_, i) => i !== idx),
+                  });
                   refreshDetailView();
                 },
               })}
@@ -519,13 +550,10 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
               value: c.literal,
               disabled: draft.busy,
               onInput: (val) => {
-                if (!metaDraft) return;
-                metaDraft = {
-                  ...metaDraft,
-                  creators: metaDraft.creators.map((item, i) =>
-                    i === idx ? { ...item, literal: val } : item,
-                  ),
-                };
+                const d = metaDrafts.get(paper.id);
+                if (!d) return;
+                const target = d.creators[idx];
+                if (target) target.literal = val;
               },
             })}
           </div>`,
@@ -542,7 +570,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldVenue(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, venue: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.venue = val;
           },
         })}
       </label>
@@ -554,7 +583,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldVenueShort(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, venueShort: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.venueShort = val;
           },
         })}
       </label>
@@ -567,7 +597,16 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           error: yearInvalid ? m.detailInvalidYearError() : undefined,
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, year: val, error: null };
+            const d = metaDrafts.get(paper.id);
+            if (!d) return;
+            const prevInvalid = Boolean(d.year.trim() && !/^\d{1,4}$/.test(d.year.trim()));
+            const nextInvalid = Boolean(val.trim() && !/^\d{1,4}$/.test(val.trim()));
+            const hadErr = Boolean(d.error);
+            d.year = val;
+            d.error = null;
+            if (prevInvalid !== nextInvalid || hadErr) {
+              refreshDetailView();
+            }
           },
         })}
         ${yearInvalid ? html`<span class="meta-val-err">${m.detailInvalidYearError()}</span>` : nothing}
@@ -581,7 +620,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldDate(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, date: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.date = val;
           },
         })}
       </label>
@@ -593,7 +633,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldVolume(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, volume: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.volume = val;
           },
         })}
       </label>
@@ -605,7 +646,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldIssue(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, issue: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.issue = val;
           },
         })}
       </label>
@@ -617,7 +659,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldPages(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, pages: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.pages = val;
           },
         })}
       </label>
@@ -629,7 +672,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldPublisher(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, publisher: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.publisher = val;
           },
         })}
       </label>
@@ -642,7 +686,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldDoi(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, doi: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.doi = val;
           },
         })}
       </label>
@@ -655,7 +700,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldArxiv(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, arxivId: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.arxivId = val;
           },
         })}
       </label>
@@ -668,7 +714,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldPmid(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, pmid: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.pmid = val;
           },
         })}
       </label>
@@ -680,7 +727,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           ariaLabel: m.paperEditFieldLanguage(),
           disabled: draft.busy,
           onInput: (val) => {
-            if (metaDraft) metaDraft = { ...metaDraft, language: val };
+            const d = metaDrafts.get(paper.id);
+            if (d) d.language = val;
           },
         })}
       </label>
@@ -695,7 +743,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
         ariaLabel: m.paperEditFieldUrl(),
         disabled: draft.busy,
         onInput: (val) => {
-          if (metaDraft) metaDraft = { ...metaDraft, url: val };
+          const d = metaDrafts.get(paper.id);
+          if (d) d.url = val;
         },
       })}
     </label>
@@ -713,14 +762,15 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
           onClick: async () => {
             await regenerateCitationKey(paper.id, draft.revision);
             const refreshed = libraryStore.get().detailPaper;
-            if (refreshed && refreshed.id === paper.id && metaDraft && metaDraft.paperId === paper.id) {
-              metaDraft = {
-                ...metaDraft,
+            const d = metaDrafts.get(paper.id);
+            if (refreshed && refreshed.id === paper.id && d) {
+              setPaperDraft(paper.id, {
+                ...d,
                 citationKey: refreshed.citationKey ?? "",
                 revision: refreshed.revision,
                 initialPaper: refreshed,
                 error: null,
-              };
+              });
               refreshDetailView();
             }
           },
@@ -734,7 +784,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
         ariaLabel: m.paperEditFieldCitationKey(),
         disabled: draft.busy,
         onInput: (val) => {
-          if (metaDraft) metaDraft = { ...metaDraft, citationKey: val };
+          const d = metaDrafts.get(paper.id);
+          if (d) d.citationKey = val;
         },
       })}
     </div>
@@ -746,7 +797,8 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
         value: draft.abstract,
         disabled: draft.busy,
         onInput: (val) => {
-          if (metaDraft) metaDraft = { ...metaDraft, abstract: val };
+          const d = metaDrafts.get(paper.id);
+          if (d) d.abstract = val;
         },
       })}
     </label>
@@ -758,7 +810,7 @@ export function renderMetadataEditForm(paper: PaperGetOut, draft: MetadataEditDr
         size: "sm",
         variant: "secondary",
         disabled: draft.busy,
-        onClick: () => cancelPaperMetadataEdit(),
+        onClick: () => cancelPaperMetadataEdit(paper.id),
       })}
       ${button({
         label: m.paperEditSave(),

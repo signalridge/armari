@@ -7,7 +7,7 @@ import {
   viewportRectToPdf,
 } from "../engine";
 import type { PDFViewer } from "../engine/embedpdf";
-import type { Annotation, AnnotationType, NormalizedRect, SearchMatch } from "../engine/types";
+import type { Annotation, AnnotationType, NormalizedRect, PageLink, SearchMatch } from "../engine/types";
 import { useMessages } from "../../../i18n/i18n";
 import {
   annotationColorVar,
@@ -19,10 +19,12 @@ import {
 } from "./annotationsState";
 import { captureRegionFromPageFrame } from "./regionCapture";
 import { readerIcon } from "./icons";
+import { renderPageLinks, renderSelectionBar, type SelectionDraft } from "./pageLayers";
 import {
   autoFitViewportIfNeeded,
   getActiveTab,
   getPageLabel,
+  loadPageLinks,
   persistReadingPosition,
   readerStore,
   recordPageDimensions,
@@ -31,14 +33,6 @@ import {
   setCurrentVisiblePage,
   setScale,
 } from "./readerState";
-
-interface SelectionDraft {
-  pageNumber: number;
-  text: string;
-  rects: NormalizedRect[];
-  anchorX: number;
-  anchorY: number;
-}
 
 /** Safari / WKWebView native trackpad pinch gesture event. */
 interface SafariGestureEvent extends UIEvent {
@@ -73,9 +67,12 @@ interface ViewportController {
   activeRender: ActivePageRender | null;
   lastScrollSeq: number;
   lastPulseKey: number;
+  lastSearchMatchSeq: number;
+  frameByPage: Map<number, HTMLElement>;
   rafScroll: number | null;
   /** Page a programmatic jump is heading to; scroll-derived page updates are held until reached or the user takes over. */
   pendingTargetPage: number | null;
+  pendingTargetYPoints: number | null;
   pendingTargetTimer: ReturnType<typeof setTimeout> | null;
   resizeObserver: ResizeObserver | null;
   docKey: string;
@@ -130,6 +127,38 @@ let dragPageNumber: number | null = null;
 let dragStart: { x: number; y: number } | null = null;
 let dragCurrent: { x: number; y: number } | null = null;
 let pointerDownInfo: { pageNumber: number; x: number; y: number } | null = null;
+let liveDragRectEl: HTMLElement | null = null;
+const pageTemplateCache = new Map<number, { deps: readonly unknown[]; tpl: TemplateResult }>();
+const NO_LINKS: PageLink[] = [];
+let cachedAttachmentKey = "";
+
+function clearLiveDragRectDom(): void {
+  if (liveDragRectEl) {
+    liveDragRectEl.remove();
+    liveDragRectEl = null;
+  }
+}
+
+function updateLiveDragRectDom(frame: HTMLElement, rect: NormalizedRect): void {
+  const overlay = frame.querySelector<HTMLElement>(".reader-overlay-layer");
+  if (!overlay) return;
+  if (!liveDragRectEl || liveDragRectEl.parentElement !== overlay) {
+    clearLiveDragRectDom();
+    if (typeof document !== "undefined") {
+      const el = document.createElement("div");
+      el.className = "reader-drag-rect";
+      el.dataset.liveDrag = "1";
+      overlay.appendChild(el);
+      liveDragRectEl = el;
+    }
+  }
+  if (liveDragRectEl) {
+    liveDragRectEl.style.left = `${rect[0]}px`;
+    liveDragRectEl.style.top = `${rect[1]}px`;
+    liveDragRectEl.style.width = `${Math.max(2, rect[2] - rect[0])}px`;
+    liveDragRectEl.style.height = `${Math.max(2, rect[3] - rect[1])}px`;
+  }
+}
 
 export function resetViewportInteractionState(): void {
   selectionDraft = null;
@@ -137,6 +166,9 @@ export function resetViewportInteractionState(): void {
   dragStart = null;
   dragCurrent = null;
   pointerDownInfo = null;
+  clearLiveDragRectDom();
+  pageTemplateCache.clear();
+  cachedAttachmentKey = "";
 }
 
 function makeRenderKey(attachmentId: string | null, scale: number, numPages: number): string {
@@ -193,6 +225,9 @@ function scheduleTextLayer(
     const frame = ctrl.rootEl.querySelector<HTMLElement>(
       `.reader-page-frame[data-page="${pageNumber}"]`,
     );
+    // New links re-render through the store. Asking for a render here as well would loop forever
+    // with the highlight tool: its text layer has no delay, so each render lands here again.
+    if (viewer.getPageLinks) void loadPageLinks(pageNumber - 1);
     const textLayer = frame?.querySelector<HTMLElement>(".reader-text-layer");
     if (!textLayer) return;
     if (ctrl.renderedTextKey.get(pageNumber) === renderKey) return;
@@ -350,11 +385,38 @@ function syncVisibleWindow(ctrl: ViewportController): void {
   pumpRenderQueue(ctrl);
 }
 
+function releasePendingTarget(ctrl: ViewportController): void {
+  ctrl.pendingTargetPage = null;
+  ctrl.pendingTargetYPoints = null;
+  if (ctrl.pendingTargetTimer !== null) {
+    clearTimeout(ctrl.pendingTargetTimer);
+    ctrl.pendingTargetTimer = null;
+  }
+}
+
 /** Re-aligns the jump target to the viewport top when layout shifted it. */
 function realignPendingTarget(ctrl: ViewportController, frame: HTMLElement): void {
   if (typeof frame.getBoundingClientRect !== "function" || typeof frame.scrollIntoView !== "function") return;
+  if (ctrl.pendingTargetYPoints !== null) {
+    const vpRect = ctrl.rootEl.getBoundingClientRect();
+    const fRect = frame.getBoundingClientRect();
+    const desiredOffsetPx = Math.max(0, ctrl.pendingTargetYPoints * readerStore.get().scale - 24);
+    const targetTopInVp = fRect.top - vpRect.top + desiredOffsetPx;
+    if (Math.abs(targetTopInVp) > 2) {
+      ctrl.rootEl.scrollTop = Math.max(0, (ctrl.rootEl.scrollTop || 0) + targetTopInVp);
+    }
+    return;
+  }
   const drift = Math.abs(frame.getBoundingClientRect().top - ctrl.rootEl.getBoundingClientRect().top);
   if (drift > 2) frame.scrollIntoView({ block: "start", behavior: "auto" });
+}
+
+function scheduleNextFrame(fn: () => void): void {
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(fn);
+  } else {
+    setTimeout(fn, 0);
+  }
 }
 
 function scrollLocatorIntoView(ctrl: ViewportController): void {
@@ -364,6 +426,15 @@ function scrollLocatorIntoView(ctrl: ViewportController): void {
     `.reader-page-frame[data-page="${pulse.pageIndex + 1}"] .reader-locator-rect`,
   );
   if (target && typeof target.scrollIntoView === "function") {
+    releasePendingTarget(ctrl);
+    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  }
+}
+
+function scrollActiveSearchMatchIntoView(ctrl: ViewportController): void {
+  const target = ctrl.rootEl.querySelector<HTMLElement>(".reader-search-rect.is-active");
+  if (target && typeof target.scrollIntoView === "function") {
+    releasePendingTarget(ctrl);
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
   }
 }
@@ -484,6 +555,7 @@ function disposeViewportController(el: HTMLElement): void {
   ctrl.resizeObserver?.disconnect();
   ctrl.resizeObserver = null;
   fittedViewportKeys.delete(el);
+  ctrl.frameByPage.clear();
   ctrl.renderQueue = [];
   ctrl.activeRender = null;
   for (const timer of ctrl.textTimers.values()) {
@@ -563,8 +635,11 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       activeRender: null,
       lastScrollSeq: -1,
       lastPulseKey: -1,
+      lastSearchMatchSeq: state.scrollToSearchMatchSeq,
+      frameByPage: new Map(),
       rafScroll: null,
       pendingTargetPage: null,
+      pendingTargetYPoints: null,
       pendingTargetTimer: null,
       resizeObserver: null,
       docKey: renderKey,
@@ -685,18 +760,27 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
         if (ctrl!.rafScroll !== null) return;
         ctrl!.rafScroll = requestAnimationFrame(() => {
           ctrl!.rafScroll = null;
-          const frames = el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]");
-          const vpTop = el.getBoundingClientRect().top + 48;
+          const vpRect = el.getBoundingClientRect();
+          const vpTop = vpRect.top + 48;
+          const vpMinBottom = vpRect.top + 16;
           let bestPage = 1;
           let bestDist = Infinity;
-          frames.forEach((f) => {
+          const checkFrame = (f: HTMLElement) => {
             const rect = f.getBoundingClientRect();
             const dist = Math.abs(rect.top - vpTop);
-            if (rect.bottom >= el.getBoundingClientRect().top + 16 && dist < bestDist) {
+            if (rect.bottom >= vpMinBottom && dist < bestDist) {
               bestDist = dist;
-              bestPage = Number(f.dataset.page) || 1;
+              bestPage = Number(f.dataset?.page ?? f.getAttribute("data-page")) || 1;
             }
-          });
+          };
+          if (ctrl!.observer && ctrl!.visiblePages.size > 0) {
+            for (const p of ctrl!.visiblePages) {
+              const f = ctrl!.frameByPage.get(p);
+              if (f) checkFrame(f);
+            }
+          } else {
+            el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]").forEach(checkFrame);
+          }
           if (ctrl!.pendingTargetPage !== null) {
             // Mid-jump scroll events must not rewrite the page being navigated to.
             if (bestPage !== ctrl!.pendingTargetPage) return;
@@ -755,8 +839,13 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     if (frames.length > 0 || state.numPages === 0) {
       ctrl.observedDocKey = observerDocKey;
       ctrl.visiblePages.clear();
+      ctrl.frameByPage.clear();
       ctrl.observer.disconnect();
-      frames.forEach((f) => ctrl!.observer!.observe(f));
+      frames.forEach((f) => {
+        const p = Number(f.dataset.page);
+        if (Number.isFinite(p) && p > 0) ctrl!.frameByPage.set(p, f);
+        ctrl!.observer!.observe(f);
+      });
     }
   }
 
@@ -767,8 +856,24 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     if (targetFrame) {
       ctrl.lastScrollSeq = state.scrollToPageSeq;
       ctrl.pendingTargetPage = state.currentPage;
+      const scrollTarget =
+        state.pendingScrollTarget &&
+        state.pendingScrollTarget.seq === state.scrollToPageSeq &&
+        state.pendingScrollTarget.page === state.currentPage
+          ? state.pendingScrollTarget
+          : null;
+      ctrl.pendingTargetYPoints = scrollTarget?.yPoints ?? null;
       const topBefore = el.scrollTop;
-      if (typeof targetFrame.scrollIntoView === "function") {
+      if (
+        ctrl.pendingTargetYPoints !== null &&
+        typeof el.getBoundingClientRect === "function" &&
+        typeof targetFrame.getBoundingClientRect === "function"
+      ) {
+        const vpRect = el.getBoundingClientRect();
+        const fRect = targetFrame.getBoundingClientRect();
+        const desiredOffsetPx = Math.max(0, ctrl.pendingTargetYPoints * state.scale - 24);
+        el.scrollTop = Math.max(0, (el.scrollTop || 0) + (fRect.top - vpRect.top) + desiredOffsetPx);
+      } else if (typeof targetFrame.scrollIntoView === "function") {
         targetFrame.scrollIntoView({ block: "start", behavior: "auto" });
       }
       // No movement (already there, or the page cannot reach the top at max scroll) means no
@@ -790,22 +895,22 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
 
   if (state.activeHighlight && ctrl.lastPulseKey !== state.activeHighlight.pulseKey) {
     ctrl.lastPulseKey = state.activeHighlight.pulseKey;
-    requestAnimationFrame(() => {
+    scheduleNextFrame(() => {
       scrollLocatorIntoView(ctrl!);
       onChanged();
+    });
+  }
+
+  if (ctrl.lastSearchMatchSeq !== state.scrollToSearchMatchSeq && state.activeSearchMatchIndex >= 0) {
+    ctrl.lastSearchMatchSeq = state.scrollToSearchMatchSeq;
+    scheduleNextFrame(() => {
+      if (controllers.get(ctrl!.rootEl) !== ctrl) return;
+      scrollActiveSearchMatchIntoView(ctrl!);
     });
   }
 }
 
 const PENDING_TARGET_TIMEOUT_MS = 1000;
-
-function releasePendingTarget(ctrl: ViewportController): void {
-  ctrl.pendingTargetPage = null;
-  if (ctrl.pendingTargetTimer !== null) {
-    clearTimeout(ctrl.pendingTargetTimer);
-    ctrl.pendingTargetTimer = null;
-  }
-}
 
 function armPendingTargetTimer(ctrl: ViewportController): void {
   if (ctrl.pendingTargetTimer !== null) clearTimeout(ctrl.pendingTargetTimer);
@@ -909,16 +1014,19 @@ export interface ReaderViewportProps {
   onChanged: () => void;
 }
 
+let latestViewportProps: ReaderViewportProps | null = null;
+
 export function renderReaderViewport(props: ReaderViewportProps): TemplateResult {
-  const { m } = useMessages();
+  const { m, locale } = useMessages();
   const state = readerStore.get();
   annotationsStore.get();
+  latestViewportProps = props;
 
   const tab = getActiveTab();
 
   if (!tab) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state">
           <div class="reader-empty-title">
             ${m.readerEmptyTitle()}
@@ -931,7 +1039,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
   if (state.loading) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state">
           <div>${m.readerLoading()}</div>
         </div>
@@ -941,7 +1049,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
   if (state.loadError) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state" role="alert">
           <div class="reader-error-banner">
             ${readerIcon("circle-x", 16)}
@@ -974,6 +1082,11 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
     else matchesByPage.set(match.pageIndex, [{ match, globalIdx: idx }]);
   }
   const scale = state.scale;
+  const cacheDocKey = `${tab.attachmentId}:${state.numPages}:${scale.toFixed(4)}:${state.activeTool}:${state.paperSurface}`;
+  if (cachedAttachmentKey !== cacheDocKey) {
+    cachedAttachmentKey = cacheDocKey;
+    pageTemplateCache.clear();
+  }
   const pages = Array.from({ length: state.numPages }, (_, i) => i + 1);
 
   const commitAnnotation = async (
@@ -987,7 +1100,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
         attachmentId: tab.attachmentId,
         type,
         text,
-        color: state.activeColor,
+        color: readerStore.get().activeColor,
         pageIndex: pageNumber - 1,
         pageLabel: getPageLabel(pageNumber - 1) ?? undefined,
         rects,
@@ -996,9 +1109,9 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
       selectionDraft = null;
       readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
       if (type === "note") {
-        props.onSelectAnnotation(created);
+        latestViewportProps?.onSelectAnnotation(created);
       }
-      props.onChanged();
+      latestViewportProps?.onChanged();
     } catch (err) {
       window.getSelection()?.removeAllRanges();
       selectionDraft = null;
@@ -1009,6 +1122,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
   return html`
     <main
       class="reader-viewport"
+      tabindex="0"
+      aria-label=${m.readerTitle()}
       data-paper=${state.paperSurface}
       ${ref(bindViewportRef)}
     >
@@ -1019,6 +1134,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
           const pageW = Math.max(120, Math.round(dims.width * scale));
           const pageH = Math.max(160, Math.round(dims.height * scale));
           const pageAnns = annsByPage.get(pageIndex) ?? [];
+          const pageLinks = state.activeTool === "select" ? (state.pageLinks[pageIndex] ?? NO_LINKS) : NO_LINKS;
           const pageMatches = matchesByPage.get(pageIndex) ?? [];
           const locatorRects =
             state.activeHighlight && state.activeHighlight.pageIndex === pageIndex
@@ -1035,7 +1151,35 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
           const isCrosshair = state.activeTool === "image" || state.activeTool === "note";
 
-          return html`
+          const selectedAnnId = pageAnns.some((a) => a.id === state.selectedAnnotationId)
+            ? state.selectedAnnotationId
+            : "";
+          const activeMatchOnPage = pageMatches.some((x) => x.globalIdx === state.activeSearchMatchIndex)
+            ? state.activeSearchMatchIndex
+            : -1;
+          // Everything the page template reads. Annotations, matches and drafts are replaced, never
+          // edited in place, so comparing references catches every change.
+          const deps: readonly unknown[] = [
+            pageW,
+            pageH,
+            locale,
+            selectedAnnId,
+            activeMatchOnPage,
+            pageMatches[0]?.globalIdx,
+            locatorRects.length > 0 ? state.activeHighlight : null,
+            activeDraft,
+            dragRect?.join(","),
+            pageLinks,
+            pageAnns.length,
+            ...pageAnns,
+            ...pageMatches.map((x) => x.match),
+          ];
+          const cached = pageTemplateCache.get(pageNumber);
+          if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
+            return cached.tpl;
+          }
+
+          const tpl = html`
             <div
               class="reader-page-frame"
               data-page=${pageNumber}
@@ -1055,7 +1199,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   dragPageNumber = pageNumber;
                   dragStart = { x, y };
                   dragCurrent = { x, y };
-                  props.onChanged();
+                  updateLiveDragRectDom(frame, normalizeRect([x, y, x, y]));
                 }
               }}
               @pointermove=${(ev: PointerEvent) => {
@@ -1066,7 +1210,10 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   x: Math.max(0, Math.min(box.width, ev.clientX - box.left)),
                   y: Math.max(0, Math.min(box.height, ev.clientY - box.top)),
                 };
-                props.onChanged();
+                updateLiveDragRectDom(
+                  frame,
+                  normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y]),
+                );
               }}
               @pointercancel=${(ev: PointerEvent) => {
                 const frame = ev.currentTarget as HTMLElement;
@@ -1077,7 +1224,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                 dragStart = null;
                 dragCurrent = null;
                 pointerDownInfo = null;
-                props.onChanged();
+                clearLiveDragRectDom();
               }}
               @pointerup=${async (ev: PointerEvent) => {
                 const frame = ev.currentTarget as HTMLElement;
@@ -1089,6 +1236,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   if (frame.hasPointerCapture(ev.pointerId)) {
                     frame.releasePointerCapture(ev.pointerId);
                   }
+                  clearLiveDragRectDom();
                   if (!dragStart || !dragCurrent) return;
                   const vpRect = normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y]);
                   dragPageNumber = null;
@@ -1110,12 +1258,12 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                         setAnnotationImagePreview(created.id, capturedDataUrl);
                       }
                       readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
-                      props.onSelectAnnotation(created);
+                      latestViewportProps?.onSelectAnnotation(created);
                     } catch (err) {
                       reportActionError(err);
                     }
                   }
-                  props.onChanged();
+                  latestViewportProps?.onChanged();
                   return;
                 }
 
@@ -1125,7 +1273,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                     await commitAnnotation(pageNumber, curTool, extracted.text, extracted.rects);
                   } else {
                     selectionDraft = extracted;
-                    props.onChanged();
+                    latestViewportProps?.onChanged();
                   }
                   return;
                 }
@@ -1138,8 +1286,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                     const hit = findAnnotationAtPoint(pageAnns, x, y, scale);
                     if (hit) {
                       readerStore.update((s) => ({ ...s, selectedAnnotationId: hit.id }));
-                      props.onSelectAnnotation(hit);
-                      props.onChanged();
+                      latestViewportProps?.onSelectAnnotation(hit);
+                      latestViewportProps?.onChanged();
                       return;
                     }
                   }
@@ -1162,8 +1310,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                       rects: [pinPdf],
                     });
                     readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
-                    props.onSelectAnnotation(created);
-                    props.onChanged();
+                    latestViewportProps?.onSelectAnnotation(created);
+                    latestViewportProps?.onChanged();
                   } catch (err) {
                     reportActionError(err);
                   }
@@ -1198,7 +1346,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                           @click=${(ev: Event) => {
                             ev.stopPropagation();
                             readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
-                            props.onSelectAnnotation(ann);
+                            latestViewportProps?.onSelectAnnotation(ann);
                           }}
                         ></div>
                       `,
@@ -1213,7 +1361,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                             @click=${(ev: Event) => {
                               ev.stopPropagation();
                               readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
-                              props.onSelectAnnotation(ann);
+                              latestViewportProps?.onSelectAnnotation(ann);
                             }}
                           >
                             ${readerIcon("message-square", 12)}
@@ -1246,64 +1394,17 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
               <div class="reader-text-layer textLayer"></div>
 
+              ${renderPageLinks(pageLinks, scale)}
+
               ${activeDraft
-                ? html`
-                    <div
-                      class="reader-selection-bar"
-                      style=${`left:${activeDraft.anchorX}px;top:${activeDraft.anchorY}px;`}
-                      @pointerdown=${(ev: Event) => ev.stopPropagation()}
-                      @pointerup=${(ev: Event) => ev.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolHighlight()}
-                        title=${m.readerToolHighlight()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "highlight",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("highlighter", 14)}
-                      </button>
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolUnderline()}
-                        title=${m.readerToolUnderline()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "underline",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("underline", 14)}
-                      </button>
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolNote()}
-                        title=${m.readerToolNote()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "note",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("message-square-plus", 14)}
-                      </button>
-                    </div>
-                  `
+                ? renderSelectionBar(activeDraft, (type) =>
+                    void commitAnnotation(pageNumber, type, activeDraft.text, activeDraft.rects),
+                  )
                 : nothing}
             </div>
           `;
+          pageTemplateCache.set(pageNumber, { deps, tpl });
+          return tpl;
         })}
       </div>
     </main>

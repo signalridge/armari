@@ -389,3 +389,26 @@ func TestAcceleratorSharedFixturesAndPlatformFormatting(t *testing.T) {
 		}
 	}
 }
+
+func TestLibraryBatchKeyboardActionsPresent(t *testing.T) {
+	expected := map[string]string{
+		"library.extendNext":   "Shift+J",
+		"library.extendPrev":   "Shift+K",
+		"library.selectAll":    "CmdOrCtrl+A",
+		"library.toggleFlag":   "F",
+		"library.editMetadata": "E",
+		"library.moveToTrash":  "Delete",
+	}
+	for id, shortcut := range expected {
+		def, ok := actions.ByID(id)
+		if !ok {
+			t.Fatalf("expected action %q in table", id)
+		}
+		if def.DefaultShortcut != shortcut {
+			t.Fatalf("action %q shortcut = %q, want %q", id, def.DefaultShortcut, shortcut)
+		}
+		if def.Scope != actions.ScopeLibrary {
+			t.Fatalf("action %q scope = %q, want %q", id, def.Scope, actions.ScopeLibrary)
+		}
+	}
+}

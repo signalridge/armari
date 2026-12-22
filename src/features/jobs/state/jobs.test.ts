@@ -164,4 +164,58 @@ describe("jobs library isolation", () => {
     expect(jobsStore.get().nextCursor).toBeUndefined();
     expect(jobsStore.get().stats.total).toBe(0);
   });
+
+  test("renders an error banner with Retry instead of idle empty state when loadJobs fails", async () => {
+    setOpClientForTests({
+      job: {
+        list: async () => {
+          throw new Error("sqlite busy");
+        },
+      },
+    } as never);
+
+    await loadJobs(true);
+    expect(jobsStore.get().error).toContain("sqlite busy");
+    const html = renderTemplateToString(renderJobsView());
+    expect(html).toContain("sqlite busy");
+    expect(html).toContain("Retry");
+    expect(html).not.toContain("No background jobs yet.");
+  });
+
+  test("preserveLoaded keeps pagination window across job event refreshes", async () => {
+    const seenLimits: number[] = [];
+    setOpClientForTests({
+      job: {
+        list: async (req: { kinds?: string[]; page?: { limit?: number } }) => {
+          if (!req.kinds) seenLimits.push(req.page?.limit ?? 50);
+          return {
+            items: [],
+            data: Array.from({ length: 80 }, (_, i) => ({
+              id: `j-${i}`,
+              kind: "embed",
+              status: "done",
+              priority: 0,
+              attempts: 1,
+              createdAt: 1000,
+            })),
+            stats: emptyStats({ done: 80, total: 80 }),
+          };
+        },
+      },
+    } as never);
+
+    jobsStore.update((s) => ({
+      ...s,
+      items: Array.from({ length: 80 }, (_, i) => ({
+        id: `j-${i}`,
+        kind: "embed",
+        status: "done",
+        priority: 0,
+        attempts: 1,
+        createdAt: 1000,
+      })) as never,
+    }));
+    await loadJobs(true, { preserveLoaded: true });
+    expect(seenLimits).toEqual([80]);
+  });
 });

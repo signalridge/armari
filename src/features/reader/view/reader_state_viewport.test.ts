@@ -5,10 +5,12 @@ import { renderReaderViewShell } from "./ReaderView";
 import { renderReaderViewport } from "./ReaderViewport";
 import {
   autoFitViewportIfNeeded,
+  clearSearch,
   computeInitialTabZoom,
   goToPage,
   nextPage,
   openDocument,
+  persistReadingPosition,
   prevPage,
   readerStore,
   reportActionError,
@@ -16,8 +18,12 @@ import {
   dismissActionError,
   resetReaderStateForTests,
   retryActiveDocument,
+  runSearch,
+  setActiveTool,
+  setCurrentVisiblePage,
   setOpenPDFForTests,
   setScale,
+  stepSearchMatch,
   switchTab,
 } from "./readerState";
 import { setActiveCatalogLocale } from "../../../i18n/localeState";
@@ -299,6 +305,75 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       refFn?.(undefined);
       localDom.cleanup();
     }
+  });
+
+  test("the highlight tool does not re-render forever on a page with links", async () => {
+    const viewer = createMockViewer();
+    viewer.getPageLinks = async (pageIndex) => [
+      { id: `l${pageIndex}`, kind: "external", rect: [10, 10, 60, 20], url: "https://example.org/" },
+    ];
+    // The text layer never settles, as when the worker's reply is still on its way.
+    viewer.renderTextLayerInto = () => new Promise<void>(() => {});
+    setOpenPDFForTests(async () => viewer);
+    await openDocument({
+      paperId: "p-links-tool",
+      attachmentId: "att-links-tool",
+      title: "Linked Paper",
+      url: "https://mock/att-links-tool",
+    });
+
+    const localDom = installFakeDom();
+    const { fakeViewport } = createNavHarness(localDom.document, []);
+    let renders = 0;
+    // The cap keeps a regression a failed assertion instead of a hung test run.
+    const renderViewport = () => {
+      renders += 1;
+      return renderReaderViewport({
+        onSelectAnnotation: () => {},
+        onChanged: () => {
+          if (renders < 200) renderViewport();
+        },
+      });
+    };
+    let refFn: ((el?: Element) => void) | null = null;
+    try {
+      const flat = flattenTemplate(renderViewport());
+      const refDir = flat.values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      refFn = refDir!.values[0]!;
+      refFn(fakeViewport as unknown as Element);
+      await new Promise((r) => setTimeout(r, 120));
+      expect(readerStore.get().pageLinks[0]).toHaveLength(1);
+
+      setActiveTool("highlight");
+      renders = 0;
+      renderViewport();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(renders).toBeLessThan(5);
+    } finally {
+      refFn?.(undefined);
+      localDom.cleanup();
+    }
+  });
+
+  test("page templates follow a new search and moved annotations with unchanged counts", async () => {
+    setOpenPDFForTests(async () => createMockViewer());
+    await openDocument({
+      paperId: "p-cache",
+      attachmentId: "att-cache",
+      title: "Cache Paper",
+      url: "https://mock/att-cache",
+    });
+    const render = () =>
+      JSON.stringify(flattenTemplate(renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} })));
+    const match = (x: number) => ({ pageIndex: 0, text: "x", rects: [[x, 10, x + 20, 20]] }) as never;
+
+    readerStore.update((s) => ({ ...s, searchMatches: [match(10)], activeSearchMatchIndex: 0 }));
+    const first = render();
+    expect(render()).toBe(first);
+    readerStore.update((s) => ({ ...s, searchMatches: [match(90)] }));
+    expect(render()).not.toBe(first);
   });
 
   test("ReaderToolbar distinguishes labelled Back button from grouped vertical chevron-up/down page navigation", () => {
@@ -602,6 +677,112 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
     } finally {
       refFn?.(undefined);
       localDom.cleanup();
+    }
+  });
+
+  test("stepSearchMatch scrolls the active search match rect into view", async () => {
+    setOpenPDFForTests(async () => ({
+      ...createMockViewer(),
+      numPages: 4,
+      async searchDocument() {
+        return [
+          { id: "m1", pageIndex: 0, excerpt: "alpha", rects: [[10, 700, 50, 712]] },
+          { id: "m2", pageIndex: 2, excerpt: "alpha", rects: [[10, 100, 50, 112]] },
+        ];
+      },
+    }));
+
+    await openDocument({
+      paperId: "p-match-scroll",
+      attachmentId: "att-match-scroll",
+      title: "Match Scroll",
+      url: "/api/v1/attachments/att-match-scroll/pdf",
+    });
+    readerStore.update((s) => ({ ...s, searchOpen: true }));
+    await runSearch("alpha");
+
+    const localDom = installFakeDom();
+    const { fakeViewport } = createNavHarness(localDom.document, [], 4);
+    const activeMatchEl = new FakeElement("div", localDom.document);
+    activeMatchEl.setAttribute("class", "reader-search-rect is-active");
+    let matchScrolled: ScrollIntoViewOptions | null = null;
+    Object.assign(activeMatchEl, {
+      scrollIntoView: (opts?: ScrollIntoViewOptions) => {
+        matchScrolled = opts ?? {};
+      },
+    });
+    const origQS = fakeViewport.querySelector.bind(fakeViewport);
+    (fakeViewport as unknown as { querySelector: (sel: string) => unknown }).querySelector = (sel: string) => {
+      if (sel === ".reader-search-rect.is-active") return activeMatchEl;
+      return origQS(sel);
+    };
+
+    let refFn: ((el?: Element) => void) | null = null;
+    try {
+      const tpl = renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+      const flat = flattenTemplate(tpl);
+      const refDir = flat.values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      refFn = refDir!.values[0]!;
+      refFn(fakeViewport as unknown as Element);
+
+      stepSearchMatch(1);
+      renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+      await flushMicrotasks(6);
+      await new Promise((r) => setTimeout(r, 30));
+
+      expect(readerStore.get().currentPage).toBe(3);
+      expect(matchScrolled).not.toBeNull();
+    } finally {
+      refFn?.(undefined);
+      clearSearch(true);
+      localDom.cleanup();
+    }
+  });
+
+  test("reading positions are LRU-capped and debounced when scrolling", async () => {
+    const seedPositions: Record<string, { page: number; scale: number; zoomPreset: "custom"; updatedAt: number }> = {};
+    for (let i = 0; i < 210; i += 1) {
+      seedPositions[`att-old-${i}`] = {
+        page: 1,
+        scale: 1,
+        zoomPreset: "custom",
+        updatedAt: 1000 + i,
+      };
+    }
+    readerStore.update((s) => ({ ...s, positionsByAttachment: seedPositions }));
+
+    setOpenPDFForTests(async () => ({ ...createMockViewer(), numPages: 10 }));
+    await openDocument({
+      paperId: "p-lru",
+      attachmentId: "att-lru-new",
+      title: "LRU Doc",
+      url: "/api/v1/attachments/att-lru-new/pdf",
+    });
+
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    let setItemCalls = 0;
+    localStorage.setItem = ((k: string, v: string) => {
+      if (k === "armari.reader.positions.v1") setItemCalls += 1;
+      origSetItem(k, v);
+    }) as typeof localStorage.setItem;
+
+    try {
+      setCurrentVisiblePage(2);
+      setCurrentVisiblePage(3);
+      setCurrentVisiblePage(4);
+      // Debounced: must not synchronously spam localStorage on every scroll page change.
+      expect(setItemCalls).toBe(0);
+
+      persistReadingPosition();
+      expect(setItemCalls).toBe(1);
+      const map = readerStore.get().positionsByAttachment;
+      expect(Object.keys(map).length).toBeLessThanOrEqual(200);
+      expect(map["att-old-0"]).toBeUndefined();
+      expect(map["att-lru-new"]?.page).toBe(4);
+    } finally {
+      localStorage.setItem = origSetItem;
     }
   });
 });

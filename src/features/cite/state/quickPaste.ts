@@ -4,7 +4,7 @@ import type { CitationStyleView, PaperSearchHitView, PaperSummaryView } from "..
 import { formatCreatorName } from "../../../ui/creators";
 import { getActiveMessages } from "../../../i18n/localeState";
 import { copyToClipboard } from "../../../ui/platform";
-import { closeQuickPasteModal, showToast } from "../../../shell/app";
+import { closeQuickPasteModal, showOpError, showToast } from "../../../shell/app";
 import { createStore } from "../../../ui/store";
 
 export type QuickPasteCopyMode = "key" | "bibtex" | "formatted";
@@ -216,10 +216,22 @@ export function moveQuickPasteSelection(delta: number): void {
  * Searches the entire backend library via ops (`paper.search` + citationKey
  * exact lookup, or `paper.list` when query is empty / search unavailable).
  */
-export async function searchQuickPaste(rawQuery: string): Promise<void> {
+export async function searchQuickPaste(
+  rawQuery: string,
+  opts: { preserveSelection?: boolean } = {},
+): Promise<void> {
   const trimmed = rawQuery.trim();
   const detected = detectQuickPasteIdentifier(rawQuery);
   const seq = ++searchSeq;
+  const prevState = quickPasteStore.get();
+  const prevActivePaperId = opts.preserveSelection
+    ? (prevState.items[prevState.activeIndex]?.paperId ?? null)
+    : null;
+  const nextActiveIndex = (items: QuickPasteItem[]): number => {
+    if (!prevActivePaperId) return 0;
+    const idx = items.findIndex((it) => it.paperId === prevActivePaperId);
+    return idx >= 0 ? idx : 0;
+  };
   quickPasteStore.update((s) => ({
     ...s,
     loading: true,
@@ -235,11 +247,12 @@ export async function searchQuickPaste(rawQuery: string): Promise<void> {
         sort: "addedDesc",
       });
       if (seq !== searchSeq) return;
+      const nextItems = (listRes.data ?? []).map(fromPaperSummary);
       quickPasteStore.update((s) => ({
         ...s,
         loading: false,
-        items: (listRes.data ?? []).map(fromPaperSummary),
-        activeIndex: 0,
+        items: nextItems,
+        activeIndex: nextActiveIndex(nextItems),
       }));
       return;
     }
@@ -305,7 +318,7 @@ export async function searchQuickPaste(rawQuery: string): Promise<void> {
           detected && (identSettled.status === "fulfilled" && identSettled.value?.id)
             ? null
             : detected,
-        activeIndex: 0,
+        activeIndex: nextActiveIndex(merged),
       }));
       return;
     }
@@ -330,7 +343,7 @@ export async function searchQuickPaste(rawQuery: string): Promise<void> {
           detected && (identSettled.status === "fulfilled" && identSettled.value?.id)
             ? null
             : detected,
-        activeIndex: 0,
+        activeIndex: nextActiveIndex(merged),
       }));
       return;
     }
@@ -344,7 +357,7 @@ export async function searchQuickPaste(rawQuery: string): Promise<void> {
           detected && (identSettled.status === "fulfilled" && identSettled.value?.id)
             ? null
             : detected,
-        activeIndex: 0,
+        activeIndex: nextActiveIndex(merged),
       }));
       return;
     }
@@ -439,7 +452,7 @@ export async function copyQuickPasteItem(
   } catch (err) {
     const msg = formatOpError(err);
     quickPasteStore.update((s) => ({ ...s, copyingMode: null, feedback: msg }));
-    showToast(msg, "danger");
+    showOpError(err, "danger");
     return false;
   }
 }
@@ -463,7 +476,7 @@ export async function importIdentifierFromQuickPaste(
   } catch (err) {
     const msg = formatOpError(err);
     quickPasteStore.update((s) => ({ ...s, feedback: msg }));
-    showToast(msg, "danger");
+    showOpError(err, "danger");
     return false;
   }
 }

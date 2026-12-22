@@ -1,10 +1,10 @@
 import { html, nothing, type TemplateResult } from "lit-html";
-import { formatOpError, getOpClient } from "../../../api/client";
+import { getOpClient } from "../../../api/client";
 import { exportAttachmentHost, pickLocalFilesHost, revealAttachmentHost } from "../../../api/host";
 import type { AttachmentView, PaperGetOut } from "../../../api/ops.gen";
-import { appStore, showToast } from "../../../shell/app";
+import { appStore, showOpError, showToast } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
-import { isMarkdownAttachment, loadLibrary, loadPaperDetail } from "../state/library";
+import { isMarkdownAttachment, loadLibrary, reloadDetailIfSelected } from "../state/library";
 import {
   checkAttachmentFile,
   convertAttachmentToManaged,
@@ -60,11 +60,10 @@ export async function handleRelinkAttachment(att: AttachmentView, paper: PaperGe
     if (!targetPath) return;
     await getOpClient().attachment.relink({ id: att.id, path: targetPath });
     showToast(m.detailAttachmentRelinked(), "ok");
-    await loadPaperDetail(paper.id);
+    await reloadDetailIfSelected(paper.id);
     void loadLibrary(true);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : formatOpError(err);
-    showToast(msg, "danger");
+    showOpError(err, "danger");
   }
 }
 
@@ -77,8 +76,7 @@ export async function handleExportAttachment(att: AttachmentView, paper: PaperGe
     const name = res.filename || suggestedAttachmentName(att, paper);
     showToast(app.inMyGo ? m.detailExportedToast(name) : m.detailDownloadedToast(name));
   } catch (err) {
-    const msg = err instanceof Error ? err.message : formatOpError(err);
-    showToast(msg, "danger");
+    showOpError(err, "danger");
   }
 }
 

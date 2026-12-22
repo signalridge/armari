@@ -988,6 +988,18 @@ export interface Messages {
    */
   tableSelectAll(): string;
   /**
+   * Button label when Select All covers only currently loaded paginated rows.
+   *
+   * `Select loaded ({loaded, number} of {total, number})`
+   */
+  tableSelectLoaded(loaded: number, total: number): string;
+  /**
+   * Batch count label when selected papers are a paginated subset of a larger total.
+   *
+   * `{selected, number} selected (of {total, number})`
+   */
+  tableSelectedLoadedOfTotal(selected: number, total: number): string;
+  /**
    * UI label for table clearSelection.
    *
    * `Clear Selection`
@@ -1624,6 +1636,42 @@ export interface Messages {
    */
   readerNextPage(): string;
   /**
+   * Button label to navigate back to the previous reading position.
+   *
+   * `Back in Reading History`
+   */
+  readerNavHistoryBack(): string;
+  /**
+   * Button label to navigate forward in reading history.
+   *
+   * `Forward in Reading History`
+   */
+  readerNavHistoryForward(): string;
+  /**
+   * Accessible label and tooltip for internal PDF page link.
+   *
+   * `Jump to page {page, number}`
+   */
+  readerLinkGoToPage(page: number): string;
+  /**
+   * Confirmation dialog title when clicking an external URL inside a PDF.
+   *
+   * `Open external link?`
+   */
+  readerExternalLinkTitle(): string;
+  /**
+   * Confirmation dialog explanation for external PDF link.
+   *
+   * `This PDF link points to an external address outside Armari:`
+   */
+  readerExternalLinkBody(): string;
+  /**
+   * Primary confirm button to open external PDF URL.
+   *
+   * `Open Link`
+   */
+  readerExternalLinkConfirmBtn(): string;
+  /**
    * UI label for reader pageInputAria.
    *
    * `Page number`
@@ -1965,6 +2013,12 @@ export interface Messages {
    * `Searching…`
    */
   readerSearching(): string;
+  /**
+   * Shown in the reader search bar when searching the PDF fails.
+   *
+   * `Search failed: {msg}`
+   */
+  readerSearchFailed(msg: string): string;
   /**
    * UI label for reader notesTitle.
    *
@@ -2718,7 +2772,7 @@ export interface Messages {
   /**
    * UI copy for unreadInlineCount.
    *
-   * `{n} unread`
+   * `{n, plural, one {# unread} other {# unread}}`
    */
   unreadInlineCount(n: number): string;
   /**
@@ -3024,7 +3078,7 @@ export interface Messages {
   /**
    * UI copy for emptySearchReset.
    *
-   * `Clear filters (search all {total} papers)`
+   * `{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}`
    */
   emptySearchReset(total: number): string;
   /**
@@ -3214,6 +3268,42 @@ export interface Messages {
    */
   cmdkActionOpenReader(): string;
   /**
+   * Shortcut label for extending multi-selection downward.
+   *
+   * `Extend selection to next paper`
+   */
+  cmdkActionExtendNextPaper(): string;
+  /**
+   * Shortcut label for extending multi-selection upward.
+   *
+   * `Extend selection to previous paper`
+   */
+  cmdkActionExtendPrevPaper(): string;
+  /**
+   * Action label for selecting all loaded papers in library.
+   *
+   * `Select all visible papers`
+   */
+  cmdkActionSelectAllPapers(): string;
+  /**
+   * Action label for toggling flagged status on selection.
+   *
+   * `Toggle flag on selected papers`
+   */
+  cmdkActionToggleFlag(): string;
+  /**
+   * Action label for opening metadata editor on selected paper.
+   *
+   * `Edit metadata for selected paper`
+   */
+  cmdkActionEditMetadata(): string;
+  /**
+   * Action label for moving selected papers to Trash.
+   *
+   * `Move selected papers to Trash`
+   */
+  cmdkActionMoveToTrash(): string;
+  /**
    * UI copy for keyUp.
    *
    * `Up`
@@ -3240,7 +3330,7 @@ export interface Messages {
   /**
    * UI copy for importDialogTitle.
    *
-   * `Import Papers ({count} staged)`
+   * `{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}`
    */
   importDialogTitle(count: number): string;
   /**
@@ -3360,7 +3450,7 @@ export interface Messages {
   /**
    * UI copy for importBatchSummary.
    *
-   * `Imported {imported} · {duplicates} duplicate · {failed} failed`
+   * `Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed`
    */
   importBatchSummary(imported: number, duplicates: number, failed: number): string;
   /**
@@ -3702,7 +3792,7 @@ export interface Messages {
   /**
    * UI copy for jobsFailedInline.
    *
-   * `{count} failed`
+   * `{count, plural, one {# failed} other {# failed}}`
    */
   jobsFailedInline(count: number): string;
   /**
@@ -3810,7 +3900,7 @@ export interface Messages {
   /**
    * UI copy for discoverResultsCount.
    *
-   * `{count} results`
+   * `{count, plural, one {# result} other {# results}}`
    */
   discoverResultsCount(count: number): string;
   /**
@@ -11132,6 +11222,8 @@ const catalog = createCatalog<Messages>({
     "tableColumns": [],
     "tableSelectedCount": ["n"],
     "tableSelectAll": [],
+    "tableSelectLoaded": ["loaded", "total"],
+    "tableSelectedLoadedOfTotal": ["selected", "total"],
     "tableClearSelection": [],
     "tableBatchExtract": ["n"],
     "tableBatchTrash": [],
@@ -11238,6 +11330,12 @@ const catalog = createCatalog<Messages>({
     "readerPageNavAria": [],
     "readerPrevPage": [],
     "readerNextPage": [],
+    "readerNavHistoryBack": [],
+    "readerNavHistoryForward": [],
+    "readerLinkGoToPage": ["page"],
+    "readerExternalLinkTitle": [],
+    "readerExternalLinkBody": [],
+    "readerExternalLinkConfirmBtn": [],
     "readerPageInputAria": [],
     "readerPageOf": ["total"],
     "readerZoomOut": [],
@@ -11295,6 +11393,7 @@ const catalog = createCatalog<Messages>({
     "readerSearchNoMatches": [],
     "readerSearchCount": ["current", "total"],
     "readerSearching": [],
+    "readerSearchFailed": ["msg"],
     "readerNotesTitle": [],
     "readerNotesWrite": [],
     "readerNotesPreview": [],
@@ -11503,6 +11602,12 @@ const catalog = createCatalog<Messages>({
     "cmdkActionNextPaper": [],
     "cmdkActionPrevPaper": [],
     "cmdkActionOpenReader": [],
+    "cmdkActionExtendNextPaper": [],
+    "cmdkActionExtendPrevPaper": [],
+    "cmdkActionSelectAllPapers": [],
+    "cmdkActionToggleFlag": [],
+    "cmdkActionEditMetadata": [],
+    "cmdkActionMoveToTrash": [],
     "keyUp": [],
     "keyDown": [],
     "keyEnter": [],
@@ -12984,6 +13089,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "Columns",
       "tableSelectedCount": "{n, plural, one {# selected} other {# selected}}",
       "tableSelectAll": "Select Visible",
+      "tableSelectLoaded": "Select loaded ({loaded, number} of {total, number})",
+      "tableSelectedLoadedOfTotal": "{selected, number} selected (of {total, number})",
       "tableClearSelection": "Clear Selection",
       "tableBatchExtract": "Extract Cards ({n, plural, one {# LLM call est.} other {# LLM calls est.}})",
       "tableBatchTrash": "Move to Trash",
@@ -13090,6 +13197,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "Page navigation",
       "readerPrevPage": "Previous Page",
       "readerNextPage": "Next Page",
+      "readerNavHistoryBack": "Back in Reading History",
+      "readerNavHistoryForward": "Forward in Reading History",
+      "readerLinkGoToPage": "Jump to page {page, number}",
+      "readerExternalLinkTitle": "Open external link?",
+      "readerExternalLinkBody": "This PDF link points to an external address outside Armari:",
+      "readerExternalLinkConfirmBtn": "Open Link",
       "readerPageInputAria": "Page number",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "Zoom Out",
@@ -13147,6 +13260,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "No matches",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "Searching…",
+      "readerSearchFailed": "Search failed: {msg}",
       "readerNotesTitle": "Paper Notes",
       "readerNotesWrite": "Write",
       "readerNotesPreview": "Preview",
@@ -13272,7 +13386,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "Title A→Z",
       "sortTitleDesc": "Title Z→A",
       "sortRatingDesc": "Highest rated",
-      "unreadInlineCount": "{n} unread",
+      "unreadInlineCount": "{n, plural, one {# unread} other {# unread}}",
       "listUnreadDotAria": "Unread",
       "paperStatusOk": "Ready",
       "paperStatusNeedsReview": "Needs Review",
@@ -13323,7 +13437,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "Import BibTeX / DOI",
       "emptySearchTitle": "No papers or passages matched \"{query}\"",
       "emptySearchDesc": "Try a broader keyword or clear active filters to search your entire library.",
-      "emptySearchReset": "Clear filters (search all {total} papers)",
+      "emptySearchReset": "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}",
       "searchMatchAnyBtn": "Match any word",
       "searchMatchedTerms": "Matched: {terms}",
       "missingAttachmentTitle": "Linked PDF missing",
@@ -13355,11 +13469,17 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "Next paper",
       "cmdkActionPrevPaper": "Previous paper",
       "cmdkActionOpenReader": "Open selected paper in Reader",
+      "cmdkActionExtendNextPaper": "Extend selection to next paper",
+      "cmdkActionExtendPrevPaper": "Extend selection to previous paper",
+      "cmdkActionSelectAllPapers": "Select all visible papers",
+      "cmdkActionToggleFlag": "Toggle flag on selected papers",
+      "cmdkActionEditMetadata": "Edit metadata for selected paper",
+      "cmdkActionMoveToTrash": "Move selected papers to Trash",
       "keyUp": "Up",
       "keyDown": "Down",
       "keyEnter": "Return",
       "keyEscape": "Esc",
-      "importDialogTitle": "Import Papers ({count} staged)",
+      "importDialogTitle": "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}",
       "importPastePlaceholder": "Paste DOIs, arXiv URLs, BibTeX, or RIS…",
       "importRecognizeBtn": "Add",
       "importWebPasteOnlyNote": "Web mode imports identifiers, BibTeX, or RIS. Use the desktop app to import local PDF files.",
@@ -13379,7 +13499,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "Imported",
       "importOutcomeDuplicate": "Duplicate",
       "importOutcomeFailed": "Failed",
-      "importBatchSummary": "Imported {imported} · {duplicates} duplicate · {failed} failed",
+      "importBatchSummary": "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed",
       "settingsBack": "← Back",
       "settingsNavAria": "Settings navigation",
       "settingsAppPrefsGroup": "Application Preferences",
@@ -13436,7 +13556,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "Reauthorization required",
       "settingsSecretPlaceholderOverwrite": "Enter a new secret…",
       "settingsSecretPlaceholderNew": "Enter secret…",
-      "jobsFailedInline": "{count} failed",
+      "jobsFailedInline": "{count, plural, one {# failed} other {# failed}}",
       "subscriptionsTitle": "Subscriptions & Feeds",
       "subscriptionsAddBtn": "New Subscription",
       "subscriptionsRefreshBtn": "Refresh All",
@@ -13454,7 +13574,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "Online Discovery",
       "discoverPlaceholder": "Search online sources…",
       "discoverSourcesLabel": "Sources:",
-      "discoverResultsCount": "{count} results",
+      "discoverResultsCount": "{count, plural, one {# result} other {# results}}",
       "discoverViewInLibrary": "View in Library",
       "discoverSearchBtn": "Search",
       "discoverEmpty": "Enter a query to search online sources; items already in your library are marked.",
@@ -14835,6 +14955,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "Spalten",
       "tableSelectedCount": "{n, plural, one {# ausgewählt} other {# ausgewählt}}",
       "tableSelectAll": "Sichtbare auswählen",
+      "tableSelectLoaded": "Geladene auswählen ({loaded, number} von {total, number})",
+      "tableSelectedLoadedOfTotal": "{selected, number} ausgewählt (von {total, number})",
       "tableClearSelection": "Auswahl aufheben",
       "tableBatchExtract": "Karten extrahieren (ca. {n, plural, one {# LLM-Aufruf} other {# LLM-Aufrufe}})",
       "tableBatchTrash": "In den Papierkorb",
@@ -14941,6 +15063,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "Seitennavigation",
       "readerPrevPage": "Vorherige Seite",
       "readerNextPage": "Nächste Seite",
+      "readerNavHistoryBack": "Verlauf zurück",
+      "readerNavHistoryForward": "Verlauf vorwärts",
+      "readerLinkGoToPage": "Zu Seite {page, number} springen",
+      "readerExternalLinkTitle": "Externen Link öffnen?",
+      "readerExternalLinkBody": "Dieser PDF-Link verweist auf eine externe Adresse außerhalb von Armari:",
+      "readerExternalLinkConfirmBtn": "Link öffnen",
       "readerPageInputAria": "Seitenzahl",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "Verkleinern",
@@ -14998,6 +15126,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "Keine Treffer",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "Suche…",
+      "readerSearchFailed": "Suche fehlgeschlagen: {msg}",
       "readerNotesTitle": "Paper-Notizen",
       "readerNotesWrite": "Schreiben",
       "readerNotesPreview": "Vorschau",
@@ -15123,7 +15252,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "Titel A→Z",
       "sortTitleDesc": "Titel Z→A",
       "sortRatingDesc": "Bestbewertet",
-      "unreadInlineCount": "{n} ungelesen",
+      "unreadInlineCount": "{n, plural, one {# ungelesen} other {# ungelesen}}",
       "listUnreadDotAria": "Ungelesen",
       "paperStatusOk": "Bereit",
       "paperStatusNeedsReview": "Überprüfung erforderlich",
@@ -15174,7 +15303,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "BibTeX / DOI importieren",
       "emptySearchTitle": "Keine Paper oder Textstellen passend zu „{query}“",
       "emptySearchDesc": "Versuchen Sie ein allgemeineres Stichwort oder setzen Sie aktive Filter zurück, um die gesamte Bibliothek zu durchsuchen.",
-      "emptySearchReset": "Filter löschen (alle {total} Paper durchsuchen)",
+      "emptySearchReset": "{total, plural, one {Filter löschen (# Paper durchsuchen)} other {Filter löschen (alle # Paper durchsuchen)}}",
       "searchMatchAnyBtn": "Beliebiges Wort treffen",
       "searchMatchedTerms": "Treffer: {terms}",
       "missingAttachmentTitle": "Verknüpftes PDF fehlt",
@@ -15206,11 +15335,17 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "Nächstes Paper",
       "cmdkActionPrevPaper": "Vorheriges Paper",
       "cmdkActionOpenReader": "Ausgewähltes Paper im Reader öffnen",
+      "cmdkActionExtendNextPaper": "Auswahl auf nächstes Paper erweitern",
+      "cmdkActionExtendPrevPaper": "Auswahl auf vorheriges Paper erweitern",
+      "cmdkActionSelectAllPapers": "Alle sichtbaren Paper auswählen",
+      "cmdkActionToggleFlag": "Markierung für Auswahl umschalten",
+      "cmdkActionEditMetadata": "Metadaten für ausgewähltes Paper bearbeiten",
+      "cmdkActionMoveToTrash": "Ausgewählte Paper in den Papierkorb verschieben",
       "keyUp": "Hoch",
       "keyDown": "Runter",
       "keyEnter": "Eingabe",
       "keyEscape": "Esc",
-      "importDialogTitle": "Paper importieren ({count} vorgemerkt)",
+      "importDialogTitle": "{count, plural, one {Paper importieren (# vorgemerkt)} other {Paper importieren (# vorgemerkt)}}",
       "importPastePlaceholder": "DOIs, arXiv-URLs, BibTeX oder RIS einfügen…",
       "importRecognizeBtn": "Hinzufügen",
       "importWebPasteOnlyNote": "Der Web-Modus importiert Kennungen, BibTeX oder RIS. Nutzen Sie die Desktop-App für lokale PDF-Dateien.",
@@ -15230,7 +15365,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "Importiert",
       "importOutcomeDuplicate": "Duplikat",
       "importOutcomeFailed": "Fehlgeschlagen",
-      "importBatchSummary": "{imported} importiert · {duplicates} Duplikate · {failed} fehlgeschlagen",
+      "importBatchSummary": "{imported, number} importiert · {duplicates, plural, one {# Duplikat} other {# Duplikate}} · {failed, number} fehlgeschlagen",
       "settingsBack": "← Zurück",
       "settingsNavAria": "Einstellungsnavigation",
       "settingsAppPrefsGroup": "App-Einstellungen",
@@ -15287,7 +15422,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "Erneute Autorisierung erforderlich",
       "settingsSecretPlaceholderOverwrite": "Neues Geheimnis…",
       "settingsSecretPlaceholderNew": "Geheimnis eingeben…",
-      "jobsFailedInline": "{count} fehlgeschlagen",
+      "jobsFailedInline": "{count, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}",
       "subscriptionsTitle": "Abonnements & Feeds",
       "subscriptionsAddBtn": "Neues Abonnement",
       "subscriptionsRefreshBtn": "Alle aktualisieren",
@@ -15305,7 +15440,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "Online entdecken",
       "discoverPlaceholder": "Online-Quellen durchsuchen…",
       "discoverSourcesLabel": "Quellen:",
-      "discoverResultsCount": "{count} Ergebnisse",
+      "discoverResultsCount": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}",
       "discoverViewInLibrary": "In Bibliothek anzeigen",
       "discoverSearchBtn": "Suchen",
       "discoverEmpty": "Suchbegriff eingeben, um Online-Quellen zu durchsuchen; vorhandene Einträge werden markiert.",
@@ -16686,6 +16821,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "表示列",
       "tableSelectedCount": "{n, plural, other {# 件選択中}}",
       "tableSelectAll": "表示中をすべて選択",
+      "tableSelectLoaded": "読み込み済みを選択（{loaded, number} / {total, number} 件）",
+      "tableSelectedLoadedOfTotal": "{selected, number} / {total, number} 件選択中（読み込み分）",
       "tableClearSelection": "選択解除",
       "tableBatchExtract": "カード一括抽出（推定 {n, plural, other {# 回の LLM 呼び出し}}）",
       "tableBatchTrash": "ゴミ箱へ移動",
@@ -16792,6 +16929,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "ページ移動",
       "readerPrevPage": "前のページ",
       "readerNextPage": "次のページ",
+      "readerNavHistoryBack": "閲覧履歴で戻る",
+      "readerNavHistoryForward": "閲覧履歴で進む",
+      "readerLinkGoToPage": "ページ {page, number} へ移動",
+      "readerExternalLinkTitle": "外部リンクを開きますか？",
+      "readerExternalLinkBody": "この PDF 内のリンクは Armari の外部アドレスを開きます：",
+      "readerExternalLinkConfirmBtn": "リンクを開く",
       "readerPageInputAria": "ページ番号",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "縮小",
@@ -16849,6 +16992,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "一致なし",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "検索中…",
+      "readerSearchFailed": "検索に失敗しました: {msg}",
       "readerNotesTitle": "論文ノート",
       "readerNotesWrite": "編集",
       "readerNotesPreview": "プレビュー",
@@ -16974,7 +17118,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "タイトル A→Z",
       "sortTitleDesc": "タイトル Z→A",
       "sortRatingDesc": "評価順",
-      "unreadInlineCount": "未読 {n} 件",
+      "unreadInlineCount": "{n, plural, other {未読 # 件}}",
       "listUnreadDotAria": "未読",
       "paperStatusOk": "確認済",
       "paperStatusNeedsReview": "要確認",
@@ -17025,7 +17169,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "BibTeX / DOI を追加",
       "emptySearchTitle": "「{query}」に一致する論文・段落はありません",
       "emptySearchDesc": "より広いキーワードを試すか、フィルタを解除してライブラリ全体を検索してください。",
-      "emptySearchReset": "フィルタを解除（全 {total} 件を検索）",
+      "emptySearchReset": "{total, plural, other {フィルタを解除（全 # 件を検索）}}",
       "searchMatchAnyBtn": "いずれかの語に一致",
       "searchMatchedTerms": "一致：{terms}",
       "missingAttachmentTitle": "リンク先の PDF が見つかりません",
@@ -17057,11 +17201,17 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "次の論文",
       "cmdkActionPrevPaper": "前の論文",
       "cmdkActionOpenReader": "選択中の論文をリーダーで開く",
+      "cmdkActionExtendNextPaper": "選択範囲を次の論文へ拡張",
+      "cmdkActionExtendPrevPaper": "選択範囲を前の論文へ拡張",
+      "cmdkActionSelectAllPapers": "表示中の論文をすべて選択",
+      "cmdkActionToggleFlag": "選択中の論文のフラグを切り替え",
+      "cmdkActionEditMetadata": "選択中の論文のメタデータを編集",
+      "cmdkActionMoveToTrash": "選択中の論文をゴミ箱へ移動",
       "keyUp": "上",
       "keyDown": "下",
       "keyEnter": "Enter",
       "keyEscape": "Esc",
-      "importDialogTitle": "論文をインポート（{count} 件待機中）",
+      "importDialogTitle": "{count, plural, other {論文をインポート（# 件待機中）}}",
       "importPastePlaceholder": "DOI・arXiv URL・BibTeX・RIS を貼り付け…",
       "importRecognizeBtn": "追加",
       "importWebPasteOnlyNote": "Web モードでは識別子・BibTeX・RIS を取り込めます。ローカル PDF のインポートはデスクトップアプリを使用してください。",
@@ -17081,7 +17231,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "追加済",
       "importOutcomeDuplicate": "重複スキップ",
       "importOutcomeFailed": "失敗",
-      "importBatchSummary": "追加 {imported} 件 · 重複 {duplicates} 件 · 失敗 {failed} 件",
+      "importBatchSummary": "追加 {imported, plural, other {# 件}} · 重複 {duplicates, plural, other {# 件}} · 失敗 {failed, plural, other {# 件}}",
       "settingsBack": "← 戻る",
       "settingsNavAria": "設定ナビゲーション",
       "settingsAppPrefsGroup": "アプリ設定",
@@ -17138,7 +17288,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "再認証が必要です",
       "settingsSecretPlaceholderOverwrite": "新しいシークレットを入力…",
       "settingsSecretPlaceholderNew": "シークレットを入力…",
-      "jobsFailedInline": "{count} 件失敗",
+      "jobsFailedInline": "{count, plural, other {# 件失敗}}",
       "subscriptionsTitle": "購読とフィード",
       "subscriptionsAddBtn": "新規購読",
       "subscriptionsRefreshBtn": "すべて更新",
@@ -17156,7 +17306,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "オンライン探索",
       "discoverPlaceholder": "学術ソースを検索…",
       "discoverSourcesLabel": "ソース：",
-      "discoverResultsCount": "{count} 件の結果",
+      "discoverResultsCount": "{count, plural, other {# 件の結果}}",
       "discoverViewInLibrary": "ライブラリで表示",
       "discoverSearchBtn": "検索",
       "discoverEmpty": "キーワードを入力してオンライン文献を検索します（登録済みの論文には印が付きます）。",
@@ -18537,6 +18687,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "列配置",
       "tableSelectedCount": "{n, plural, other {已选 # 篇}}",
       "tableSelectAll": "全选当前可见",
+      "tableSelectLoaded": "全选已加载（{loaded, number} / {total, number} 篇）",
+      "tableSelectedLoadedOfTotal": "已选已加载 {selected, number} / {total, number} 篇",
       "tableClearSelection": "取消选择",
       "tableBatchExtract": "批量抽取卡片（预计调用 {n, plural, other {# 次 LLM}}）",
       "tableBatchTrash": "移入回收站",
@@ -18643,6 +18795,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "页面导航",
       "readerPrevPage": "上一页",
       "readerNextPage": "下一页",
+      "readerNavHistoryBack": "后退到上一阅读位置",
+      "readerNavHistoryForward": "前进到下一阅读位置",
+      "readerLinkGoToPage": "跳转到第 {page, number} 页",
+      "readerExternalLinkTitle": "打开外部链接？",
+      "readerExternalLinkBody": "此 PDF 链接将跳转到 Armari 外部网址：",
+      "readerExternalLinkConfirmBtn": "打开链接",
       "readerPageInputAria": "页码",
       "readerPageOf": "/ {total, number, ::group-off} 页",
       "readerZoomOut": "缩小",
@@ -18700,6 +18858,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "无匹配",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "查找中…",
+      "readerSearchFailed": "查找失败：{msg}",
       "readerNotesTitle": "论文笔记",
       "readerNotesWrite": "编辑",
       "readerNotesPreview": "预览",
@@ -18825,7 +18984,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "标题 A→Z",
       "sortTitleDesc": "标题 Z→A",
       "sortRatingDesc": "评分最高",
-      "unreadInlineCount": "含 {n} 篇未读",
+      "unreadInlineCount": "{n, plural, other {含 # 篇未读}}",
       "listUnreadDotAria": "未读",
       "paperStatusOk": "就绪",
       "paperStatusNeedsReview": "待确认",
@@ -18876,7 +19035,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "导入 BibTeX / DOI",
       "emptySearchTitle": "未找到匹配“{query}”的文献或段落",
       "emptySearchDesc": "可尝试更宽泛的关键词，或清除筛选条件以检索整个文献库。",
-      "emptySearchReset": "清除筛选条件（查全库 {total} 篇）",
+      "emptySearchReset": "{total, plural, other {清除筛选条件（查全库 # 篇）}}",
       "searchMatchAnyBtn": "匹配任一词",
       "searchMatchedTerms": "匹配：{terms}",
       "missingAttachmentTitle": "找不到链接的 PDF 附件",
@@ -18908,11 +19067,17 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "下一篇文献",
       "cmdkActionPrevPaper": "上一篇文献",
       "cmdkActionOpenReader": "在阅读器中打开当前文献",
+      "cmdkActionExtendNextPaper": "向下扩展选中文献",
+      "cmdkActionExtendPrevPaper": "向上扩展选中文献",
+      "cmdkActionSelectAllPapers": "全选当前可见文献",
+      "cmdkActionToggleFlag": "切换所选文献星标",
+      "cmdkActionEditMetadata": "编辑所选文献元数据",
+      "cmdkActionMoveToTrash": "将所选文献移入回收站",
       "keyUp": "上移",
       "keyDown": "下移",
       "keyEnter": "回车",
       "keyEscape": "Esc",
-      "importDialogTitle": "导入文献（已暂存 {count} 项）",
+      "importDialogTitle": "{count, plural, other {导入文献（已暂存 # 项）}}",
       "importPastePlaceholder": "粘贴 DOI、arXiv 链接、BibTeX 或 RIS…",
       "importRecognizeBtn": "识别",
       "importWebPasteOnlyNote": "Web 模式支持导入标识符、BibTeX 或 RIS；导入本地 PDF 文件请使用桌面端。",
@@ -18932,7 +19097,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "已导入",
       "importOutcomeDuplicate": "重复跳过",
       "importOutcomeFailed": "失败",
-      "importBatchSummary": "已导入 {imported} 篇 · 重复 {duplicates} 篇 · 失败 {failed} 篇",
+      "importBatchSummary": "已导入 {imported, plural, other {# 篇}} · 重复 {duplicates, plural, other {# 篇}} · 失败 {failed, plural, other {# 篇}}",
       "settingsBack": "← 返回",
       "settingsNavAria": "设置导航",
       "settingsAppPrefsGroup": "应用偏好",
@@ -18989,7 +19154,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "需要重新授权",
       "settingsSecretPlaceholderOverwrite": "输入新密钥以覆盖…",
       "settingsSecretPlaceholderNew": "输入密钥…",
-      "jobsFailedInline": "{count} 项失败",
+      "jobsFailedInline": "{count, plural, other {# 项失败}}",
       "subscriptionsTitle": "订阅与更新源",
       "subscriptionsAddBtn": "新建订阅",
       "subscriptionsRefreshBtn": "全部刷新",
@@ -19007,7 +19172,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "在线探索",
       "discoverPlaceholder": "检索在线文献源…",
       "discoverSourcesLabel": "数据源：",
-      "discoverResultsCount": "{count} 条结果",
+      "discoverResultsCount": "{count, plural, other {# 条结果}}",
       "discoverViewInLibrary": "在库中查看",
       "discoverSearchBtn": "检索",
       "discoverEmpty": "输入检索词开始在线探索；库内已有条目会自动标记。",
@@ -20388,6 +20553,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "欄位設定",
       "tableSelectedCount": "{n, plural, other {已選 # 篇}}",
       "tableSelectAll": "全選目前可見",
+      "tableSelectLoaded": "全選已載入（{loaded, number} / {total, number} 篇）",
+      "tableSelectedLoadedOfTotal": "已選已載入 {selected, number} / {total, number} 篇",
       "tableClearSelection": "取消選取",
       "tableBatchExtract": "抽取卡片（預計 {n, plural, other {# 次 LLM 呼叫}}）",
       "tableBatchTrash": "移至垃圾桶",
@@ -20494,6 +20661,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "頁面導覽",
       "readerPrevPage": "上一頁",
       "readerNextPage": "下一頁",
+      "readerNavHistoryBack": "後退至上一閱讀位置",
+      "readerNavHistoryForward": "前進至下一閱讀位置",
+      "readerLinkGoToPage": "跳轉至第 {page, number} 頁",
+      "readerExternalLinkTitle": "開啟外部連結？",
+      "readerExternalLinkBody": "此 PDF 連結將開啟 Armari 外部網址：",
+      "readerExternalLinkConfirmBtn": "開啟連結",
       "readerPageInputAria": "頁碼",
       "readerPageOf": "/ {total, number, ::group-off} 頁",
       "readerZoomOut": "縮小",
@@ -20551,6 +20724,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "無符合項",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "搜尋中…",
+      "readerSearchFailed": "搜尋失敗：{msg}",
       "readerNotesTitle": "論文筆記",
       "readerNotesWrite": "編輯",
       "readerNotesPreview": "預覽",
@@ -20676,7 +20850,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "標題 A→Z",
       "sortTitleDesc": "標題 Z→A",
       "sortRatingDesc": "評分最高",
-      "unreadInlineCount": "{n} 篇未讀",
+      "unreadInlineCount": "{n, plural, other {# 篇未讀}}",
       "listUnreadDotAria": "未讀",
       "paperStatusOk": "就緒",
       "paperStatusNeedsReview": "待確認",
@@ -20727,7 +20901,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "匯入 BibTeX / DOI",
       "emptySearchTitle": "找不到符合「{query}」的論文或段落",
       "emptySearchDesc": "請嘗試更寬泛的關鍵字，或清除篩選條件以搜尋整個文獻庫。",
-      "emptySearchReset": "清除篩選（搜尋全庫 {total} 篇）",
+      "emptySearchReset": "{total, plural, other {清除篩選（搜尋全庫 # 篇）}}",
       "searchMatchAnyBtn": "符合任一詞",
       "searchMatchedTerms": "符合：{terms}",
       "missingAttachmentTitle": "遺失連結的 PDF",
@@ -20759,11 +20933,17 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "下一篇論文",
       "cmdkActionPrevPaper": "上一篇論文",
       "cmdkActionOpenReader": "在閱讀器中開啟所選論文",
+      "cmdkActionExtendNextPaper": "向下延伸選取論文",
+      "cmdkActionExtendPrevPaper": "向上延伸選取論文",
+      "cmdkActionSelectAllPapers": "全選目前可見論文",
+      "cmdkActionToggleFlag": "切換所選論文標記",
+      "cmdkActionEditMetadata": "編輯所選論文詮釋資料",
+      "cmdkActionMoveToTrash": "將所選論文移至垃圾桶",
       "keyUp": "上",
       "keyDown": "下",
       "keyEnter": "Enter",
       "keyEscape": "Esc",
-      "importDialogTitle": "匯入文獻（已暫存 {count} 項）",
+      "importDialogTitle": "{count, plural, other {匯入文獻（已暫存 # 項）}}",
       "importPastePlaceholder": "貼上 DOI、arXiv 網址、BibTeX 或 RIS…",
       "importRecognizeBtn": "加入",
       "importWebPasteOnlyNote": "Web 模式支援匯入識別碼、BibTeX 或 RIS；若要匯入本機 PDF 檔案，請使用桌面端應用程式。",
@@ -20783,7 +20963,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "已匯入",
       "importOutcomeDuplicate": "重複",
       "importOutcomeFailed": "失敗",
-      "importBatchSummary": "已匯入 {imported} · 重複 {duplicates} · 失敗 {failed}",
+      "importBatchSummary": "已匯入 {imported, number} · 重複 {duplicates, number} · 失敗 {failed, number}",
       "settingsBack": "← 返回",
       "settingsNavAria": "設定導覽",
       "settingsAppPrefsGroup": "應用程式偏好",
@@ -20840,7 +21020,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "需重新授權",
       "settingsSecretPlaceholderOverwrite": "輸入新金鑰以覆蓋…",
       "settingsSecretPlaceholderNew": "輸入金鑰…",
-      "jobsFailedInline": "{count} 項失敗",
+      "jobsFailedInline": "{count, plural, other {# 項失敗}}",
       "subscriptionsTitle": "訂閱與更新源",
       "subscriptionsAddBtn": "新增訂閱",
       "subscriptionsRefreshBtn": "全部重新整理",
@@ -20858,7 +21038,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "線上探索",
       "discoverPlaceholder": "搜尋線上文獻來源…",
       "discoverSourcesLabel": "資料來源：",
-      "discoverResultsCount": "{count} 筆結果",
+      "discoverResultsCount": "{count, plural, other {# 筆結果}}",
       "discoverViewInLibrary": "於文獻庫檢視",
       "discoverSearchBtn": "搜尋",
       "discoverEmpty": "輸入查詢詞開始線上探索；庫內已有條目將自動標記。",

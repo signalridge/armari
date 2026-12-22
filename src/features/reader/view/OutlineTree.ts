@@ -1,10 +1,25 @@
 import { html, nothing, type TemplateResult } from "lit-html";
+import { ref } from "lit-html/directives/ref.js";
 import type { OutlineNode } from "../engine/types";
 import { useMessages } from "../../../i18n/i18n";
 import { readerIcon } from "./icons";
-import { goToPage } from "./readerState";
+import { goToPage, navigateWithHistory } from "./readerState";
 
 const collapsedNodes = new Set<string>();
+const lastScrolledOutlineByRoot = new WeakMap<Element, string>();
+
+function syncOutlineActiveIntoView(activeKey: string): (el: Element | undefined) => void {
+  return (el) => {
+    if (!el || (el as { isConnected?: boolean }).isConnected === false) return;
+    if (lastScrolledOutlineByRoot.get(el) === activeKey) return;
+    lastScrolledOutlineByRoot.set(el, activeKey);
+    queueMicrotask(() => {
+      if ((el as { isConnected?: boolean }).isConnected === false) return;
+      const activeLine = el.querySelector?.<HTMLElement>(".reader-outline-line.is-active");
+      activeLine?.scrollIntoView?.({ block: "nearest" });
+    });
+  };
+}
 
 function nodeKey(node: OutlineNode, path: string): string {
   return `${path}:${node.id}:${node.pageIndex ?? "x"}`;
@@ -96,7 +111,7 @@ function renderOutlineNodes(
             title=${titleText}
             @click=${() => {
               if (pageNumber !== null) {
-                goToPage(pageNumber, true);
+                navigateWithHistory(pageNumber);
               }
             }}
           >
@@ -124,9 +139,11 @@ export function renderOutlineTree(props: OutlineTreeProps): TemplateResult {
   if (props.nodes.length === 0) {
     return html`<div class="reader-empty-sidebar">${m.readerOutlineEmpty()}</div>`;
   }
+  const activeNode = findActiveOutlineNode(props.nodes, props.activePage);
+  const activeKey = `${props.activePage}:${activeNode?.id ?? ""}`;
   return html`
-    <ul class="reader-outline-tree" role="tree">
-      ${renderOutlineNodes(props.nodes, findActiveOutlineNode(props.nodes, props.activePage), 0, "root", props.onChanged)}
+    <ul class="reader-outline-tree" role="tree" ${ref(syncOutlineActiveIntoView(activeKey))}>
+      ${renderOutlineNodes(props.nodes, activeNode, 0, "root", props.onChanged)}
     </ul>
   `;
 }

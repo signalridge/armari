@@ -156,8 +156,8 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
           showToast(m.privateAgentBlocked(), "warn");
           return;
         }
-        await copyToClipboard(text);
-        showToast(m.filerefCopied());
+        const copied = await copyToClipboard(text);
+        showToast(copied ? m.filerefCopied() : m.quickPasteCopyFailed(), copied ? "ok" : "danger");
       },
     },
     {

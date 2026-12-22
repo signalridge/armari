@@ -69,10 +69,17 @@ export function resetJobsForSwitch(): void {
 
 registerLibraryScopedReset(resetJobsForSwitch);
 
-export async function loadJobs(reset = true): Promise<void> {
+export async function loadJobs(
+  reset = true,
+  opts: { preserveLoaded?: boolean } = {},
+): Promise<void> {
   const cur = jobsStore.get();
   const scope = currentLibraryScope();
   if (!reset && (!cur.hasMore || !cur.nextCursor || cur.libraryScope !== scope)) return;
+  const pageLimit =
+    reset && opts.preserveLoaded
+      ? Math.min(200, Math.max(50, cur.items.length))
+      : 50;
   jobsStore.update((s) => ({ ...s, loading: true, error: null }));
 
   try {
@@ -81,7 +88,7 @@ export async function loadJobs(reset = true): Promise<void> {
       client.job.list({
         statuses: cur.statusFilter ? [cur.statusFilter] : undefined,
         page: {
-          limit: 50,
+          limit: pageLimit,
           cursor: reset ? undefined : cur.nextCursor,
         },
       }),

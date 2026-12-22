@@ -562,6 +562,9 @@ export function createActionRegistry(): ActionRegistry {
       const matchedSpec = specs.find((spec) => matchesShortcut(e, spec, platform));
       if (!matchedSpec) continue;
 
+      if (def.scope === "library" && isEditableTarget(e.target)) {
+        continue;
+      }
       // Single-key / non-mod shortcuts never hijack typing or focused buttons/links.
       const isGlobalMod = Boolean(matchedSpec.mod || matchedSpec.meta || matchedSpec.ctrl);
       if (interactive && !isGlobalMod && matchedSpec.key !== "Escape") {

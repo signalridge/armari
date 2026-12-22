@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { TemplateResult } from "lit-html";
+import { resetOpClient, setOpClientForTests } from "../../../api/client";
+import type { OpClient } from "../../../api/ops.gen";
 import { appStore, closeImportDialog, openImportDialog } from "../../../shell/app";
 import { settingsStore } from "../../settings/state/settings";
 import { setActiveCatalogLocale } from "../../../i18n/localeState";
-import { renderImportDialog } from "./ImportDialog";
+import { parseStagedInput, renderImportDialog, submitStagedImports } from "./ImportDialog";
 
 function renderTemplateToText(tpl: unknown): string {
   if (tpl == null || typeof tpl === "symbol") return "";
@@ -79,5 +81,108 @@ describe("ImportDialog UI v2 polish", () => {
     const footerHtml = emptyHtml.split('<footer class="ui-dialog-footer">')[1] ?? "";
     expect(footerHtml).toContain("Paper importieren");
     expect(footerHtml).not.toContain("<svg");
+  });
+
+  test("URL import goes through import.identifier or paper.create + scrape.apply, and successful items are deselected before retry", async () => {
+    const calls: Array<{ op: string; input: unknown }> = [];
+    setOpClientForTests({
+      scrape: {
+        site: async ({ url }: { url: string }) => {
+          calls.push({ op: "scrape.site", input: url });
+          if (url.includes("openreview")) {
+            return {
+              candidate: {
+                candidateToken: "tok-or",
+                title: "OpenReview Paper",
+                openAccessPdfUrl: "https://openreview.net/pdf?id=abc",
+              },
+            };
+          }
+          if (url.includes("acl")) {
+            return {
+              candidate: {
+                candidateToken: "tok-acl",
+                title: "ACL Paper",
+                doi: "10.18653/v1/2024.acl-long.1",
+                openAccessPdfUrl: "https://aclanthology.org/2024.acl-long.1.pdf",
+              },
+            };
+          }
+          throw new Error("network down");
+        },
+        apply: async (input: unknown) => {
+          calls.push({ op: "scrape.apply", input });
+          return { paperId: "p-or", source: "site", revision: 2, appliedFields: ["title", "open_access_pdf_url"] };
+        },
+      },
+      paper: {
+        create: async (input: unknown) => {
+          calls.push({ op: "paper.create", input });
+          return { id: "p-or", revision: 1 };
+        },
+      },
+      import: {
+        identifier: async (input: unknown) => {
+          calls.push({ op: "import.identifier", input });
+          return { paper: { id: "p-acl" }, duplicate: false };
+        },
+      },
+    } as unknown as OpClient);
+
+    const staged = parseStagedInput(
+      [
+        "https://openreview.net/forum?id=abc",
+        "https://aclanthology.org/2024.acl-long.1/",
+        "https://example.org/broken",
+      ].join("\n"),
+    );
+
+    const res = await submitStagedImports(staged, "managed");
+    expect(res.imported).toBe(2);
+    expect(res.failed).toBe(1);
+
+    // Non-DOI/arXiv URL created draft and called scrape.apply with candidateToken.
+    expect(calls.some((c) => c.op === "paper.create")).toBe(true);
+    expect(calls.some((c) => c.op === "scrape.apply" && (c.input as { candidateToken?: string }).candidateToken === "tok-or")).toBe(true);
+
+    // DOI URL routed through import.identifier + scrape.apply for OA PDF.
+    expect(calls.some((c) => c.op === "import.identifier" && (c.input as { identifier?: string }).identifier === "10.18653/v1/2024.acl-long.1")).toBe(true);
+
+    // Succeeded items are deselected so retrying only submits the failed item.
+    expect(staged[0]!.outcome).toBe("imported");
+    expect(staged[0]!.selected).toBe(false);
+    expect(staged[1]!.outcome).toBe("imported");
+    expect(staged[1]!.selected).toBe(false);
+    expect(staged[2]!.outcome).toBe("failed");
+    expect(staged[2]!.selected).toBe(true);
+
+    resetOpClient();
+  });
+
+  test("URL import without DOI fills the draft itself when applying the candidate token fails", async () => {
+    const updated: Array<{ status?: string; title?: string; expectedRevision?: number }> = [];
+    setOpClientForTests({
+      scrape: {
+        site: async () => ({ candidate: { candidateToken: "expired", title: "Site Paper", year: 2024 } }),
+        apply: async () => {
+          throw new Error("candidate token expired");
+        },
+      },
+      paper: {
+        create: async () => ({ id: "p-1", revision: 1 }),
+        update: async (input: { status?: string; title?: string; expectedRevision?: number }) => {
+          updated.push(input);
+          return { id: "p-1", revision: 2 };
+        },
+      },
+    } as unknown as OpClient);
+
+    const staged = parseStagedInput("https://openreview.net/forum?id=abc");
+    const res = await submitStagedImports(staged, "managed");
+    expect(res).toMatchObject({ imported: 1, failed: 0 });
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ status: "ok", title: "Site Paper", expectedRevision: 1 });
+
+    resetOpClient();
   });
 });

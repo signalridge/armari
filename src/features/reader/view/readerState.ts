@@ -7,6 +7,7 @@ import type {
   LocatorResolution,
   NormalizedRect,
   OutlineNode,
+  PageLink,
   PaperSurfaceMode,
   ReaderSidebarTab,
   ReaderTab,
@@ -19,11 +20,23 @@ import { createStore } from "../../../ui/store";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import type { Locator } from "../../../api/locator";
 import { useMessages } from "../../../i18n/i18n";
-import { resolveHostPlatform } from "../engine/url";
+import { resolveHostPlatform, sanitizeExternalLinkUrl } from "../engine/url";
 import { listAnnotations, listNotes } from "./annotationsState";
 
 const POSITION_STORAGE_KEY = "armari.reader.positions.v1";
 const PAPER_SURFACE_STORAGE_KEY = "armari.reader.paperSurface.v1";
+const MAX_SAVED_POSITIONS = 200;
+const POSITION_PERSIST_DEBOUNCE_MS = 250;
+
+let positionPersistTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingPositionsToPersist: Record<string, ReadingPosition> | null = null;
+
+function pruneSavedPositions(map: Record<string, ReadingPosition>): Record<string, ReadingPosition> {
+  const entries = Object.entries(map);
+  if (entries.length <= MAX_SAVED_POSITIONS) return map;
+  entries.sort((a, b) => (b[1]?.updatedAt ?? 0) - (a[1]?.updatedAt ?? 0));
+  return Object.fromEntries(entries.slice(0, MAX_SAVED_POSITIONS));
+}
 
 function loadSavedPositions(): Record<string, ReadingPosition> {
   if (typeof localStorage === "undefined") return {};
@@ -31,18 +44,48 @@ function loadSavedPositions(): Record<string, ReadingPosition> {
     const raw = localStorage.getItem(POSITION_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, ReadingPosition>;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    return parsed && typeof parsed === "object" ? pruneSavedPositions(parsed) : {};
   } catch {
     return {};
   }
 }
 
 function persistPositions(map: Record<string, ReadingPosition>): void {
+  if (positionPersistTimer !== null) {
+    clearTimeout(positionPersistTimer);
+    positionPersistTimer = null;
+  }
+  pendingPositionsToPersist = null;
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(map));
+    localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(pruneSavedPositions(map)));
   } catch {
     // Ignore storage quota errors in restricted WebViews.
+  }
+}
+
+function schedulePersistPositions(map: Record<string, ReadingPosition>): void {
+  pendingPositionsToPersist = map;
+  if (positionPersistTimer !== null) {
+    clearTimeout(positionPersistTimer);
+  }
+  positionPersistTimer = setTimeout(() => {
+    const toWrite = pendingPositionsToPersist;
+    positionPersistTimer = null;
+    pendingPositionsToPersist = null;
+    if (toWrite) persistPositions(toWrite);
+  }, POSITION_PERSIST_DEBOUNCE_MS);
+}
+
+function flushPendingPositionsPersist(): void {
+  if (positionPersistTimer !== null) {
+    clearTimeout(positionPersistTimer);
+    positionPersistTimer = null;
+  }
+  if (pendingPositionsToPersist) {
+    const toWrite = pendingPositionsToPersist;
+    pendingPositionsToPersist = null;
+    persistPositions(toWrite);
   }
 }
 
@@ -89,6 +132,11 @@ export const rangeStatsStore = createStore<RangeStats>({
 
 export type ReaderActionErrorKind = "annotation" | "render" | "crash";
 
+export interface ReaderNavEntry {
+  page: number;
+  yPoints?: number | null;
+}
+
 export interface ReaderState {
   tabs: ReaderTab[];
   activeTabId: string | null;
@@ -101,10 +149,15 @@ export interface ReaderState {
   numPages: number;
   currentPage: number;
   scrollToPageSeq: number;
+  pendingScrollTarget: { seq: number; page: number; yPoints: number | null } | null;
   pageLabels: (string | null)[];
   scale: number;
   zoomPreset: ZoomPreset;
   outline: OutlineNode[];
+  pageLinks: Record<number, PageLink[]>;
+  navBackStack: ReaderNavEntry[];
+  navForwardStack: ReaderNavEntry[];
+  pendingExternalUrl: string | null;
   defaultPageSize: { width: number; height: number };
   pageDimensions: Record<number, { width: number; height: number }>;
 
@@ -127,8 +180,10 @@ export interface ReaderState {
   searchQuery: string;
   searchCaseSensitive: boolean;
   searching: boolean;
+  searchError: string | null;
   searchMatches: SearchMatch[];
   activeSearchMatchIndex: number;
+  scrollToSearchMatchSeq: number;
 
   activeHighlight: {
     pageIndex: number;
@@ -188,10 +243,15 @@ const initialReaderState = (): ReaderState => ({
   numPages: 0,
   currentPage: 1,
   scrollToPageSeq: 0,
+  pendingScrollTarget: null,
   pageLabels: [],
   scale: 1.25,
   zoomPreset: "custom",
   outline: [],
+  pageLinks: {},
+  navBackStack: [],
+  navForwardStack: [],
+  pendingExternalUrl: null,
   defaultPageSize: { ...DEFAULT_PAGE_SIZE },
   pageDimensions: {},
   fontStatus: DEFAULT_FONT_STATUS,
@@ -210,8 +270,10 @@ const initialReaderState = (): ReaderState => ({
   searchQuery: "",
   searchCaseSensitive: false,
   searching: false,
+  searchError: null,
   searchMatches: [],
   activeSearchMatchIndex: -1,
+  scrollToSearchMatchSeq: 0,
   activeHighlight: null,
   locatorBanner: null,
   positionsByAttachment: loadSavedPositions(),
@@ -239,6 +301,7 @@ export async function resetReaderForSwitch(): Promise<void> {
     clearTimeout(highlightTimer);
     highlightTimer = undefined;
   }
+  flushPendingPositionsPersist();
   clearSearch(true);
   await closeActiveViewer();
   readerStore.set(initialReaderState());
@@ -341,21 +404,41 @@ export async function buildAttachmentUrl(attachmentId: string, overrideUrl?: str
   return pdfAttachmentURL(attachmentId, platform, isMyGo() ? "desktop" : "http");
 }
 
-function saveReadingPosition(): void {
+function buildUpdatedPositions(
+  prev: Record<string, ReadingPosition>,
+  attachmentId: string,
+  page: number,
+  scale: number,
+  zoomPreset: ZoomPreset,
+): Record<string, ReadingPosition> {
+  return pruneSavedPositions({
+    ...prev,
+    [attachmentId]: {
+      page,
+      scale,
+      zoomPreset,
+      updatedAt: Date.now(),
+    },
+  });
+}
+
+function saveReadingPosition(options?: { deferPersist?: boolean }): void {
   const s = readerStore.get();
   const tab = getActiveTab();
   if (!tab || s.numPages <= 0) return;
-  const nextMap = {
-    ...s.positionsByAttachment,
-    [tab.attachmentId]: {
-      page: s.currentPage,
-      scale: s.scale,
-      zoomPreset: s.zoomPreset,
-      updatedAt: Date.now(),
-    },
-  };
+  const nextMap = buildUpdatedPositions(
+    s.positionsByAttachment,
+    tab.attachmentId,
+    s.currentPage,
+    s.scale,
+    s.zoomPreset,
+  );
   readerStore.update((cur) => ({ ...cur, positionsByAttachment: nextMap }));
-  persistPositions(nextMap);
+  if (options?.deferPersist) {
+    schedulePersistPositions(nextMap);
+  } else {
+    persistPositions(nextMap);
+  }
 }
 
 export async function openReaderTarget(params: {
@@ -547,6 +630,7 @@ export async function closeActiveViewer(): Promise<void> {
     searchController.abort();
     searchController = null;
   }
+  flushPendingPositionsPersist();
   const old = readerStore.get().viewer;
   rangeStatsStore.set({ fetchedBytes: 0, totalBytes: 0, requestCount: 0 });
   readerStore.update((s) => ({
@@ -558,13 +642,19 @@ export async function closeActiveViewer(): Promise<void> {
     viewer: null,
     numPages: 0,
     currentPage: 1,
+    pendingScrollTarget: null,
     pageLabels: [],
     outline: [],
+    pageLinks: {},
+    navBackStack: [],
+    navForwardStack: [],
+    pendingExternalUrl: null,
     defaultPageSize: { ...DEFAULT_PAGE_SIZE },
     pageDimensions: {},
     searchMatches: [],
     activeSearchMatchIndex: -1,
     searching: false,
+    searchError: null,
     activeHighlight: null,
     locatorBanner: null,
     selectedAnnotationId: null,
@@ -604,13 +694,19 @@ async function loadTab(tab: ReaderTab, initialLocator?: Locator): Promise<void> 
     viewer: null,
     numPages: 0,
     currentPage: 1,
+    pendingScrollTarget: null,
     pageLabels: [],
     outline: [],
+    pageLinks: {},
+    navBackStack: [],
+    navForwardStack: [],
+    pendingExternalUrl: null,
     defaultPageSize: { ...DEFAULT_PAGE_SIZE },
     pageDimensions: {},
     searchMatches: [],
     activeSearchMatchIndex: -1,
     searching: false,
+    searchError: null,
     activeHighlight: null,
     locatorBanner: null,
     selectedAnnotationId: null,
@@ -740,12 +836,176 @@ export function goToPage(page: number, syncScroll = true): void {
   const s = readerStore.get();
   if (s.numPages <= 0) return;
   const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(page) || 1));
+  const tab = getActiveTab();
+  const nextMap = tab
+    ? buildUpdatedPositions(s.positionsByAttachment, tab.attachmentId, clamped, s.scale, s.zoomPreset)
+    : s.positionsByAttachment;
   readerStore.update((cur) => ({
     ...cur,
     currentPage: clamped,
     scrollToPageSeq: syncScroll ? cur.scrollToPageSeq + 1 : cur.scrollToPageSeq,
+    pendingScrollTarget: syncScroll ? null : cur.pendingScrollTarget,
+    positionsByAttachment: nextMap,
   }));
-  saveReadingPosition();
+  if (tab) {
+    schedulePersistPositions(nextMap);
+  }
+}
+
+const MAX_NAV_HISTORY = 50;
+const pageLinksInFlight = new Set<string>();
+
+function estimateCurrentPageYPoints(state: ReaderState): number | null {
+  if (typeof document === "undefined" || typeof document.querySelector !== "function") return null;
+  const vp = document.querySelector<HTMLElement>(".reader-viewport");
+  const frame = document.querySelector<HTMLElement>(`.reader-page-frame[data-page="${state.currentPage}"]`);
+  if (!vp || !frame || typeof vp.getBoundingClientRect !== "function" || typeof frame.getBoundingClientRect !== "function") {
+    return null;
+  }
+  const offsetPx = vp.getBoundingClientRect().top - frame.getBoundingClientRect().top;
+  return Math.max(0, Math.round(offsetPx / Math.max(0.1, state.scale)));
+}
+
+function jumpToEntryWithTarget(
+  entry: ReaderNavEntry,
+  nextBack: ReaderNavEntry[],
+  nextForward: ReaderNavEntry[],
+): void {
+  const s = readerStore.get();
+  if (s.numPages <= 0) return;
+  const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(entry.page) || 1));
+  const tab = getActiveTab();
+  const nextMap = tab
+    ? buildUpdatedPositions(s.positionsByAttachment, tab.attachmentId, clamped, s.scale, s.zoomPreset)
+    : s.positionsByAttachment;
+  const nextSeq = s.scrollToPageSeq + 1;
+  readerStore.update((cur) => ({
+    ...cur,
+    currentPage: clamped,
+    scrollToPageSeq: nextSeq,
+    pendingScrollTarget:
+      entry.yPoints !== undefined && entry.yPoints !== null
+        ? { seq: nextSeq, page: clamped, yPoints: entry.yPoints }
+        : null,
+    navBackStack: nextBack,
+    navForwardStack: nextForward,
+    positionsByAttachment: nextMap,
+  }));
+  if (tab) {
+    schedulePersistPositions(nextMap);
+  }
+}
+
+export function canNavigateBack(state: ReaderState = readerStore.get()): boolean {
+  return state.navBackStack.length > 0;
+}
+
+export function canNavigateForward(state: ReaderState = readerStore.get()): boolean {
+  return state.navForwardStack.length > 0;
+}
+
+export function navigateWithHistory(
+  targetPage: number,
+  yPoints?: number | null,
+  currentYPoints?: number | null,
+): void {
+  const s = readerStore.get();
+  if (s.numPages <= 0) return;
+  const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(targetPage) || 1));
+  const curY = currentYPoints !== undefined ? currentYPoints : estimateCurrentPageYPoints(s);
+  const currentEntry: ReaderNavEntry = { page: s.currentPage, yPoints: curY };
+  const lastBack = s.navBackStack[s.navBackStack.length - 1];
+  const isSameAsPrev =
+    lastBack && lastBack.page === currentEntry.page && (lastBack.yPoints ?? null) === (currentEntry.yPoints ?? null);
+  const nextBack = isSameAsPrev
+    ? s.navBackStack
+    : [...s.navBackStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget({ page: clamped, yPoints }, nextBack, []);
+}
+
+export function navigateBack(): boolean {
+  const s = readerStore.get();
+  if (s.navBackStack.length === 0) return false;
+  const target = s.navBackStack[s.navBackStack.length - 1]!;
+  const currentEntry: ReaderNavEntry = {
+    page: s.currentPage,
+    yPoints: estimateCurrentPageYPoints(s),
+  };
+  const nextBack = s.navBackStack.slice(0, -1);
+  const nextForward = [...s.navForwardStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget(target, nextBack, nextForward);
+  return true;
+}
+
+export function navigateForward(): boolean {
+  const s = readerStore.get();
+  if (s.navForwardStack.length === 0) return false;
+  const target = s.navForwardStack[s.navForwardStack.length - 1]!;
+  const currentEntry: ReaderNavEntry = {
+    page: s.currentPage,
+    yPoints: estimateCurrentPageYPoints(s),
+  };
+  const nextForward = s.navForwardStack.slice(0, -1);
+  const nextBack = [...s.navBackStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget(target, nextBack, nextForward);
+  return true;
+}
+
+export async function loadPageLinks(pageIndex: number): Promise<PageLink[]> {
+  const s = readerStore.get();
+  const viewer = s.viewer;
+  const tabId = s.activeTabId;
+  if (!viewer?.getPageLinks || !tabId || pageIndex < 0 || pageIndex >= s.numPages) {
+    return [];
+  }
+  const cached = s.pageLinks[pageIndex];
+  if (cached) return cached;
+  const flightKey = `${tabId}:${pageIndex}`;
+  if (pageLinksInFlight.has(flightKey)) return [];
+  pageLinksInFlight.add(flightKey);
+  try {
+    const links = await viewer.getPageLinks(pageIndex);
+    const after = readerStore.get();
+    if (after.viewer !== viewer || after.activeTabId !== tabId) return [];
+    readerStore.update((cur) => ({
+      ...cur,
+      pageLinks: { ...cur.pageLinks, [pageIndex]: links },
+    }));
+    return links;
+  } catch {
+    return [];
+  } finally {
+    pageLinksInFlight.delete(flightKey);
+  }
+}
+
+export function requestOpenExternalLink(rawUrl: string): boolean {
+  const safe = sanitizeExternalLinkUrl(rawUrl);
+  if (!safe) return false;
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: safe }));
+  return true;
+}
+
+export function cancelOpenExternalLink(): void {
+  if (!readerStore.get().pendingExternalUrl) return;
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: null }));
+}
+
+export function confirmOpenExternalLink(
+  openFn: (url: string) => void = (u) => {
+    if (typeof window !== "undefined" && typeof window.open === "function") {
+      window.open(u, "_blank", "noopener,noreferrer");
+    }
+  },
+): string | null {
+  const url = readerStore.get().pendingExternalUrl;
+  if (!url) return null;
+  const safe = sanitizeExternalLinkUrl(url);
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: null }));
+  if (safe) {
+    openFn(safe);
+  }
+  return safe;
 }
 
 export function setCurrentVisiblePage(page: number): void {
@@ -753,8 +1013,18 @@ export function setCurrentVisiblePage(page: number): void {
   if (s.numPages <= 0) return;
   const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(page) || 1));
   if (clamped === s.currentPage) return;
-  readerStore.update((cur) => ({ ...cur, currentPage: clamped }));
-  saveReadingPosition();
+  const tab = getActiveTab();
+  const nextMap = tab
+    ? buildUpdatedPositions(s.positionsByAttachment, tab.attachmentId, clamped, s.scale, s.zoomPreset)
+    : s.positionsByAttachment;
+  readerStore.update((cur) => ({
+    ...cur,
+    currentPage: clamped,
+    positionsByAttachment: nextMap,
+  }));
+  if (tab) {
+    schedulePersistPositions(nextMap);
+  }
 }
 
 export function nextPage(): void {
@@ -790,15 +1060,13 @@ export function setScale(
     if (!tab || s.numPages <= 0) {
       return { ...s, scale: clamped, zoomPreset: preset };
     }
-    const nextMap = {
-      ...s.positionsByAttachment,
-      [tab.attachmentId]: {
-        page: s.currentPage,
-        scale: clamped,
-        zoomPreset: preset,
-        updatedAt: Date.now(),
-      },
-    };
+    const nextMap = buildUpdatedPositions(
+      s.positionsByAttachment,
+      tab.attachmentId,
+      s.currentPage,
+      clamped,
+      preset,
+    );
     persistedMap = nextMap;
     return {
       ...s,
@@ -1007,6 +1275,7 @@ export async function runSearch(query?: string): Promise<void> {
       searchMatches: [],
       activeSearchMatchIndex: -1,
       searching: false,
+      searchError: null,
     }));
     return;
   }
@@ -1028,15 +1297,31 @@ export async function runSearch(query?: string): Promise<void> {
   readerStore.update((cur) => ({
     ...cur,
     searching: true,
+    searchError: null,
     searchMatches: [],
     activeSearchMatchIndex: -1,
   }));
   let jumpedToFirstHit = false;
+  let lastProgressAt = 0;
+  let lastProgressScanned = 0;
   try {
     const results = await v.searchDocument(trimmed, caseSensitive, {
       signal: ac.signal,
-      onProgress: (partial) => {
+      onProgress: (partial, scannedPages, totalPages) => {
         if (!isCurrent()) return;
+        const now = Date.now();
+        const isFirstHit = !jumpedToFirstHit && partial.length > 0;
+        const isDone = scannedPages >= totalPages;
+        if (
+          !isFirstHit &&
+          !isDone &&
+          scannedPages - lastProgressScanned < 10 &&
+          now - lastProgressAt < 100
+        ) {
+          return;
+        }
+        lastProgressAt = now;
+        lastProgressScanned = scannedPages;
         readerStore.update((state) => ({
           ...state,
           searchMatches: partial,
@@ -1046,16 +1331,21 @@ export async function runSearch(query?: string): Promise<void> {
                 ? state.activeSearchMatchIndex
                 : 0
               : -1,
+          scrollToSearchMatchSeq: isFirstHit
+            ? state.scrollToSearchMatchSeq + 1
+            : state.scrollToSearchMatchSeq,
         }));
-        if (!jumpedToFirstHit && partial.length > 0) {
+        if (isFirstHit) {
           jumpedToFirstHit = true;
-          goToPage(partial[0]!.pageIndex + 1);
+          const targetPage = partial[0]!.pageIndex + 1;
+          goToPage(targetPage, targetPage !== readerStore.get().currentPage);
         }
       },
     });
     if (!isCurrent()) {
       return;
     }
+    const needJump = !jumpedToFirstHit && results.length > 0;
     readerStore.update((state) => ({
       ...state,
       searchMatches: results,
@@ -1065,16 +1355,26 @@ export async function runSearch(query?: string): Promise<void> {
             ? state.activeSearchMatchIndex
             : 0
           : -1,
+      scrollToSearchMatchSeq: needJump
+        ? state.scrollToSearchMatchSeq + 1
+        : state.scrollToSearchMatchSeq,
     }));
-    if (!jumpedToFirstHit && results.length > 0) {
-      goToPage(results[0]!.pageIndex + 1);
+    if (needJump) {
+      const targetPage = results[0]!.pageIndex + 1;
+      goToPage(targetPage, targetPage !== readerStore.get().currentPage);
     }
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       return;
     }
-    if (!ac.signal.aborted) {
-      throw err;
+    if (!ac.signal.aborted && seq === searchSeq) {
+      const msg = err instanceof Error ? err.message : String(err);
+      readerStore.update((cur) => ({
+        ...cur,
+        searchError: msg,
+        searchMatches: [],
+        activeSearchMatchIndex: -1,
+      }));
     }
   } finally {
     if (searchController === ac) {
@@ -1093,8 +1393,13 @@ export function stepSearchMatch(delta: number): void {
   const current = s.activeSearchMatchIndex < 0 ? 0 : s.activeSearchMatchIndex;
   const next = (current + delta + total) % total;
   const match = s.searchMatches[next]!;
-  readerStore.update((cur) => ({ ...cur, activeSearchMatchIndex: next }));
-  goToPage(match.pageIndex + 1);
+  const targetPage = match.pageIndex + 1;
+  readerStore.update((cur) => ({
+    ...cur,
+    activeSearchMatchIndex: next,
+    scrollToSearchMatchSeq: cur.scrollToSearchMatchSeq + 1,
+  }));
+  goToPage(targetPage, targetPage !== s.currentPage);
 }
 
 export function clearSearch(closeBar = false): void {
@@ -1107,9 +1412,22 @@ export function clearSearch(closeBar = false): void {
   readerStore.update((s) => ({
     ...s,
     searching: false,
+    searchError: null,
     searchOpen: closeBar ? false : s.searchOpen,
     searchQuery: "",
     searchMatches: [],
     activeSearchMatchIndex: -1,
   }));
+  if (closeBar && typeof document !== "undefined") {
+    const active = document.activeElement;
+    const wasInSearch =
+      !active ||
+      active === document.body ||
+      Boolean((active as Element | null)?.closest?.(".reader-search-bar"));
+    if (wasInSearch && typeof document.querySelector === "function") {
+      queueMicrotask(() => {
+        document.querySelector?.<HTMLElement>(".reader-viewport")?.focus?.();
+      });
+    }
+  }
 }

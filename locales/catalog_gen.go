@@ -2675,6 +2675,40 @@ func (msgs Messages) TableSelectAll() string {
 	return Catalog.Format(msgs.locale, "tableSelectAll", nil)
 }
 
+// TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
+// in the language the app shows.
+//
+// Button label when Select All covers only currently loaded paginated rows.
+func TableSelectLoaded(loaded int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).TableSelectLoaded(loaded, total) })
+}
+
+// TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
+// in the language of msgs.
+//
+// Button label when Select All covers only currently loaded paginated rows.
+func (msgs Messages) TableSelectLoaded(loaded int, total int) string {
+	return Catalog.Format(msgs.locale, "tableSelectLoaded", map[string]any{"loaded": loaded, "total": total})
+}
+
+// TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
+// in the language the app shows.
+//
+// Batch count label when selected papers are a paginated subset of a larger
+// total.
+func TableSelectedLoadedOfTotal(selected int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).TableSelectedLoadedOfTotal(selected, total) })
+}
+
+// TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
+// in the language of msgs.
+//
+// Batch count label when selected papers are a paginated subset of a larger
+// total.
+func (msgs Messages) TableSelectedLoadedOfTotal(selected int, total int) string {
+	return Catalog.Format(msgs.locale, "tableSelectedLoadedOfTotal", map[string]any{"selected": selected, "total": total})
+}
+
 // TableClearSelection says "Clear Selection"
 // in the language the app shows.
 //
@@ -4375,6 +4409,102 @@ func (msgs Messages) ReaderNextPage() string {
 	return Catalog.Format(msgs.locale, "readerNextPage", nil)
 }
 
+// ReaderNavHistoryBack says "Back in Reading History"
+// in the language the app shows.
+//
+// Button label to navigate back to the previous reading position.
+func ReaderNavHistoryBack() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryBack() })
+}
+
+// ReaderNavHistoryBack says "Back in Reading History"
+// in the language of msgs.
+//
+// Button label to navigate back to the previous reading position.
+func (msgs Messages) ReaderNavHistoryBack() string {
+	return Catalog.Format(msgs.locale, "readerNavHistoryBack", nil)
+}
+
+// ReaderNavHistoryForward says "Forward in Reading History"
+// in the language the app shows.
+//
+// Button label to navigate forward in reading history.
+func ReaderNavHistoryForward() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryForward() })
+}
+
+// ReaderNavHistoryForward says "Forward in Reading History"
+// in the language of msgs.
+//
+// Button label to navigate forward in reading history.
+func (msgs Messages) ReaderNavHistoryForward() string {
+	return Catalog.Format(msgs.locale, "readerNavHistoryForward", nil)
+}
+
+// ReaderLinkGoToPage says "Jump to page {page, number}"
+// in the language the app shows.
+//
+// Accessible label and tooltip for internal PDF page link.
+func ReaderLinkGoToPage(page int) string {
+	return i18n.Say(func(l string) string { return In(l).ReaderLinkGoToPage(page) })
+}
+
+// ReaderLinkGoToPage says "Jump to page {page, number}"
+// in the language of msgs.
+//
+// Accessible label and tooltip for internal PDF page link.
+func (msgs Messages) ReaderLinkGoToPage(page int) string {
+	return Catalog.Format(msgs.locale, "readerLinkGoToPage", map[string]any{"page": page})
+}
+
+// ReaderExternalLinkTitle says "Open external link?"
+// in the language the app shows.
+//
+// Confirmation dialog title when clicking an external URL inside a PDF.
+func ReaderExternalLinkTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkTitle() })
+}
+
+// ReaderExternalLinkTitle says "Open external link?"
+// in the language of msgs.
+//
+// Confirmation dialog title when clicking an external URL inside a PDF.
+func (msgs Messages) ReaderExternalLinkTitle() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkTitle", nil)
+}
+
+// ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
+// in the language the app shows.
+//
+// Confirmation dialog explanation for external PDF link.
+func ReaderExternalLinkBody() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkBody() })
+}
+
+// ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
+// in the language of msgs.
+//
+// Confirmation dialog explanation for external PDF link.
+func (msgs Messages) ReaderExternalLinkBody() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkBody", nil)
+}
+
+// ReaderExternalLinkConfirmBtn says "Open Link"
+// in the language the app shows.
+//
+// Primary confirm button to open external PDF URL.
+func ReaderExternalLinkConfirmBtn() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkConfirmBtn() })
+}
+
+// ReaderExternalLinkConfirmBtn says "Open Link"
+// in the language of msgs.
+//
+// Primary confirm button to open external PDF URL.
+func (msgs Messages) ReaderExternalLinkConfirmBtn() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkConfirmBtn", nil)
+}
+
 // ReaderPageInputAria says "Page number"
 // in the language the app shows.
 //
@@ -5285,6 +5415,22 @@ func ReaderSearching() string {
 // UI label for reader searching.
 func (msgs Messages) ReaderSearching() string {
 	return Catalog.Format(msgs.locale, "readerSearching", nil)
+}
+
+// ReaderSearchFailed says "Search failed: {msg}"
+// in the language the app shows.
+//
+// Shown in the reader search bar when searching the PDF fails.
+func ReaderSearchFailed(msg string) string {
+	return i18n.Say(func(l string) string { return In(l).ReaderSearchFailed(msg) })
+}
+
+// ReaderSearchFailed says "Search failed: {msg}"
+// in the language of msgs.
+//
+// Shown in the reader search bar when searching the PDF fails.
+func (msgs Messages) ReaderSearchFailed(msg string) string {
+	return Catalog.Format(msgs.locale, "readerSearchFailed", map[string]any{"msg": msg})
 }
 
 // ReaderNotesTitle says "Paper Notes"
@@ -7309,7 +7455,7 @@ func (msgs Messages) SortRatingDesc() string {
 	return Catalog.Format(msgs.locale, "sortRatingDesc", nil)
 }
 
-// UnreadInlineCount says "{n} unread"
+// UnreadInlineCount says "{n, plural, one {# unread} other {# unread}}"
 // in the language the app shows.
 //
 // UI copy for unreadInlineCount.
@@ -7317,7 +7463,7 @@ func UnreadInlineCount(n int) string {
 	return i18n.Say(func(l string) string { return In(l).UnreadInlineCount(n) })
 }
 
-// UnreadInlineCount says "{n} unread"
+// UnreadInlineCount says "{n, plural, one {# unread} other {# unread}}"
 // in the language of msgs.
 //
 // UI copy for unreadInlineCount.
@@ -8127,7 +8273,7 @@ func (msgs Messages) EmptySearchDesc() string {
 	return Catalog.Format(msgs.locale, "emptySearchDesc", nil)
 }
 
-// EmptySearchReset says "Clear filters (search all {total} papers)"
+// EmptySearchReset says "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}"
 // in the language the app shows.
 //
 // UI copy for emptySearchReset.
@@ -8135,7 +8281,7 @@ func EmptySearchReset(total int) string {
 	return i18n.Say(func(l string) string { return In(l).EmptySearchReset(total) })
 }
 
-// EmptySearchReset says "Clear filters (search all {total} papers)"
+// EmptySearchReset says "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}"
 // in the language of msgs.
 //
 // UI copy for emptySearchReset.
@@ -8641,6 +8787,102 @@ func (msgs Messages) CmdkActionOpenReader() string {
 	return Catalog.Format(msgs.locale, "cmdkActionOpenReader", nil)
 }
 
+// CmdkActionExtendNextPaper says "Extend selection to next paper"
+// in the language the app shows.
+//
+// Shortcut label for extending multi-selection downward.
+func CmdkActionExtendNextPaper() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendNextPaper() })
+}
+
+// CmdkActionExtendNextPaper says "Extend selection to next paper"
+// in the language of msgs.
+//
+// Shortcut label for extending multi-selection downward.
+func (msgs Messages) CmdkActionExtendNextPaper() string {
+	return Catalog.Format(msgs.locale, "cmdkActionExtendNextPaper", nil)
+}
+
+// CmdkActionExtendPrevPaper says "Extend selection to previous paper"
+// in the language the app shows.
+//
+// Shortcut label for extending multi-selection upward.
+func CmdkActionExtendPrevPaper() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendPrevPaper() })
+}
+
+// CmdkActionExtendPrevPaper says "Extend selection to previous paper"
+// in the language of msgs.
+//
+// Shortcut label for extending multi-selection upward.
+func (msgs Messages) CmdkActionExtendPrevPaper() string {
+	return Catalog.Format(msgs.locale, "cmdkActionExtendPrevPaper", nil)
+}
+
+// CmdkActionSelectAllPapers says "Select all visible papers"
+// in the language the app shows.
+//
+// Action label for selecting all loaded papers in library.
+func CmdkActionSelectAllPapers() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionSelectAllPapers() })
+}
+
+// CmdkActionSelectAllPapers says "Select all visible papers"
+// in the language of msgs.
+//
+// Action label for selecting all loaded papers in library.
+func (msgs Messages) CmdkActionSelectAllPapers() string {
+	return Catalog.Format(msgs.locale, "cmdkActionSelectAllPapers", nil)
+}
+
+// CmdkActionToggleFlag says "Toggle flag on selected papers"
+// in the language the app shows.
+//
+// Action label for toggling flagged status on selection.
+func CmdkActionToggleFlag() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionToggleFlag() })
+}
+
+// CmdkActionToggleFlag says "Toggle flag on selected papers"
+// in the language of msgs.
+//
+// Action label for toggling flagged status on selection.
+func (msgs Messages) CmdkActionToggleFlag() string {
+	return Catalog.Format(msgs.locale, "cmdkActionToggleFlag", nil)
+}
+
+// CmdkActionEditMetadata says "Edit metadata for selected paper"
+// in the language the app shows.
+//
+// Action label for opening metadata editor on selected paper.
+func CmdkActionEditMetadata() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionEditMetadata() })
+}
+
+// CmdkActionEditMetadata says "Edit metadata for selected paper"
+// in the language of msgs.
+//
+// Action label for opening metadata editor on selected paper.
+func (msgs Messages) CmdkActionEditMetadata() string {
+	return Catalog.Format(msgs.locale, "cmdkActionEditMetadata", nil)
+}
+
+// CmdkActionMoveToTrash says "Move selected papers to Trash"
+// in the language the app shows.
+//
+// Action label for moving selected papers to Trash.
+func CmdkActionMoveToTrash() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionMoveToTrash() })
+}
+
+// CmdkActionMoveToTrash says "Move selected papers to Trash"
+// in the language of msgs.
+//
+// Action label for moving selected papers to Trash.
+func (msgs Messages) CmdkActionMoveToTrash() string {
+	return Catalog.Format(msgs.locale, "cmdkActionMoveToTrash", nil)
+}
+
 // KeyUp says "Up"
 // in the language the app shows.
 //
@@ -8705,7 +8947,7 @@ func (msgs Messages) KeyEscape() string {
 	return Catalog.Format(msgs.locale, "keyEscape", nil)
 }
 
-// ImportDialogTitle says "Import Papers ({count} staged)"
+// ImportDialogTitle says "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}"
 // in the language the app shows.
 //
 // UI copy for importDialogTitle.
@@ -8713,7 +8955,7 @@ func ImportDialogTitle(count int) string {
 	return i18n.Say(func(l string) string { return In(l).ImportDialogTitle(count) })
 }
 
-// ImportDialogTitle says "Import Papers ({count} staged)"
+// ImportDialogTitle says "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}"
 // in the language of msgs.
 //
 // UI copy for importDialogTitle.
@@ -9025,7 +9267,7 @@ func (msgs Messages) ImportOutcomeFailed() string {
 	return Catalog.Format(msgs.locale, "importOutcomeFailed", nil)
 }
 
-// ImportBatchSummary says "Imported {imported} · {duplicates} duplicate · {failed} failed"
+// ImportBatchSummary says "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed"
 // in the language the app shows.
 //
 // UI copy for importBatchSummary.
@@ -9033,7 +9275,7 @@ func ImportBatchSummary(imported int, duplicates int, failed int) string {
 	return i18n.Say(func(l string) string { return In(l).ImportBatchSummary(imported, duplicates, failed) })
 }
 
-// ImportBatchSummary says "Imported {imported} · {duplicates} duplicate · {failed} failed"
+// ImportBatchSummary says "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed"
 // in the language of msgs.
 //
 // UI copy for importBatchSummary.
@@ -9937,7 +10179,7 @@ func (msgs Messages) SettingsSecretPlaceholderNew() string {
 	return Catalog.Format(msgs.locale, "settingsSecretPlaceholderNew", nil)
 }
 
-// JobsFailedInline says "{count} failed"
+// JobsFailedInline says "{count, plural, one {# failed} other {# failed}}"
 // in the language the app shows.
 //
 // UI copy for jobsFailedInline.
@@ -9945,7 +10187,7 @@ func JobsFailedInline(count int) string {
 	return i18n.Say(func(l string) string { return In(l).JobsFailedInline(count) })
 }
 
-// JobsFailedInline says "{count} failed"
+// JobsFailedInline says "{count, plural, one {# failed} other {# failed}}"
 // in the language of msgs.
 //
 // UI copy for jobsFailedInline.
@@ -10227,7 +10469,7 @@ func (msgs Messages) DiscoverSourcesLabel() string {
 	return Catalog.Format(msgs.locale, "discoverSourcesLabel", nil)
 }
 
-// DiscoverResultsCount says "{count} results"
+// DiscoverResultsCount says "{count, plural, one {# result} other {# results}}"
 // in the language the app shows.
 //
 // UI copy for discoverResultsCount.
@@ -10235,7 +10477,7 @@ func DiscoverResultsCount(count int) string {
 	return i18n.Say(func(l string) string { return In(l).DiscoverResultsCount(count) })
 }
 
-// DiscoverResultsCount says "{count} results"
+// DiscoverResultsCount says "{count, plural, one {# result} other {# results}}"
 // in the language of msgs.
 //
 // UI copy for discoverResultsCount.

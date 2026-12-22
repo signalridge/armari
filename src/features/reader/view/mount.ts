@@ -33,6 +33,7 @@ interface MountHostState {
 const hosts = new WeakMap<HTMLElement, MountHostState>();
 let activeHost: HTMLElement | null = null;
 let latestProps: ReaderMountProps | null = null;
+let targetSyncQueued = false;
 type MountRenderFn = (tpl: TemplateResult | typeof nothing, container: HTMLElement) => void;
 let renderImpl: MountRenderFn = (tpl, container) => render(tpl, container);
 
@@ -40,9 +41,44 @@ export function setMountRenderForTests(fn: MountRenderFn | null): void {
   renderImpl = fn ?? ((tpl, container) => render(tpl, container));
 }
 
+function computeTargetKey(props: ReaderMountProps): string {
+  const locKey = props.locator
+    ? `${props.locator.attachment_id ?? ""}:${props.locator.sha256 ?? ""}:${props.locator.page_index}:${props.locator.page_label ?? ""}:${JSON.stringify(props.locator.rects ?? [])}:${props.locator.quote ?? ""}`
+    : "";
+  return `${props.paperId}:${props.attachmentId ?? ""}:${props.page ?? ""}:${locKey}`;
+}
+
+function syncMountedTarget(el: HTMLElement, props: ReaderMountProps): void {
+  const state = hosts.get(el);
+  if (!state) return;
+  state.onClose = props.onClose;
+  const targetKey = computeTargetKey(props);
+  if (state.targetKey !== targetKey) {
+    state.targetKey = targetKey;
+    void openReaderTarget({
+      paperId: props.paperId,
+      attachmentId: props.attachmentId,
+      page: props.page,
+      locator: props.locator,
+      noAttachmentMessage: props.noAttachmentMessage,
+    });
+  }
+}
+
+function scheduleTargetSync(el: HTMLElement): void {
+  if (targetSyncQueued) return;
+  targetSyncQueued = true;
+  queueMicrotask(() => {
+    targetSyncQueued = false;
+    if (activeHost !== el || el.isConnected === false || !latestProps) return;
+    syncMountedTarget(el, latestProps);
+  });
+}
+
 function teardownHost(el: HTMLElement): void {
   const state = hosts.get(el);
   if (!state) return;
+  targetSyncQueued = false;
   state.unsubReader();
   state.unsubAnn();
   state.disposeScheduler();
@@ -69,10 +105,6 @@ function bindHost(el?: Element): void {
   }
   activeHost = el;
 
-  const locKey = props.locator
-    ? `${props.locator.attachment_id ?? ""}:${props.locator.sha256 ?? ""}:${props.locator.page_index}:${props.locator.page_label ?? ""}:${JSON.stringify(props.locator.rects ?? [])}:${props.locator.quote ?? ""}`
-    : "";
-  const targetKey = `${props.paperId}:${props.attachmentId ?? ""}:${props.page ?? ""}:${locKey}`;
   let state = hosts.get(el);
   if (!state) {
     const paint = () => {
@@ -101,20 +133,9 @@ function bindHost(el?: Element): void {
     };
     hosts.set(el, state);
     paint();
-  } else {
-    state.onClose = props.onClose;
   }
 
-  if (state.targetKey !== targetKey) {
-    state.targetKey = targetKey;
-    void openReaderTarget({
-      paperId: props.paperId,
-      attachmentId: props.attachmentId,
-      page: props.page,
-      locator: props.locator,
-      noAttachmentMessage: props.noAttachmentMessage,
-    });
-  }
+  syncMountedTarget(el, props);
 }
 
 /**
@@ -122,5 +143,8 @@ function bindHost(el?: Element): void {
  */
 export function renderReaderView(props: ReaderMountProps): TemplateResult {
   latestProps = props;
+  if (activeHost && activeHost.isConnected !== false) {
+    scheduleTargetSync(activeHost);
+  }
   return html`<div class="armari-reader-mount" ${ref(bindHost)}></div>`;
 }

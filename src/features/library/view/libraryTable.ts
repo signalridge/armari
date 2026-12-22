@@ -148,6 +148,8 @@ function renderTableCell(
   }
 }
 
+let lastTableWindow = { start: -1, end: -1 };
+
 export function renderCompactTable(onRefresh?: () => void): TemplateResult {
   const lib = libraryStore.get();
   const { m } = useMessages();
@@ -162,9 +164,11 @@ export function renderCompactTable(onRefresh?: () => void): TemplateResult {
     viewportHeight: viewportH,
     overscan: 12,
   });
+  lastTableWindow = { start: win.startIndex, end: win.endIndex };
   const topPad = win.offsetTop;
   const bottomPad = Math.max(0, win.totalHeight - win.endIndex * TABLE_ROW_HEIGHT);
   const slice = items.slice(win.startIndex, win.endIndex);
+  const selectedSet = new Set(lib.selectedPaperIds);
 
   return html`<div
     class="table-wrap"
@@ -177,11 +181,14 @@ export function renderCompactTable(onRefresh?: () => void): TemplateResult {
         itemHeight: TABLE_ROW_HEIGHT,
         scrollTop: el.scrollTop,
         viewportHeight: el.clientHeight || viewportH,
+        overscan: 12,
       });
       if (shouldLoadMore(nextWin.endIndex, items.length, lib.hasMore)) {
         void loadLibrary(false);
       }
-      onRefresh?.();
+      if (nextWin.startIndex !== lastTableWindow.start || nextWin.endIndex !== lastTableWindow.end) {
+        onRefresh?.();
+      }
     }}
   >
     <table class="compact-tbl" role="grid" aria-label=${m.listAria()} @keydown=${handleQuickLookKeydown}>
@@ -223,7 +230,7 @@ export function renderCompactTable(onRefresh?: () => void): TemplateResult {
       <tbody>
         ${topPad > 0 ? html`<tr><td colspan=${visibleCols.length} style="height:${topPad}px;padding:0;border:0"></td></tr>` : nothing}
         ${slice.map((p) => {
-          const checked = lib.selectedPaperIds.includes(p.id);
+          const checked = selectedSet.has(p.id);
           const selected = lib.selectedPaperId === p.id || checked;
           return html`<tr
             role="row"

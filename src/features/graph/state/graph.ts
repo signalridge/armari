@@ -12,7 +12,7 @@ import type {
 import { getActiveMessages } from "../../../i18n/localeState";
 import { focusOpenDialog } from "../../../ui/controls";
 import { showToast, showOpError } from "../../../shell/app";
-import { currentLibraryScope, registerLibraryScopedReset } from "../../../shell/libraryScope";
+import { currentLibraryScope, registerLibraryScopedReset, registerRouteLeaveReset } from "../../../shell/libraryScope";
 import { registerModalOverlay } from "../../../ui/overlay";
 import { createStore } from "../../../ui/store";
 
@@ -166,7 +166,14 @@ export const graphStore = createStore<GraphState>({
   privateById: {},
 });
 
+let neighborsSeq = 0;
+let contextsSeq = 0;
+let expandPreviewSeq = 0;
+
 export function resetGraphForSwitch(): void {
+  neighborsSeq += 1;
+  contextsSeq += 1;
+  expandPreviewSeq += 1;
   const prevLegendOpen = graphStore.get().legendOpen;
   graphStore.set({
     seedPaperId: null,
@@ -235,6 +242,7 @@ export function resetGraphForSwitch(): void {
 }
 
 registerLibraryScopedReset(resetGraphForSwitch);
+registerRouteLeaveReset("graph", closeGraphExpandPanel);
 registerModalOverlay("graph.expandDialog", () => graphStore.get().expand.open);
 
 export async function loadGraph(seedPaperId?: string | null): Promise<void> {
@@ -349,6 +357,13 @@ export async function loadGraphNeighbors(reset = true, explicitNodeId?: string):
   if (!targetId) return;
   if (!reset && (!cur.neighbors.hasMore || !cur.neighbors.nextCursor)) return;
 
+  const seq = reset ? ++neighborsSeq : neighborsSeq;
+  const scope = currentLibraryScope();
+  const stale = () =>
+    seq !== neighborsSeq ||
+    scope !== currentLibraryScope() ||
+    graphStore.get().selectedNodeId !== targetId;
+
   const node = cur.nodes.find((n) => n.id === targetId);
   graphStore.update((s) => ({
     ...s,
@@ -368,6 +383,7 @@ export async function loadGraphNeighbors(reset = true, explicitNodeId?: string):
         cursor: reset ? undefined : cur.neighbors.nextCursor,
       },
     });
+    if (stale()) return;
     graphStore.update((s) => ({
       ...s,
       neighbors: {
@@ -381,6 +397,7 @@ export async function loadGraphNeighbors(reset = true, explicitNodeId?: string):
       },
     }));
   } catch (err) {
+    if (stale()) return;
     graphStore.update((s) => ({
       ...s,
       neighbors: { ...s.neighbors, loading: false },
@@ -392,6 +409,14 @@ export async function loadGraphNeighbors(reset = true, explicitNodeId?: string):
 }
 
 export async function loadGraphContexts(paperId: string): Promise<void> {
+  const seq = ++contextsSeq;
+  const scope = currentLibraryScope();
+  const stale = () => {
+    if (seq !== contextsSeq || scope !== currentLibraryScope()) return true;
+    const s = graphStore.get();
+    const selNode = s.nodes.find((n) => n.id === s.selectedNodeId);
+    return selNode?.paperId !== paperId;
+  };
   const cur = graphStore.get();
   graphStore.update((s) => ({
     ...s,
@@ -403,11 +428,13 @@ export async function loadGraphContexts(paperId: string): Promise<void> {
       direction: cur.direction,
       limit: 50,
     });
+    if (stale()) return;
     graphStore.update((s) => ({
       ...s,
       contexts: { items: res.items ?? [], loading: false, error: null },
     }));
   } catch (err) {
+    if (stale()) return;
     graphStore.update((s) => ({
       ...s,
       contexts: { items: [], loading: false, error: formatOpError(err) },
@@ -571,9 +598,10 @@ export async function refreshExpandSeedPrivacy(): Promise<void> {
 }
 
 export function closeGraphExpandPanel(): void {
+  expandPreviewSeq += 1;
   graphStore.update((s) => ({
     ...s,
-    expand: { ...s.expand, open: false },
+    expand: { ...s.expand, open: false, running: false },
   }));
 }
 
@@ -638,6 +666,7 @@ export function setGraphExpandOptions(patch: {
   maxEdges?: number;
   force?: boolean;
 }): void {
+  expandPreviewSeq += 1;
   graphStore.update((s) => ({
     ...s,
     expand: {
@@ -648,6 +677,7 @@ export function setGraphExpandOptions(patch: {
       maxNodes: patch.maxNodes ?? s.expand.maxNodes,
       maxEdges: patch.maxEdges ?? s.expand.maxEdges,
       force: patch.force ?? s.expand.force,
+      running: false,
       dryRunResult: null,
       dryRunError: null,
     },
@@ -677,6 +707,12 @@ export async function previewGraphExpansion(): Promise<void> {
     }));
     return;
   }
+  const seq = ++expandPreviewSeq;
+  const scope = currentLibraryScope();
+  const stale = () =>
+    seq !== expandPreviewSeq ||
+    scope !== currentLibraryScope() ||
+    !graphStore.get().expand.open;
   graphStore.update((s) => ({
     ...s,
     expand: { ...s.expand, running: true, dryRunResult: null, dryRunError: null },
@@ -692,6 +728,7 @@ export async function previewGraphExpansion(): Promise<void> {
       maxEdges: cur.expand.maxEdges,
       force: cur.expand.force,
     });
+    if (stale()) return;
     if ("cacheHit" in res) {
       graphStore.update((s) => ({
         ...s,
@@ -704,6 +741,7 @@ export async function previewGraphExpansion(): Promise<void> {
       }));
     }
   } catch (err) {
+    if (stale()) return;
     graphStore.update((s) => ({
       ...s,
       expand: { ...s.expand, running: false, dryRunError: formatOpError(err) },

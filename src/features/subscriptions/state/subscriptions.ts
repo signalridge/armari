@@ -36,7 +36,7 @@ export const subscriptionsStore = createStore<SubscriptionsState>({
   error: null,
 });
 
-export async function loadSubscriptions(): Promise<void> {
+export async function loadSubscriptions(opts: { preserveLoaded?: boolean } = {}): Promise<void> {
   subscriptionsStore.update((s) => ({ ...s, loading: true, error: null }));
   const scope = currentLibraryScope();
   try {
@@ -57,7 +57,7 @@ export async function loadSubscriptions(): Promise<void> {
       loading: false,
       unavailable: false,
     }));
-    await loadFeedEntries(true);
+    await loadFeedEntries(true, { preserveLoaded: opts.preserveLoaded });
   } catch (err) {
     if (scope !== currentLibraryScope()) return;
     subscriptionsStore.update((s) => ({
@@ -73,8 +73,19 @@ export async function loadSubscriptions(): Promise<void> {
 // older chain, including its next pages, is dropped.
 let feedSeq = 0;
 
+const FEED_AUTO_READ_DELAY_MS = 2000;
+let autoReadTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearAutoReadTimer(): void {
+  if (autoReadTimer !== null) {
+    clearTimeout(autoReadTimer);
+    autoReadTimer = null;
+  }
+}
+
 export function resetSubscriptionsForSwitch(): void {
   feedSeq += 1;
+  clearAutoReadTimer();
   subscriptionsStore.set({
     subscriptions: [],
     selectedId: null,
@@ -93,18 +104,25 @@ export function resetSubscriptionsForSwitch(): void {
 
 registerLibraryScopedReset(resetSubscriptionsForSwitch);
 
-export async function loadFeedEntries(reset = true): Promise<void> {
+export async function loadFeedEntries(
+  reset = true,
+  opts: { preserveLoaded?: boolean } = {},
+): Promise<void> {
   const cur = subscriptionsStore.get();
   if (!reset && (!cur.feedHasMore || !cur.feedNextCursor)) return;
   const seq = reset ? ++feedSeq : feedSeq;
   const scope = currentLibraryScope();
   const stale = () => seq !== feedSeq || scope !== currentLibraryScope();
+  const pageLimit =
+    reset && opts.preserveLoaded
+      ? Math.min(200, Math.max(40, cur.feedEntries.length))
+      : 40;
   try {
     const res = await getOpClient().feed.list({
       subscriptionId: cur.selectedId || undefined,
       unreadOnly: cur.unreadOnly || undefined,
       page: {
-        limit: 40,
+        limit: pageLimit,
         cursor: reset ? undefined : cur.feedNextCursor,
       },
     });
@@ -130,15 +148,33 @@ export async function loadFeedEntries(reset = true): Promise<void> {
 }
 
 export function selectSubscription(id: string | null): void {
+  clearAutoReadTimer();
   subscriptionsStore.update((s) => ({ ...s, selectedId: id, selectedEntryId: null }));
   void loadFeedEntries(true);
 }
 
-export function selectFeedEntry(id: string | null): void {
+export function selectFeedEntry(id: string | null, autoReadDelayMs = FEED_AUTO_READ_DELAY_MS): void {
+  clearAutoReadTimer();
+  const prev = subscriptionsStore.get();
+  const nextId = prev.selectedEntryId === id ? null : id;
   subscriptionsStore.update((s) => ({
     ...s,
-    selectedEntryId: s.selectedEntryId === id ? null : id,
+    selectedEntryId: nextId,
   }));
+  if (!nextId || autoReadDelayMs < 0) return;
+  const entry = prev.feedEntries.find((e) => e.id === nextId);
+  if (!entry || entry.readAt) return;
+  const scope = currentLibraryScope();
+  autoReadTimer = setTimeout(() => {
+    autoReadTimer = null;
+    if (scope !== currentLibraryScope()) return;
+    const cur = subscriptionsStore.get();
+    if (cur.selectedEntryId !== nextId) return;
+    const latest = cur.feedEntries.find((e) => e.id === nextId);
+    if (!latest || latest.readAt) return;
+    // The entry stays listed under "unread only": the user is still reading it.
+    void toggleFeedEntryRead(nextId, true, { keepListed: true });
+  }, autoReadDelayMs);
 }
 
 export function setSubscriptionsUnreadOnly(unreadOnly: boolean): void {
@@ -164,10 +200,38 @@ export async function refreshSubscriptions(id?: string): Promise<void> {
   }
 }
 
-export async function toggleFeedEntryRead(entryId: string, read: boolean): Promise<void> {
+export async function toggleFeedEntryRead(
+  entryId: string,
+  read: boolean,
+  opts: { keepListed?: boolean } = {},
+): Promise<void> {
   try {
     await getOpClient().feed.update({ ids: [entryId], read });
-    await loadSubscriptions();
+    subscriptionsStore.update((s) => {
+      const target = s.feedEntries.find((e) => e.id === entryId);
+      const wasRead = target ? Boolean(target.readAt) : undefined;
+      const delta = wasRead === undefined || wasRead === read ? 0 : read ? -1 : 1;
+      const nextReadAt = read ? (target?.readAt ?? Date.now()) : null;
+      const nextEntries =
+        s.unreadOnly && read && !opts.keepListed
+          ? s.feedEntries.filter((e) => e.id !== entryId)
+          : s.feedEntries.map((e) => (e.id === entryId ? { ...e, readAt: nextReadAt } : e));
+      const subId = target?.subscriptionId;
+      const nextSubs =
+        delta !== 0 && subId
+          ? s.subscriptions.map((sub) =>
+              sub.id === subId
+                ? { ...sub, unreadCount: Math.max(0, (sub.unreadCount ?? 0) + delta) }
+                : sub,
+            )
+          : s.subscriptions;
+      return {
+        ...s,
+        feedEntries: nextEntries,
+        subscriptions: nextSubs,
+        unreadTotal: Math.max(0, s.unreadTotal + delta),
+      };
+    });
   } catch (err) {
     showOpError(err, "danger");
   }

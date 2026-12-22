@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 import type { ReaderTool } from "../engine/types";
 import { button, iconButton, menuPopover, type MenuItem } from "../../../ui/controls";
+import { isImeComposing } from "../../../ui/keyboard";
 import type { IconName } from "../../../ui/icons";
 import { select } from "../../../ui/select";
 import { useMessages } from "../../../i18n/i18n";
@@ -9,11 +10,15 @@ import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import { SEMANTIC_HIGHLIGHTS, semanticColorLabel } from "./annotationsState";
 import { readerIcon } from "./icons";
 import {
+  canNavigateBack,
+  canNavigateForward,
   clearSearch,
   fitPage,
   fitWidth,
   getActiveTab,
   goToPage,
+  navigateBack,
+  navigateForward,
   nextPage,
   prevPage,
   readerStore,
@@ -216,12 +221,38 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
         iconName: "panel-left",
         size: "sm",
         active: state.sidebarOpen,
+        ariaPressed: state.sidebarOpen,
         dataAction: "toggle-reader-sidebar",
         ariaExpanded: state.sidebarOpen,
         ariaLabel: m.readerToggleSidebar(),
         title: m.readerToggleSidebar(),
         onClick: () => readerStore.update((s) => ({ ...s, sidebarOpen: !s.sidebarOpen })),
       })}
+
+      <div class="reader-history-nav" role="group" aria-label=${m.readerNavHistoryBack()}>
+        ${iconButton({
+          iconName: "chevron-left",
+          size: "sm",
+          disabled: !hasTab || !canNavigateBack(state),
+          ariaLabel: m.readerNavHistoryBack(),
+          title: `${m.readerNavHistoryBack()} (${typeof navigator !== "undefined" && /mac/i.test(navigator.platform) ? "⌘[" : "Alt+←"})`,
+          onClick: (ev) => {
+            dismissNativeTooltip(ev);
+            navigateBack();
+          },
+        })}
+        ${iconButton({
+          iconName: "chevron-right",
+          size: "sm",
+          disabled: !hasTab || !canNavigateForward(state),
+          ariaLabel: m.readerNavHistoryForward(),
+          title: `${m.readerNavHistoryForward()} (${typeof navigator !== "undefined" && /mac/i.test(navigator.platform) ? "⌘]" : "Alt+→"})`,
+          onClick: (ev) => {
+            dismissNativeTooltip(ev);
+            navigateForward();
+          },
+        })}
+      </div>
 
       <div class="reader-page-nav" role="group" aria-label=${m.readerPageNavAria()}>
         ${iconButton({
@@ -246,6 +277,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
           .value=${live(hasTab ? String(currentPage) : "0")}
           @change=${handlePageSubmit}
           @keydown=${(ev: KeyboardEvent) => {
+            if (isImeComposing(ev)) return;
             if (ev.key === "Enter") {
               handlePageSubmit(ev);
               (ev.target as HTMLInputElement).blur();
@@ -309,6 +341,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
                 iconName: "columns-3",
                 size: "sm",
                 active: state.zoomPreset === "fit-width",
+                ariaPressed: state.zoomPreset === "fit-width",
                 disabled: !hasTab,
                 ariaLabel: m.readerZoomFitWidth(),
                 title: m.readerZoomFitWidth(),
@@ -319,6 +352,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
                 iconName: "maximize-2",
                 size: "sm",
                 active: state.zoomPreset === "fit-page",
+                ariaPressed: state.zoomPreset === "fit-page",
                 disabled: !hasTab,
                 ariaLabel: m.readerZoomFitPage(),
                 title: m.readerZoomFitPage(),
@@ -335,6 +369,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
             iconName: tool.iconName,
             size: "sm",
             active: activeTool === tool.id,
+            ariaPressed: activeTool === tool.id,
             ariaLabel: tool.label,
             title: tool.label,
             dataAction: `reader-tool-${tool.id}`,
@@ -403,6 +438,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
         iconName: "search",
         size: "sm",
         active: state.searchOpen,
+        ariaPressed: state.searchOpen,
         disabled: !hasTab,
         ariaLabel: m.readerToggleSearch(),
         title: m.readerToggleSearch(),
@@ -453,6 +489,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
         iconName: "panel-right",
         size: "sm",
         active: state.notesPanelOpen,
+        ariaPressed: state.notesPanelOpen,
         ariaLabel: m.readerToggleNotes(),
         title: m.readerToggleNotes(),
         onClick: () =>

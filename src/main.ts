@@ -59,7 +59,6 @@ import {
 import { createRenderScheduler } from "./ui/store";
 import { loadSubscriptions, subscriptionsStore } from "./features/subscriptions/state";
 import { createActionRegistry, type ActionDef } from "./ui/keyboard";
-import { hasActiveModalOverlay } from "./ui/overlay";
 import { useMessages } from "./i18n/i18n";
 import { handleQuickLookFallbackKeydown, mergeDialogStore } from "./features/library";
 import { candidatesDialogStore } from "./features/import";
@@ -73,7 +72,7 @@ import {
 } from "./features/settings";
 import { renderShell } from "./shell/Shell";
 import { loadWizardSetup, registerWizardCompletion, renderWizard, syncWizardFocus, wizardStore } from "./features/onboarding";
-import { createActionHandlers } from "./app/actions";
+import { createActionHandlers, handleAppWindowKeyDown } from "./app/actions";
 
 // Test-only: the desktop shell adds ?armari_perf=<scenario> to the window URL solely when
 // ARMARI_PERF_TRACE is set; without it nothing below loads.
@@ -210,12 +209,7 @@ router.subscribe((next, prev) => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (router.current().name === "quick-paste") return;
-  const app = appStore.get();
-  const hasOverlay = hasActiveModalOverlay();
-  if (actions.handleKeyDown(e, app.platform, hasOverlay)) return;
-  // Space previews the selected paper even when the click left focus outside the list (body).
-  if (!hasOverlay && router.current().name === "library") handleQuickLookFallbackKeydown(e);
+  handleAppWindowKeyDown(e, actions, handleQuickLookFallbackKeydown);
 });
 
 scheduler.schedule();
@@ -281,7 +275,7 @@ const setupChecked: Promise<boolean> = isQuickPasteWindow
 void setupChecked.then(() => initAppShell({
   onPaperDomainChanged: (ids) => {
     if (isQuickPasteWindow) {
-      void searchQuickPaste(quickPasteStore.get().query);
+      void searchQuickPaste(quickPasteStore.get().query, { preserveSelection: true });
       return;
     }
     void refreshLibraryOnEvent(ids);
@@ -292,9 +286,11 @@ void setupChecked.then(() => initAppShell({
   },
   onJobDomainChanged: () => {
     if (!isQuickPasteWindow) {
-      void loadJobs(true);
-      void loadSubscriptions();
       const cur = router.current();
+      void loadJobs(true, { preserveLoaded: cur.name === "jobs" });
+      if (cur.name === "subscriptions") {
+        void loadSubscriptions({ preserveLoaded: true });
+      }
       if (cur.name === "graph") {
         void loadGraph();
       } else if (cur.name === "settings" && cur.section === "parsers") {
@@ -319,7 +315,7 @@ void setupChecked.then(() => initAppShell({
   },
   onResync: () => {
     if (isQuickPasteWindow) {
-      void searchQuickPaste(quickPasteStore.get().query);
+      void searchQuickPaste(quickPasteStore.get().query, { preserveSelection: true });
       return;
     }
     void Promise.all([

@@ -1158,3 +1158,166 @@ describe("skeletonList", () => {
     expect(out.match(/aria-hidden="true"/g)?.length).toBe(3);
   });
 });
+
+describe("overlay LIFO stack and accessibility", () => {
+  test("menuPopover inside a modal dialog closes only the menu on Escape, not the dialog", async () => {
+    const listeners: Array<(e: KeyboardEvent) => void> = [];
+    const docObj: {
+      activeElement: unknown;
+      contains: () => boolean;
+      documentElement: Record<string, unknown>;
+      addEventListener: () => void;
+      removeEventListener: () => void;
+    } = {
+      activeElement: null,
+      contains: () => true,
+      documentElement: {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    const triggerBtn = {
+      focusCalls: 0,
+      focus() {
+        this.focusCalls += 1;
+        docObj.activeElement = this;
+      },
+      contains: () => false,
+    };
+    docObj.activeElement = triggerBtn;
+    const menuItemEl = {
+      focusCalls: 0,
+      focus() {
+        this.focusCalls += 1;
+        docObj.activeElement = this;
+      },
+      hasAttribute: () => false,
+      getAttribute: () => "menuitem",
+    };
+    const fakeMenuEl = {
+      isConnected: true,
+      contains: (n: unknown) => n === fakeMenuEl || n === menuItemEl,
+      closest: () => null,
+      parentElement: null,
+      getAttribute: (k: string) => (k === "role" ? "menu" : null),
+      classList: { contains: (c: string) => c === "ui-menu" },
+      style: {},
+      matches: () => false,
+      getBoundingClientRect: () => ({ width: 180, height: 100, left: 0, top: 0, bottom: 100, right: 180 }),
+      querySelector: (sel: string) => (sel.includes("menuitem") ? menuItemEl : null),
+    };
+    const fakeDialogEl = {
+      isConnected: true,
+      contains: () => false,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      focus: () => {},
+    };
+
+    const restoreDoc = patchProperties(globalThis, {
+      document: docObj,
+    });
+    const restoreWin = patchProperties(globalThis, {
+      window: {
+        addEventListener: (type: string, fn: EventListenerOrEventListenerObject, capture?: boolean) => {
+          if (type === "keydown" && capture) listeners.push(fn as (e: KeyboardEvent) => void);
+        },
+        removeEventListener: (type: string, fn: EventListenerOrEventListenerObject, capture?: boolean) => {
+          if (type === "keydown" && capture) {
+            const idx = listeners.indexOf(fn as (e: KeyboardEvent) => void);
+            if (idx >= 0) listeners.splice(idx, 1);
+          }
+        },
+      },
+      requestAnimationFrame: (cb: () => void) => { cb(); return 1; },
+    });
+
+    let dialogClosed = 0;
+    let menuClosed = 0;
+    let modalInst: { update(p: unknown, args: unknown[]): void; disconnected(): void } | null = null;
+    let popInst: { update(p: unknown, args: unknown[]): void; disconnected(): void } | null = null;
+    try {
+      const dlgTpl = dialog({
+        open: true,
+        title: "Test Dialog",
+        closeLabel: "Close",
+        onClose: () => { dialogClosed += 1; },
+        content: html`<div>Body</div>`,
+      });
+      // Mount modalOverlayLifecycle directive.
+      const findDir = (tpl: unknown, name: string): { _$litDirective$: new (p: unknown) => { update(p: unknown, args: unknown[]): void; disconnected(): void }; values: unknown[] } | null => {
+        if (!tpl || typeof tpl !== "object") return null;
+        if (Array.isArray(tpl)) {
+          for (const x of tpl) { const f = findDir(x, name); if (f) return f; }
+          return null;
+        }
+        const t = tpl as { _$litDirective$?: { name?: string }; values?: unknown[] };
+        if (typeof t._$litDirective$ === "function" && t._$litDirective$.name === name) {
+          return t as never;
+        }
+        for (const v of t.values ?? []) {
+          const f = findDir(v, name);
+          if (f) return f;
+        }
+        return null;
+      };
+      const modalDir = findDir(dlgTpl, "ModalOverlayLifecycleDirective");
+      expect(modalDir).not.toBeNull();
+      modalInst = new modalDir!._$litDirective$({ type: 6 });
+      (modalInst as unknown as { isConnected: boolean }).isConnected = true;
+      modalInst.update({ type: 6, element: fakeDialogEl }, modalDir!.values);
+
+      const menuTpl = menuPopover({
+        open: true,
+        ariaLabel: "Actions",
+        items: [{ id: "a", label: "Action A", onSelect: () => {} }],
+        onClose: () => { menuClosed += 1; },
+      });
+      const popDir = findDir(menuTpl, "TopLayerPopoverDirective");
+      expect(popDir).not.toBeNull();
+      popInst = new popDir!._$litDirective$({ type: 6 });
+      (popInst as unknown as { isConnected: boolean }).isConnected = true;
+      popInst.update({ type: 6, element: fakeMenuEl }, popDir!.values);
+
+      await Promise.resolve();
+      // Focus should have moved into the menu item on open.
+      expect(menuItemEl.focusCalls).toBeGreaterThanOrEqual(1);
+
+      // Escape via capture listener must close ONLY the menu, NOT the dialog, and stop immediate propagation.
+      let stopped = false;
+      let stoppedImmediate = false;
+      let prevented = false;
+      const esc = {
+        key: "Escape",
+        isComposing: false,
+        keyCode: 27,
+        preventDefault: () => { prevented = true; },
+        stopPropagation: () => { stopped = true; },
+        stopImmediatePropagation: () => { stoppedImmediate = true; },
+      } as unknown as KeyboardEvent;
+      for (const l of [...listeners]) l(esc);
+
+      expect(prevented).toBe(true);
+      expect(stopped).toBe(true);
+      expect(stoppedImmediate).toBe(true);
+      expect(menuClosed).toBe(1);
+      expect(dialogClosed).toBe(0);
+
+      // Closing the menu restores focus to triggerBtn.
+      popInst.disconnected();
+      await Promise.resolve();
+      expect(triggerBtn.focusCalls).toBeGreaterThanOrEqual(1);
+    } finally {
+      popInst?.disconnected();
+      modalInst?.disconnected();
+      restoreWin();
+      restoreDoc();
+    }
+  });
+
+  test("iconButton outputs aria-pressed when ariaPressed is provided", () => {
+    const pressed = renderToHtml(iconButton({ iconName: "highlighter", ariaLabel: "Highlight", ariaPressed: true }));
+    expect(pressed).toMatch(/aria-pressed="?true"?/);
+    const unpressed = renderToHtml(iconButton({ iconName: "highlighter", ariaLabel: "Highlight", ariaPressed: false }));
+    expect(unpressed).toMatch(/aria-pressed="?false"?/);
+  });
+});

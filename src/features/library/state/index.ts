@@ -1,10 +1,12 @@
 /** State surface of the library feature (stores, actions, types). Cycle-safe: never loads views. */
 export { ocrParseStore } from "./ocrParse";
 export {
+  batchUpdatePaperAttributes,
   buildAgentContextMarkdown,
   compareCollections,
   compareSmartFilters,
   copyBibtexForPaper,
+  extendSelection,
   flattenVisibleTree,
   formatPaperCreators,
   type LibraryBucket,
@@ -14,9 +16,11 @@ export {
   matchAnySearch,
   moveSelection,
   refreshLibraryOnEvent,
+  reloadDetailIfSelected,
   resetLibraryForSwitch,
   rejectPaperCandidates,
   resolveTagColor,
+  selectAllVisiblePapers,
   selectPaper,
   setDetailTab,
   setSearchQuery,

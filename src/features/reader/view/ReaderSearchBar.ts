@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import { ref } from "lit-html/directives/ref.js";
 import { button, iconButton } from "../../../ui/controls";
+import { isImeComposing } from "../../../ui/keyboard";
 import { useMessages } from "../../../i18n/i18n";
 import { readerIcon } from "./icons";
 import {
@@ -29,6 +30,8 @@ export function renderReaderSearchBar(focusState?: SearchBarFocusState): Templat
   let countLabel = "";
   if (state.searching) {
     countLabel = m.readerSearching();
+  } else if (state.searchError) {
+    countLabel = m.readerSearchFailed(state.searchError);
   } else if (total > 0) {
     countLabel = m.readerSearchCount(activeIdx + 1, total);
   } else if (state.searchQuery.trim().length > 0) {
@@ -73,6 +76,7 @@ export function renderReaderSearchBar(focusState?: SearchBarFocusState): Templat
           triggerDebouncedSearch((ev.target as HTMLInputElement).value);
         }}
         @keydown=${(ev: KeyboardEvent) => {
+          if (isImeComposing(ev)) return;
           if (ev.key === "Enter") {
             ev.preventDefault();
             cancelSearchDebounce();
@@ -101,9 +105,11 @@ export function renderReaderSearchBar(focusState?: SearchBarFocusState): Templat
         onClick: handleToggleCase,
       })}
 
-      ${countLabel
-        ? html`<span class="reader-search-count" role="status" aria-live="polite">${countLabel}</span>`
-        : nothing}
+      ${state.searchError
+        ? html`<span class="reader-search-count is-error" role="alert" title=${countLabel}>${readerIcon("circle-x", 12)}<span>${countLabel}</span></span>`
+        : countLabel
+          ? html`<span class="reader-search-count" role="status" aria-live="polite">${countLabel}</span>`
+          : nothing}
 
       ${iconButton({
         iconName: "chevron-up",

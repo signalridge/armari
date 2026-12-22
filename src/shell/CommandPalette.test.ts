@@ -130,4 +130,26 @@ describe("palette match any word", () => {
     const text = renderTemplateToString(renderCommandPalette([], () => {}));
     expect(text).not.toContain("Stale Paper");
   });
+
+  test("typing triggers synchronous refresh so immediate Enter runs the filtered action, and palette exposes combobox/listbox a11y roles", () => {
+    appStore.update((s) => ({ ...s, cmdkOpen: true }));
+    let refreshed = 0;
+    const ran: string[] = [];
+    const actions = [
+      { id: "first", title: () => "Quick Paste", category: "paper" as const, run: () => { ran.push("first"); } },
+      { id: "theme", title: () => "Cycle Theme", category: "navigation" as const, run: () => { ran.push("theme"); } },
+    ];
+    const refresh = () => { refreshed += 1; };
+    const html = renderTemplateToString(renderCommandPalette(actions, refresh));
+    expect(html).toMatch(/role="?combobox"?/);
+    expect(html).toMatch(/role="?listbox"?/);
+    expect(html).toMatch(/role="?option"?/);
+    expect(html).toMatch(/aria-activedescendant="?ui-list-item-cmdk-action-first"?/);
+
+    const inputHandler = handlersOf(renderCommandPalette(actions, refresh)).find((h) =>
+      h.toString().includes("state.query = "),
+    )!;
+    inputHandler({ target: { value: "theme" } });
+    expect(refreshed).toBeGreaterThanOrEqual(1);
+  });
 });

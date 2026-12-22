@@ -16,7 +16,7 @@ import {
   invalidateCardSummaries,
   loadDetailExtraction,
 } from "../../card/state";
-import { COMFORTABLE_ROW_HEIGHT, LIST_PAGE_LIMIT, MAX_PAGE_LIMIT, TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, libraryStore, maybeLoadVisibleCardSummaries, resolveTagColor, type LibraryState } from "./store";
+import { COMFORTABLE_ROW_HEIGHT, LIST_PAGE_LIMIT, MAX_PAGE_LIMIT, SEARCH_ROW_HEIGHT, TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, libraryStore, maybeLoadVisibleCardSummaries, resolveTagColor, type LibraryState } from "./store";
 import type { SidebarCollectionSummary, SidebarSelection, SmartFilterDef } from "./types";
 
 let scrollContainer: HTMLElement | null = null;
@@ -48,7 +48,8 @@ export function getLibraryScrollTop(): number {
 }
 
 function activeRowHeight(s: LibraryState): number {
-  return !s.query.trim() && s.viewMode === "table" ? TABLE_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
+  if (s.query.trim()) return SEARCH_ROW_HEIGHT;
+  return s.viewMode === "table" ? TABLE_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
 }
 
 export function scrollRowIntoView(index: number): void {
@@ -309,6 +310,47 @@ export async function loadLibrary(reset = true, opts: LoadLibraryOptions = {}): 
 }
 
 /**
+ * Replaces changed rows without reloading the list. Returns false when the change may have moved,
+ * added or removed rows, so the caller has to reload: only "All Papers" in added order keeps both
+ * its members and their order through any edit.
+ */
+async function patchLoadedRows(ids: string[]): Promise<boolean> {
+  const cur = libraryStore.get();
+  const loaded = new Set(cur.items.map((p) => p.id));
+  if (
+    ids.length === 0 ||
+    ids.length > MAX_PAGE_LIMIT ||
+    cur.query.trim() ||
+    cur.selection.kind !== "bucket" ||
+    cur.selection.bucket !== "all" ||
+    (cur.sort !== "addedDesc" && cur.sort !== "addedAsc") ||
+    !ids.every((id) => loaded.has(id))
+  ) {
+    return false;
+  }
+  const epoch = listEpoch;
+  let fresh: Map<string, PaperSummaryView>;
+  try {
+    const res = await getOpClient().paper.list({
+      scope: { ids },
+      sort: cur.sort,
+      onlyDeleted: false,
+      page: { limit: MAX_PAGE_LIMIT },
+    });
+    fresh = new Map((res.data ?? []).map((p) => [p.id, p]));
+  } catch {
+    return false;
+  }
+  // A newer load has replaced the list and already reads the current rows.
+  if (epoch !== listEpoch) return true;
+  if (!ids.every((id) => fresh.has(id))) return false;
+  libraryStore.update((s) => ({ ...s, items: s.items.map((p) => fresh.get(p.id) ?? p) }));
+  maybeLoadVisibleCardSummaries();
+  void loadSidebarMetadata(epoch);
+  return true;
+}
+
+/**
  * Coalesces incoming `paper` events into at most one active reload plus one trailing reload,
  * accumulating changed IDs across coalesced events and preserving loaded rows, scroll position, and selection.
  */
@@ -340,7 +382,10 @@ export async function refreshLibraryOnEvent(changedIds?: string[]): Promise<void
         : cur.items.length;
       const targetCount = Math.max(LIST_PAGE_LIMIT, loadedCount);
       invalidateCardSummaries(reloadAll ? undefined : Array.from(batchIds ?? []));
-      await loadLibrary(true, { preserveSelection: true, limit: targetCount });
+
+      if (!batchIds || !(await patchLoadedRows(Array.from(batchIds)))) {
+        await loadLibrary(true, { preserveSelection: true, limit: targetCount });
+      }
 
       const sel = libraryStore.get().selectedPaperId;
       if (sel && (reloadAll || batchIds?.has(sel))) {
@@ -598,6 +643,18 @@ export async function runSearch(
       error: formatOpError(err),
     }));
   }
+}
+
+/**
+ * Reloads the detail pane for `paperId` only if it is still the currently selected paper.
+ * Prevents slow mutations (edits, extraction, attachment updates) from overwriting a newly selected paper.
+ */
+export async function reloadDetailIfSelected(
+  paperId: string,
+  opts: { keepSelectionIfError?: boolean; skipExtraction?: boolean } = {},
+): Promise<void> {
+  if (!paperId || libraryStore.get().selectedPaperId !== paperId) return;
+  await loadPaperDetail(paperId, opts);
 }
 
 export async function loadPaperDetail(

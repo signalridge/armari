@@ -194,6 +194,7 @@ export function renderLibrariesSection(onRefresh?: () => void): TemplateResult |
           ${textInput({
             type: "text",
             size: "md",
+            dialogFocus: true,
             value: renameDraft,
             placeholder: m.libRenameNamePlaceholder(),
             ariaLabel: m.libRenameNameLabel(),

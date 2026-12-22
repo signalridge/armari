@@ -7,11 +7,20 @@ import { renderReaderViewport } from "./ReaderViewport";
 import { renderThumbnailStrip } from "./ThumbnailStrip";
 import { patchProperties } from "../../../testGlobals";
 import {
+  canNavigateBack,
+  canNavigateForward,
+  cancelOpenExternalLink,
+  confirmOpenExternalLink,
   goToPage,
+  navigateBack,
+  navigateForward,
+  navigateWithHistory,
   openDocument,
   readerStore,
   reportActionError,
   reportRenderError,
+  requestOpenExternalLink,
+  setActiveTool,
   dismissActionError,
   resetReaderStateForTests,
   setOpenPDFForTests,
@@ -330,6 +339,235 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       handlers.get(evt)?.();
       expect(attrs.get("title")).toBe("Next Page");
       expect(handlers.size).toBe(0);
+    }
+  });
+
+  test("ArrowLeft/Right on a tab stops propagation and does not turn pages on interactive controls", async () => {
+    setOpenPDFForTests(async () => ({ ...createMockViewer(), numPages: 5 }));
+    await openDocument({
+      paperId: "p-kbd",
+      attachmentId: "att-kbd",
+      title: "Keyboard Doc",
+      url: "/api/v1/attachments/att-kbd",
+    });
+
+    readerStore.update((s) => ({
+      ...s,
+      tabs: [
+        ...s.tabs,
+        {
+          id: "tab-2",
+          paperId: "p-kbd-2",
+          attachmentId: "att-kbd-2",
+          title: "Doc 2",
+          citationKey: null,
+          url: "/api/v1/attachments/att-kbd-2",
+          sha256: "",
+        },
+      ],
+      currentPage: 2,
+    }));
+
+    const tpl = renderReaderViewShell({ onChanged: () => {} });
+    const flat = flattenTemplate(tpl);
+    const tabKeyDown = flat.values.find(
+      (v): v is (ev: KeyboardEvent) => void => typeof v === "function" && v.toString().includes("ArrowRight"),
+    );
+    expect(tabKeyDown).toBeTruthy();
+
+    let stopped = false;
+    tabKeyDown!({
+      key: "ArrowRight",
+      isComposing: false,
+      keyCode: 39,
+      preventDefault: () => {},
+      stopPropagation: () => {
+        stopped = true;
+      },
+    } as unknown as KeyboardEvent);
+    expect(stopped).toBe(true);
+    await flushMicrotasks(8);
+
+    // Also test global reader window keydown ignores interactive targets for ArrowRight.
+    readerStore.update((s) => ({ ...s, currentPage: 2 }));
+    const rootRef = flat.values.find(
+      (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+    ) as { values: Array<(el?: Element) => void> } | undefined;
+    expect(rootRef).toBeTruthy();
+
+    const localDom = installFakeDom();
+    const listeners: Array<(ev: KeyboardEvent) => void> = [];
+    const origAdd = window.addEventListener.bind(window);
+    const origRem = window.removeEventListener.bind(window);
+    window.addEventListener = ((t: string, fn: (ev: KeyboardEvent) => void) => {
+      if (t === "keydown") listeners.push(fn);
+      origAdd(t, fn as EventListener);
+    }) as typeof window.addEventListener;
+    try {
+      const rootEl = new FakeElement("section", localDom.document);
+      rootRef!.values[0]!(rootEl as unknown as Element);
+      const handler = listeners[listeners.length - 1]!;
+      const btnTarget = {
+        tagName: "BUTTON",
+        isContentEditable: false,
+        closest: (sel: string) => (sel.includes("button") ? {} : null),
+      };
+      handler({
+        key: "ArrowRight",
+        metaKey: false,
+        ctrlKey: false,
+        isComposing: false,
+        keyCode: 39,
+        target: btnTarget,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as unknown as KeyboardEvent);
+      expect(readerStore.get().currentPage).toBe(2);
+      rootRef!.values[0]!(undefined);
+    } finally {
+      window.addEventListener = origAdd;
+      window.removeEventListener = origRem;
+      localDom.cleanup();
+    }
+  });
+
+  test("in-PDF link navigation: internal destination Y jumps, back/forward history (Cmd+[/Cmd+]), and external URL confirmation dialog", async () => {
+    setOpenPDFForTests(async () => createMockViewer());
+    await openDocument({
+      paperId: "p-link",
+      attachmentId: "att-link",
+      title: "Linked Paper",
+      url: "https://mock/att-link",
+    });
+
+    // Populate extracted page links for page 1 (index 0).
+    readerStore.update((s) => ({
+      ...s,
+      currentPage: 1,
+      pageLinks: {
+        0: [
+          {
+            id: "l-int",
+            kind: "internal",
+            rect: [72, 120, 120, 134],
+            destPageIndex: 2,
+            destYPoints: 340,
+          },
+          {
+            id: "l-ext",
+            kind: "external",
+            rect: [72, 160, 260, 174],
+            url: "https://arxiv.org/abs/1706.03762",
+          },
+        ],
+      },
+    }));
+
+    expect(canNavigateBack()).toBe(false);
+    expect(canNavigateForward()).toBe(false);
+
+    // Viewport renders link anchors in select mode and omits them when drawing annotations.
+    const selectTpl = renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+    const selectHtml = flattenTemplate(selectTpl).markup;
+    expect(selectHtml).toContain("reader-link-layer");
+    expect(selectHtml).toContain("reader-link-hit");
+
+    setActiveTool("highlight");
+    const hlTpl = renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
+    expect(flattenTemplate(hlTpl).markup).not.toContain("reader-link-hit");
+    setActiveTool("select");
+
+    // Clicking the internal link anchor jumps with Y offset and pushes Back history.
+    const linkHandlers = flattenTemplate(
+      renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} }),
+    ).values.filter((v): v is (ev: Event) => void => typeof v === "function" && v.toString().includes("requestOpenExternalLink"));
+    expect(linkHandlers.length).toBeGreaterThanOrEqual(2);
+    linkHandlers[0]!({
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    } as unknown as Event);
+
+    expect(readerStore.get().currentPage).toBe(3);
+    expect(readerStore.get().pendingScrollTarget?.yPoints).toBe(340);
+    expect(canNavigateBack()).toBe(true);
+    expect(canNavigateForward()).toBe(false);
+
+    // Clicking external link requires confirmation dialog instead of opening immediately.
+    const openedUrls: string[] = [];
+    expect(requestOpenExternalLink("javascript:alert(1)")).toBe(false);
+    linkHandlers[1]!({
+      preventDefault: () => {},
+      stopPropagation: () => {},
+    } as unknown as Event);
+    expect(readerStore.get().pendingExternalUrl).toBe("https://arxiv.org/abs/1706.03762");
+    const shellText = flattenTemplate(renderReaderViewShell({ onChanged: () => {} })).markup;
+    expect(shellText).toContain("reader-external-url");
+
+    cancelOpenExternalLink();
+    expect(readerStore.get().pendingExternalUrl).toBeNull();
+    expect(requestOpenExternalLink("https://arxiv.org/abs/1706.03762")).toBe(true);
+    confirmOpenExternalLink((u) => openedUrls.push(u));
+    expect(openedUrls).toEqual(["https://arxiv.org/abs/1706.03762"]);
+    expect(readerStore.get().pendingExternalUrl).toBeNull();
+
+    // NavigateBack and NavigateForward round-trip cleanly (including via Cmd+[ / Cmd+]).
+    expect(navigateBack()).toBe(true);
+    expect(readerStore.get().currentPage).toBe(1);
+    expect(canNavigateForward()).toBe(true);
+
+    expect(navigateForward()).toBe(true);
+    expect(readerStore.get().currentPage).toBe(3);
+
+    const localDom = installFakeDom();
+    const listeners: Array<(ev: KeyboardEvent) => void> = [];
+    const origAdd = window.addEventListener.bind(window);
+    const origRem = window.removeEventListener.bind(window);
+    window.addEventListener = ((t: string, fn: (ev: KeyboardEvent) => void) => {
+      if (t === "keydown") listeners.push(fn);
+      origAdd(t, fn as EventListener);
+    }) as typeof window.addEventListener;
+    let rootRefFn: ((el?: Element) => void) | undefined;
+    try {
+      const shellTpl = renderReaderViewShell({ onChanged: () => {} });
+      const rootRef = flattenTemplate(shellTpl).values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      rootRefFn = rootRef?.values[0];
+      const rootEl = new FakeElement("section", localDom.document);
+      rootRefFn!(rootEl as unknown as Element);
+      const handler = listeners[listeners.length - 1]!;
+      handler({
+        key: "[",
+        metaKey: true,
+        ctrlKey: false,
+        altKey: false,
+        isComposing: false,
+        keyCode: 219,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as unknown as KeyboardEvent);
+      expect(readerStore.get().currentPage).toBe(1);
+      handler({
+        key: "]",
+        metaKey: true,
+        ctrlKey: false,
+        altKey: false,
+        isComposing: false,
+        keyCode: 221,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as unknown as KeyboardEvent);
+      expect(readerStore.get().currentPage).toBe(3);
+
+      // Direct navigateWithHistory clears forward stack.
+      navigateBack();
+      navigateWithHistory(2, 120);
+      expect(canNavigateForward()).toBe(false);
+    } finally {
+      rootRefFn?.(undefined);
+      window.addEventListener = origAdd;
+      window.removeEventListener = origRem;
+      localDom.cleanup();
     }
   });
 });
