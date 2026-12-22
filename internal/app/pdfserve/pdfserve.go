@@ -193,6 +193,11 @@ func serveSingleByteRange(
 	rangeHeader string,
 	beforeWrite func(),
 ) (rangeStartPtr, rangeEndPtr *int64, bytesSent int64, status int, err error) {
+	// RFC 9110 §13.1.5: a stale If-Range validator means the client holds bytes
+	// of another representation, so send the whole file instead of a range.
+	if ifRange := strings.TrimSpace(r.Header.Get("If-Range")); ifRange != "" && ifRange != w.Header().Get("ETag") {
+		rangeHeader = ""
+	}
 	rangeStart, rangeEnd, hasRange, perr := parseSingleByteRange(rangeHeader, size)
 	if perr != nil {
 		if errors.Is(perr, errRangeNotSatisfied) {

@@ -119,11 +119,15 @@ func TestDownloadRangeAndCheapHead(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		hdr      string
+		ifRange  string
 		wantCode int
 	}{
-		{"unsatisfiable", "bytes=9999-", http.StatusRequestedRangeNotSatisfiable},
-		{"multi-range", "bytes=0-3, 5-8", http.StatusOK},
-		{"unknown-unit", "items=0-5", http.StatusOK},
+		{"unsatisfiable", "bytes=9999-", "", http.StatusRequestedRangeNotSatisfiable},
+		{"multi-range", "bytes=0-3, 5-8", "", http.StatusOK},
+		{"unknown-unit", "items=0-5", "", http.StatusOK},
+		{"matching If-Range", "bytes=0-9", `"sha256-` + sum + `"`, http.StatusPartialContent},
+		{"stale If-Range", "bytes=0-9", `"sha256-old"`, http.StatusOK},
+		{"stale If-Range past end", "bytes=9999-", `"sha256-old"`, http.StatusOK},
 	} {
 		f2, info2, err := VerifyAndOpenDownload(ctx, att)
 		if err != nil {
@@ -131,6 +135,9 @@ func TestDownloadRangeAndCheapHead(t *testing.T) {
 		}
 		r2 := httptest.NewRequest(http.MethodGet, "/api/v1/attachments/att-dl/download", nil)
 		r2.Header.Set("Range", tc.hdr)
+		if tc.ifRange != "" {
+			r2.Header.Set("If-Range", tc.ifRange)
+		}
 		w2 := httptest.NewRecorder()
 		if err := WriteVerifiedHTTPDownload(w2, r2, f2, info2); err != nil {
 			_ = f2.Close()
