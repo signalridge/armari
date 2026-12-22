@@ -243,6 +243,9 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 
 	periodicRan := make(chan time.Time, 8)
 	done := make(chan string, 16)
+	// Set once the periodic step has passed: on a slow runner the 180ms job would
+	// otherwise pile up in front of the jobs the later steps wait for.
+	var periodicOff atomic.Bool
 
 	s, err := Open(ctx, Config{
 		Writer:           db.Writer(),
@@ -254,6 +257,9 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 			river.NewPeriodicJob(
 				river.PeriodicInterval(180*time.Millisecond),
 				func() (river.JobArgs, *river.InsertOpts) {
+					if periodicOff.Load() {
+						return nil, nil
+					}
 					return wakeupTestArgs{Tag: "periodic"}, &river.InsertOpts{
 						Queue:       QueueDefault,
 						MaxAttempts: 2,
@@ -320,6 +326,8 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 		t.Fatalf("180ms PeriodicJob did not run within 1s past due")
 	}
 
+	periodicOff.Store(true)
+
 	// 2-4. Snoozed (ClassDefer), Retried (ClassTransient), and ScheduledAt jobs:
 	// Enqueue all three concurrently. River's JobScheduler ticks every 5s
 	// (JobSchedulerIntervalDefault) and promotes jobs via ExecutorTx.JobSchedule +
@@ -353,10 +361,20 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 	t.Logf("ExecutorTx promotion latencies (JobScheduler 5s interval, 30s fetch poll): %v", gotModes)
 
 	// 5. PauseAllQueues / ResumeAllQueues: river_control notifications wake immediately.
+	pausedEvents, unsubscribe := s.Client().Subscribe(river.EventKindQueuePaused)
+	defer unsubscribe()
 	if err := s.PauseAllQueues(ctx); err != nil {
 		t.Fatalf("PauseAllQueues: %v", err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	pauseDeadline := time.After(wakeBound(time.Second))
+	for paused := false; !paused; {
+		select {
+		case ev := <-pausedEvents:
+			paused = ev.Queue != nil && ev.Queue.Name == QueueDefault
+		case <-pauseDeadline:
+			t.Fatalf("default queue did not pause in time")
+		}
+	}
 	if _, err := Enqueue(ctx, s, executorTxWakeArgs{Mode: "paused"}, JobMeta{DedupeKey: "paused-1"}, nil); err != nil {
 		t.Fatalf("Enqueue while paused: %v", err)
 	}
