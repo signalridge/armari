@@ -206,7 +206,7 @@ export function renderBatchBar(): TemplateResult | typeof nothing {
       ];
 
   const loadedCount = lib.query.trim() ? lib.searchHits.length : lib.items.length;
-  const totalCount = lib.query.trim() ? lib.searchTotal : lib.total;
+  const totalCount = (lib.query.trim() ? lib.searchTotal : lib.total) ?? 0;
   const partialLoaded = totalCount > loadedCount && loadedCount > 0;
   const selectAllLabel = partialLoaded
     ? m.tableSelectLoaded(loadedCount, totalCount)

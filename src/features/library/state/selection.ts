@@ -133,7 +133,22 @@ export function toggleSmartFilterExpanded(filterId: string): void {
   });
 }
 
-export function moveSelection(delta: number): void {
+function focusLibraryRowIfAppropriate(paperId: string): void {
+  if (typeof document === "undefined" || typeof queueMicrotask !== "function") return;
+  const active = document.activeElement;
+  const inList =
+    active === document.body ||
+    Boolean((active as Element | null)?.closest?.("[data-library-scroll]"));
+  if (!inList) return;
+  queueMicrotask(() => {
+    const row = document.querySelector<HTMLElement>(
+      `[data-library-scroll] [data-paper-id="${paperId}"]`,
+    );
+    row?.focus?.({ preventScroll: true });
+  });
+}
+
+function advanceLibraryRow(delta: number, extendRange: boolean): void {
   const s = libraryStore.get();
   const ids = getVisiblePaperIds(s);
   if (ids.length === 0) return;
@@ -142,27 +157,26 @@ export function moveSelection(delta: number): void {
     idx === -1 ? 0 : Math.max(0, Math.min(ids.length - 1, idx + delta));
   const nextId = ids[nextIdx];
   if (nextId) {
-    selectPaper(nextId);
-    scrollRowIntoView(nextIdx);
-    if (typeof document !== "undefined" && typeof queueMicrotask === "function") {
-      const active = document.activeElement;
-      const inList =
-        active === document.body ||
-        Boolean((active as Element | null)?.closest?.("[data-library-scroll]"));
-      if (inList) {
-        queueMicrotask(() => {
-          const row = document.querySelector<HTMLElement>(
-            `[data-library-scroll] [data-paper-id="${nextId}"]`,
-          );
-          row?.focus?.({ preventScroll: true });
-        });
-      }
+    if (extendRange) {
+      selectPaperRange(nextId);
+    } else {
+      selectPaper(nextId);
     }
+    scrollRowIntoView(nextIdx);
+    focusLibraryRowIfAppropriate(nextId);
   }
   const hasMore = s.query.trim() ? s.searchHasMore : s.hasMore;
   if (shouldLoadMore(nextIdx + 1, ids.length, hasMore, 10)) {
     void (s.query.trim() ? runSearch(false) : loadLibrary(false));
   }
+}
+
+export function moveSelection(delta: number): void {
+  advanceLibraryRow(delta, false);
+}
+
+export function extendSelection(delta: number): void {
+  advanceLibraryRow(delta, true);
 }
 
 export function getVisiblePaperIds(s: LibraryState): string[] {

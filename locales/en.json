@@ -2512,6 +2512,30 @@
   "@cmdkActionOpenReader": {
     "description": "UI copy for cmdkActionOpenReader."
   },
+  "cmdkActionExtendNextPaper": "Extend selection to next paper",
+  "@cmdkActionExtendNextPaper": {
+    "description": "Shortcut label for extending multi-selection downward."
+  },
+  "cmdkActionExtendPrevPaper": "Extend selection to previous paper",
+  "@cmdkActionExtendPrevPaper": {
+    "description": "Shortcut label for extending multi-selection upward."
+  },
+  "cmdkActionSelectAllPapers": "Select all visible papers",
+  "@cmdkActionSelectAllPapers": {
+    "description": "Action label for selecting all loaded papers in library."
+  },
+  "cmdkActionToggleFlag": "Toggle flag on selected papers",
+  "@cmdkActionToggleFlag": {
+    "description": "Action label for toggling flagged status on selection."
+  },
+  "cmdkActionEditMetadata": "Edit metadata for selected paper",
+  "@cmdkActionEditMetadata": {
+    "description": "Action label for opening metadata editor on selected paper."
+  },
+  "cmdkActionMoveToTrash": "Move selected papers to Trash",
+  "@cmdkActionMoveToTrash": {
+    "description": "Action label for moving selected papers to Trash."
+  },
   "keyUp": "Up",
   "@keyUp": {
     "description": "UI copy for keyUp."

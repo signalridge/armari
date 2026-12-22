@@ -3232,6 +3232,42 @@ export interface Messages {
    */
   cmdkActionOpenReader(): string;
   /**
+   * Shortcut label for extending multi-selection downward.
+   *
+   * `Extend selection to next paper`
+   */
+  cmdkActionExtendNextPaper(): string;
+  /**
+   * Shortcut label for extending multi-selection upward.
+   *
+   * `Extend selection to previous paper`
+   */
+  cmdkActionExtendPrevPaper(): string;
+  /**
+   * Action label for selecting all loaded papers in library.
+   *
+   * `Select all visible papers`
+   */
+  cmdkActionSelectAllPapers(): string;
+  /**
+   * Action label for toggling flagged status on selection.
+   *
+   * `Toggle flag on selected papers`
+   */
+  cmdkActionToggleFlag(): string;
+  /**
+   * Action label for opening metadata editor on selected paper.
+   *
+   * `Edit metadata for selected paper`
+   */
+  cmdkActionEditMetadata(): string;
+  /**
+   * Action label for moving selected papers to Trash.
+   *
+   * `Move selected papers to Trash`
+   */
+  cmdkActionMoveToTrash(): string;
+  /**
    * UI copy for keyUp.
    *
    * `Up`
@@ -11524,6 +11560,12 @@ const catalog = createCatalog<Messages>({
     "cmdkActionNextPaper": [],
     "cmdkActionPrevPaper": [],
     "cmdkActionOpenReader": [],
+    "cmdkActionExtendNextPaper": [],
+    "cmdkActionExtendPrevPaper": [],
+    "cmdkActionSelectAllPapers": [],
+    "cmdkActionToggleFlag": [],
+    "cmdkActionEditMetadata": [],
+    "cmdkActionMoveToTrash": [],
     "keyUp": [],
     "keyDown": [],
     "keyEnter": [],
@@ -13379,6 +13421,12 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "Next paper",
       "cmdkActionPrevPaper": "Previous paper",
       "cmdkActionOpenReader": "Open selected paper in Reader",
+      "cmdkActionExtendNextPaper": "Extend selection to next paper",
+      "cmdkActionExtendPrevPaper": "Extend selection to previous paper",
+      "cmdkActionSelectAllPapers": "Select all visible papers",
+      "cmdkActionToggleFlag": "Toggle flag on selected papers",
+      "cmdkActionEditMetadata": "Edit metadata for selected paper",
+      "cmdkActionMoveToTrash": "Move selected papers to Trash",
       "keyUp": "Up",
       "keyDown": "Down",
       "keyEnter": "Return",
@@ -15233,6 +15281,12 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "Nächstes Paper",
       "cmdkActionPrevPaper": "Vorheriges Paper",
       "cmdkActionOpenReader": "Ausgewähltes Paper im Reader öffnen",
+      "cmdkActionExtendNextPaper": "Auswahl auf nächstes Paper erweitern",
+      "cmdkActionExtendPrevPaper": "Auswahl auf vorheriges Paper erweitern",
+      "cmdkActionSelectAllPapers": "Alle sichtbaren Paper auswählen",
+      "cmdkActionToggleFlag": "Markierung für Auswahl umschalten",
+      "cmdkActionEditMetadata": "Metadaten für ausgewähltes Paper bearbeiten",
+      "cmdkActionMoveToTrash": "Ausgewählte Paper in den Papierkorb verschieben",
       "keyUp": "Hoch",
       "keyDown": "Runter",
       "keyEnter": "Eingabe",
@@ -17087,6 +17141,12 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "次の論文",
       "cmdkActionPrevPaper": "前の論文",
       "cmdkActionOpenReader": "選択中の論文をリーダーで開く",
+      "cmdkActionExtendNextPaper": "選択範囲を次の論文へ拡張",
+      "cmdkActionExtendPrevPaper": "選択範囲を前の論文へ拡張",
+      "cmdkActionSelectAllPapers": "表示中の論文をすべて選択",
+      "cmdkActionToggleFlag": "選択中の論文のフラグを切り替え",
+      "cmdkActionEditMetadata": "選択中の論文のメタデータを編集",
+      "cmdkActionMoveToTrash": "選択中の論文をゴミ箱へ移動",
       "keyUp": "上",
       "keyDown": "下",
       "keyEnter": "Enter",
@@ -18941,6 +19001,12 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "下一篇文献",
       "cmdkActionPrevPaper": "上一篇文献",
       "cmdkActionOpenReader": "在阅读器中打开当前文献",
+      "cmdkActionExtendNextPaper": "向下扩展选中文献",
+      "cmdkActionExtendPrevPaper": "向上扩展选中文献",
+      "cmdkActionSelectAllPapers": "全选当前可见文献",
+      "cmdkActionToggleFlag": "切换所选文献星标",
+      "cmdkActionEditMetadata": "编辑所选文献元数据",
+      "cmdkActionMoveToTrash": "将所选文献移入回收站",
       "keyUp": "上移",
       "keyDown": "下移",
       "keyEnter": "回车",
@@ -20795,6 +20861,12 @@ const catalog = createCatalog<Messages>({
       "cmdkActionNextPaper": "下一篇論文",
       "cmdkActionPrevPaper": "上一篇論文",
       "cmdkActionOpenReader": "在閱讀器中開啟所選論文",
+      "cmdkActionExtendNextPaper": "向下延伸選取論文",
+      "cmdkActionExtendPrevPaper": "向上延伸選取論文",
+      "cmdkActionSelectAllPapers": "全選目前可見論文",
+      "cmdkActionToggleFlag": "切換所選論文標記",
+      "cmdkActionEditMetadata": "編輯所選論文詮釋資料",
+      "cmdkActionMoveToTrash": "將所選論文移至垃圾桶",
       "keyUp": "上",
       "keyDown": "下",
       "keyEnter": "Enter",

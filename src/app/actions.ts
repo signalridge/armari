@@ -9,6 +9,7 @@ import {
   closeQuickPasteModal,
   navigate,
   openCmdk,
+  openDetailDrawer,
   openImportDialog,
   openQuickPasteModal,
   openReader,
@@ -21,10 +22,15 @@ import { closeCandidatesDialog, getCandidatesPaperId } from "../features/import"
 import { closeGraphExpandPanel, graphStore } from "../features/graph/state";
 import { closeBatchExtractDialog, extractionStore } from "../features/card/state";
 import {
+  batchUpdatePaperAttributes,
   buildAgentContextMarkdown,
   copyBibtexForPaper,
+  extendSelection,
   libraryStore,
+  loadPaperDetail,
   moveSelection,
+  selectAllVisiblePapers,
+  setDetailTab,
   setSearchQuery,
 } from "../features/library/state";
 import {
@@ -44,6 +50,8 @@ import {
   closeMergeDialog,
   getLibraryOrgDialog,
   getMergeDialogTarget,
+  requestSoftDeletePapersConfirm,
+  startPaperMetadataEdit,
 } from "../features/library";
 import { focusQuickPasteInput } from "../features/cite";
 import {
@@ -79,6 +87,14 @@ export interface ActionBindingHandler {
   subtitle?: () => string;
   when?: () => boolean;
   run: () => void | Promise<void>;
+}
+
+function getLibraryActionIds(): string[] {
+  const lib = libraryStore.get();
+  if (lib.multiSelectMode && lib.selectedPaperIds.length > 0) {
+    return lib.selectedPaperIds;
+  }
+  return lib.selectedPaperId ? [lib.selectedPaperId] : [];
 }
 
 export function createActionHandlers(scheduleRender: () => void): Record<string, ActionBindingHandler> {
@@ -216,6 +232,64 @@ export function createActionHandlers(scheduleRender: () => void): Record<string,
         const matchedLocator = matchedPaperHit?.snippets?.[0]?.locator ?? null;
         const jumpAttId = matchedLocator?.attachmentId || mainAtt;
         openReader(lib.selectedPaperId, jumpAttId, matchedLocator?.page, matchedLocator);
+      },
+    },
+    "library.extendNext": {
+      when: () => router.current().name === "library",
+      run: () => extendSelection(1),
+    },
+    "library.extendPrev": {
+      when: () => router.current().name === "library",
+      run: () => extendSelection(-1),
+    },
+    "library.selectAll": {
+      when: () => router.current().name === "library",
+      run: () => selectAllVisiblePapers(),
+    },
+    "library.toggleFlag": {
+      when: () => router.current().name === "library" && getLibraryActionIds().length > 0,
+      run: async () => {
+        const lib = libraryStore.get();
+        const ids = getLibraryActionIds();
+        if (ids.length === 0) return;
+        const byId = new Map(lib.items.map((p) => [p.id, p]));
+        const nextFlag = ids.some((id) => {
+          if (lib.detailPaper?.id === id) return !lib.detailPaper.flagged;
+          return !(byId.get(id)?.flagged ?? false);
+        });
+        await batchUpdatePaperAttributes(ids, { flagged: nextFlag });
+      },
+    },
+    "library.editMetadata": {
+      when: () => router.current().name === "library" && Boolean(libraryStore.get().selectedPaperId),
+      run: async () => {
+        const id = libraryStore.get().selectedPaperId;
+        if (!id) return;
+        openDetailDrawer();
+        setDetailTab("info");
+        if (libraryStore.get().detailPaper?.id !== id) {
+          await loadPaperDetail(id);
+        }
+        const detail = libraryStore.get().detailPaper;
+        if (detail && detail.id === id) {
+          startPaperMetadataEdit(detail);
+        }
+      },
+    },
+    "library.moveToTrash": {
+      when: () => {
+        const lib = libraryStore.get();
+        return (
+          router.current().name === "library" &&
+          !(lib.selection.kind === "bucket" && lib.selection.bucket === "trash") &&
+          getLibraryActionIds().length > 0
+        );
+      },
+      run: () => {
+        const ids = getLibraryActionIds();
+        if (ids.length > 0) {
+          void requestSoftDeletePapersConfirm(ids);
+        }
       },
     },
     "overlay.escape": {

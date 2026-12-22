@@ -39,6 +39,7 @@ export {
 } from "./loading";
 export {
   clearMultiSelect,
+  extendSelection,
   matchAnySearch,
   moveSelection,
   selectAllVisiblePapers,

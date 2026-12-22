@@ -8691,6 +8691,102 @@ func (msgs Messages) CmdkActionOpenReader() string {
 	return Catalog.Format(msgs.locale, "cmdkActionOpenReader", nil)
 }
 
+// CmdkActionExtendNextPaper says "Extend selection to next paper"
+// in the language the app shows.
+//
+// Shortcut label for extending multi-selection downward.
+func CmdkActionExtendNextPaper() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendNextPaper() })
+}
+
+// CmdkActionExtendNextPaper says "Extend selection to next paper"
+// in the language of msgs.
+//
+// Shortcut label for extending multi-selection downward.
+func (msgs Messages) CmdkActionExtendNextPaper() string {
+	return Catalog.Format(msgs.locale, "cmdkActionExtendNextPaper", nil)
+}
+
+// CmdkActionExtendPrevPaper says "Extend selection to previous paper"
+// in the language the app shows.
+//
+// Shortcut label for extending multi-selection upward.
+func CmdkActionExtendPrevPaper() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendPrevPaper() })
+}
+
+// CmdkActionExtendPrevPaper says "Extend selection to previous paper"
+// in the language of msgs.
+//
+// Shortcut label for extending multi-selection upward.
+func (msgs Messages) CmdkActionExtendPrevPaper() string {
+	return Catalog.Format(msgs.locale, "cmdkActionExtendPrevPaper", nil)
+}
+
+// CmdkActionSelectAllPapers says "Select all visible papers"
+// in the language the app shows.
+//
+// Action label for selecting all loaded papers in library.
+func CmdkActionSelectAllPapers() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionSelectAllPapers() })
+}
+
+// CmdkActionSelectAllPapers says "Select all visible papers"
+// in the language of msgs.
+//
+// Action label for selecting all loaded papers in library.
+func (msgs Messages) CmdkActionSelectAllPapers() string {
+	return Catalog.Format(msgs.locale, "cmdkActionSelectAllPapers", nil)
+}
+
+// CmdkActionToggleFlag says "Toggle flag on selected papers"
+// in the language the app shows.
+//
+// Action label for toggling flagged status on selection.
+func CmdkActionToggleFlag() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionToggleFlag() })
+}
+
+// CmdkActionToggleFlag says "Toggle flag on selected papers"
+// in the language of msgs.
+//
+// Action label for toggling flagged status on selection.
+func (msgs Messages) CmdkActionToggleFlag() string {
+	return Catalog.Format(msgs.locale, "cmdkActionToggleFlag", nil)
+}
+
+// CmdkActionEditMetadata says "Edit metadata for selected paper"
+// in the language the app shows.
+//
+// Action label for opening metadata editor on selected paper.
+func CmdkActionEditMetadata() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionEditMetadata() })
+}
+
+// CmdkActionEditMetadata says "Edit metadata for selected paper"
+// in the language of msgs.
+//
+// Action label for opening metadata editor on selected paper.
+func (msgs Messages) CmdkActionEditMetadata() string {
+	return Catalog.Format(msgs.locale, "cmdkActionEditMetadata", nil)
+}
+
+// CmdkActionMoveToTrash says "Move selected papers to Trash"
+// in the language the app shows.
+//
+// Action label for moving selected papers to Trash.
+func CmdkActionMoveToTrash() string {
+	return i18n.Say(func(l string) string { return In(l).CmdkActionMoveToTrash() })
+}
+
+// CmdkActionMoveToTrash says "Move selected papers to Trash"
+// in the language of msgs.
+//
+// Action label for moving selected papers to Trash.
+func (msgs Messages) CmdkActionMoveToTrash() string {
+	return Catalog.Format(msgs.locale, "cmdkActionMoveToTrash", nil)
+}
+
 // KeyUp says "Up"
 // in the language the app shows.
 //

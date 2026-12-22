@@ -1,6 +1,7 @@
 /** Public surface of the library feature. Other features and the shell import only from here. */
 export {
   renderDetailPane,
+  startPaperMetadataEdit,
 } from "./view/DetailPane";
 export {
   closeLibraryOrgDialog,
@@ -19,6 +20,7 @@ export {
   requestDeleteFolderConfirm,
   requestDeleteSmartFilterConfirm,
   requestDeleteTagConfirm,
+  requestSoftDeletePapersConfirm,
 } from "./view/LibraryOrgDialogs";
 export {
   renderLibraryTopbar,
