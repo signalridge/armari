@@ -24,7 +24,7 @@ armari import file --path /path/to/folder --link-mode linked --tags ml,2025
 
 ### DOI・arXiv ID・PMID・書誌ファイル
 
-`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開くか、**Quick Paste**（`Cmd+Shift+P`）へ DOI、arXiv ID、PMID、BibTeX、RIS、EndNote、CSL-JSON 文字列を直接貼り付けます。
+`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開き、DOI、arXiv ID、PMID、URL を 1 行に 1 件ずつ、または BibTeX、RIS、EndNote、CSL-JSON の文字列を貼り付けます。**Quick Paste**（`Cmd+Shift+P`）に貼り付けた DOI や arXiv ID も、そこから取り込めます。
 
 ```sh
 armari import identifier --identifier 10.1145/3442188.3445922
@@ -56,9 +56,23 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 - **ステータスと読書管理**: 論文は `draft` → `needs_review`（「要確認」ビューと macOS Dock バッジに表示）→ `ok` の状態を持ちます。読書状態（`unread`、`reading`、`read`）、星評価（`0`〜`5`）、フラグも管理できます。
 - **フォルダ（collections）**: 循環防止付きの階層構造で、1 本の論文を複数フォルダに所属させられます。
-- **タグとスマートフィルタ**: 手動タグ（`source = 'user'`）と自動タグ（`source = 'auto'`）を区別します。検索条件をスマートフィルタとして保存でき、親子構造のスマートフィルタは祖先条件との論理積（AND）で絞り込まれます。タグ名は大文字小文字を区別せず、`ML` と `ml` は同じタグです。2 つのタグを統合するには、`armari tag update --merge` で一方をもう一方の名前に変更します。
+- **タグとスマートフィルタ**: 手動タグ（`source = 'user'`）と自動タグ（`source = 'auto'`）を区別します。検索条件をスマートフィルタとして保存でき、親子構造のスマートフィルタは祖先条件との論理積（AND）で絞り込まれます。タグ名は大文字小文字を区別せず、`ML` と `ml` は同じタグです。2 つのタグを統合するには、一方をもう一方の名前に変更します。編集ダイアログに **タグを統合** が表示され、CLI では `armari tag update --merge` を使います。
 - **重複検出と統合**: 正規化 DOI、arXiv ID、または正規化タイトルと ±1 年の出版年で重複候補を検出し、`paper merge`（または統合ダイアログ）で添付 PDF・ノート・タグ・フォルダ・注釈を 1 つにまとめます。
 - **ゴミ箱**: 削除した項目は既定で 30 日間ゴミ箱に保持された後、完全消去時に管理用 PDF が削除されます。
+
+### 論文一覧のキーボードショートカット
+
+| キー | 操作 |
+|---|---|
+| `J` / `K` または `Down` / `Up` | 次または前の論文 |
+| `Shift+J` / `Shift+K` または `Shift+Down` / `Shift+Up` | 選択範囲を広げる |
+| `Cmd+A`（`Ctrl+A`） | 読み込み済みの論文をすべて選択 |
+| `Enter` | リーダーで開く |
+| `F` | フラグの切り替え |
+| `E` | メタデータを編集 |
+| `Delete` または `Backspace` | ゴミ箱に移動 |
+
+`F` と `Delete` は選択中のすべての論文に作用します。
 
 ## 複数ライブラリとバックアップ・復元
 

@@ -53,4 +53,5 @@ armari subscription create --kind query --name "KV cache" --query "kv cache" --s
 
 - RSS 订阅使用条件 HTTP GET（`ETag` 与 `Last-Modified`），并需批准 `purpose = "feed"` 外发权限。
 - 拉取到的新条目会暂存到收件箱（`armari feed list`），避免打乱主文献库，确认需要后点击**加入文献库**（`armari feed add --entry-id <entry-id>`）即可入库。
+- 条目打开满两秒后标为已读。即使只显示未读条目，正在阅读的那条也会留在列表里。
 - 后台调度按 `interval_minutes`（默认 `1440`，即每日一次）触发抓取，遇上游错误时记录 `last_attempted_at` 并自动退避重试。

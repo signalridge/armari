@@ -20,6 +20,8 @@ armari citation regenerate --paper '{"id":"<id>"}'
 - `Cmd+Enter`（`Ctrl+Enter`）: BibTeX エントリーをコピー
 - `Shift+Enter`: 整形済みの参考文献テキストをコピー
 
+下部の選択欄で、`Enter` でコピーする引用キーの形式を選べます。キーのみ、LaTeX の `\cite{key}`、Pandoc と Quarto の `[@key]` があります。
+
 CLI から `bibtex`、`biblatex`、`ris`、`csl-json` 形式で書き出せます。
 
 ```sh
@@ -47,7 +49,7 @@ armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale ja-JP --mod
 
 ### 独自の CSL スタイルを追加する
 
-[Zotero スタイルリポジトリ](https://www.zotero.org/styles)などから入手した CSL 1.0.2 スタイルを追加できます。スタイルはこの端末に保存され、すべてのライブラリで使えます。
+[Zotero スタイルリポジトリ](https://www.zotero.org/styles)などから入手した CSL 1.0.2 スタイルを追加できます。スタイルはこの端末に保存され、すべてのライブラリで使えます。デスクトップでは書き出しダイアログの **スタイルを追加…** から、CLI では次のコマンドで追加します。
 
 ```sh
 armari citation-style add --path ~/Downloads/nature.csl

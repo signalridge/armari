@@ -20,6 +20,8 @@ armari citation regenerate --paper '{"id":"<id>"}'
 - `Cmd+Enter`（`Ctrl+Enter`）复制 BibTeX 条目。
 - `Shift+Enter` 复制按当前样式排版后的参考文献条目。
 
+底部的选择框决定 `Enter` 复制引用键的写法：仅引用键、LaTeX 的 `\cite{key}`，或 Pandoc 与 Quarto 的 `[@key]`。
+
 在命令行导出为 `bibtex`、`biblatex`、`ris` 或 `csl-json`：
 
 ```sh
@@ -47,7 +49,7 @@ armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mod
 
 ### 添加自己的 CSL 样式
 
-可以添加任意 CSL 1.0.2 样式，例如从 [Zotero 样式库](https://www.zotero.org/styles)下载的文件。样式保存在本机，所有文献库都能用：
+可以添加任意 CSL 1.0.2 样式，例如从 [Zotero 样式库](https://www.zotero.org/styles)下载的文件。样式保存在本机，所有文献库都能用。桌面端可在导出对话框中点**添加样式…**，或执行：
 
 ```sh
 armari citation-style add --path ~/Downloads/nature.csl

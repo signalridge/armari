@@ -20,6 +20,8 @@ Press `Cmd+Shift+P` (`Ctrl+Shift+P`) anywhere to open **Quick Paste**:
 - `Cmd+Enter` (`Ctrl+Enter`) copies a BibTeX entry.
 - `Shift+Enter` copies a formatted reference string.
 
+The selector at the bottom sets how `Enter` writes the key: the bare key, `\cite{key}` for LaTeX, or `[@key]` for Pandoc and Quarto.
+
 From the CLI, export in `bibtex`, `biblatex`, `ris`, or `csl-json`:
 
 ```sh
@@ -47,7 +49,7 @@ armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mod
 
 ### Your own CSL styles
 
-Add any CSL 1.0.2 style, for example one downloaded from the [Zotero style repository](https://www.zotero.org/styles). It is stored on this device and works in every library:
+Add any CSL 1.0.2 style, for example one downloaded from the [Zotero style repository](https://www.zotero.org/styles). It is stored on this device and works in every library. In the desktop app, choose **Add style…** in the export dialog, or run:
 
 ```sh
 armari citation-style add --path ~/Downloads/nature.csl
