@@ -180,6 +180,9 @@ func (f *Flow) shutdown() {
 	if err := f.srv.Shutdown(ctx); err != nil {
 		_ = f.srv.Close()
 	}
+	// Shutdown misses a listener that Serve has not registered yet (a flow
+	// cancelled right after Begin); closing it twice is harmless.
+	_ = f.ln.Close()
 }
 
 // tokenError turns an oauth2 failure into an error that carries no response

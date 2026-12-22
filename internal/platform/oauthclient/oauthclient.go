@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -267,6 +268,7 @@ type Flow struct {
 	cred     Credential
 
 	srv *http.Server
+	ln  net.Listener
 	cb  chan callbackResult
 
 	claim sync.Once
@@ -347,6 +349,7 @@ func Begin(ctx context.Context, cfg Config, saved *Credential) (*Flow, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/callback", f.handleCallback)
 	f.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	f.ln = ln
 	go func() { _ = f.srv.Serve(ln) }()
 	f.timer = time.AfterFunc(timeout, f.expire)
 	return f, nil
