@@ -4,6 +4,7 @@ import type { OpClient } from "../../../api/ops.gen";
 import { patchProperties } from "../../../testGlobals";
 import { parseSafeCslInline } from "../view/ExportDialog";
 import {
+  addExportStyle,
   closeExportDialogState,
   copyExportHtml,
   copyExportText,
@@ -11,6 +12,7 @@ import {
   exportDownloadFilename,
   exportStore,
   openExportDialogState,
+  removeExportStyle,
   resolveExportScope,
   setExportBibFormat,
   setExportCSLLocale,
@@ -321,5 +323,33 @@ describe("CSL formatted citations & BibLaTeX/RIS/CSL-JSON export state", () => {
     });
     expect(okFallback).toBe(true);
     expect(fallbackText).toBe("<i>Title</i>");
+  });
+
+  test("adding a style selects it everywhere, removing it falls back to APA", async () => {
+    const base = { category: "numeric", defaultLocale: "en-US", license: "" };
+    let styles = [{ id: "apa", title: "APA", ...base }];
+    setOpClientForTests({
+      citationStyle: {
+        list: async () => ({ styles, locales: ["en-US"] }),
+        add: async ({ path }: { path: string }) => {
+          const added = { id: "nature", title: path, userAdded: true, ...base };
+          styles = [...styles, added];
+          return added;
+        },
+        remove: async ({ id }: { id: string }) => {
+          styles = styles.filter((s) => s.id !== id);
+          return { id, removed: true };
+        },
+      },
+    } as unknown as OpClient);
+
+    await addExportStyle("/tmp/nature.csl");
+    expect(exportStore.get().cslStyle).toBe("nature");
+    expect(exportStore.get().styles.map((s) => s.id)).toEqual(["apa", "nature"]);
+    expect(quickPasteStore.get().availableStyles.map((s) => s.id)).toEqual(["apa", "nature"]);
+
+    await removeExportStyle("nature");
+    expect(exportStore.get().cslStyle).toBe("apa");
+    expect(quickPasteStore.get().availableStyles.map((s) => s.id)).toEqual(["apa"]);
   });
 });

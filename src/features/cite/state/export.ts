@@ -2,7 +2,7 @@ import { formatOpError, getOpClient } from "../../../api/client";
 import type { CitationStyleView, Scope } from "../../../api/ops.gen";
 import { getActiveMessages } from "../../../i18n/localeState";
 import { copyToClipboard, triggerBlobDownload } from "../../../ui/platform";
-import { showToast } from "../../../shell/app";
+import { showOpError, showToast } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import { openDialogFocus, restoreDialogFocus } from "../../../ui/dialog";
 import { registerModalOverlay } from "../../../ui/overlay";
@@ -11,6 +11,7 @@ import {
   DEFAULT_CSL_STYLES,
   readStoredCSLStyle,
   setQuickPasteFormatStyle,
+  setQuickPasteStyles,
   writeStoredCSLStyle,
 } from "./quickPaste";
 import { createStore } from "../../../ui/store";
@@ -149,6 +150,34 @@ export async function loadExportStyleCatalog(): Promise<void> {
     }
   } catch {
     // Keep bundled metadata fallback.
+  }
+}
+
+async function reloadExportStyles(select: string): Promise<void> {
+  catalogLoaded = false;
+  await loadExportStyleCatalog();
+  setQuickPasteStyles(exportStore.get().styles);
+  setExportCSLStyle(select);
+}
+
+/** Adds a CSL style from a local file and selects it. */
+export async function addExportStyle(path: string): Promise<void> {
+  try {
+    const added = await getOpClient().citationStyle.add({ path });
+    await reloadExportStyles(added.id);
+    showToast(getActiveMessages().exportStyleAddedToast(added.title), "ok");
+  } catch (err) {
+    showOpError(err, "danger");
+  }
+}
+
+/** Removes a user-added CSL style; the export falls back to APA. */
+export async function removeExportStyle(id: string): Promise<void> {
+  try {
+    await getOpClient().citationStyle.remove({ id });
+    await reloadExportStyles("apa");
+  } catch (err) {
+    showOpError(err, "danger");
   }
 }
 

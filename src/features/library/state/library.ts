@@ -93,6 +93,7 @@ export {
   renameCollectionFolder,
   setCollectionMembershipForPapers,
   updateSmartFilterDef,
+  findTagNamed,
   updateTagDef,
 } from "./organize";
 export {

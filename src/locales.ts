@@ -1864,6 +1864,18 @@ export interface Messages {
    */
   readerToolNote(): string;
   /**
+   * Button that copies the selected text with its citation key and page.
+   *
+   * `Copy quote with citation`
+   */
+  readerCopyQuote(): string;
+  /**
+   * Toast after copying a quote with its citation.
+   *
+   * `Quote copied`
+   */
+  readerQuoteCopiedToast(): string;
+  /**
    * UI label for reader toolImage.
    *
    * `Area`
@@ -3411,6 +3423,18 @@ export interface Messages {
    * `DOI detected`
    */
   importDoiBadge(): string;
+  /**
+   * Badge on an import line recognized as a PubMed ID.
+   *
+   * `PMID detected`
+   */
+  importPmidBadge(): string;
+  /**
+   * Note on an imported entry whose PDF could not be attached.
+   *
+   * `Imported, but the PDF was not attached: {reason}`
+   */
+  importAttachmentFailed(reason: string): string;
   /**
    * UI copy for importSelectionSummary.
    *
@@ -6730,6 +6754,18 @@ export interface Messages {
    */
   tagDeleteConfirm(name: string, count: number): string;
   /**
+   * Hint in the edit-tag dialog when the new name belongs to another tag.
+   *
+   * `A tag named “{name}” already exists. Saving moves all papers to it and removes this tag.`
+   */
+  tagMergeHint(name: string): string;
+  /**
+   * Button that merges a renamed tag into the existing tag of that name.
+   *
+   * `Merge tags`
+   */
+  tagMergeBtn(): string;
+  /**
    * Dialog title for reparenting a smart filter.
    *
    * `Move Smart Filter`
@@ -7450,6 +7486,30 @@ export interface Messages {
    */
   exportStyleLabel(): string;
   /**
+   * Button that adds a CSL citation style file.
+   *
+   * `Add style…`
+   */
+  exportStyleAddBtn(): string;
+  /**
+   * Button that removes the selected user-added citation style.
+   *
+   * `Remove style`
+   */
+  exportStyleRemoveBtn(): string;
+  /**
+   * Toast after adding a CSL citation style.
+   *
+   * `Added citation style: {name}`
+   */
+  exportStyleAddedToast(name: string): string;
+  /**
+   * Toast when the picked file is not a CSL style.
+   *
+   * `Choose a .csl style file.`
+   */
+  exportStyleNotCslToast(): string;
+  /**
    * Field label for choosing the citation formatting locale.
    *
    * `Locale`
@@ -7527,6 +7587,18 @@ export interface Messages {
    * `Citation style for formatted copy`
    */
   quickPasteStyleAria(): string;
+  /**
+   * Label of the citation key format selector in quick paste.
+   *
+   * `Format of the copied citation key`
+   */
+  quickPasteKeyFormatAria(): string;
+  /**
+   * Citation key format option: the bare key.
+   *
+   * `Key only`
+   */
+  quickPasteKeyPlain(): string;
   /**
    * Heading for the third-party licenses and attributions section in General Settings.
    *
@@ -11368,6 +11440,8 @@ const catalog = createCatalog<Messages>({
     "readerToolHighlight": [],
     "readerToolUnderline": [],
     "readerToolNote": [],
+    "readerCopyQuote": [],
+    "readerQuoteCopiedToast": [],
     "readerToolImage": [],
     "readerAnnotationsEmpty": [],
     "readerAnnotationsCount": ["n"],
@@ -11626,6 +11700,8 @@ const catalog = createCatalog<Messages>({
     "importPrivateZeroOutbound": [],
     "importArxivBadge": [],
     "importDoiBadge": [],
+    "importPmidBadge": [],
+    "importAttachmentFailed": ["reason"],
     "importSelectionSummary": ["selected", "priv"],
     "importConfirmCountBtn": ["count"],
     "importSubmittingLabel": [],
@@ -12179,6 +12255,8 @@ const catalog = createCatalog<Messages>({
     "tagNamePlaceholder": [],
     "tagColorLabel": [],
     "tagDeleteConfirm": ["name", "count"],
+    "tagMergeHint": ["name"],
+    "tagMergeBtn": [],
     "smartFilterMoveTitle": [],
     "smartFilterParentLabel": [],
     "smartFilterSaveFromSearch": [],
@@ -12299,6 +12377,10 @@ const catalog = createCatalog<Messages>({
     "exportScopeAll": [],
     "exportFormatLabel": [],
     "exportStyleLabel": [],
+    "exportStyleAddBtn": [],
+    "exportStyleRemoveBtn": [],
+    "exportStyleAddedToast": ["name"],
+    "exportStyleNotCslToast": [],
     "exportLocaleLabel": [],
     "exportLocaleDefault": [],
     "exportModeLabel": [],
@@ -12312,6 +12394,8 @@ const catalog = createCatalog<Messages>({
     "exportCopiedHtml": [],
     "exportCopiedFormat": ["format"],
     "quickPasteStyleAria": [],
+    "quickPasteKeyFormatAria": [],
+    "quickPasteKeyPlain": [],
     "settingsLicensesTitle": [],
     "aboutCslTitle": [],
     "cslLicenseAttribution": [],
@@ -13235,6 +13319,8 @@ const catalog = createCatalog<Messages>({
       "readerToolHighlight": "Highlight",
       "readerToolUnderline": "Underline",
       "readerToolNote": "Note",
+      "readerCopyQuote": "Copy quote with citation",
+      "readerQuoteCopiedToast": "Quote copied",
       "readerToolImage": "Area",
       "readerAnnotationsEmpty": "No annotations yet. Pick Highlight, Underline, Note, or Area above.",
       "readerAnnotationsCount": "{n, plural, =0 {No annotations} one {# annotation} other {# annotations}}",
@@ -13493,6 +13579,8 @@ const catalog = createCatalog<Messages>({
       "importPrivateZeroOutbound": "Private · zero outbound",
       "importArxivBadge": "arXiv link",
       "importDoiBadge": "DOI detected",
+      "importPmidBadge": "PMID detected",
+      "importAttachmentFailed": "Imported, but the PDF was not attached: {reason}",
       "importSelectionSummary": "Selected {selected} ({priv} private)",
       "importConfirmCountBtn": "{count, plural, one {Import # item} other {Import # items}}",
       "importSubmittingLabel": "Importing…",
@@ -14046,6 +14134,8 @@ const catalog = createCatalog<Messages>({
       "tagNamePlaceholder": "e.g. tabular",
       "tagColorLabel": "Color",
       "tagDeleteConfirm": "Delete tag \"{name}\" and detach it from {count, plural, one {# paper} other {# papers}}?",
+      "tagMergeHint": "A tag named “{name}” already exists. Saving moves all papers to it and removes this tag.",
+      "tagMergeBtn": "Merge tags",
       "smartFilterMoveTitle": "Move Smart Filter",
       "smartFilterParentLabel": "Parent Filter",
       "smartFilterSaveFromSearch": "Save as Filter",
@@ -14166,6 +14256,10 @@ const catalog = createCatalog<Messages>({
       "exportScopeAll": "Entire library",
       "exportFormatLabel": "Format",
       "exportStyleLabel": "Citation style",
+      "exportStyleAddBtn": "Add style…",
+      "exportStyleRemoveBtn": "Remove style",
+      "exportStyleAddedToast": "Added citation style: {name}",
+      "exportStyleNotCslToast": "Choose a .csl style file.",
       "exportLocaleLabel": "Locale",
       "exportLocaleDefault": "Style default",
       "exportModeLabel": "Output",
@@ -14179,6 +14273,8 @@ const catalog = createCatalog<Messages>({
       "exportCopiedHtml": "Copied formatted HTML",
       "exportCopiedFormat": "Copied {format}",
       "quickPasteStyleAria": "Citation style for formatted copy",
+      "quickPasteKeyFormatAria": "Format of the copied citation key",
+      "quickPasteKeyPlain": "Key only",
       "settingsLicensesTitle": "Licenses & Attribution",
       "aboutCslTitle": "Citation Style Language (CSL 1.0.2)",
       "cslLicenseAttribution": "Bundled CSL 1.0.2 styles and locales © Citation Style Language contributors, licensed under CC BY-SA 3.0.",
@@ -15101,6 +15197,8 @@ const catalog = createCatalog<Messages>({
       "readerToolHighlight": "Hervorheben",
       "readerToolUnderline": "Unterstreichen",
       "readerToolNote": "Notiz",
+      "readerCopyQuote": "Zitat mit Beleg kopieren",
+      "readerQuoteCopiedToast": "Zitat kopiert",
       "readerToolImage": "Bereich",
       "readerAnnotationsEmpty": "Noch keine Anmerkungen. Wählen Sie oben Hervorheben, Unterstreichen, Notiz oder Bereich.",
       "readerAnnotationsCount": "{n, plural, =0 {Keine Anmerkungen} one {# Anmerkung} other {# Anmerkungen}}",
@@ -15359,6 +15457,8 @@ const catalog = createCatalog<Messages>({
       "importPrivateZeroOutbound": "Privat · kein Ausgang",
       "importArxivBadge": "arXiv-Link",
       "importDoiBadge": "DOI erkannt",
+      "importPmidBadge": "PMID erkannt",
+      "importAttachmentFailed": "Importiert, aber das PDF wurde nicht angehängt: {reason}",
       "importSelectionSummary": "{selected} ausgewählt ({priv} privat)",
       "importConfirmCountBtn": "{count, plural, one {# Eintrag importieren} other {# Einträge importieren}}",
       "importSubmittingLabel": "Importiere…",
@@ -15912,6 +16012,8 @@ const catalog = createCatalog<Messages>({
       "tagNamePlaceholder": "z. B. tabular",
       "tagColorLabel": "Farbe",
       "tagDeleteConfirm": "Schlagwort \"{name}\" löschen und von {count, plural, one {# Eintrag} other {# Einträgen}} entfernen?",
+      "tagMergeHint": "Ein Schlagwort „{name}“ existiert bereits. Beim Speichern werden alle Paper dorthin verschoben und dieses Schlagwort entfernt.",
+      "tagMergeBtn": "Schlagwörter zusammenführen",
       "smartFilterMoveTitle": "Smarten Filter verschieben",
       "smartFilterParentLabel": "Übergeordneter Filter",
       "smartFilterSaveFromSearch": "Als Filter speichern",
@@ -16032,6 +16134,10 @@ const catalog = createCatalog<Messages>({
       "exportScopeAll": "Gesamte Bibliothek",
       "exportFormatLabel": "Format",
       "exportStyleLabel": "Zitierstil",
+      "exportStyleAddBtn": "Stil hinzufügen…",
+      "exportStyleRemoveBtn": "Stil entfernen",
+      "exportStyleAddedToast": "Zitierstil hinzugefügt: {name}",
+      "exportStyleNotCslToast": "Bitte eine .csl-Stildatei wählen.",
       "exportLocaleLabel": "Sprache",
       "exportLocaleDefault": "Stil-Standard",
       "exportModeLabel": "Ausgabe",
@@ -16045,6 +16151,8 @@ const catalog = createCatalog<Messages>({
       "exportCopiedHtml": "Formatiertes HTML kopiert",
       "exportCopiedFormat": "{format} kopiert",
       "quickPasteStyleAria": "Zitierstil für formatiertes Kopieren",
+      "quickPasteKeyFormatAria": "Format des kopierten Zitierschlüssels",
+      "quickPasteKeyPlain": "Nur Schlüssel",
       "settingsLicensesTitle": "Lizenzen & Namensnennung",
       "aboutCslTitle": "Zitierstilsprache (CSL 1.0.2)",
       "cslLicenseAttribution": "Enthaltene CSL-1.0.2-Zitierstile und Sprachdateien © CSL-Mitwirkende, lizenziert unter CC BY-SA 3.0.",
@@ -16967,6 +17075,8 @@ const catalog = createCatalog<Messages>({
       "readerToolHighlight": "ハイライト",
       "readerToolUnderline": "下線",
       "readerToolNote": "コメント",
+      "readerCopyQuote": "引用文を出典付きでコピー",
+      "readerQuoteCopiedToast": "引用文をコピーしました",
       "readerToolImage": "領域選択",
       "readerAnnotationsEmpty": "注釈はまだありません。上のハイライト・下線・コメント・領域選択ツールから追加できます。",
       "readerAnnotationsCount": "{n, plural, =0 {注釈なし} other {全 # 件の注釈}}",
@@ -17225,6 +17335,8 @@ const catalog = createCatalog<Messages>({
       "importPrivateZeroOutbound": "非公開 · 外部通信なし",
       "importArxivBadge": "arXiv リンク",
       "importDoiBadge": "DOI 検出",
+      "importPmidBadge": "PMID 検出",
+      "importAttachmentFailed": "追加しましたが、PDF を添付できませんでした：{reason}",
       "importSelectionSummary": "{selected} 件選択中（非公開 {priv} 件）",
       "importConfirmCountBtn": "{count, plural, other {# 件をインポート}}",
       "importSubmittingLabel": "インポート中…",
@@ -17778,6 +17890,8 @@ const catalog = createCatalog<Messages>({
       "tagNamePlaceholder": "例：tabular",
       "tagColorLabel": "色",
       "tagDeleteConfirm": "タグ「{name}」を削除し、{count, plural, other {# 件の論文}}から外しますか？",
+      "tagMergeHint": "「{name}」というタグは既にあります。保存すると、論文はすべてそのタグに移り、このタグは削除されます。",
+      "tagMergeBtn": "タグを統合",
       "smartFilterMoveTitle": "スマートフィルタを移動",
       "smartFilterParentLabel": "親フィルタ",
       "smartFilterSaveFromSearch": "フィルタとして保存",
@@ -17898,6 +18012,10 @@ const catalog = createCatalog<Messages>({
       "exportScopeAll": "ライブラリ全体",
       "exportFormatLabel": "形式",
       "exportStyleLabel": "引用スタイル",
+      "exportStyleAddBtn": "スタイルを追加…",
+      "exportStyleRemoveBtn": "スタイルを削除",
+      "exportStyleAddedToast": "引用スタイルを追加しました：{name}",
+      "exportStyleNotCslToast": ".csl スタイルファイルを選択してください。",
       "exportLocaleLabel": "ロケール",
       "exportLocaleDefault": "スタイルの既定",
       "exportModeLabel": "出力形式",
@@ -17911,6 +18029,8 @@ const catalog = createCatalog<Messages>({
       "exportCopiedHtml": "整形済み HTML をコピーしました",
       "exportCopiedFormat": "{format} をコピーしました",
       "quickPasteStyleAria": "整形済みコピー用の引用スタイル",
+      "quickPasteKeyFormatAria": "コピーする引用キーの形式",
+      "quickPasteKeyPlain": "キーのみ",
       "settingsLicensesTitle": "ライセンスと謝辞",
       "aboutCslTitle": "引用スタイル言語（CSL 1.0.2）",
       "cslLicenseAttribution": "同梱の CSL 1.0.2 引用スタイルおよびロケールデータ © CSL 貢献者（CC BY-SA 3.0 ライセンス）。",
@@ -18833,6 +18953,8 @@ const catalog = createCatalog<Messages>({
       "readerToolHighlight": "高亮",
       "readerToolUnderline": "下划线",
       "readerToolNote": "批注",
+      "readerCopyQuote": "复制摘录及引用",
+      "readerQuoteCopiedToast": "已复制摘录",
       "readerToolImage": "框选区域",
       "readerAnnotationsEmpty": "暂无标注。切换上方高亮、下划线、批注或框选工具开始标注。",
       "readerAnnotationsCount": "{n, plural, other {共 # 条标注}}",
@@ -19091,6 +19213,8 @@ const catalog = createCatalog<Messages>({
       "importPrivateZeroOutbound": "私密 · 零外发",
       "importArxivBadge": "arXiv 链接",
       "importDoiBadge": "已识别 DOI",
+      "importPmidBadge": "已识别 PMID",
+      "importAttachmentFailed": "已导入，但 PDF 未能附加：{reason}",
       "importSelectionSummary": "已选 {selected} 项（{priv} 项私密）",
       "importConfirmCountBtn": "{count, plural, other {导入 # 项}}",
       "importSubmittingLabel": "正在导入…",
@@ -19644,6 +19768,8 @@ const catalog = createCatalog<Messages>({
       "tagNamePlaceholder": "例如：表格学习",
       "tagColorLabel": "颜色",
       "tagDeleteConfirm": "确认删除标签“{name}”？将从 {count, plural, other {# 篇论文}} 上移除。",
+      "tagMergeHint": "已有名为“{name}”的标签。保存后，论文会全部归入该标签，当前标签会被移除。",
+      "tagMergeBtn": "合并标签",
       "smartFilterMoveTitle": "移动智能过滤器",
       "smartFilterParentLabel": "上级过滤器",
       "smartFilterSaveFromSearch": "存为过滤器",
@@ -19764,6 +19890,10 @@ const catalog = createCatalog<Messages>({
       "exportScopeAll": "全部文献",
       "exportFormatLabel": "格式",
       "exportStyleLabel": "引用样式",
+      "exportStyleAddBtn": "添加样式…",
+      "exportStyleRemoveBtn": "移除样式",
+      "exportStyleAddedToast": "已添加引用样式：{name}",
+      "exportStyleNotCslToast": "请选择 .csl 样式文件。",
       "exportLocaleLabel": "语言区域",
       "exportLocaleDefault": "样式默认",
       "exportModeLabel": "形式",
@@ -19777,6 +19907,8 @@ const catalog = createCatalog<Messages>({
       "exportCopiedHtml": "已复制格式化 HTML",
       "exportCopiedFormat": "已复制 {format}",
       "quickPasteStyleAria": "格式化复制所用引用样式",
+      "quickPasteKeyFormatAria": "复制引用键的格式",
+      "quickPasteKeyPlain": "仅引用键",
       "settingsLicensesTitle": "许可证与归属声明",
       "aboutCslTitle": "引文样式语言（CSL 1.0.2）",
       "cslLicenseAttribution": "内置 CSL 1.0.2 引用样式与本地化数据 © CSL 贡献者，遵循 CC BY-SA 3.0 协议。",
@@ -20699,6 +20831,8 @@ const catalog = createCatalog<Messages>({
       "readerToolHighlight": "螢光筆",
       "readerToolUnderline": "底線",
       "readerToolNote": "註記",
+      "readerCopyQuote": "複製摘錄及引用",
+      "readerQuoteCopiedToast": "已複製摘錄",
       "readerToolImage": "區域",
       "readerAnnotationsEmpty": "尚無標註。請選擇上方螢光筆、底線、註記或區域工具開始標註。",
       "readerAnnotationsCount": "{n, plural, =0 {無標註} other {共 # 條標註}}",
@@ -20957,6 +21091,8 @@ const catalog = createCatalog<Messages>({
       "importPrivateZeroOutbound": "私密 · 零外傳",
       "importArxivBadge": "arXiv 連結",
       "importDoiBadge": "已識別 DOI",
+      "importPmidBadge": "已識別 PMID",
+      "importAttachmentFailed": "已匯入，但 PDF 未能附加：{reason}",
       "importSelectionSummary": "已選 {selected} 項（{priv} 項私密）",
       "importConfirmCountBtn": "{count, plural, other {匯入 # 項}}",
       "importSubmittingLabel": "匯入中…",
@@ -21510,6 +21646,8 @@ const catalog = createCatalog<Messages>({
       "tagNamePlaceholder": "例如：表格學習",
       "tagColorLabel": "顏色",
       "tagDeleteConfirm": "確定刪除標籤「{name}」？將從 {count, plural, other {# 篇文獻}} 上移除。",
+      "tagMergeHint": "已有名為「{name}」的標籤。儲存後，論文會全部歸入該標籤，目前的標籤會被移除。",
+      "tagMergeBtn": "合併標籤",
       "smartFilterMoveTitle": "移動智慧篩選器",
       "smartFilterParentLabel": "上層篩選器",
       "smartFilterSaveFromSearch": "存為篩選器",
@@ -21630,6 +21768,10 @@ const catalog = createCatalog<Messages>({
       "exportScopeAll": "全部文獻",
       "exportFormatLabel": "格式",
       "exportStyleLabel": "引用樣式",
+      "exportStyleAddBtn": "新增樣式…",
+      "exportStyleRemoveBtn": "移除樣式",
+      "exportStyleAddedToast": "已新增引用樣式：{name}",
+      "exportStyleNotCslToast": "請選擇 .csl 樣式檔。",
       "exportLocaleLabel": "語言區域",
       "exportLocaleDefault": "樣式預設",
       "exportModeLabel": "形式",
@@ -21643,6 +21785,8 @@ const catalog = createCatalog<Messages>({
       "exportCopiedHtml": "已複製格式化 HTML",
       "exportCopiedFormat": "已複製 {format}",
       "quickPasteStyleAria": "格式化複製所用引用樣式",
+      "quickPasteKeyFormatAria": "複製引用鍵的格式",
+      "quickPasteKeyPlain": "僅引用鍵",
       "settingsLicensesTitle": "授權條款與歸屬聲明",
       "aboutCslTitle": "引文樣式語言（CSL 1.0.2）",
       "cslLicenseAttribution": "內建 CSL 1.0.2 引用樣式與在地化資料 © CSL 貢獻者，採用 CC BY-SA 3.0 授權。",

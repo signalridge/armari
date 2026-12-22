@@ -14,6 +14,7 @@ import {
   semanticColorLabel,
   updateAnnotation,
 } from "./annotationsState";
+import { copyQuote } from "./copyQuote";
 import { readerStore } from "./readerState";
 import {
   copyDataUrlImage,
@@ -136,7 +137,16 @@ export function renderAnnotationPopover(
               : nothing;
           })()
         : ann.text
-          ? html`<blockquote class="reader-ann-quote" data-paper-content>${ann.text}</blockquote>`
+          ? html`<blockquote class="reader-ann-quote" data-paper-content>${ann.text}</blockquote>
+              <div class="reader-ann-image-actions">
+                ${button({
+                  label: m.readerCopyQuote(),
+                  iconName: "copy",
+                  size: "sm",
+                  variant: "secondary",
+                  onClick: () => void copyQuote(ann.text, ann.pageIndex),
+                })}
+              </div>`
           : nothing}
 
       <div class="reader-swatch-row" role="group" aria-label=${m.readerSemanticAria()}>

@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { useMessages } from "../../../i18n/i18n";
 import { pdfRectToViewport } from "../engine";
 import type { NormalizedRect, PageLink } from "../engine/types";
+import { copyQuote } from "./copyQuote";
 import { readerIcon } from "./icons";
 import { navigateWithHistory, requestOpenExternalLink } from "./readerState";
 
@@ -55,8 +56,8 @@ export function renderSelectionBar(
   onAnnotate: (type: "highlight" | "underline" | "note") => void,
 ): TemplateResult {
   const { m } = useMessages();
-  const action = (type: "highlight" | "underline" | "note", icon: Parameters<typeof readerIcon>[0], label: string) => html`
-    <button type="button" class="reader-tool-btn" aria-label=${label} title=${label} @click=${() => onAnnotate(type)}>
+  const action = (onClick: () => void, icon: Parameters<typeof readerIcon>[0], label: string) => html`
+    <button type="button" class="reader-tool-btn" aria-label=${label} title=${label} @click=${onClick}>
       ${readerIcon(icon, 14)}
     </button>
   `;
@@ -67,9 +68,10 @@ export function renderSelectionBar(
       @pointerdown=${(ev: Event) => ev.stopPropagation()}
       @pointerup=${(ev: Event) => ev.stopPropagation()}
     >
-      ${action("highlight", "highlighter", m.readerToolHighlight())}
-      ${action("underline", "underline", m.readerToolUnderline())}
-      ${action("note", "message-square-plus", m.readerToolNote())}
+      ${action(() => onAnnotate("highlight"), "highlighter", m.readerToolHighlight())}
+      ${action(() => onAnnotate("underline"), "underline", m.readerToolUnderline())}
+      ${action(() => onAnnotate("note"), "message-square-plus", m.readerToolNote())}
+      ${action(() => void copyQuote(draft.text, draft.pageNumber - 1), "copy", m.readerCopyQuote())}
     </div>
   `;
 }
