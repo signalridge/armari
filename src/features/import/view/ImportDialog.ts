@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import "./importDialog.css";
 import { formatOpError, getOpClient } from "../../../api/client";
 import { isDesktopHost, pickLocalFilesHost } from "../../../api/host";
-import type { CreatorInput } from "../../../api/ops.gen";
+import type { CreatorInput, ImportItemView } from "../../../api/ops.gen";
 import { appStore, closeImportDialog, navigate, showToast, showOpError } from "../../../shell/app";
 import { loadLibrary } from "../../library/state";
 import { settingsStore } from "../../settings/state";
@@ -24,7 +24,7 @@ import {
 export interface StagedImportItem {
   id: string;
   label: string;
-  kind: "pdf" | "doi" | "arxiv" | "bibtex" | "ris" | "csljson" | "url";
+  kind: "pdf" | "doi" | "arxiv" | "pmid" | "bibtex" | "ris" | "endnote" | "csljson" | "url";
   detectedId?: string;
   url?: string;
   cslCount?: number;
@@ -34,12 +34,15 @@ export interface StagedImportItem {
   isPrivate: boolean;
   outcome?: "imported" | "duplicate" | "failed";
   error?: string;
+  /** The entry was imported, but something about it needs attention. */
+  warning?: string;
 }
 
 export type AttachmentImportPolicy = "managed" | "linked" | "move";
 
 const DOI_RE = /\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/;
 const ARXIV_RE = /(?:arxiv\.org\/(?:abs|pdf)\/|arXiv:)(\d{4}\.\d{4,5}(?:v\d+)?)/i;
+const PMID_RE = /^(?:https?:\/\/(?:www\.)?pubmed\.ncbi\.nlm\.nih\.gov\/|pmid\s*:\s*)([1-9]\d{0,11})\/?$/i;
 const HTTP_URL_RE = /^https?:\/\/\S+$/i;
 
 export interface ManualUrlFallbackDraft {
@@ -106,6 +109,18 @@ export function parseStagedInput(raw: string): StagedImportItem[] {
     }
   }
 
+  if (/^%0\s+\S/m.test(trimmed)) {
+    return [
+      {
+        id: `imp-${seqCounter++}`,
+        label: "EndNote",
+        kind: "endnote",
+        rawContent: trimmed,
+        selected: true,
+        isPrivate: false,
+      },
+    ];
+  }
   if (trimmed.includes("@") && trimmed.includes("{")) {
     return [
       {
@@ -148,6 +163,17 @@ export function parseStagedInput(raw: string): StagedImportItem[] {
         isPrivate: false,
       };
     }
+    const pmid = PMID_RE.exec(line);
+    if (pmid?.[1]) {
+      return {
+        id: `imp-${seqCounter++}`,
+        label: line,
+        kind: "pmid",
+        detectedId: `PMID:${pmid[1]}`,
+        selected: true,
+        isPrivate: false,
+      };
+    }
     const doi = DOI_RE.exec(line);
     if (doi?.[1]) {
       return {
@@ -179,6 +205,11 @@ export function parseStagedInput(raw: string): StagedImportItem[] {
       isPrivate: false,
     };
   });
+}
+
+/** Why a PDF named by an imported entry could not be attached, if any. */
+function attachmentWarning(items: ImportItemView[]): string | undefined {
+  return items.find((x) => x.attachmentError)?.attachmentError;
 }
 
 function parseManualAuthors(raw: string): CreatorInput[] {
@@ -252,6 +283,7 @@ export async function submitStagedImports(
             }
             continue;
           }
+          target.warning = attachmentWarning(matches);
           const errItem = matches.find((x) => Boolean(x.error) || x.outcome === "failed");
           if (errItem) {
             target.outcome = "failed";
@@ -279,7 +311,7 @@ export async function submitStagedImports(
 
   for (const it of items) {
     const itemPrivate = it.isPrivate || folderDefaultPrivate;
-    if (it.kind === "doi" || it.kind === "arxiv") {
+    if (it.kind === "doi" || it.kind === "arxiv" || it.kind === "pmid") {
       const identifier = it.detectedId || it.label;
       try {
         const res = await client.import.identifier({
@@ -303,7 +335,7 @@ export async function submitStagedImports(
         it.outcome = "failed";
         it.error = msg;
       }
-    } else if (it.kind === "bibtex" || it.kind === "ris" || it.kind === "csljson") {
+    } else if (it.kind === "bibtex" || it.kind === "ris" || it.kind === "endnote" || it.kind === "csljson") {
       try {
         const res = await client.import.bibliography({
           content: it.rawContent ?? "",
@@ -314,6 +346,7 @@ export async function submitStagedImports(
         imported += res.imported ?? 0;
         duplicates += res.duplicates ?? 0;
         failed += res.failed ?? 0;
+        it.warning = attachmentWarning(res.items ?? []);
         if ((res.failed ?? 0) > 0) {
           it.outcome = "failed";
           it.error = res.items?.find((x) => x.error)?.error;
@@ -667,6 +700,9 @@ export function renderImportDialog(onRefresh: () => void): TemplateResult | type
                       ${item.error ? html`<span class="dlg-error">${item.error}</span>` : nothing}
                     </div>`
                   : nothing}
+                ${item.warning
+                  ? html`<div class="dlg-note" role="status">${m.importAttachmentFailed(item.warning)}</div>`
+                  : nothing}
               </div>
 
               <div>
@@ -684,7 +720,12 @@ export function renderImportDialog(onRefresh: () => void): TemplateResult | type
                             ? badge({ label: "URL", tone: "accent" })
                             : item.detectedId
                               ? badge({
-                                  label: item.kind === "arxiv" ? m.importArxivBadge() : m.importDoiBadge(),
+                                  label:
+                                    item.kind === "arxiv"
+                                      ? m.importArxivBadge()
+                                      : item.kind === "pmid"
+                                        ? m.importPmidBadge()
+                                        : m.importDoiBadge(),
                                   tone: "ok",
                                 })
                               : badge({ label: item.kind.toUpperCase(), tone: "accent" })}
@@ -849,7 +890,7 @@ export function renderImportDialog(onRefresh: () => void): TemplateResult | type
             onRefresh();
             return;
           }
-          if (summary.failed === 0 && summary.errors.length === 0) {
+          if (summary.failed === 0 && summary.errors.length === 0 && !selectedItems.some((i) => i.warning)) {
             resetAndClose();
           } else {
             importDraft.submitting = false;

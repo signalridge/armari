@@ -22,6 +22,7 @@ import {
   toggleCollectionExpanded,
   toggleSmartFilterExpanded,
   updateSmartFilterDef,
+  findTagNamed,
   updateTagDef,
 } from "./library";
 
@@ -149,6 +150,15 @@ describe("library organize", () => {
     libraryStore.update((s) => ({ ...s, selection: { kind: "tag", tagName: "vision" } }));
     expect(await updateTagDef({ id: "t1", oldName: "vision", expectedRevision: 1, name: "cv" })).toBe(true);
     expect(libraryStore.get().selection).toEqual({ kind: "tag", tagName: "cv" });
+    libraryStore.update((s) => ({
+      ...s,
+      tags: [
+        { id: "t1", name: "cv", color: "", count: 1, revision: 2 },
+        { id: "t2", name: "Vision", color: "", count: 4, revision: 1 },
+      ],
+    }));
+    expect(findTagNamed(" vision ", "t1")?.id).toBe("t2");
+    expect(findTagNamed("CV", "t1")).toBeUndefined();
     const tagPrev = await previewDeleteTagDef("t1");
     expect(tagPrev).toEqual({ planToken: "tok-tag-del", affectedPapers: 3 });
     expect(await deleteTagDef("t1", "cv", tagPrev?.planToken)).toBe(true);

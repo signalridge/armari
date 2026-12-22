@@ -1,12 +1,16 @@
 import { html, nothing, type TemplateResult } from "lit-html";
 import "./exportDialog.css";
+import { isDesktopHost, pickLocalFilesHost } from "../../../api/host";
+import { appStore, showToast } from "../../../shell/app";
 import {
+  addExportStyle,
   closeExportDialog,
   copyExportHtml,
   copyExportText,
   downloadExportOutput,
   exportStore,
   refreshExportPreview,
+  removeExportStyle,
   setExportBibFormat,
   setExportCSLLocale,
   setExportCSLMode,
@@ -278,6 +282,29 @@ export function renderExportDialog(): TemplateResult | typeof nothing {
                 options: st.styles.map((s) => ({ value: s.id, label: s.title })),
                 onChange: (next) => setExportCSLStyle(next),
               })}
+              ${appStore.get().canExposePaths && isDesktopHost()
+                ? html`<div class="dlg-inline">
+                    ${button({
+                      label: m.exportStyleAddBtn(),
+                      size: "xs",
+                      variant: "ghost",
+                      onClick: async () => {
+                        const path = (await pickLocalFilesHost())[0];
+                        if (!path) return;
+                        if (/\.csl$/i.test(path)) await addExportStyle(path);
+                        else showToast(m.exportStyleNotCslToast(), "warn");
+                      },
+                    })}
+                    ${st.styles.some((s) => s.id === st.cslStyle && s.userAdded)
+                      ? button({
+                          label: m.exportStyleRemoveBtn(),
+                          size: "xs",
+                          variant: "ghost",
+                          onClick: () => void removeExportStyle(st.cslStyle),
+                        })
+                      : nothing}
+                  </div>`
+                : nothing}
             </div>
             <div class="dlg-slot">
               <span class="dlg-label">${m.exportLocaleLabel()}</span>

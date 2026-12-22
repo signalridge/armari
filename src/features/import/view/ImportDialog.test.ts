@@ -185,4 +185,34 @@ describe("ImportDialog UI v2 polish", () => {
 
     resetOpClient();
   });
+
+  test("PMID lines and EndNote text are recognized, and a PDF that was not attached is reported", async () => {
+    const parsed = parseStagedInput("PMID: 31452104\nhttps://pubmed.ncbi.nlm.nih.gov/31452104/\n31452104.pdf");
+    expect(parsed.map((i) => [i.kind, i.detectedId])).toEqual([
+      ["pmid", "PMID:31452104"],
+      ["pmid", "PMID:31452104"],
+      ["pdf", undefined],
+    ]);
+
+    const formats: Array<string | undefined> = [];
+    setOpClientForTests({
+      import: {
+        bibliography: async (input: { format?: string }) => {
+          formats.push(input.format);
+          return {
+            items: [{ source: "x", outcome: "imported", paperId: "p1", attachmentError: "file not found" }],
+            imported: 1,
+            duplicates: 0,
+            failed: 0,
+          };
+        },
+      },
+    } as unknown as OpClient);
+    const endnote = parseStagedInput("%0 Journal Article\n%T A title with {braces}\n%A Smith, J @ X");
+    const res = await submitStagedImports(endnote, "managed");
+    expect(formats).toEqual(["endnote"]);
+    expect(res).toMatchObject({ imported: 1, failed: 0 });
+    expect(endnote[0]).toMatchObject({ outcome: "imported", warning: "file not found" });
+    resetOpClient();
+  });
 });

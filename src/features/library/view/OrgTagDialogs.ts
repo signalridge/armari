@@ -1,5 +1,5 @@
-import { html, type TemplateResult } from "lit-html";
-import { createTagDef, updateTagDef } from "../state/library";
+import { html, nothing, type TemplateResult } from "lit-html";
+import { createTagDef, findTagNamed, updateTagDef } from "../state/library";
 import { button, textInput } from "../../../ui/controls";
 import { openDialogFocus } from "../../../ui/dialog";
 import { useMessages } from "../../../i18n/i18n";
@@ -72,6 +72,7 @@ export function renderTagDialog(dlg: TagDialogState): LibraryOrgDialogContent {
   const { m } = useMessages();
   const isCreate = dlg.kind === "tagCreate";
   const title = isCreate ? m.tagCreateTitle() : m.tagEditTitle();
+  const mergeTarget = dlg.kind === "tagEdit" ? findTagNamed(dlg.name, dlg.id) : undefined;
   const submit = async () => {
     if (!dlg.name.trim() || dlg.busy) return;
     setLibraryOrgDialog({ ...dlg, busy: true });
@@ -81,7 +82,8 @@ export function renderTagDialog(dlg: TagDialogState): LibraryOrgDialogContent {
           id: dlg.id,
           oldName: dlg.oldName,
           expectedRevision: dlg.expectedRevision,
-          name: dlg.name,
+          name: mergeTarget?.name ?? dlg.name,
+          merge: Boolean(mergeTarget),
           color: dlg.color,
         });
     if (ok) {
@@ -113,6 +115,7 @@ export function renderTagDialog(dlg: TagDialogState): LibraryOrgDialogContent {
           }
         },
       })}
+      ${mergeTarget ? html`<div class="dlg-note" role="status">${m.tagMergeHint(mergeTarget.name)}</div>` : nothing}
     </div>
     <div class="dlg-slot">
       <span class="dlg-label">${m.tagColorLabel()}</span>
@@ -128,7 +131,7 @@ export function renderTagDialog(dlg: TagDialogState): LibraryOrgDialogContent {
     <span class="grow"></span>
     ${button({ label: m.settingsCancel(), disabled: dlg.busy, onClick: () => closeLibraryOrgDialog() })}
     ${button({
-      label: m.settingsSaveBtn(),
+      label: mergeTarget ? m.tagMergeBtn() : m.settingsSaveBtn(),
       variant: "primary",
       disabled: dlg.busy || !dlg.name.trim(),
       onClick: () => void submit(),

@@ -1452,6 +1452,14 @@
   "@readerToolNote": {
     "description": "UI label for reader toolNote."
   },
+  "readerCopyQuote": "Copy quote with citation",
+  "@readerCopyQuote": {
+    "description": "Button that copies the selected text with its citation key and page."
+  },
+  "readerQuoteCopiedToast": "Quote copied",
+  "@readerQuoteCopiedToast": {
+    "description": "Toast after copying a quote with its citation."
+  },
   "readerToolImage": "Area",
   "@readerToolImage": {
     "description": "UI label for reader toolImage."
@@ -2642,6 +2650,19 @@
   "importDoiBadge": "DOI detected",
   "@importDoiBadge": {
     "description": "UI copy for importDoiBadge."
+  },
+  "importPmidBadge": "PMID detected",
+  "@importPmidBadge": {
+    "description": "Badge on an import line recognized as a PubMed ID."
+  },
+  "importAttachmentFailed": "Imported, but the PDF was not attached: {reason}",
+  "@importAttachmentFailed": {
+    "description": "Note on an imported entry whose PDF could not be attached.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "importSelectionSummary": "Selected {selected} ({priv} private)",
   "@importSelectionSummary": {
@@ -5156,6 +5177,19 @@
       }
     }
   },
+  "tagMergeHint": "A tag named “{name}” already exists. Saving moves all papers to it and removes this tag.",
+  "@tagMergeHint": {
+    "description": "Hint in the edit-tag dialog when the new name belongs to another tag.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tagMergeBtn": "Merge tags",
+  "@tagMergeBtn": {
+    "description": "Button that merges a renamed tag into the existing tag of that name."
+  },
   "smartFilterMoveTitle": "Move Smart Filter",
   "@smartFilterMoveTitle": {
     "description": "Dialog title for reparenting a smart filter."
@@ -5725,6 +5759,27 @@
   "@exportStyleLabel": {
     "description": "Field label for choosing a bundled CSL style."
   },
+  "exportStyleAddBtn": "Add style…",
+  "@exportStyleAddBtn": {
+    "description": "Button that adds a CSL citation style file."
+  },
+  "exportStyleRemoveBtn": "Remove style",
+  "@exportStyleRemoveBtn": {
+    "description": "Button that removes the selected user-added citation style."
+  },
+  "exportStyleAddedToast": "Added citation style: {name}",
+  "@exportStyleAddedToast": {
+    "description": "Toast after adding a CSL citation style.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportStyleNotCslToast": "Choose a .csl style file.",
+  "@exportStyleNotCslToast": {
+    "description": "Toast when the picked file is not a CSL style."
+  },
   "exportLocaleLabel": "Locale",
   "@exportLocaleLabel": {
     "description": "Field label for choosing the citation formatting locale."
@@ -5786,6 +5841,14 @@
   "quickPasteStyleAria": "Citation style for formatted copy",
   "@quickPasteStyleAria": {
     "description": "Accessible label for the CSL style picker in Quick Paste."
+  },
+  "quickPasteKeyFormatAria": "Format of the copied citation key",
+  "@quickPasteKeyFormatAria": {
+    "description": "Label of the citation key format selector in quick paste."
+  },
+  "quickPasteKeyPlain": "Key only",
+  "@quickPasteKeyPlain": {
+    "description": "Citation key format option: the bare key."
   },
   "settingsLicensesTitle": "Licenses & Attribution",
   "@settingsLicensesTitle": {

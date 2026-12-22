@@ -9,9 +9,11 @@ import {
   quickPasteStore,
   searchQuickPaste,
   setQuickPasteFormatStyle,
+  setQuickPasteKeyFormat,
   setQuickPasteQuery,
   type QuickPasteCopyMode,
 } from "../state/quickPaste";
+import { CITATION_KEY_FORMATS, formatCitationKey } from "../state/keyFormat";
 import { badge, keycap } from "../../../ui/badge";
 import { button } from "../../../ui/controls";
 import { dialog } from "../../../ui/dialog";
@@ -215,6 +217,17 @@ function renderQuickPasteFooter(): TemplateResult {
   return html`<div class="pal-foot">
     <span>${qp.feedback || m.quickPasteShortcutTip()}</span>
     <span class="grow"></span>
+    ${select({
+      size: "xs",
+      className: "qp-style-select",
+      ariaLabel: m.quickPasteKeyFormatAria(),
+      value: qp.keyFormat,
+      options: CITATION_KEY_FORMATS.map((f) => ({
+        value: f,
+        label: f === "plain" ? m.quickPasteKeyPlain() : formatCitationKey("key", f),
+      })),
+      onChange: (next) => setQuickPasteKeyFormat(next),
+    })}
     ${select({
       size: "xs",
       className: "qp-style-select",

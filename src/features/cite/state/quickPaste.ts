@@ -6,6 +6,7 @@ import { getActiveMessages } from "../../../i18n/localeState";
 import { copyToClipboard } from "../../../ui/platform";
 import { closeQuickPasteModal, showOpError, showToast } from "../../../shell/app";
 import { createStore } from "../../../ui/store";
+import { formatCitationKey, readStoredKeyFormat, writeStoredKeyFormat, type CitationKeyFormat } from "./keyFormat";
 
 export type QuickPasteCopyMode = "key" | "bibtex" | "formatted";
 
@@ -87,6 +88,7 @@ export interface QuickPasteState {
   detectedIdentifier: QuickPasteDetectedIdentifier | null;
   copyingMode: QuickPasteCopyMode | null;
   feedback: string | null;
+  keyFormat: CitationKeyFormat;
   formatStyle: string;
   formatLocale: string;
   availableStyles: CitationStyleView[];
@@ -101,6 +103,7 @@ export const quickPasteStore = createStore<QuickPasteState>({
   detectedIdentifier: null,
   copyingMode: null,
   feedback: null,
+  keyFormat: readStoredKeyFormat(),
   formatStyle: readStoredCSLStyle(),
   formatLocale: "",
   availableStyles: DEFAULT_CSL_STYLES,
@@ -128,6 +131,16 @@ export function setQuickPasteFormatStyle(style: string): void {
   const clean = style.trim() || "apa";
   writeStoredCSLStyle(clean);
   quickPasteStore.update((s) => ({ ...s, formatStyle: clean }));
+}
+
+export function setQuickPasteKeyFormat(keyFormat: CitationKeyFormat): void {
+  writeStoredKeyFormat(keyFormat);
+  quickPasteStore.update((s) => ({ ...s, keyFormat }));
+}
+
+/** Makes every style list read the catalog again after a style was added or removed. */
+export function setQuickPasteStyles(availableStyles: CitationStyleView[]): void {
+  quickPasteStore.update((s) => ({ ...s, availableStyles }));
 }
 
 let searchSeq = 0;
@@ -179,6 +192,7 @@ function fromPaperSummary(p: PaperSummaryView): QuickPasteItem {
 
 export function resetQuickPasteState(): void {
   searchSeq += 1;
+  stylesLoaded = false; // Styles may be added in the main window while this one stays loaded.
   quickPasteStore.update((s) => ({
     ...s,
     query: "",
@@ -189,6 +203,7 @@ export function resetQuickPasteState(): void {
     detectedIdentifier: null,
     copyingMode: null,
     feedback: null,
+    keyFormat: readStoredKeyFormat(),
     formatStyle: readStoredCSLStyle(),
   }));
 }
@@ -411,8 +426,8 @@ export async function copyQuickPasteItem(
         showToast(m.quickPasteNoKey(), "warn");
         return false;
       }
-      text = key;
-      toastMsg = m.quickPasteCopiedKey(key);
+      text = formatCitationKey(key, quickPasteStore.get().keyFormat);
+      toastMsg = m.quickPasteCopiedKey(text);
     } else if (mode === "bibtex") {
       const exp = await client.citation.export({ scope: { ids: [item.paperId] }, format: "bibtex" });
       text = exp.text.trim();

@@ -5,6 +5,7 @@ import { showToast, showOpError } from "../../../shell/app";
 import { loadLibrary, loadPaperDetail } from "./loading";
 import { setSelection } from "./selection";
 import { libraryStore } from "./store";
+import type { SidebarTagSummary } from "./types";
 import { combineQueryParts, getDescendantIds, resolveSmartFilterInheritedInfo } from "./tree";
 
 export async function applyTagsToPapers(
@@ -196,12 +197,20 @@ export async function createTagDef(params: { name: string; color?: string }): Pr
   }
 }
 
+/** The other tag that already uses `name`; tag names ignore case. */
+export function findTagNamed(name: string, exceptId: string): SidebarTagSummary | undefined {
+  const wanted = name.trim().toLowerCase();
+  return libraryStore.get().tags.find((t) => t.id !== exceptId && t.name.toLowerCase() === wanted);
+}
+
 export async function updateTagDef(params: {
   id: string;
   oldName: string;
   expectedRevision: number;
   name: string;
   color?: string;
+  /** Move all papers to the tag that already has `name` and drop this one. */
+  merge?: boolean;
 }): Promise<boolean> {
   const name = params.name.trim();
   if (!params.id || !name) return false;
@@ -210,7 +219,8 @@ export async function updateTagDef(params: {
       id: params.id,
       expectedRevision: params.expectedRevision,
       name,
-      color: params.color?.trim() ? params.color.trim() : null,
+      // A merge keeps the color of the tag that stays.
+      ...(params.merge ? { merge: true } : { color: params.color?.trim() ? params.color.trim() : null }),
     });
     const curSel = libraryStore.get().selection;
     if (curSel.kind === "tag" && curSel.tagName === params.oldName && name !== params.oldName) {

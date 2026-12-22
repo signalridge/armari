@@ -5017,6 +5017,38 @@ func (msgs Messages) ReaderToolNote() string {
 	return Catalog.Format(msgs.locale, "readerToolNote", nil)
 }
 
+// ReaderCopyQuote says "Copy quote with citation"
+// in the language the app shows.
+//
+// Button that copies the selected text with its citation key and page.
+func ReaderCopyQuote() string {
+	return Catalog.Say("readerCopyQuote", nil)
+}
+
+// ReaderCopyQuote says "Copy quote with citation"
+// in the language of msgs.
+//
+// Button that copies the selected text with its citation key and page.
+func (msgs Messages) ReaderCopyQuote() string {
+	return Catalog.Format(msgs.locale, "readerCopyQuote", nil)
+}
+
+// ReaderQuoteCopiedToast says "Quote copied"
+// in the language the app shows.
+//
+// Toast after copying a quote with its citation.
+func ReaderQuoteCopiedToast() string {
+	return Catalog.Say("readerQuoteCopiedToast", nil)
+}
+
+// ReaderQuoteCopiedToast says "Quote copied"
+// in the language of msgs.
+//
+// Toast after copying a quote with its citation.
+func (msgs Messages) ReaderQuoteCopiedToast() string {
+	return Catalog.Format(msgs.locale, "readerQuoteCopiedToast", nil)
+}
+
 // ReaderToolImage says "Area"
 // in the language the app shows.
 //
@@ -9169,6 +9201,38 @@ func ImportDoiBadge() string {
 // UI copy for importDoiBadge.
 func (msgs Messages) ImportDoiBadge() string {
 	return Catalog.Format(msgs.locale, "importDoiBadge", nil)
+}
+
+// ImportPmidBadge says "PMID detected"
+// in the language the app shows.
+//
+// Badge on an import line recognized as a PubMed ID.
+func ImportPmidBadge() string {
+	return Catalog.Say("importPmidBadge", nil)
+}
+
+// ImportPmidBadge says "PMID detected"
+// in the language of msgs.
+//
+// Badge on an import line recognized as a PubMed ID.
+func (msgs Messages) ImportPmidBadge() string {
+	return Catalog.Format(msgs.locale, "importPmidBadge", nil)
+}
+
+// ImportAttachmentFailed says "Imported, but the PDF was not attached: {reason}"
+// in the language the app shows.
+//
+// Note on an imported entry whose PDF could not be attached.
+func ImportAttachmentFailed(reason string) string {
+	return Catalog.Say("importAttachmentFailed", map[string]any{"reason": reason})
+}
+
+// ImportAttachmentFailed says "Imported, but the PDF was not attached: {reason}"
+// in the language of msgs.
+//
+// Note on an imported entry whose PDF could not be attached.
+func (msgs Messages) ImportAttachmentFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "importAttachmentFailed", map[string]any{"reason": reason})
 }
 
 // ImportSelectionSummary says "Selected {selected} ({priv} private)"
@@ -18089,6 +18153,38 @@ func (msgs Messages) TagDeleteConfirm(name string, count int) string {
 	return Catalog.Format(msgs.locale, "tagDeleteConfirm", map[string]any{"name": name, "count": count})
 }
 
+// TagMergeHint says "A tag named “{name}” already exists. Saving moves all papers to it and removes this tag."
+// in the language the app shows.
+//
+// Hint in the edit-tag dialog when the new name belongs to another tag.
+func TagMergeHint(name string) string {
+	return Catalog.Say("tagMergeHint", map[string]any{"name": name})
+}
+
+// TagMergeHint says "A tag named “{name}” already exists. Saving moves all papers to it and removes this tag."
+// in the language of msgs.
+//
+// Hint in the edit-tag dialog when the new name belongs to another tag.
+func (msgs Messages) TagMergeHint(name string) string {
+	return Catalog.Format(msgs.locale, "tagMergeHint", map[string]any{"name": name})
+}
+
+// TagMergeBtn says "Merge tags"
+// in the language the app shows.
+//
+// Button that merges a renamed tag into the existing tag of that name.
+func TagMergeBtn() string {
+	return Catalog.Say("tagMergeBtn", nil)
+}
+
+// TagMergeBtn says "Merge tags"
+// in the language of msgs.
+//
+// Button that merges a renamed tag into the existing tag of that name.
+func (msgs Messages) TagMergeBtn() string {
+	return Catalog.Format(msgs.locale, "tagMergeBtn", nil)
+}
+
 // SmartFilterMoveTitle says "Move Smart Filter"
 // in the language the app shows.
 //
@@ -20029,6 +20125,70 @@ func (msgs Messages) ExportStyleLabel() string {
 	return Catalog.Format(msgs.locale, "exportStyleLabel", nil)
 }
 
+// ExportStyleAddBtn says "Add style…"
+// in the language the app shows.
+//
+// Button that adds a CSL citation style file.
+func ExportStyleAddBtn() string {
+	return Catalog.Say("exportStyleAddBtn", nil)
+}
+
+// ExportStyleAddBtn says "Add style…"
+// in the language of msgs.
+//
+// Button that adds a CSL citation style file.
+func (msgs Messages) ExportStyleAddBtn() string {
+	return Catalog.Format(msgs.locale, "exportStyleAddBtn", nil)
+}
+
+// ExportStyleRemoveBtn says "Remove style"
+// in the language the app shows.
+//
+// Button that removes the selected user-added citation style.
+func ExportStyleRemoveBtn() string {
+	return Catalog.Say("exportStyleRemoveBtn", nil)
+}
+
+// ExportStyleRemoveBtn says "Remove style"
+// in the language of msgs.
+//
+// Button that removes the selected user-added citation style.
+func (msgs Messages) ExportStyleRemoveBtn() string {
+	return Catalog.Format(msgs.locale, "exportStyleRemoveBtn", nil)
+}
+
+// ExportStyleAddedToast says "Added citation style: {name}"
+// in the language the app shows.
+//
+// Toast after adding a CSL citation style.
+func ExportStyleAddedToast(name string) string {
+	return Catalog.Say("exportStyleAddedToast", map[string]any{"name": name})
+}
+
+// ExportStyleAddedToast says "Added citation style: {name}"
+// in the language of msgs.
+//
+// Toast after adding a CSL citation style.
+func (msgs Messages) ExportStyleAddedToast(name string) string {
+	return Catalog.Format(msgs.locale, "exportStyleAddedToast", map[string]any{"name": name})
+}
+
+// ExportStyleNotCslToast says "Choose a .csl style file."
+// in the language the app shows.
+//
+// Toast when the picked file is not a CSL style.
+func ExportStyleNotCslToast() string {
+	return Catalog.Say("exportStyleNotCslToast", nil)
+}
+
+// ExportStyleNotCslToast says "Choose a .csl style file."
+// in the language of msgs.
+//
+// Toast when the picked file is not a CSL style.
+func (msgs Messages) ExportStyleNotCslToast() string {
+	return Catalog.Format(msgs.locale, "exportStyleNotCslToast", nil)
+}
+
 // ExportLocaleLabel says "Locale"
 // in the language the app shows.
 //
@@ -20239,6 +20399,38 @@ func QuickPasteStyleAria() string {
 // Accessible label for the CSL style picker in Quick Paste.
 func (msgs Messages) QuickPasteStyleAria() string {
 	return Catalog.Format(msgs.locale, "quickPasteStyleAria", nil)
+}
+
+// QuickPasteKeyFormatAria says "Format of the copied citation key"
+// in the language the app shows.
+//
+// Label of the citation key format selector in quick paste.
+func QuickPasteKeyFormatAria() string {
+	return Catalog.Say("quickPasteKeyFormatAria", nil)
+}
+
+// QuickPasteKeyFormatAria says "Format of the copied citation key"
+// in the language of msgs.
+//
+// Label of the citation key format selector in quick paste.
+func (msgs Messages) QuickPasteKeyFormatAria() string {
+	return Catalog.Format(msgs.locale, "quickPasteKeyFormatAria", nil)
+}
+
+// QuickPasteKeyPlain says "Key only"
+// in the language the app shows.
+//
+// Citation key format option: the bare key.
+func QuickPasteKeyPlain() string {
+	return Catalog.Say("quickPasteKeyPlain", nil)
+}
+
+// QuickPasteKeyPlain says "Key only"
+// in the language of msgs.
+//
+// Citation key format option: the bare key.
+func (msgs Messages) QuickPasteKeyPlain() string {
+	return Catalog.Format(msgs.locale, "quickPasteKeyPlain", nil)
 }
 
 // SettingsLicensesTitle says "Licenses & Attribution"

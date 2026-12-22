@@ -9,6 +9,7 @@ export {
   openExportDialog,
   openExportDialogState,
 } from "./export";
+export { formatQuote, readStoredKeyFormat } from "./keyFormat";
 export {
   quickPasteStore,
   resetQuickPasteState,

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { resetOpClient, setOpClientForTests } from "../../../api/client";
 import { OpClientError, type OpClient } from "../../../api/ops.gen";
 import { appStore } from "../../../shell/app";
+import { formatCitationKey, formatQuote } from "./keyFormat";
 import { copyQuickPasteItem, quickPasteStore, resetQuickPasteState, searchQuickPaste } from "./quickPaste";
 
 describe("quickPaste selection preservation and error toasts", () => {
@@ -31,6 +32,24 @@ describe("quickPaste selection preservation and error toasts", () => {
     await searchQuickPaste("", { preserveSelection: true });
     expect(quickPasteStore.get().activeIndex).toBe(1);
     expect(quickPasteStore.get().items[quickPasteStore.get().activeIndex]?.paperId).toBe("p2");
+  });
+
+  test("the citation key is copied in the chosen format", async () => {
+    const copied: string[] = [];
+    const item = { paperId: "p1", citationKey: "arik2021", title: "T", authors: [], venue: "" };
+    for (const keyFormat of ["plain", "latex", "pandoc"] as const) {
+      quickPasteStore.update((s) => ({ ...s, keyFormat }));
+      await copyQuickPasteItem(item, "key", {
+        copyFn: async (text) => {
+          copied.push(text);
+          return true;
+        },
+      });
+    }
+    expect(copied).toEqual(["arik2021", "\\cite{arik2021}", "[@arik2021]"]);
+    expect(formatCitationKey("k", "plain")).toBe("k");
+    expect(formatQuote("a\n  b", "k", "5", "plain")).toBe("“a b” [@k, p. 5]");
+    expect(formatQuote("a b", "k", "xii", "latex")).toBe("``a b'' \\cite[p.~xii]{k}");
   });
 
   test("copyQuickPasteItem shows localized OpError toast with server detail instead of raw formatOpError", async () => {
