@@ -132,6 +132,51 @@ describe("library loading", () => {
     expect(tableScrollEl.scrollTop).toBe(TABLE_HEADER_HEIGHT + 11 * TABLE_ROW_HEIGHT - 400);
   });
 
+  test("refreshLibraryOnEvent patches rows only where an edit cannot move or remove them", async () => {
+    const rows = new Map(["a", "b", "c"].map((id) => [id, makePaperSummary(id)]));
+    const scopes: unknown[] = [];
+    setOpClientForTests(
+      makeFakeOpClient({
+        paperList: async (input) => {
+          scopes.push(input.scope);
+          const scope = input.scope as { ids?: string[]; filter?: string };
+          let data = [...rows.values()];
+          if (scope.ids) data = data.filter((p) => scope.ids!.includes(p.id));
+          if (scope.filter === "is:unread") data = data.filter((p) => p.readStatus === "unread");
+          return { data, total: data.length };
+        },
+      }),
+    );
+    const ids = () => libraryStore.get().items.map((p) => p.id);
+
+    await loadLibrary(true);
+    scopes.length = 0;
+    rows.set("b", makePaperSummary("b", { title: "Edited" }));
+    await refreshLibraryOnEvent(["b"]);
+    expect(scopes[0]).toEqual({ ids: ["b"] });
+    expect(scopes).toHaveLength(1);
+    expect(libraryStore.get().items[1]?.title).toBe("Edited");
+
+    // A deleted row leaves the list and the total.
+    rows.delete("c");
+    await refreshLibraryOnEvent(["c"]);
+    expect(ids()).toEqual(["a", "b"]);
+    expect(libraryStore.get().total).toBe(2);
+
+    // A new paper appears with a correct total.
+    rows.set("d", makePaperSummary("d"));
+    await refreshLibraryOnEvent(["d"]);
+    expect(ids()).toEqual(["a", "b", "d"]);
+    expect(libraryStore.get().total).toBe(3);
+
+    // A read paper leaves the Unread view.
+    libraryStore.update((s) => ({ ...s, selection: { kind: "bucket", bucket: "unread" } }));
+    await loadLibrary(true);
+    rows.set("a", makePaperSummary("a", { readStatus: "read" }));
+    await refreshLibraryOnEvent(["a"]);
+    expect(ids()).toEqual(["b", "d"]);
+  });
+
   test("keeps unavailable sidebar metadata empty/null (never page-derived) and validates tag colors", async () => {
     setOpClientForTests(
       makeFakeOpClient({

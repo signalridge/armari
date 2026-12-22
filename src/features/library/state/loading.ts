@@ -310,6 +310,47 @@ export async function loadLibrary(reset = true, opts: LoadLibraryOptions = {}): 
 }
 
 /**
+ * Replaces changed rows without reloading the list. Returns false when the change may have moved,
+ * added or removed rows, so the caller has to reload: only "All Papers" in added order keeps both
+ * its members and their order through any edit.
+ */
+async function patchLoadedRows(ids: string[]): Promise<boolean> {
+  const cur = libraryStore.get();
+  const loaded = new Set(cur.items.map((p) => p.id));
+  if (
+    ids.length === 0 ||
+    ids.length > MAX_PAGE_LIMIT ||
+    cur.query.trim() ||
+    cur.selection.kind !== "bucket" ||
+    cur.selection.bucket !== "all" ||
+    (cur.sort !== "addedDesc" && cur.sort !== "addedAsc") ||
+    !ids.every((id) => loaded.has(id))
+  ) {
+    return false;
+  }
+  const epoch = listEpoch;
+  let fresh: Map<string, PaperSummaryView>;
+  try {
+    const res = await getOpClient().paper.list({
+      scope: { ids },
+      sort: cur.sort,
+      onlyDeleted: false,
+      page: { limit: MAX_PAGE_LIMIT },
+    });
+    fresh = new Map((res.data ?? []).map((p) => [p.id, p]));
+  } catch {
+    return false;
+  }
+  // A newer load has replaced the list and already reads the current rows.
+  if (epoch !== listEpoch) return true;
+  if (!ids.every((id) => fresh.has(id))) return false;
+  libraryStore.update((s) => ({ ...s, items: s.items.map((p) => fresh.get(p.id) ?? p) }));
+  maybeLoadVisibleCardSummaries();
+  void loadSidebarMetadata(epoch);
+  return true;
+}
+
+/**
  * Coalesces incoming `paper` events into at most one active reload plus one trailing reload,
  * accumulating changed IDs across coalesced events and preserving loaded rows, scroll position, and selection.
  */
@@ -342,62 +383,7 @@ export async function refreshLibraryOnEvent(changedIds?: string[]): Promise<void
       const targetCount = Math.max(LIST_PAGE_LIMIT, loadedCount);
       invalidateCardSummaries(reloadAll ? undefined : Array.from(batchIds ?? []));
 
-      const canPatchInPlace =
-        !reloadAll &&
-        batchIds !== null &&
-        batchIds.size > 0 &&
-        batchIds.size <= MAX_PAGE_LIMIT &&
-        !cur.query.trim() &&
-        cur.items.length > 0 &&
-        ((cur.selection.kind === "bucket" && cur.selection.bucket === "all") ||
-          Array.from(batchIds).every((id) => cur.items.some((p) => p.id === id)));
-
-      if (canPatchInPlace) {
-        const epoch = listEpoch;
-        const ids = Array.from(batchIds!);
-        const res = await getOpClient().paper.list({
-          scope: { ids },
-          sort: cur.sort,
-          onlyDeleted: false,
-          page: { limit: MAX_PAGE_LIMIT },
-        });
-        if (epoch === listEpoch) {
-          const latest = libraryStore.get();
-          const fetchedById = new Map((res.data ?? []).map((p) => [p.id, p]));
-          const changedSet = new Set(ids);
-          let changed = false;
-          const nextItems: PaperSummaryView[] = [];
-          for (const item of latest.items) {
-            if (!changedSet.has(item.id)) {
-              nextItems.push(item);
-              continue;
-            }
-            changed = true;
-            const fresh = fetchedById.get(item.id);
-            if (fresh) {
-              nextItems.push(fresh);
-            }
-          }
-          // Prepend brand-new papers on the "All Papers" view when sorted newest-first.
-          const existingIds = new Set(latest.items.map((p) => p.id));
-          if (
-            latest.selection.kind === "bucket" &&
-            latest.selection.bucket === "all" &&
-            latest.sort === "addedDesc"
-          ) {
-            const added = (res.data ?? []).filter((p) => !existingIds.has(p.id));
-            if (added.length > 0) {
-              nextItems.unshift(...added);
-              changed = true;
-            }
-          }
-          if (changed) {
-            libraryStore.update((s) => ({ ...s, items: nextItems }));
-            maybeLoadVisibleCardSummaries();
-          }
-          void loadSidebarMetadata(epoch);
-        }
-      } else {
+      if (!batchIds || !(await patchLoadedRows(Array.from(batchIds)))) {
         await loadLibrary(true, { preserveSelection: true, limit: targetCount });
       }
 

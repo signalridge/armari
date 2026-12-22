@@ -164,5 +164,13 @@ describe("library switch", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(marked).toEqual([["e-2"]]);
     expect(Boolean(subscriptionsStore.get().feedEntries[1]?.readAt)).toBe(true);
+
+    // Under "unread only" the entry being read stays listed.
+    subscriptionsStore.update((s) => ({ ...s, unreadOnly: true, selectedEntryId: null }));
+    selectFeedEntry("e-1", 5);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(marked.at(-1)).toEqual(["e-1"]);
+    expect(subscriptionsStore.get().feedEntries.map((e) => e.id)).toContain("e-1");
+    expect(subscriptionsStore.get().unreadTotal).toBe(0);
   });
 });

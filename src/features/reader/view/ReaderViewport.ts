@@ -19,29 +19,20 @@ import {
 } from "./annotationsState";
 import { captureRegionFromPageFrame } from "./regionCapture";
 import { readerIcon } from "./icons";
+import { renderPageLinks, renderSelectionBar, type SelectionDraft } from "./pageLayers";
 import {
   autoFitViewportIfNeeded,
   getActiveTab,
   getPageLabel,
   loadPageLinks,
-  navigateWithHistory,
   persistReadingPosition,
   readerStore,
   recordPageDimensions,
   reportActionError,
   reportRenderError,
-  requestOpenExternalLink,
   setCurrentVisiblePage,
   setScale,
 } from "./readerState";
-
-interface SelectionDraft {
-  pageNumber: number;
-  text: string;
-  rects: NormalizedRect[];
-  anchorX: number;
-  anchorY: number;
-}
 
 /** Safari / WKWebView native trackpad pinch gesture event. */
 interface SafariGestureEvent extends UIEvent {
@@ -137,7 +128,8 @@ let dragStart: { x: number; y: number } | null = null;
 let dragCurrent: { x: number; y: number } | null = null;
 let pointerDownInfo: { pageNumber: number; x: number; y: number } | null = null;
 let liveDragRectEl: HTMLElement | null = null;
-const pageTemplateCache = new Map<number, { key: string; tpl: TemplateResult }>();
+const pageTemplateCache = new Map<number, { deps: readonly unknown[]; tpl: TemplateResult }>();
+const NO_LINKS: PageLink[] = [];
 let cachedAttachmentKey = "";
 
 function clearLiveDragRectDom(): void {
@@ -1027,7 +1019,7 @@ export interface ReaderViewportProps {
 let latestViewportProps: ReaderViewportProps | null = null;
 
 export function renderReaderViewport(props: ReaderViewportProps): TemplateResult {
-  const { m } = useMessages();
+  const { m, locale } = useMessages();
   const state = readerStore.get();
   annotationsStore.get();
   latestViewportProps = props;
@@ -1144,7 +1136,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
           const pageW = Math.max(120, Math.round(dims.width * scale));
           const pageH = Math.max(160, Math.round(dims.height * scale));
           const pageAnns = annsByPage.get(pageIndex) ?? [];
-          const pageLinks = state.activeTool === "select" ? (state.pageLinks[pageIndex] ?? []) : [];
+          const pageLinks = state.activeTool === "select" ? (state.pageLinks[pageIndex] ?? NO_LINKS) : NO_LINKS;
           const pageMatches = matchesByPage.get(pageIndex) ?? [];
           const locatorRects =
             state.activeHighlight && state.activeHighlight.pageIndex === pageIndex
@@ -1167,16 +1159,25 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
           const activeMatchOnPage = pageMatches.some((x) => x.globalIdx === state.activeSearchMatchIndex)
             ? state.activeSearchMatchIndex
             : -1;
-          const annsSig = pageAnns.map((a) => `${a.id}:${a.color}:${a.type}:${a.rects.length}`).join(",");
-          const linksSig = pageLinks.length > 0 ? String(pageLinks.length) : "";
-          const matchesSig = pageMatches.length > 0 ? `${pageMatches.length}:${activeMatchOnPage}` : "";
-          const locSig = locatorRects.length > 0 ? String(state.activeHighlight?.pulseKey ?? "") : "";
-          const draftSig = activeDraft ? `${activeDraft.anchorX}:${activeDraft.anchorY}:${activeDraft.rects.length}` : "";
-          const dragSig = dragRect ? dragRect.join(",") : "";
-          const pageKey = `${pageW}x${pageH}|${annsSig}|${linksSig}|${selectedAnnId}|${matchesSig}|${locSig}|${draftSig}|${dragSig}`;
-
+          // Everything the page template reads. Annotations, matches and drafts are replaced, never
+          // edited in place, so comparing references catches every change.
+          const deps: readonly unknown[] = [
+            pageW,
+            pageH,
+            locale,
+            selectedAnnId,
+            activeMatchOnPage,
+            pageMatches[0]?.globalIdx,
+            locatorRects.length > 0 ? state.activeHighlight : null,
+            activeDraft,
+            dragRect?.join(","),
+            pageLinks,
+            pageAnns.length,
+            ...pageAnns,
+            ...pageMatches.map((x) => x.match),
+          ];
           const cached = pageTemplateCache.get(pageNumber);
-          if (cached && cached.key === pageKey) {
+          if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
             return cached.tpl;
           }
 
@@ -1395,100 +1396,16 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
               <div class="reader-text-layer textLayer"></div>
 
-              ${pageLinks.length > 0
-                ? html`
-                    <div class="reader-link-layer">
-                      ${pageLinks.map((link: PageLink) => {
-                        const [lx1, ly1, lx2, ly2] = pdfRectToViewport(link.rect, scale);
-                        const label =
-                          link.kind === "external"
-                            ? link.url
-                            : m.readerLinkGoToPage(link.destPageIndex + 1);
-                        return html`
-                          <a
-                            class="reader-link-hit"
-                            draggable="false"
-                            href=${link.kind === "external" ? link.url : `#page-${link.destPageIndex + 1}`}
-                            aria-label=${label}
-                            title=${label}
-                            style=${`left:${lx1}px;top:${ly1}px;width:${Math.max(4, lx2 - lx1)}px;height:${Math.max(4, ly2 - ly1)}px;`}
-                            @click=${(ev: Event) => {
-                              ev.preventDefault();
-                              ev.stopPropagation();
-                              const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
-                              if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
-                              if (link.kind === "external") {
-                                requestOpenExternalLink(link.url);
-                              } else {
-                                navigateWithHistory(link.destPageIndex + 1, link.destYPoints ?? null);
-                              }
-                            }}
-                          ></a>
-                        `;
-                      })}
-                    </div>
-                  `
-                : nothing}
+              ${renderPageLinks(pageLinks, scale)}
 
               ${activeDraft
-                ? html`
-                    <div
-                      class="reader-selection-bar"
-                      style=${`left:${activeDraft.anchorX}px;top:${activeDraft.anchorY}px;`}
-                      @pointerdown=${(ev: Event) => ev.stopPropagation()}
-                      @pointerup=${(ev: Event) => ev.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolHighlight()}
-                        title=${m.readerToolHighlight()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "highlight",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("highlighter", 14)}
-                      </button>
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolUnderline()}
-                        title=${m.readerToolUnderline()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "underline",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("underline", 14)}
-                      </button>
-                      <button
-                        type="button"
-                        class="reader-tool-btn"
-                        aria-label=${m.readerToolNote()}
-                        title=${m.readerToolNote()}
-                        @click=${() =>
-                          void commitAnnotation(
-                            pageNumber,
-                            "note",
-                            activeDraft.text,
-                            activeDraft.rects,
-                          )}
-                      >
-                        ${readerIcon("message-square-plus", 14)}
-                      </button>
-                    </div>
-                  `
+                ? renderSelectionBar(activeDraft, (type) =>
+                    void commitAnnotation(pageNumber, type, activeDraft.text, activeDraft.rects),
+                  )
                 : nothing}
             </div>
           `;
-          pageTemplateCache.set(pageNumber, { key: pageKey, tpl });
+          pageTemplateCache.set(pageNumber, { deps, tpl });
           return tpl;
         })}
       </div>

@@ -172,7 +172,8 @@ export function selectFeedEntry(id: string | null, autoReadDelayMs = FEED_AUTO_R
     if (cur.selectedEntryId !== nextId) return;
     const latest = cur.feedEntries.find((e) => e.id === nextId);
     if (!latest || latest.readAt) return;
-    void toggleFeedEntryRead(nextId, true);
+    // The entry stays listed under "unread only": the user is still reading it.
+    void toggleFeedEntryRead(nextId, true, { keepListed: true });
   }, autoReadDelayMs);
 }
 
@@ -199,7 +200,11 @@ export async function refreshSubscriptions(id?: string): Promise<void> {
   }
 }
 
-export async function toggleFeedEntryRead(entryId: string, read: boolean): Promise<void> {
+export async function toggleFeedEntryRead(
+  entryId: string,
+  read: boolean,
+  opts: { keepListed?: boolean } = {},
+): Promise<void> {
   try {
     await getOpClient().feed.update({ ids: [entryId], read });
     subscriptionsStore.update((s) => {
@@ -208,7 +213,7 @@ export async function toggleFeedEntryRead(entryId: string, read: boolean): Promi
       const delta = wasRead === undefined || wasRead === read ? 0 : read ? -1 : 1;
       const nextReadAt = read ? (target?.readAt ?? Date.now()) : null;
       const nextEntries =
-        s.unreadOnly && read
+        s.unreadOnly && read && !opts.keepListed
           ? s.feedEntries.filter((e) => e.id !== entryId)
           : s.feedEntries.map((e) => (e.id === entryId ? { ...e, readAt: nextReadAt } : e));
       const subId = target?.subscriptionId;

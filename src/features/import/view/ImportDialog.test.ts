@@ -158,4 +158,31 @@ describe("ImportDialog UI v2 polish", () => {
 
     resetOpClient();
   });
+
+  test("URL import without DOI fills the draft itself when applying the candidate token fails", async () => {
+    const updated: Array<{ status?: string; title?: string; expectedRevision?: number }> = [];
+    setOpClientForTests({
+      scrape: {
+        site: async () => ({ candidate: { candidateToken: "expired", title: "Site Paper", year: 2024 } }),
+        apply: async () => {
+          throw new Error("candidate token expired");
+        },
+      },
+      paper: {
+        create: async () => ({ id: "p-1", revision: 1 }),
+        update: async (input: { status?: string; title?: string; expectedRevision?: number }) => {
+          updated.push(input);
+          return { id: "p-1", revision: 2 };
+        },
+      },
+    } as unknown as OpClient);
+
+    const staged = parseStagedInput("https://openreview.net/forum?id=abc");
+    const res = await submitStagedImports(staged, "managed");
+    expect(res).toMatchObject({ imported: 1, failed: 0 });
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ status: "ok", title: "Site Paper", expectedRevision: 1 });
+
+    resetOpClient();
+  });
 });

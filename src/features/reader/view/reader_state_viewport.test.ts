@@ -306,6 +306,25 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
     }
   });
 
+  test("page templates follow a new search and moved annotations with unchanged counts", async () => {
+    setOpenPDFForTests(async () => createMockViewer());
+    await openDocument({
+      paperId: "p-cache",
+      attachmentId: "att-cache",
+      title: "Cache Paper",
+      url: "https://mock/att-cache",
+    });
+    const render = () =>
+      JSON.stringify(flattenTemplate(renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} })));
+    const match = (x: number) => ({ pageIndex: 0, text: "x", rects: [[x, 10, x + 20, 20]] }) as never;
+
+    readerStore.update((s) => ({ ...s, searchMatches: [match(10)], activeSearchMatchIndex: 0 }));
+    const first = render();
+    expect(render()).toBe(first);
+    readerStore.update((s) => ({ ...s, searchMatches: [match(90)] }));
+    expect(render()).not.toBe(first);
+  });
+
   test("ReaderToolbar distinguishes labelled Back button from grouped vertical chevron-up/down page navigation", () => {
     setActiveCatalogLocale("en");
     const tb = flattenTemplate(renderReaderToolbar({ onBack: () => {}, onOpenExportModal: () => {} }));

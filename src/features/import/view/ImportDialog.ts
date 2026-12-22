@@ -415,15 +415,23 @@ export async function submitStagedImports(
           url: cand.url || pageUrl,
           collections: targetCollectionId ? [targetCollectionId] : undefined,
         });
+        let applied = false;
         if (cand.candidateToken) {
-          await client.scrape.apply({
-            paper: { id: created.id },
-            source: "site",
-            candidateToken: cand.candidateToken,
-            overwriteUser: true,
-            status: "ok",
-          });
-        } else {
+          // An expired token must not leave an empty draft behind: fill it in from the candidate.
+          applied = await client.scrape
+            .apply({
+              paper: { id: created.id },
+              source: "site",
+              candidateToken: cand.candidateToken,
+              overwriteUser: true,
+              status: "ok",
+            })
+            .then(
+              () => true,
+              () => false,
+            );
+        }
+        if (!applied) {
           await client.paper.update({
             selector: { id: created.id },
             expectedRevision: created.revision,
