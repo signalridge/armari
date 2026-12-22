@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/signalridge/armari/internal/domain/model"
 )
 
 // SyncableManagedAttachment is one managed attachment row that participates in sync.
@@ -14,7 +16,19 @@ type SyncableManagedAttachment struct {
 	Path   string
 	SHA256 string
 	Size   int64
+	MTime  int64
 	State  string
+}
+
+// UnchangedOnDisk reports whether the file at full still has the size and
+// modification time recorded with SHA256, so its content need not be hashed
+// again. Any doubt returns false.
+func (a SyncableManagedAttachment) UnchangedOnDisk(full string) bool {
+	if a.State != model.StateOK || len(a.SHA256) != 64 || a.MTime <= 0 {
+		return false
+	}
+	fi, err := os.Stat(full)
+	return err == nil && fi.Mode().IsRegular() && fi.Size() == a.Size && fi.ModTime().UnixMilli() == a.MTime
 }
 
 // IsSyncMetaPath reports whether rel is a sync metadata file (as opposed to a binary attachment).
@@ -86,7 +100,7 @@ func SafeJoinUnderRoot(root, rel string) (string, error) {
 // QuerySyncableManagedAttachments lists managed attachments eligible for sync, optionally including those of private papers.
 func QuerySyncableManagedAttachments(ctx context.Context, q SQLQuerier, includePrivate bool) ([]SyncableManagedAttachment, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT a.path, COALESCE(a.sha256, ''), a.size, a.state
+		SELECT a.path, COALESCE(a.sha256, ''), a.size, a.mtime, a.state
 		FROM attachments a
 		JOIN papers p ON p.id = a.paper_id
 		WHERE a.link_mode = 'managed'
@@ -100,7 +114,7 @@ func QuerySyncableManagedAttachments(ctx context.Context, q SQLQuerier, includeP
 	var out []SyncableManagedAttachment
 	for rows.Next() {
 		var a SyncableManagedAttachment
-		if err := rows.Scan(&a.Path, &a.SHA256, &a.Size, &a.State); err != nil {
+		if err := rows.Scan(&a.Path, &a.SHA256, &a.Size, &a.MTime, &a.State); err != nil {
 			return nil, err
 		}
 		a.Path = filepath.ToSlash(strings.TrimSpace(a.Path))

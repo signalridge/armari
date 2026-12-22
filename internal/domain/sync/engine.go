@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -997,7 +998,21 @@ func (e *Engine) DeleteRemote(ctx context.Context, remoteID string) error {
 		return err
 	}
 	e.DeleteRemoteSecret(remoteID)
+	e.RemoveRemoteState(remoteID)
 	return nil
+}
+
+// RemoveRemoteState deletes the machine-local git repository, LFS cache and
+// staging files kept for a deleted remote. The caller must hold
+// LockRemote(remoteID). A leftover directory only wastes disk space, so failures
+// are logged instead of failing an already committed delete.
+func (e *Engine) RemoveRemoteState(remoteID string) {
+	if err := ValidateSyncID(remoteID); err != nil {
+		return
+	}
+	if err := os.RemoveAll(e.stateDir(remoteID)); err != nil {
+		slog.Warn("sync: remove state of deleted remote", "remote", remoteID, "err", err)
+	}
 }
 
 // DeleteRemoteTx deletes remoteID inside caller-provided tx, refusing while a

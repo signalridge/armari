@@ -896,6 +896,11 @@ func TestSyncOps_RemoteDeleteWaitsForRemoteLock(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	stateDir := filepath.Join(h.DB.DataDir(), "sync", rem.ID)
+	if err := os.MkdirAll(filepath.Join(stateDir, "cache"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
 	unlock := h.Engine.LockRemote(rem.ID)
 	done := make(chan *errs.Error, 1)
 	go func() {
@@ -921,6 +926,9 @@ func TestSyncOps_RemoteDeleteWaitsForRemoteLock(t *testing.T) {
 	}
 	if _, gErr := h.Engine.GetRemote(ctx, rem.ID); !errors.Is(gErr, armsync.ErrRemoteNotFound) {
 		t.Fatalf("remote still present after delete: %v", gErr)
+	}
+	if _, sErr := os.Stat(stateDir); !errors.Is(sErr, os.ErrNotExist) {
+		t.Fatalf("local state of the deleted remote was kept: %v", sErr)
 	}
 }
 

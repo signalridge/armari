@@ -257,6 +257,9 @@ func TestBackupIncludeLinkedRestoresAsManaged(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed linked attachment: %v", err)
 	}
+	if _, err := db.Writer().ExecContext(ctx, `INSERT INTO meta(key, value) VALUES ('sync_device_id', 'original-device')`); err != nil {
+		t.Fatalf("seed device id: %v", err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
@@ -294,6 +297,13 @@ func TestBackupIncludeLinkedRestoresAsManaged(t *testing.T) {
 		t.Fatalf("Open restored: %v", err)
 	}
 	defer restoredDB.Close()
+
+	// A restored copy is a new sync device: two libraries sharing one device ID
+	// would overwrite each other's state on the remote.
+	var deviceIDs int
+	if err := restoredDB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM meta WHERE key = 'sync_device_id'`).Scan(&deviceIDs); err != nil || deviceIDs != 0 {
+		t.Fatalf("restored library kept the sync device id (n=%d, err=%v)", deviceIDs, err)
+	}
 
 	var linkMode, relPath, state string
 	if err := restoredDB.Reader().QueryRowContext(ctx, `

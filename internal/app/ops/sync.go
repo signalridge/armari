@@ -37,6 +37,9 @@ type SyncBackend interface {
 	// LockRemote takes the remote's operation lock (shared with Sync and
 	// DownloadAttachment) and returns its unlock function.
 	LockRemote(remoteID string) (unlock func())
+	// RemoveRemoteState deletes the machine-local state of a deleted remote;
+	// callers hold LockRemote(remoteID).
+	RemoveRemoteState(remoteID string)
 	// ReplayRemoteJournal replays only remoteID's pending materialization
 	// journal; callers hold LockRemote(remoteID).
 	ReplayRemoteJournal(ctx context.Context, remoteID string) error
@@ -1302,6 +1305,7 @@ func handleSyncRemoteDelete(ctx context.Context, deps SyncDeps, caller op.Caller
 	}
 	if !replayed {
 		eng.DeleteRemoteSecret(id)
+		eng.RemoveRemoteState(id)
 		emitDomainEvent(deps.Events, event.DomainConfig)
 	}
 	return out, nil

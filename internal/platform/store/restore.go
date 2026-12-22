@@ -401,6 +401,14 @@ func Restore(ctx context.Context, backupDir, newDataDir string, opts RestoreOpti
 		_ = stagedDB.Close()
 		return fmt.Errorf("set rebuild marker: %w", err)
 	}
+	// The sync device ID names one installation. A restored copy must not share it
+	// with the library it was backed up from: both would overwrite the same
+	// retained set on a WebDAV remote. The next open generates a fresh one.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM meta WHERE key = 'sync_device_id'`); err != nil {
+		_ = tx.Rollback()
+		_ = stagedDB.Close()
+		return fmt.Errorf("reset restored sync device id: %w", err)
+	}
 	libDirJSON, err := json.Marshal(absLibDir)
 	if err != nil {
 		_ = tx.Rollback()
