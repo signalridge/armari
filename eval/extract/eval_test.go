@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -239,10 +240,12 @@ func TestPaperTimeoutTransientRetryAndContinueOnError(t *testing.T) {
 		n := call.Add(1)
 		switch n {
 		case 1, 3, 4:
+			// Read the body so the server notices when the client gives up.
+			_, _ = io.Copy(io.Discard, r.Body)
 			select {
 			case <-r.Context().Done():
 				return
-			case <-time.After(180 * time.Millisecond):
+			case <-time.After(10 * time.Second):
 			}
 			w.WriteHeader(http.StatusGatewayTimeout)
 			return
@@ -264,11 +267,12 @@ func TestPaperTimeoutTransientRetryAndContinueOnError(t *testing.T) {
 
 	outPath := filepath.Join(t.TempDir(), "nested", "partial.json")
 	rep, err := EvaluateDataset(context.Background(), ds, EvalOptions{
-		Provider:     "openai-compatible",
-		BaseURL:      srv.URL,
-		Model:        "test-model",
-		APIKey:       "test-key",
-		PaperTimeout: 80 * time.Millisecond,
+		Provider: "openai-compatible",
+		BaseURL:  srv.URL,
+		Model:    "test-model",
+		APIKey:   "test-key",
+		// Long enough for a healthy request on a loaded runner.
+		PaperTimeout: time.Second,
 		RetryBackoff: 15 * time.Millisecond,
 		JSONOutPath:  outPath,
 	})

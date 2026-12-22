@@ -471,7 +471,7 @@ func TestMinerUCloudJobTimeout(t *testing.T) {
 	f := newFakeMinerUCloud(t)
 	f.runningPolls = 1 << 30
 	p := f.parser(cloudTestToken, nil)
-	p.cloud.cfg.JobTimeout = 80 * time.Millisecond
+	p.cloud.cfg.JobTimeout = time.Second // the upload must finish first, also on a loaded runner
 	_, err := p.ParseDetailed(context.Background(), cloudSamplePDF)
 	if !errors.Is(err, ErrParseRejected) || !strings.Contains(err.Error(), "no result after") {
 		t.Fatalf("err = %v, want a final job timeout", err)
