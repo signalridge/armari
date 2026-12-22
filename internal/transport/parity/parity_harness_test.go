@@ -18,7 +18,6 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
 	"github.com/signalridge/armari/internal/app/wire"
-	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/platform/config"
 	"github.com/signalridge/armari/internal/platform/device"
 	"github.com/signalridge/armari/internal/platform/errs"
@@ -359,7 +358,12 @@ func newParityHarness(t *testing.T, extraReg func(*op.Registry, *testkit.SeededL
 	opsDeps.Attachments.LayoutParser = func(context.Context, bool) (ops.LayoutParserInfo, error) {
 		return ops.LayoutParserInfo{Service: "docling"}, nil
 	}
-	opsDeps.Cite.Styles = seedUserStyles(t, filepath.Join(t.TempDir(), "styles"))
+	// The container reads user styles from its device root, so the seeded one shows up there.
+	stylesRoot := container.DB.DataDir()
+	if devStore := container.Device; devStore != nil && devStore.DataDir() != "" {
+		stylesRoot = devStore.DataDir()
+	}
+	seedUserStyles(t, filepath.Join(stylesRoot, "styles"))
 	opsDeps.Library.Catalog = parityLibraryCatalog{id: container.LibraryID}
 	opsDeps.Library.Switcher = parityLibrarySwitcher{}
 	opsDeps.Library.Manager = parityLibraryManager{}
@@ -620,7 +624,7 @@ func sampleCSL(id string) string {
 }
 
 // seedUserStyles stores one removable user style in dir.
-func seedUserStyles(t *testing.T, dir string) *cite.UserStyles {
+func seedUserStyles(t *testing.T, dir string) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -628,5 +632,4 @@ func seedUserStyles(t *testing.T, dir string) *cite.UserStyles {
 	if err := os.WriteFile(filepath.Join(dir, removableStyleID+".csl"), []byte(sampleCSL(removableStyleID)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return cite.NewUserStyles(dir)
 }
