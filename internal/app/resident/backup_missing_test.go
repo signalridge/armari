@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/signalridge/armari/internal/app/daemon"
 )
@@ -106,5 +108,40 @@ func TestResidentBackupMissingFileWarnsAndCorruptionCleansUp(t *testing.T) {
 	}
 	if _, err := os.Stat(dest); err != nil {
 		t.Fatalf("earlier good backup must be untouched: %v", err)
+	}
+}
+
+// A trash purge that is running when the backup starts delays it instead of failing it.
+func TestResidentBackupWaitsForTrashPurge(t *testing.T) {
+	ctx := context.Background()
+	dataDir := filepath.Join(t.TempDir(), "data")
+	ids := bindTwoLibraries(t, dataDir)
+	h := openTwoLibraryHost(t, dataDir)
+	lib, err := h.Resolve(ctx, ids["default"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The host's own startup purge may hold the lock for a moment.
+	var purge io.Closer
+	for i := 0; ; i++ {
+		if purge, err = lib.Container.DB.AcquireTrashPurgeLock(); err == nil {
+			break
+		}
+		if i == 50 {
+			t.Fatal(err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	raw, _ := json.Marshal(daemon.ResidentBackupRequest{DestDir: filepath.Join(t.TempDir(), "out"), AppVersion: "1.0.0-test"})
+
+	short, cancel := context.WithTimeout(ctx, 150*time.Millisecond)
+	defer cancel()
+	if _, err := h.HandleResidentBackup(short, ids["default"], raw); err == nil {
+		t.Fatal("backup ran during a trash purge")
+	}
+
+	time.AfterFunc(200*time.Millisecond, func() { _ = purge.Close() })
+	if _, err := h.HandleResidentBackup(ctx, ids["default"], raw); err != nil {
+		t.Fatalf("backup after the purge: %v", err)
 	}
 }
