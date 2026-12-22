@@ -234,3 +234,33 @@ func TestHostResolveRechecksDeletingOnPublish(t *testing.T) {
 		t.Fatalf("deleted library was published into h.byID: %+v", lib)
 	}
 }
+
+// TestHostResolveDoesNotReopenDeletedLibrary covers a delete that completes
+// between the binding lookup of Resolve and its open.
+func TestHostResolveDoesNotReopenDeletedLibrary(t *testing.T) {
+	ctx := context.Background()
+	h, secondID := newResolveSingleflightHost(t)
+	second, err := h.LookupBinding(ctx, secondID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.testOpenHook = func(string) {
+		if err := h.DeviceStore().DeleteLibrary(ctx, secondID); err != nil {
+			t.Error(err)
+		}
+		if err := os.RemoveAll(filepath.Dir(second.DBPath)); err != nil {
+			t.Error(err)
+		}
+	}
+
+	_, rerr := h.Resolve(ctx, secondID)
+	if coded, ok := errs.As(rerr); !ok || coded.Code != errs.CodeNotFound {
+		t.Fatalf("Resolve = %v, want CodeNotFound", rerr)
+	}
+	if _, err := os.Stat(second.DBPath); !os.IsNotExist(err) {
+		t.Errorf("deleted library database was recreated: %v", err)
+	}
+	if lib, skipped, known := h.cachedLibraryState(secondID); known {
+		t.Errorf("deleted library still listed: %v %v", lib, skipped)
+	}
+}
