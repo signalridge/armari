@@ -22,11 +22,11 @@
     "mygo-runtime": "1.0.0-beta.14"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/d3-force": "^3.0.10",
     "@types/d3-quadtree": "^3.0.6",
     "mygo-cli": "1.0.0-beta.14",
-    "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
   }
 }
