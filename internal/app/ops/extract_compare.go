@@ -87,10 +87,10 @@ func handleComparisonGet(ctx context.Context, deps ExtractDeps, caller op.Caller
 		extractedCount int
 	}
 	metaRes, err := withReadTx(ctx, deps.DB.Reader(), func(tx *sql.Tx) (metaQueryResult, error) {
-		ph, args := library.InPlaceholders(scopedIDs)
+		inClause, args := library.IDInClause("id", scopedIDs)
 		q := `SELECT id, title, year, CASE WHEN venue_short <> '' THEN venue_short ELSE venue END, COALESCE(citation_key, '')
 			FROM papers
-			WHERE id IN (` + ph + `) AND deleted_at IS NULL`
+			WHERE ` + inClause + ` AND deleted_at IS NULL`
 		if !caller.CanSeePrivate() {
 			q += ` AND private = 0`
 		}
@@ -120,8 +120,8 @@ func handleComparisonGet(ctx context.Context, deps ExtractDeps, caller op.Caller
 		}
 		var extCount int
 		if len(visibleIDs) > 0 {
-			extPH, extArgs := library.InPlaceholders(visibleIDs)
-			extQ := `SELECT COUNT(DISTINCT paper_id) FROM extractions WHERE schema_id = ? AND paper_id IN (` + extPH + `)`
+			extClause, extArgs := library.IDInClause("paper_id", visibleIDs)
+			extQ := `SELECT COUNT(DISTINCT paper_id) FROM extractions WHERE schema_id = ? AND ` + extClause
 			allArgs := append([]any{schemaID}, extArgs...)
 			if err := tx.QueryRowContext(ctx, extQ, allArgs...).Scan(&extCount); err != nil {
 				return metaQueryResult{}, fmt.Errorf("count comparison extractions: %w", err)

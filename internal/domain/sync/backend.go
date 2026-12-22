@@ -101,9 +101,43 @@ func (h *Host) OnChunksEvicted() func(chunkIDs []int64) { return h.e.onChunksEvi
 // VisibilityChecker returns the repository visibility checker, or nil.
 func (h *Host) VisibilityChecker() VisibilityChecker { return h.e.visibilityChecker }
 
-// HTTPClient returns the HTTP client for WebDAV traffic (already wrapped with
-// the redirect privacy check); nil means the transport default.
+// HTTPClient returns the HTTP client for WebDAV control/metadata traffic
+// (already wrapped with the redirect privacy check); nil means the transport default.
 func (h *Host) HTTPClient() *http.Client { return h.e.httpClient }
+
+// TransferHTTPClient returns the HTTP client for streaming WebDAV object
+// uploads and downloads (no total Client.Timeout, bounded by ctx and
+// transport timeouts).
+func (h *Host) TransferHTTPClient() *http.Client { return h.e.transferHTTPClient }
+
+// NewTransferTransport returns an http.RoundTripper suitable for streaming
+// large sync object uploads and downloads without a total Client.Timeout.
+// When base is nil or an *http.Transport, it clones the transport and ensures
+// TLS handshake, response-header, idle, and expect-continue timeouts are set
+// while preserving any DialContext (such as testkit's loopback guard).
+func NewTransferTransport(base http.RoundTripper) http.RoundTripper {
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	ht, ok := base.(*http.Transport)
+	if !ok || ht == nil {
+		return base
+	}
+	cp := ht.Clone()
+	if cp.TLSHandshakeTimeout == 0 {
+		cp.TLSHandshakeTimeout = 10 * time.Second
+	}
+	if cp.ResponseHeaderTimeout == 0 {
+		cp.ResponseHeaderTimeout = 30 * time.Second
+	}
+	if cp.IdleConnTimeout == 0 {
+		cp.IdleConnTimeout = 90 * time.Second
+	}
+	if cp.ExpectContinueTimeout == 0 {
+		cp.ExpectContinueTimeout = 1 * time.Second
+	}
+	return cp
+}
 
 // PrepareHTTP applies the configured outbound HTTP context preparation (for
 // example the privacy approval) to ctx; with none configured it returns ctx.

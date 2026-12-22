@@ -126,6 +126,9 @@ func (p *BuiltinParser) Parse(ctx context.Context, pdfPath string) (*Result, err
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		if errors.Is(lerr, context.DeadlineExceeded) || errors.Is(lerr, context.Canceled) {
+			return nil, fmt.Errorf("parse: builtin extract layout: %w", lerr)
+		}
 		slog.Warn("parse: builtin ExtractLayout failed, falling back to ExtractPages", "err", lerr)
 	}
 

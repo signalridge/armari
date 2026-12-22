@@ -45,15 +45,15 @@ func TestMigrateV1ToV2_PreservesUserDataSetsFlagsAndCascadeCleansFTS(t *testing.
 		t.Fatalf("Close v1 personal: %v", err)
 	}
 
-	// Auto-migrate to v2 using real embedded migrations.FS.
+	// Auto-migrate from v1 using real embedded migrations.FS.
 	dbA2, err := Open(ctx, dirA, Options{})
 	if err != nil {
 		t.Fatalf("Open v2 personal (auto-migrate): %v", err)
 	}
 	defer dbA2.Close()
 
-	if dbA2.SchemaVersion() != 2 {
-		t.Fatalf("SchemaVersion = %d, want 2", dbA2.SchemaVersion())
+	if dbA2.SchemaVersion() < 2 {
+		t.Fatalf("SchemaVersion = %d, want >= 2", dbA2.SchemaVersion())
 	}
 
 	// Dropped tables must be gone.
@@ -211,5 +211,58 @@ func TestCleanupStalePreMigrationBackupAfterSevenDays(t *testing.T) {
 	}
 	if _, err := os.Stat(freshBak); err != nil {
 		t.Fatalf("P2-20: expected fresh (<7-day) pre-migration backup %s to be preserved, stat err=%v", freshBak, err)
+	}
+}
+
+func TestMigrateToV3_SeedsPaperNextSeqAndCreatesChildIndexes(t *testing.T) {
+	ctx := context.Background()
+	v1FS := initSQLWithBody(defaultInitSQL(t))
+
+	dir := t.TempDir()
+	db1, err := Open(ctx, dir, Options{Migrations: v1FS})
+	if err != nil {
+		t.Fatalf("Open v1: %v", err)
+	}
+	if _, err := db1.Writer().ExecContext(ctx, `
+		INSERT INTO papers(id, seq, status, type, title, added_at, updated_at)
+		VALUES ('p-5', 5, 'ok', 'article', 'Seq Five', 1000, 1000)
+	`); err != nil {
+		_ = db1.Close()
+		t.Fatalf("seed paper: %v", err)
+	}
+	if err := db1.Close(); err != nil {
+		t.Fatalf("Close v1: %v", err)
+	}
+
+	db3, err := Open(ctx, dir, Options{})
+	if err != nil {
+		t.Fatalf("Open auto-migrate to v3: %v", err)
+	}
+	defer db3.Close()
+
+	if db3.SchemaVersion() != 3 {
+		t.Fatalf("SchemaVersion = %d, want 3", db3.SchemaVersion())
+	}
+
+	var nextSeq string
+	if err := db3.Reader().QueryRowContext(ctx, `SELECT value FROM meta WHERE key = 'papers.next_seq'`).Scan(&nextSeq); err != nil {
+		t.Fatalf("read meta papers.next_seq: %v", err)
+	}
+	if nextSeq != "6" {
+		t.Fatalf("meta papers.next_seq = %q, want %q", nextSeq, "6")
+	}
+
+	for _, idx := range []string{
+		"notes_paper",
+		"annotations_attachment",
+		"paper_tags_tag",
+		"collection_papers_paper",
+		"feed_entries_paper",
+		"papers_trashed",
+	} {
+		var cnt int
+		if err := db3.Reader().QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idx).Scan(&cnt); err != nil || cnt != 1 {
+			t.Fatalf("expected index %s to exist, count=%d err=%v", idx, cnt, err)
+		}
 	}
 }

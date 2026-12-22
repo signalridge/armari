@@ -573,18 +573,9 @@ func compilePaperScopeWithExtraQueries(scope op.Scope, extraQueries []string, re
 	switch kind {
 	case op.ScopeAll, op.ScopeEmpty:
 	case op.ScopeIDs:
-		if len(scope.IDs) > 500 {
-			rawIDs, err := json.Marshal(scope.IDs)
-			if err != nil {
-				return paperScopeSQL{}, errs.Wrap(errs.CodeInternal, "encode scope ids", err)
-			}
-			out.whereParts = append(out.whereParts, `papers.id IN (SELECT value FROM json_each(?))`)
-			out.args = append(out.args, string(rawIDs))
-		} else {
-			ph, idArgs := library.InPlaceholders(scope.IDs)
-			out.whereParts = append(out.whereParts, `papers.id IN (`+ph+`)`)
-			out.args = append(out.args, idArgs...)
-		}
+		inClause, idArgs := library.IDInClause("papers.id", scope.IDs)
+		out.whereParts = append(out.whereParts, inClause)
+		out.args = append(out.args, idArgs...)
 	case op.ScopeCollection:
 		if scope.Recursive {
 			out.cteSQL = `WITH RECURSIVE subcols(id) AS (SELECT id FROM collections WHERE id = ? UNION ALL SELECT c.id FROM collections c JOIN subcols s ON c.parent_id = s.id) `

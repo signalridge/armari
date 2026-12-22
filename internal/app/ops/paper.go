@@ -1281,12 +1281,15 @@ func loadNotesInTx(ctx context.Context, q rowQueryer, paperID string) ([]NoteVie
 
 func loadCreatorsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[string][]model.Creator, error) {
 	res := make(map[string][]model.Creator, len(paperIDs))
-	ph, args := library.InPlaceholders(paperIDs)
+	if len(paperIDs) == 0 {
+		return res, nil
+	}
+	inClause, args := library.IDInClause("pc.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT pc.paper_id, c.id, c.family, c.given, c.literal, c.orcid, pc.role
 		FROM paper_creators pc
 		JOIN creators c ON c.id = pc.creator_id
-		WHERE pc.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY pc.paper_id,
 			CASE pc.role WHEN 'author' THEN 0 WHEN 'editor' THEN 1 WHEN 'translator' THEN 2 ELSE 3 END,
 			pc.position ASC`, args...)
@@ -1310,12 +1313,15 @@ func loadCreatorsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[
 
 func loadTagsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[string][]model.Tag, error) {
 	res := make(map[string][]model.Tag, len(paperIDs))
-	ph, args := library.InPlaceholders(paperIDs)
+	if len(paperIDs) == 0 {
+		return res, nil
+	}
+	inClause, args := library.IDInClause("pt.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT pt.paper_id, t.id, t.name, t.color, pt.source
 		FROM paper_tags pt
 		JOIN tags t ON t.id = pt.tag_id
-		WHERE pt.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY t.name COLLATE NOCASE ASC`, args...)
 	if err != nil {
 		return nil, err
@@ -1336,12 +1342,15 @@ func loadTagsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[stri
 
 func loadCollectionsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[string][]string, error) {
 	res := make(map[string][]string, len(paperIDs))
-	ph, args := library.InPlaceholders(paperIDs)
+	if len(paperIDs) == 0 {
+		return res, nil
+	}
+	inClause, args := library.IDInClause("cp.paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT cp.paper_id, cp.collection_id
 		FROM collection_papers cp
 		JOIN collections c ON c.id = cp.collection_id
-		WHERE cp.paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY c.position ASC, c.name COLLATE NOCASE ASC`, args...)
 	if err != nil {
 		return nil, err
@@ -1359,12 +1368,15 @@ func loadCollectionsMap(ctx context.Context, q rowQueryer, paperIDs []string) (m
 
 func loadAttachmentsMap(ctx context.Context, q rowQueryer, paperIDs []string) (map[string][]model.Attachment, error) {
 	res := make(map[string][]model.Attachment, len(paperIDs))
-	ph, args := library.InPlaceholders(paperIDs)
+	if len(paperIDs) == 0 {
+		return res, nil
+	}
+	inClause, args := library.IDInClause("paper_id", paperIDs)
 	rows, err := q.QueryContext(ctx, `
 		SELECT id, paper_id, role, link_mode, path, content_type, sha256,
 		       size, mtime, page_count, has_text_layer, state, added_at
 		FROM attachments
-		WHERE paper_id IN (`+ph+`)
+		WHERE `+inClause+`
 		ORDER BY CASE role WHEN 'main' THEN 0 WHEN 'supplement' THEN 1 ELSE 2 END, added_at ASC`, args...)
 	if err != nil {
 		return nil, err

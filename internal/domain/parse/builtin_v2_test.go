@@ -593,6 +593,39 @@ func TestBuiltinV2_P16_LayoutErrorFallsBackToExtractPages(t *testing.T) {
 	}
 }
 
+type countingTimeoutLayoutExtractor struct {
+	extractPagesCalls int
+}
+
+func (c *countingTimeoutLayoutExtractor) PageCount(context.Context, string) (int, error) {
+	return 1, nil
+}
+func (c *countingTimeoutLayoutExtractor) ExtractMetadata(context.Context, string) (pdftext.DocumentMetadata, error) {
+	return pdftext.DocumentMetadata{}, nil
+}
+func (c *countingTimeoutLayoutExtractor) ExtractPages(context.Context, string, int) ([]pdftext.Page, error) {
+	c.extractPagesCalls++
+	return []pdftext.Page{{Number: 1, Text: "should not be called"}}, nil
+}
+func (c *countingTimeoutLayoutExtractor) ExtractLayout(context.Context, string, int) (pdftext.LayoutResult, error) {
+	return pdftext.LayoutResult{}, fmt.Errorf("pdfium extract_layout_path: %w", context.DeadlineExceeded)
+}
+
+func TestBuiltinParseSkipsExtractPagesFallbackOnLayoutTimeout(t *testing.T) {
+	pdf := filepath.Join(t.TempDir(), "slow.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ext := &countingTimeoutLayoutExtractor{}
+	_, err := NewBuiltin(ext).Parse(context.Background(), pdf)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Parse err = %v, want context.DeadlineExceeded", err)
+	}
+	if ext.extractPagesCalls != 0 {
+		t.Fatalf("ExtractPages called %d times after layout timeout, want 0", ext.extractPagesCalls)
+	}
+}
+
 func TestBuiltinV2_P17_NarrowEightPointThreeGutterSplitsTwoColumns(t *testing.T) {
 	pdf := filepath.Join(t.TempDir(), "narrow_gutter.pdf")
 	if err := os.WriteFile(pdf, []byte("%PDF-1.4\n"), 0o600); err != nil {

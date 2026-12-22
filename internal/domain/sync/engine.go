@@ -35,6 +35,7 @@ type EngineOptions struct {
 	OnChunksEvicted    func(chunkIDs []int64)
 	VisibilityChecker  VisibilityChecker
 	HTTPClient         *http.Client
+	TransferHTTPClient *http.Client
 	PrepareHTTPContext func(ctx context.Context) context.Context
 	PrivacyCheck       func(ctx context.Context, remoteURL string) error
 	// ResolveLibraryDir, when set, returns the currently active library root so
@@ -68,6 +69,7 @@ type Engine struct {
 	enqueuer                  PipelineEnqueuer
 	onChunksEvicted           func(chunkIDs []int64)
 	httpClient                *http.Client
+	transferHTTPClient        *http.Client
 	prepareHTTPContext        func(ctx context.Context) context.Context
 	privacyCheck              func(ctx context.Context, remoteURL string) error
 	resolveLibraryDir         func(ctx context.Context) (string, error)
@@ -258,14 +260,8 @@ func NewEngine(opts EngineOptions) (*Engine, error) {
 	if gcGrace <= 0 {
 		gcGrace = WebDAVGCGracePeriod
 	}
-	httpClient := opts.HTTPClient
-	if opts.PrivacyCheck != nil {
-		var cloned http.Client
-		if httpClient != nil {
-			cloned = *httpClient
-		} else {
-			cloned = http.Client{Timeout: 30 * time.Second}
-		}
+	wrapPrivacyRedirect := func(c *http.Client) *http.Client {
+		cloned := *c
 		prevCheck := cloned.CheckRedirect
 		privacyFn := opts.PrivacyCheck
 		cloned.CheckRedirect = func(req *http.Request, via []*http.Request) error {
@@ -287,7 +283,33 @@ func NewEngine(opts EngineOptions) (*Engine, error) {
 			}
 			return nil
 		}
-		httpClient = &cloned
+		return &cloned
+	}
+	httpClient := opts.HTTPClient
+	if opts.PrivacyCheck != nil {
+		base := httpClient
+		if base == nil {
+			base = &http.Client{Timeout: 30 * time.Second}
+		}
+		httpClient = wrapPrivacyRedirect(base)
+	}
+	transferHTTPClient := opts.TransferHTTPClient
+	if transferHTTPClient == nil {
+		if opts.HTTPClient != nil {
+			cloned := *opts.HTTPClient
+			cloned.Timeout = 0
+			if cloned.Transport == nil {
+				cloned.Transport = NewTransferTransport(nil)
+			} else if _, ok := cloned.Transport.(*http.Transport); ok {
+				cloned.Transport = NewTransferTransport(cloned.Transport)
+			}
+			transferHTTPClient = &cloned
+		} else {
+			transferHTTPClient = &http.Client{Transport: NewTransferTransport(nil)}
+		}
+	}
+	if opts.PrivacyCheck != nil {
+		transferHTTPClient = wrapPrivacyRedirect(transferHTTPClient)
 	}
 	// Read any already-persisted device ID via Reader() (never opening a write
 	// tx in NewEngine so lazy SyncEngine() construction inside an outer write tx
@@ -318,6 +340,7 @@ func NewEngine(opts EngineOptions) (*Engine, error) {
 		enqueuer:                  opts.Enqueuer,
 		onChunksEvicted:           opts.OnChunksEvicted,
 		httpClient:                httpClient,
+		transferHTTPClient:        transferHTTPClient,
 		prepareHTTPContext:        opts.PrepareHTTPContext,
 		privacyCheck:              opts.PrivacyCheck,
 		resolveLibraryDir:         opts.ResolveLibraryDir,

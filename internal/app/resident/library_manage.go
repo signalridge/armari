@@ -272,12 +272,16 @@ func (h *Host) DeleteLibrary(ctx context.Context, selector string, opts ops.Libr
 	// back into it while it drains and closes.
 	h.mu.Lock()
 	h.deleting[target.ID] = struct{}{}
+	inFlight := h.opening[target.ID]
 	h.mu.Unlock()
 	defer func() {
 		h.mu.Lock()
 		delete(h.deleting, target.ID)
 		h.mu.Unlock()
 	}()
+	if inFlight != nil {
+		<-inFlight.done
+	}
 
 	activeID := ""
 	if h.opts.OnBeforeLibraryDelete != nil {

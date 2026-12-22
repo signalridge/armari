@@ -720,10 +720,13 @@ func handlePaperPurge(ctx context.Context, deps PaperDeps, caller op.Caller, in 
 					AttachmentPaths: []string{},
 				}, nil
 			}
-			ph, idArgs := library.InPlaceholders(ids)
-			deletedChunkIDs, _ = collectPaperSeqsWhereTx(ctx, tx, `id IN (`+ph+`)`, idArgs...)
+			inClause, idArgs := library.IDInClause("id", ids)
+			deletedChunkIDs, err = collectPaperSeqsWhereTx(ctx, tx, inClause, idArgs...)
+			if err != nil {
+				return library.PurgeResult{}, errs.Wrap(errs.CodeInternal, "collect paper seqs for purge", err)
+			}
 			var publicCount int
-			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM papers WHERE private = 0 AND id IN (`+ph+`)`, idArgs...).Scan(&publicCount); err != nil {
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM papers WHERE private = 0 AND `+inClause, idArgs...).Scan(&publicCount); err != nil {
 				return library.PurgeResult{}, errs.Wrap(errs.CodeInternal, "count public papers to purge", err)
 			}
 			purgedPublic = publicCount > 0

@@ -11,6 +11,7 @@ import (
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/library"
+	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/search"
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/event"
@@ -261,28 +262,102 @@ func RegisterCite(r *op.Registry, deps CiteDeps) error {
 	})
 }
 
+const citeExportBatchSize = 500
+
 func loadCiteEntriesForIDs(ctx context.Context, db *store.DB, paperIDs []string) ([]cite.Entry, error) {
 	if len(paperIDs) == 0 {
 		return nil, nil
 	}
 	return withReadTx(ctx, db.Reader(), func(tx *sql.Tx) ([]cite.Entry, error) {
-		entries := make([]cite.Entry, 0, len(paperIDs))
-		for _, id := range paperIDs {
-			rec, err := loadPaperRecordInTx(ctx, tx, id)
-			if err != nil {
-				return nil, err
+		return loadCiteEntriesForIDsTx(ctx, tx, paperIDs)
+	})
+}
+
+func loadCiteEntriesForIDsTx(ctx context.Context, q rowQueryer, paperIDs []string) ([]cite.Entry, error) {
+	if len(paperIDs) == 0 {
+		return nil, nil
+	}
+	entries := make([]cite.Entry, 0, len(paperIDs))
+	for start := 0; start < len(paperIDs); start += citeExportBatchSize {
+		end := min(start+citeExportBatchSize, len(paperIDs))
+		chunk := paperIDs[start:end]
+
+		inClause, args := library.IDInClause("id", chunk)
+		rows, err := q.QueryContext(ctx, `
+			SELECT
+				id, type, title, abstract,
+				year, date, venue, venue_short, volume, issue, pages, publisher,
+				doi, arxiv_id, pmid, url, language, citation_key, extra
+			FROM papers
+			WHERE `+inClause, args...)
+		if err != nil {
+			return nil, fmt.Errorf("load citation papers: %w", err)
+		}
+		papersByID := make(map[string]model.Paper, len(chunk))
+		for rows.Next() {
+			var p model.Paper
+			var year sql.NullInt64
+			var date, volume, issue, pages, publisher, doi, arxivID, pmid, urlStr, lang, citationKey sql.NullString
+			var extraRaw sql.NullString
+			if err := rows.Scan(
+				&p.ID, &p.Type, &p.Title, &p.Abstract,
+				&year, &date, &p.Venue, &p.VenueShort, &volume, &issue, &pages, &publisher,
+				&doi, &arxivID, &pmid, &urlStr, &lang, &citationKey, &extraRaw,
+			); err != nil {
+				_ = rows.Close()
+				return nil, fmt.Errorf("scan citation paper: %w", err)
 			}
-			var extraRaw string
-			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(extra, '{}') FROM papers WHERE id = ?`, id).Scan(&extraRaw); err == nil && strings.TrimSpace(extraRaw) != "" {
-				var extraMap map[string]any
-				if json.Unmarshal([]byte(extraRaw), &extraMap) == nil {
-					rec.paper.Extra = extraMap
+			if year.Valid {
+				y := int(year.Int64)
+				p.Year = &y
+			}
+			p.Date = date.String
+			p.Volume = volume.String
+			p.Issue = issue.String
+			p.Pages = pages.String
+			p.Publisher = publisher.String
+			p.DOI = doi.String
+			p.ArXivID = arxivID.String
+			p.PMID = pmid.String
+			p.URL = urlStr.String
+			p.Language = lang.String
+			p.CitationKey = citationKey.String
+			if extraRaw.Valid && extraRaw.String != "" && extraRaw.String != "{}" {
+				if err := json.Unmarshal([]byte(extraRaw.String), &p.Extra); err != nil {
+					_ = rows.Close()
+					return nil, fmt.Errorf("decode paper extra json: %w", err)
 				}
 			}
-			entries = append(entries, library.PaperToCiteEntry(rec.paper))
+			papersByID[p.ID] = p
 		}
-		return entries, nil
-	})
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, fmt.Errorf("iterate citation papers: %w", err)
+		}
+		if err := rows.Close(); err != nil {
+			return nil, fmt.Errorf("close citation papers: %w", err)
+		}
+
+		creatorsMap, err := loadCreatorsMap(ctx, q, chunk)
+		if err != nil {
+			return nil, err
+		}
+		tagsMap, err := loadTagsMap(ctx, q, chunk)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, id := range chunk {
+			p, ok := papersByID[id]
+			if !ok {
+				return nil, sql.ErrNoRows
+			}
+			p.Creators = creatorsMap[id]
+			p.Tags = tagsMap[id]
+			entries = append(entries, library.PaperToCiteEntry(p))
+		}
+	}
+	return entries, nil
 }
 
 // resolveCiteScopePaperIDs resolves visible paper IDs for citation export/format.
@@ -597,13 +672,13 @@ func handleCitationCheck(ctx context.Context, deps CiteDeps, caller op.Caller, i
 	}
 
 	rowsByKey, err := withReadTx(ctx, deps.DB.Reader(), func(tx *sql.Tx) (map[string][]visiblePaperRow, error) {
-		ph, args := library.InPlaceholders(keys)
+		inClause, args := library.IDInClause("p.citation_key", keys)
 		q := `
 			SELECT p.id, p.citation_key, p.title, p.year, p.venue, p.doi,
 			       (SELECT COUNT(*) FROM paper_creators pc WHERE pc.paper_id = p.id) AS author_count
 			FROM papers p
 			WHERE p.deleted_at IS NULL
-			  AND p.citation_key IN (` + ph + `)`
+			  AND ` + inClause
 		if !caller.CanSeePrivate() {
 			q += ` AND p.private = 0`
 		}

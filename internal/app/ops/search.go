@@ -1074,12 +1074,12 @@ func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, e
 	if db == nil || db.Reader() == nil || len(paperIDs) == 0 {
 		return nil, false
 	}
-	ph, args := library.InPlaceholders(paperIDs)
+	inClause, args := library.IDInClause("id", paperIDs)
 	privClause := ""
 	if excludePrivate {
 		privClause = " AND private = 0"
 	}
-	rows, err := db.Reader().QueryContext(ctx, `SELECT id FROM papers WHERE id IN (`+ph+`) AND deleted_at IS NULL`+privClause, args...)
+	rows, err := db.Reader().QueryContext(ctx, `SELECT id FROM papers WHERE `+inClause+` AND deleted_at IS NULL`+privClause, args...)
 	if err != nil {
 		return nil, false
 	}

@@ -73,8 +73,8 @@ func projectDuplicateCandidatesTx(ctx context.Context, q rowQueryer, cands []lib
 	for _, c := range cands {
 		ids = append(ids, c.PaperID)
 	}
-	ph, args := library.InPlaceholders(ids)
-	querySQL := `SELECT id FROM papers WHERE id IN (` + ph + `) AND deleted_at IS NULL`
+	inClause, args := library.IDInClause("id", ids)
+	querySQL := `SELECT id FROM papers WHERE ` + inClause + ` AND deleted_at IS NULL`
 	if !allowPrivate {
 		querySQL += ` AND private = 0`
 	}
@@ -204,7 +204,10 @@ func handlePaperMerge(ctx context.Context, deps PaperDeps, caller op.Caller, in 
 			if err := verifyPlanTokenMode("paper.merge", in.PlanToken, plan, true); err != nil {
 				return "", err
 			}
-			deletedChunkIDs, _ = collectPaperSeqsWhereTx(ctx, tx, `id = ?`, in.SourceID)
+			deletedChunkIDs, err = collectPaperSeqsWhereTx(ctx, tx, `id = ?`, in.SourceID)
+			if err != nil {
+				return "", errs.Wrap(errs.CodeInternal, "collect paper seq for merge", err)
+			}
 			var keepPrivate, sourcePrivate bool
 			if err := tx.QueryRowContext(ctx, `SELECT private FROM papers WHERE id = ?`, in.KeepID).Scan(&keepPrivate); err != nil {
 				return "", errs.Wrap(errs.CodeInternal, "read kept paper privacy", err)
@@ -448,8 +451,8 @@ func loadPaperPlanTargetsTx(ctx context.Context, q rowQueryer, ids []string) ([]
 	}
 	sortedIDs := append([]string{}, ids...)
 	slices.Sort(sortedIDs)
-	ph, args := library.InPlaceholders(sortedIDs)
-	rows, err := q.QueryContext(ctx, `SELECT id, revision FROM papers WHERE id IN (`+ph+`) ORDER BY id ASC`, args...)
+	inClause, args := library.IDInClause("id", sortedIDs)
+	rows, err := q.QueryContext(ctx, `SELECT id, revision FROM papers WHERE `+inClause+` ORDER BY id ASC`, args...)
 	if err != nil {
 		return nil, errs.Wrap(errs.CodeInternal, "load paper revisions for plan token", err)
 	}

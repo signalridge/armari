@@ -559,7 +559,7 @@ func (e *runner) pruneWebDAV(ctx context.Context, remote armsync.Remote, creds a
 		return 0, nil
 	}
 
-	client := newWebDAVClient(remote.URL, creds, e.HTTPClient())
+	client := newWebDAVClientWithTransfer(remote.URL, creds, e.HTTPClient(), e.TransferHTTPClient())
 
 	// Acquire exclusive lock -> re-list locks -> abort with zero deletes if ANY
 	// other non-stale lock exists (G1).

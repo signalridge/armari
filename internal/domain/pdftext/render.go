@@ -56,14 +56,14 @@ func (e *PDFiumExtractor) ExtractLayout(ctx context.Context, path string, maxPag
 	if err := validatePathSyntax(path); err != nil {
 		return LayoutResult{}, err
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return LayoutResult{}, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withExtractTimeout(ctx, maxPages)
+	defer cancel()
 
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
 		Op:       "extract_layout_path",
@@ -88,14 +88,14 @@ func (e *PDFiumExtractor) RenderPagePNG(ctx context.Context, path string, opts R
 	if opts.Page <= 0 {
 		return RenderResult{}, errors.New("render page: page must be >= 1")
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return RenderResult{}, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withCallTimeout(ctx)
+	defer cancel()
 
 	reqOpts := opts
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
