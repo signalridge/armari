@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/model"
 )
@@ -226,6 +227,9 @@ func parseZoteroCSVRow(
 		}
 	}
 
+	if subtype := zoteroItemSubtype(zType); subtype != "" {
+		extra[cite.ExtraSubtypeKey] = subtype
+	}
 	paper := buildCSVPaper(
 		srcName, mapZoteroItemType(zType), title, abstract, isoDate, yearPtr,
 		venue, venueShort, volume, issue, pages, publisher,

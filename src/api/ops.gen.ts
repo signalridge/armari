@@ -564,12 +564,29 @@ export interface CitationRegenerateOut {
   changes?: DryRunChange[];
 }
 
+export interface CitationStyleAddIn {
+  requestId?: string;
+  dryRun?: boolean;
+  path: string;
+}
+
 export interface CitationStyleListIn {
 }
 
 export interface CitationStyleListOut {
   styles: CitationStyleView[];
   locales: string[];
+}
+
+export interface CitationStyleRemoveIn {
+  requestId?: string;
+  dryRun?: boolean;
+  id: string;
+}
+
+export interface CitationStyleRemoveOut {
+  id: string;
+  removed: boolean;
 }
 
 export interface CitationStyleView {
@@ -579,6 +596,7 @@ export interface CitationStyleView {
   category: string;
   defaultLocale: string;
   license: string;
+  userAdded?: boolean;
 }
 
 export interface CitationTemplateGetIn {
@@ -1414,6 +1432,7 @@ export interface ImportBibliographyIn {
   path?: string;
   content?: string;
   format?: string;
+  linkMode?: string;
   preserveCitationKeys?: boolean;
   private?: boolean;
   collectionId?: string;
@@ -1468,6 +1487,7 @@ export interface ImportItemView {
   sourceDeleted?: boolean | null;
   sourceKeptReason?: string;
   error?: string;
+  attachmentError?: string;
 }
 
 export interface ImportResultOut {
@@ -3827,6 +3847,7 @@ export interface TagUpdateIn {
   id: string;
   name?: string | null;
   color?: string | null;
+  merge?: boolean;
 }
 
 export interface TagView {
@@ -3978,7 +3999,9 @@ export type OpName =
   | 'attachment.resolve-link'
   | 'attachment.reveal'
   | 'audit.list'
+  | 'citation-style.add'
   | 'citation-style.list'
+  | 'citation-style.remove'
   | 'citation-template.get'
   | 'citation-template.set'
   | 'citation.check'
@@ -4268,9 +4291,17 @@ export interface OpContracts {
     in: AuditListIn;
     out: AuditListOut;
   };
+  'citation-style.add': {
+    in: CitationStyleAddIn;
+    out: CitationStyleView;
+  };
   'citation-style.list': {
     in: CitationStyleListIn;
     out: CitationStyleListOut;
+  };
+  'citation-style.remove': {
+    in: CitationStyleRemoveIn;
+    out: CitationStyleRemoveOut;
   };
   'citation-template.get': {
     in: CitationTemplateGetIn;
@@ -5290,6 +5321,17 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       http: { mode: 'localOnly' },
     },
   },
+  'citation-style.add': {
+    name: 'citation-style.add',
+    effect: 'write',
+    idempotent: true,
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'off', reason: 'localOnly' },
+      desktop: { mode: 'on' },
+      http: { mode: 'localOnly' },
+    },
+  },
   'citation-style.list': {
     name: 'citation-style.list',
     effect: 'read',
@@ -5299,6 +5341,17 @@ export const OP_MANIFEST: Record<OpName, OpMeta> = {
       mcp: { mode: 'on' },
       desktop: { mode: 'on' },
       http: { mode: 'on' },
+    },
+  },
+  'citation-style.remove': {
+    name: 'citation-style.remove',
+    effect: 'write',
+    idempotent: true,
+    surfaces: {
+      cli: { mode: 'on' },
+      mcp: { mode: 'off', reason: 'localOnly' },
+      desktop: { mode: 'on' },
+      http: { mode: 'localOnly' },
     },
   },
   'citation-template.get': {
@@ -7361,7 +7414,9 @@ export interface OpClient {
     readonly regenerate: (input: OpContracts['citation.regenerate']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['citation.regenerate']['out']>;
   };
   readonly citationStyle: {
+    readonly add: (input: OpContracts['citation-style.add']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['citation-style.add']['out']>;
     readonly list: (input: OpContracts['citation-style.list']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['citation-style.list']['out']>;
+    readonly remove: (input: OpContracts['citation-style.remove']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['citation-style.remove']['out']>;
   };
   readonly citationTemplate: {
     readonly get: (input: OpContracts['citation-template.get']['in'], opts?: OpInvokeOptions) => Promise<OpContracts['citation-template.get']['out']>;
@@ -7672,7 +7727,9 @@ function attachOpNamespaces(invoke: OpClient['invoke'], subscribeEvents: OpClien
       regenerate: (input, opts) => invoke('citation.regenerate', input, opts),
     },
     citationStyle: {
+      add: (input, opts) => invoke('citation-style.add', input, opts),
       list: (input, opts) => invoke('citation-style.list', input, opts),
+      remove: (input, opts) => invoke('citation-style.remove', input, opts),
     },
     citationTemplate: {
       get: (input, opts) => invoke('citation-template.get', input, opts),

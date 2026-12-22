@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
@@ -88,6 +89,9 @@ type ImportItemView struct {
 	SourceDeleted     *bool  `json:"sourceDeleted,omitzero"`
 	SourceKeptReason  string `json:"sourceKeptReason,omitzero"`
 	Error             string `json:"error,omitzero"`
+	// AttachmentError explains why a PDF named by a created bibliography entry
+	// could not be attached.
+	AttachmentError string `json:"attachmentError,omitzero"`
 }
 
 // ImportResultOut summarizes a file, bibliography, or text import operation.
@@ -100,10 +104,10 @@ type ImportResultOut struct {
 	QueuedJobs []model.Job      `json:"queuedJobs,omitzero"`
 }
 
-// ImportIdentifierIn imports a paper by DOI or arXiv identifier/URL.
+// ImportIdentifierIn imports a paper by DOI, arXiv or PubMed identifier/URL.
 type ImportIdentifierIn struct {
 	WriteOpts
-	Identifier   string   `json:"identifier" jsonschema:"DOI or arXiv identifier or URL"`
+	Identifier   string   `json:"identifier" jsonschema:"DOI, arXiv ID, PMID (PMID: 123) or their URLs"`
 	Private      bool     `json:"private,omitzero" jsonschema:"Mark imported paper private"`
 	CollectionID string   `json:"collectionId,omitzero" jsonschema:"Optional target collection ID"`
 	Tags         []string `json:"tags,omitzero" jsonschema:"Optional tags to attach"`
@@ -116,12 +120,13 @@ type ImportIdentifierOut struct {
 	QueuedJobs []model.Job `json:"queuedJobs,omitzero"`
 }
 
-// ImportBibliographyIn imports BibTeX, RIS, or CSL-JSON from text content or a local file path.
+// ImportBibliographyIn imports BibTeX, RIS, EndNote or CSL-JSON from text content or a local file path.
 type ImportBibliographyIn struct {
 	WriteOpts
 	Path                 string   `json:"path,omitzero" armari:"localPath" jsonschema:"Local bibliography file path"`
-	Content              string   `json:"content,omitzero" jsonschema:"Raw BibTeX, RIS, or CSL-JSON text"`
-	Format               string   `json:"format,omitzero" jsonschema:"Optional format hint: bibtex, ris, csljson, or auto"`
+	Content              string   `json:"content,omitzero" jsonschema:"Raw BibTeX, RIS, EndNote tagged, or CSL-JSON text"`
+	Format               string   `json:"format,omitzero" jsonschema:"Optional format hint: bibtex, ris, endnote, csl-json, or auto"`
+	LinkMode             string   `json:"linkMode,omitzero" jsonschema:"Storage mode for PDFs named by the BibTeX file field of a local file: managed or linked (default managed)"`
 	PreserveCitationKeys bool     `json:"preserveCitationKeys,omitzero" jsonschema:"Preserve parsed citation keys when unique"`
 	Private              bool     `json:"private,omitzero" jsonschema:"Mark imported papers private"`
 	CollectionID         string   `json:"collectionId,omitzero" jsonschema:"Optional target collection ID"`
@@ -131,7 +136,7 @@ type ImportBibliographyIn struct {
 // ImportTextIn parses and imports free-form pasted text (bibliography or identifiers).
 type ImportTextIn struct {
 	WriteOpts
-	Text         string   `json:"text" jsonschema:"Pasted DOI, arXiv URL/ID, BibTeX, RIS, or CSL-JSON text"`
+	Text         string   `json:"text" jsonschema:"Pasted DOI, arXiv URL/ID, PMID, BibTeX, RIS, EndNote, or CSL-JSON text"`
 	Private      bool     `json:"private,omitzero" jsonschema:"Mark imported papers private"`
 	CollectionID string   `json:"collectionId,omitzero" jsonschema:"Optional target collection ID"`
 	Tags         []string `json:"tags,omitzero" jsonschema:"Optional tags to attach"`
@@ -167,7 +172,7 @@ func RegisterImport(r *op.Registry, deps ImportDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "import.identifier",
-		Description: "Import a paper by DOI or arXiv identifier with ambiguity detection and atomic draft+job creation (A-15, E-05).",
+		Description: "Import a paper by DOI, arXiv ID or PMID with ambiguity detection and atomic draft+job creation (A-15, E-05).",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.LocalOnly(),
@@ -185,7 +190,7 @@ func RegisterImport(r *op.Registry, deps ImportDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:        "import.bibliography",
-		Description: "Import BibTeX, RIS, or CSL-JSON bibliography content or local file into the library.",
+		Description: "Import BibTeX, RIS, EndNote or CSL-JSON bibliography content or a local file, attaching the PDFs a local BibTeX file names.",
 		Surfaces: op.Surfaces{
 			CLI:     op.On(),
 			MCP:     op.Off(op.ReasonNotYet),
@@ -279,7 +284,7 @@ func buildUserTags(names []string) []model.Tag {
 
 func isBibliographyFilename(name string) bool {
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".bib", ".bibtex", ".ris", ".csl", ".csljson", ".json":
+	case ".bib", ".bibtex", ".ris", ".enw", ".csl", ".csljson", ".json":
 		return true
 	default:
 		return false
@@ -781,6 +786,7 @@ func handleImportFile(ctx context.Context, deps ImportDeps, caller op.Caller, in
 			sub, err := handleImportBibliography(ctx, deps, caller, ImportBibliographyIn{
 				WriteOpts:    WriteOpts{RequestID: itemReqID},
 				Path:         bibPath,
+				LinkMode:     in.LinkMode,
 				Private:      in.Private,
 				CollectionID: in.CollectionID,
 				Tags:         in.Tags,
@@ -853,6 +859,9 @@ func findActivePapersByIdentifierTx(ctx context.Context, tx *sql.Tx, parsed impo
 	if err := addQuery(`SELECT id FROM papers WHERE arxiv_id = ? AND deleted_at IS NULL`+privClause+` ORDER BY added_at ASC, seq ASC LIMIT 10`, parsed.ArXivID); err != nil {
 		return nil, err
 	}
+	if err := addQuery(`SELECT id FROM papers WHERE pmid = ? AND deleted_at IS NULL`+privClause+` ORDER BY added_at ASC, seq ASC LIMIT 10`, parsed.PMID); err != nil {
+		return nil, err
+	}
 	return matches, nil
 }
 
@@ -865,12 +874,12 @@ func validateMCPIdentifierInput(raw string) error {
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
 		u, err := url.Parse(s)
 		if err != nil {
-			return errors.New("import_identifier only accepts plain DOI or arXiv identifiers")
+			return errors.New("import_identifier only accepts plain DOI, arXiv or PubMed identifiers")
 		}
 		host := strings.ToLower(u.Hostname())
-		if (host != "doi.org" && host != "dx.doi.org" && host != "arxiv.org" && host != "export.arxiv.org") ||
+		if (host != "doi.org" && host != "dx.doi.org" && host != "arxiv.org" && host != "export.arxiv.org" && host != "pubmed.ncbi.nlm.nih.gov") ||
 			u.RawQuery != "" || u.Fragment != "" {
-			return errors.New("import_identifier only accepts DOI or arXiv identifiers, not arbitrary publisher URLs")
+			return errors.New("import_identifier only accepts DOI, arXiv or PubMed identifiers, not arbitrary publisher URLs")
 		}
 	}
 	return nil
@@ -925,6 +934,7 @@ func importParsedIdentifierTx(
 		Title:       title,
 		DOI:         parsed.DOI,
 		ArXivID:     parsed.ArXivID,
+		PMID:        parsed.PMID,
 		Private:     effectivePrivate,
 		AddedAt:     nowMs,
 		UpdatedAt:   nowMs,
@@ -1276,7 +1286,91 @@ func handleImportBibliography(ctx context.Context, deps ImportDeps, caller op.Ca
 		return ImportResultOut{}, errs.New(errs.CodeInvalidArgument, err.Error()).WithCommitState(errs.CommitNotCommitted)
 	}
 
-	return importBibBatch(ctx, deps, caller, "import.bibliography", in.RequestID, hashIn, batch, in.PreserveCitationKeys, in.Private, in.CollectionID, in.Tags)
+	out, err := importBibBatch(ctx, deps, caller, "import.bibliography", in.RequestID, hashIn, batch, in.PreserveCitationKeys, in.Private, in.CollectionID, in.Tags)
+	if err != nil || !hasPath {
+		return out, err
+	}
+	attachBibliographyFiles(ctx, deps, caller, in, filepath.Dir(filename), batch, &out)
+	return out, nil
+}
+
+// attachBibliographyFiles attaches the PDFs named by the entries of a local
+// bibliography file to the papers created for them. The first existing PDF of an
+// entry becomes its main attachment. Problems are reported per item: the
+// metadata import has already been committed.
+func attachBibliographyFiles(
+	ctx context.Context,
+	deps ImportDeps,
+	caller op.Caller,
+	in ImportBibliographyIn,
+	baseDir string,
+	batch importer.ParsedBibBatch,
+	out *ImportResultOut,
+) {
+	attDeps := AttachmentDeps{
+		CommonDeps:        deps.CommonDeps,
+		Papers:            deps.Papers,
+		AllowedImportDirs: deps.AllowedImportDirs,
+		FilenameTemplate:  deps.FilenameTemplate,
+	}
+	for i, entry := range batch.Entries {
+		// importBibBatch reports parse errors first, then one item per entry.
+		idx := len(batch.Errors) + i
+		if len(entry.Files) == 0 || idx >= len(out.Items) || out.Items[idx].PaperID == "" {
+			continue
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		item := &out.Items[idx]
+		role := files.RoleMain
+		for _, raw := range entry.Files {
+			path, ok := findBibliographyFile(baseDir, raw)
+			if !ok {
+				item.AttachmentError = fmt.Sprintf("file %q not found", raw)
+				continue
+			}
+			att, err := handleAttachmentImport(ctx, attDeps, caller, AttachmentImportIn{
+				WriteOpts: WriteOpts{RequestID: batchChildRequestID(in.RequestID, "bibfile", item.PaperID+":"+path)},
+				Selector:  op.Selector{ID: item.PaperID},
+				Path:      path,
+				Role:      role,
+				LinkMode:  in.LinkMode,
+			})
+			if err != nil {
+				item.AttachmentError = err.Error()
+				continue
+			}
+			if role == files.RoleMain {
+				item.AttachmentID = att.ID
+				role = files.RoleSupplement
+			}
+		}
+	}
+}
+
+// findBibliographyFile resolves a path from a BibTeX file field to an existing
+// PDF. Relative paths start at the bibliography's directory; Mendeley drops the
+// leading slash of absolute paths.
+func findBibliographyFile(baseDir, raw string) (string, bool) {
+	rel := filepath.FromSlash(raw)
+	candidates := []string{rel}
+	if !filepath.IsAbs(rel) {
+		candidates = []string{filepath.Join(baseDir, rel), string(filepath.Separator) + rel}
+	}
+	for _, p := range candidates {
+		f, err := os.Open(p)
+		if err != nil {
+			continue
+		}
+		var magic [5]byte
+		_, err = io.ReadFull(f, magic[:])
+		_ = f.Close()
+		if err == nil && string(magic[:]) == "%PDF-" {
+			return p, true
+		}
+	}
+	return "", false
 }
 
 func importTextContent(

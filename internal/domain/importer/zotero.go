@@ -18,6 +18,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/docjson"
 	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/model"
@@ -168,6 +169,11 @@ func ImportZoteroSQLite(ctx context.Context, sqlitePath string, opts ZoteroImpor
 		return ZoteroImportResult{}, err
 	}
 
+	bbtKeys, err := loadBetterBibTeXKeys(ctx, dataDir)
+	if err != nil {
+		res.Warnings = append(res.Warnings, fmt.Sprintf("Better BibTeX citation keys could not be read: %v", err))
+	}
+
 	itemMetaByID := make(map[int64]zoteroRawItem, len(rawItems))
 	allowedTagItems := make(map[int64]bool, len(rawItems))
 	for _, ri := range rawItems {
@@ -223,7 +229,8 @@ func ImportZoteroSQLite(ctx context.Context, sqlitePath string, opts ZoteroImpor
 		case "attachment", "note", "annotation":
 			continue
 		}
-		zItem := buildZoteroItem(ri, itemDataByID[ri.itemID], creatorsByID[ri.itemID], itemColsByID[ri.itemID], itemTagsByID[ri.itemID], opts)
+		bbtKey := bbtKeys[zoteroItemRef{libraryID: ri.libraryID, key: ri.key}]
+		zItem := buildZoteroItem(ri, itemDataByID[ri.itemID], creatorsByID[ri.itemID], itemColsByID[ri.itemID], itemTagsByID[ri.itemID], bbtKey, opts)
 		paperIdxByID[ri.itemID] = len(res.Items)
 		res.Items = append(res.Items, zItem)
 	}
@@ -607,6 +614,7 @@ func buildZoteroItem(
 	creators []model.Creator,
 	colKeys []string,
 	tags []ZoteroTag,
+	bbtKey string,
 	opts ZoteroImportOptions,
 ) ZoteroItem {
 	const srcName = "zotero"
@@ -635,6 +643,9 @@ func buildZoteroItem(
 	language := strings.TrimSpace(fields["language"])
 
 	extraKey, extraDOI, extraArXiv, extraArXivVer, extraPMID, extraRem := parseZoteroExtra(fields["extra"])
+	// Zotero's own field first, then a key pinned in Extra, then the key Better
+	// BibTeX generated and keeps only in its own database.
+	citationKey := strings.TrimSpace(firstNonEmpty(fields["citationKey"], extraKey, bbtKey))
 
 	doi := ""
 	arxivID := extraArXiv
@@ -725,6 +736,12 @@ func buildZoteroItem(
 		})
 	}
 
+	if subtype := zoteroItemSubtype(ri.typeName); subtype != "" {
+		if extra == nil {
+			extra = make(map[string]any)
+		}
+		extra[cite.ExtraSubtypeKey] = subtype
+	}
 	paper := model.Paper{
 		Type:         mapZoteroItemType(ri.typeName),
 		Title:        title,
@@ -742,7 +759,7 @@ func buildZoteroItem(
 		PMID:         extraPMID,
 		URL:          rawURL,
 		Language:     language,
-		CitationKey:  extraKey,
+		CitationKey:  citationKey,
 		Private:      opts.Private,
 		Extra:        extra,
 		FieldSources: sources,
@@ -763,7 +780,7 @@ func buildZoteroItem(
 		ZoteroKey:      ri.key,
 		ZoteroType:     ri.typeName,
 		Paper:          paper,
-		PreferredKey:   extraKey,
+		PreferredKey:   citationKey,
 		Complete:       isBibEntryComplete(paper),
 		CollectionKeys: append([]string(nil), colKeys...),
 		Tags:           append([]ZoteroTag(nil), tags...),
@@ -947,6 +964,19 @@ func mapZoteroItemType(typeName string) string {
 	default:
 		return "other"
 	}
+}
+
+// zoteroItemSubtype names the citation subtype of item types stored as "other".
+func zoteroItemSubtype(typeName string) string {
+	switch strings.ToLower(strings.TrimSpace(typeName)) {
+	case "webpage", "blogpost", "forumpost":
+		return cite.TypeWebpage.Subtype()
+	case "dataset":
+		return cite.TypeDataset.Subtype()
+	case "computerprogram", "software":
+		return cite.TypeSoftware.Subtype()
+	}
+	return ""
 }
 
 func mapZoteroCreatorRole(roleName string) string {
