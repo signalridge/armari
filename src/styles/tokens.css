@@ -95,7 +95,7 @@
     --row-nav: 30px;
     --row-field: 28px;
     --row-table-compact: 36px;
-    --row-list-comfort: 76px;
+    --row-list-comfort: 64px;
     --row-h-search: 108px;
     --list-row-h-compact: var(--row-table-compact);
     --list-row-h-comfortable: var(--row-list-comfort);
@@ -150,9 +150,9 @@
     --dialog-w-md: 540px;
     --dialog-w-lg: 720px;
     --venue-badge-max-w: 180px;
-    --titlebar-h: 40px;
+    --titlebar-h: 48px;
     --topbar-h: 44px;
-    --pane-bar-h: 40px;
+    --pane-bar-h: 36px;
     --statusbar-h: 28px;
     /* NOTE: Never define --mygo-titlebar-* on :root — MyGo injects them on startup (R1/R4). */
     --titlebar-safe-inline-start: calc(var(--mygo-titlebar-inset-left, 0px) + var(--space-3));
@@ -175,7 +175,7 @@
     --bg-hover: #EAE8E2;
     --bg-active: #E1DED6;
     --bg-selected: #FAF0F3;
-    --bg-selected-strong: #F3DFE5;
+    --bg-selected-strong: #F6E6EB;
     --bg-selected-inactive: #ECEAE4;
     --bg-backdrop: rgba(25, 24, 21, 0.30);
 

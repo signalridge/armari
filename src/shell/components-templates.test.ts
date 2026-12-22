@@ -27,7 +27,7 @@ import { renderQuickPasteStandalone } from "../features/cite/view/QuickPasteView
 import { renderDetailPane } from "../features/library/view/DetailPane";
 import { renderGraphView } from "../features/graph/view/GraphView";
 import { renderImportDialog } from "../features/import/view/ImportDialog";
-import { renderLibraryView } from "../features/library/view/LibraryView";
+import { renderLibraryTopbar, renderLibraryView } from "../features/library/view/LibraryView";
 import { renderSettingsView } from "../features/settings/view/SettingsView";
 import { renderWindowTitlebar } from "./Shell";
 import { renderSidebar } from "./Sidebar";
@@ -202,9 +202,8 @@ describe("lit-html view templates", () => {
     }));
 
     const rendered = renderTemplateToString(renderDetailPane());
-    const venueMatch = rendered.match(/<span class="ui-field-label-text">Venue<\/span>[\s\S]*?<div class="ui-field-value-main\s*">[\s\S]*?>([^<]+)<\/span>/);
-    expect(venueMatch).not.toBeNull();
-    expect(venueMatch?.[1]?.trim()).toBe("Not set");
+    // An empty venue has no row at all; it must not borrow the year either.
+    expect(rendered).not.toContain('<span class="ui-field-label-text">Venue</span>');
 
     const yearMatch = rendered.match(/<span class="ui-field-label-text">Year<\/span>[\s\S]*?<span class="tnum">([^<]*)<\/span>/);
     expect(yearMatch).not.toBeNull();
@@ -563,7 +562,7 @@ describe("lit-html view templates", () => {
     expect(quickPasteStore.get().feedback).not.toContain("he2016deep");
   });
 
-  test("Sidebar search badge follows palette.toggle binding from ActionRegistry", () => {
+  test("list header search badge follows palette.toggle binding from ActionRegistry", () => {
     libraryStore.update((s) => ({ ...s, query: "" }));
     const reg = createActionRegistry();
     for (const entry of ACTION_TABLE) {
@@ -576,28 +575,36 @@ describe("lit-html view templates", () => {
         run: () => {},
       });
     }
+    const libraryTopbar = () => renderLibraryTopbar(reg.list().find((a) => a.id === "palette.toggle"));
     appStore.update((s) => ({ ...s, platform: "mac", sidebarCollapsed: false, viewportWidth: 1280 }));
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "Alt+Space" }, "mac");
-    const customHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
+    const customHtml = renderTemplateToString(libraryTopbar());
     expect(customHtml).toContain("⌥Space</kbd>");
     expect(customHtml).not.toContain("⌘K</kbd>");
 
     reg.applyKeymap(ACTION_TABLE, { "palette.toggle": "" }, "mac");
-    const unboundHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
+    const unboundHtml = renderTemplateToString(libraryTopbar());
     expect(unboundHtml).not.toContain("⌘K</kbd>");
     expect(unboundHtml).not.toContain("⌥Space</kbd>");
 
     appStore.update((s) => ({ ...s, platform: "win" }));
     reg.applyKeymap(ACTION_TABLE, {}, "win");
-    const winHtml = renderTemplateToString(renderSidebar({ name: "library" }, reg.list()));
+    const winHtml = renderTemplateToString(libraryTopbar());
     expect(winHtml).toContain("Ctrl+K</kbd>");
 
-    // When the rail is collapsed, the titlebar exposes a compact cmd-trigger with the shortcut in its title.
-    appStore.update((s) => ({ ...s, sidebarCollapsed: true }));
-    const collapsedTitlebarHtml = renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()));
-    expect(collapsedTitlebarHtml).toContain("cmd-trigger is-compact");
-    expect(collapsedTitlebarHtml).toContain("Ctrl+K");
-    appStore.update((s) => ({ ...s, sidebarCollapsed: false }));
+    // The search field belongs to the list header, not to the sidebar.
+    expect(winHtml).toContain("topbar-search");
+    expect(renderTemplateToString(renderSidebar({ name: "library" }, reg.list()))).not.toContain("cmd-trigger");
+    expect(renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()))).not.toContain("is-compact");
+
+    // Workspaces without that field, and narrow windows, get a compact trigger with the shortcut in its title.
+    const compactHtml = renderTemplateToString(renderWindowTitlebar({ name: "graph" }, reg.list()));
+    expect(compactHtml).toContain("cmd-trigger is-compact");
+    expect(compactHtml).toContain("Ctrl+K");
+    appStore.update((s) => ({ ...s, viewportWidth: 700 }));
+    expect(renderTemplateToString(renderWindowTitlebar({ name: "library" }, reg.list()))).toContain("cmd-trigger is-compact");
+    expect(renderTemplateToString(libraryTopbar())).not.toContain("topbar-search");
+    appStore.update((s) => ({ ...s, viewportWidth: 1280 }));
   });
 
   test("Settings shortcuts view shows action table and keymap conflicts", () => {

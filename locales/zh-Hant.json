@@ -1874,6 +1874,6 @@
   "cardDatasetRoleEval": "評估",
   "cardDatasetRoleBoth": "訓練與評估",
   "librarySwitchBlockedUnsavedNotesToast": "切換文獻庫前請先儲存或處理未儲存的筆記草稿",
-  "settingsLibrarySemanticTitle": "語意向量索引（目前文獻庫）",
+  "settingsLibrarySemanticTitle": "語意向量索引",
   "settingsLibrarySemanticDesc": "為目前文獻庫的每篇文獻產生一條論文級向量（標題、摘要與一級標題），用於混合語意檢索。超大型文獻庫可關閉以維持純關鍵字檢索。"
 }

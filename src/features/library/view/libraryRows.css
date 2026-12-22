@@ -46,16 +46,6 @@
   background: var(--bg-selected-strong);
 }
 
-.c-row.selected::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--selected-bar);
-}
-
 .c-head {
   display: flex;
   align-items: center;
@@ -76,14 +66,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
-  background: var(--bg-subtle);
-  padding: 1px 6px;
-  border-radius: var(--r-xs);
-}
-
-.c-row.selected .c-venue {
-  background: var(--bg-stage);
-  color: var(--ink-secondary);
 }
 
 .c-meta {
@@ -162,10 +144,6 @@ table.compact-tbl tr.selected td {
 table.compact-tbl tr.selected:focus-within td,
 .vlist:focus-within table.compact-tbl tr.selected td {
   background: var(--bg-selected-strong);
-}
-
-table.compact-tbl tr.selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--selected-bar);
 }
 
 .read-ring {

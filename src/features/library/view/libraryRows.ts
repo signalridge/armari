@@ -250,8 +250,8 @@ export function renderComfortableRow(
             ${icon("cloud", 14)}
           </button>`
         : p.hasPdf
-          ? html`<span class="lib-stat" role="img" aria-label=${m.controlledAttachment()} title=${m.controlledAttachment()}>${icon("file-text", 12)}</span>`
-          : nothing}
+          ? nothing /* nearly every paper has its file; only a missing one is worth a mark */
+          : html`<span class="lib-stat">${m.detailNoFile()}</span>`}
     </div>
   </article>`;
 }

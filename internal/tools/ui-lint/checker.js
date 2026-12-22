@@ -208,7 +208,7 @@
   function isElementVisible(el, style) {
     if (!el || el.nodeType !== 1) return false;
     if (el.getAttribute("aria-hidden") === "true") return false;
-    if (el.classList && (el.classList.contains("sr-only") || el.classList.contains("visually-hidden"))) return false;
+    if (el.matches(".sr-only, .visually-hidden, .graph-sr-only")) return false;
     const st = style || getComputedStyle(el);
     if (st.display === "none" || st.visibility === "hidden") return false;
     if (parseFloat(st.opacity) <= 0.01) return false;
@@ -640,10 +640,10 @@
             // Premature truncation / ghost whitespace check
             if (el.parentElement && visibleMeta.has(el.parentElement)) {
               const pr = visibleMeta.get(el.parentElement).rect;
-              const sibs = Array.from(el.parentElement.children).filter((ch) => ch !== el && visibleMeta.has(ch));
+              const sibs = Array.from(el.parentElement.children).filter((ch) => ch !== el && ch.getBoundingClientRect().width > 0);
               let nextEdge = isRTL ? pr.left : pr.right;
               for (const s of sibs) {
-                const sr = visibleMeta.get(s).rect;
+                const sr = s.getBoundingClientRect(); // decorative (aria-hidden) neighbours take room too
                 if (!isRTL && sr.left >= rect.right - 1 && sr.left < nextEdge) nextEdge = sr.left;
                 if (isRTL && sr.right <= rect.left + 1 && sr.right > nextEdge) nextEdge = sr.right;
               }
@@ -715,8 +715,8 @@
           const insetW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mygo-titlebar-inset-left")) || 0;
           const insetH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mygo-titlebar-inset-height")) || 0;
           if (insetW > 0 && insetH > 0) {
-            const ix = Math.min(rect.right, insetW) - Math.max(rect.left, 0);
-            const iy = Math.min(rect.bottom, insetH) - Math.max(rect.top, 0);
+            const ix = Math.min(clipped.right, insetW) - Math.max(clipped.left, 0);
+            const iy = Math.min(clipped.bottom, insetH) - Math.max(clipped.top, 0);
             if (ix > 1 && iy > 1 && !el.matches(".drawer-scrim, .dialog-scrim, .modal-scrim, .scrim, .ui-dialog-scrim, .ui-drawer-scrim")) {
               add("titlebar-inset-overlap", "error", el, `Overlaps macOS title-bar inset (${insetW}x${insetH})`, directText(el).slice(0, 60), rect);
             }
@@ -749,7 +749,8 @@
         // 5. Touch target size < 24px
         if (!isCompletelyClipped && isInteractive(el)) {
           const disabled = el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
-          if (!disabled && (rect.width < 23.5 || rect.height < 23.5)) {
+          // Links printed inside a PDF page follow the paper's own text size (WCAG 2.5.8 inline exception).
+          if (!disabled && !el.matches(".reader-link-hit") && (rect.width < 23.5 || rect.height < 23.5)) {
             add("touch-target-small", "warn", el, `Interactive target ${Math.round(rect.width)}x${Math.round(rect.height)}px < 24px`, "", rect);
           }
         }
@@ -1070,7 +1071,9 @@
           // same inline-start edge. A value pushed below a side-by-side label, or a label offset sideways, still reports.
           const startEdgeDelta = isRTL ? lm.rect.right - vm.rect.right : lm.rect.left - vm.rect.left;
           const labelStackedAbove = lm.rect.bottom <= vm.rect.top + 1 && Math.abs(startEdgeDelta) <= 2;
-          if (vm.rect.height > lh * 1.45 && Math.abs(lm.rect.top - vm.rect.top) > 2 && !labelStackedAbove) {
+          // Baseline rows line up the first lines of text by definition, even when a boxed control sits higher.
+          const baselineAligned = getComputedStyle(row).alignItems === "baseline";
+          if (vm.rect.height > lh * 1.45 && Math.abs(lm.rect.top - vm.rect.top) > 2 && !labelStackedAbove && !baselineAligned) {
             add("label-not-top-aligned", "warn", label, `Label top (${Math.round(lm.rect.top)}px) not top-aligned with multi-line value (${Math.round(vm.rect.top)}px)`, "", rm.rect);
           }
         }

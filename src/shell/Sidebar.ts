@@ -186,31 +186,8 @@ export function renderSidebar(
     if (narrow) closeMobileSidebar();
   };
 
-  const hasQuery = activeRoute.name === "library" && lib.query.trim().length > 0;
-  const paletteShortcutText = formatPaletteShortcut(actions, app.platform);
-
-  const primaryNav = html`<div class="rail-primary-wrap">
-    <div class="rail-search ${hasQuery ? "is-query" : ""}">
-      <button
-        type="button"
-        class="cmd-trigger ${hasQuery ? "has-query" : ""}"
-        aria-label=${m.toolbarSearchAria()}
-        title=${hasQuery ? lib.query : m.cmdTriggerPlaceholder()}
-        @click=${() => openCmdk()}
-      >
-        ${icon("search", 14)}
-        <span class="q-text">${hasQuery ? lib.query : m.topbarSearchPlaceholder()}</span>
-        ${!hasQuery && paletteShortcutText ? keycap({ keys: paletteShortcutText }) : nothing}
-      </button>
-      ${hasQuery
-        ? iconButton({
-            iconName: "x",
-            ariaLabel: m.toolbarClearSearch(),
-            size: "sm",
-            onClick: () => setSearchQuery(""),
-          })
-        : nothing}
-    </div>
+  // Inside the library the sections below mark the current view, so its own entry stays unfilled.
+  const primaryNav = html`<div class="rail-primary-wrap" data-in-library=${activeRoute.name === "library" ? "true" : "false"}>
     ${navList({
       ariaLabel: m.workspaceLibrary(),
       variant: "primary",

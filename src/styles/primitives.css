@@ -449,6 +449,23 @@
     border-color: var(--accent);
   }
 
+  /* Quiet select for toolbars: reads as text with a chevron until hovered or focused. */
+  .ui-select-wrap.is-quiet:not(.is-disabled, .is-error) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink-secondary);
+  }
+
+  .ui-select-wrap.is-quiet:hover:not(.is-disabled) {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--ink-primary);
+  }
+
+  .ui-select-wrap.is-quiet > .ui-select {
+    padding-inline-start: var(--space-2);
+  }
+
   .ui-select-wrap.is-error {
     border-color: var(--danger);
   }
@@ -595,6 +612,13 @@
     flex: none;
   }
 
+  /* Header actions keep only their icon once the window is narrower than a docked sidebar allows. */
+  @media (max-width: 719px) {
+    .ui-btn.is-collapsible > span:not(.ui-spinner) {
+      display: none;
+    }
+  }
+
   /* ── SegmentedControl ── */
   .ui-seg {
     display: inline-flex;
@@ -605,7 +629,6 @@
     gap: var(--space-half);
     border-radius: var(--radius-sm);
     background: var(--bg-subtle);
-    border: 1px solid var(--line-subtle);
     flex: none;
   }
 
@@ -657,7 +680,7 @@
 
   .ui-seg-item.is-active {
     background: var(--bg-stage);
-    border-color: var(--line-btn);
+    border-color: var(--line-control);
     color: var(--ink-primary);
     font-weight: var(--weight-semibold);
     box-shadow: var(--shadow-sm);

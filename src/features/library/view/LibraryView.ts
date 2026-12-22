@@ -5,7 +5,9 @@ import { ACTION_TABLE_BY_ID } from "../../../api/actions.gen";
 import {
   appStore,
   isCompactDetailViewport,
+  isNarrowSidebarViewport,
   navigate,
+  openCmdk,
   openDetailDrawer,
   openImportDialog,
 } from "../../../shell/app";
@@ -33,7 +35,7 @@ import {
   getDescendantIds,
 } from "../state/library";
 import { settingsStore } from "../../settings/state";
-import { badge } from "../../../ui/badge";
+import { badge, keycap } from "../../../ui/badge";
 import {
   button,
   emptyState,
@@ -64,8 +66,46 @@ function folderHasSubfolders(lib: ReturnType<typeof libraryStore.get>): boolean 
   return getDescendantIds(lib.collections, lib.selection.collectionId).size > 1;
 }
 
-/** Unified titlebar toolbar for the Library workspace. */
-export function renderLibraryTopbar(): TemplateResult {
+function paletteShortcutLabel(paletteAction: ActionDef | undefined): string {
+  const { platform } = appStore.get();
+  const spec =
+    paletteAction !== undefined
+      ? paletteAction.shortcut
+      : parseAccelerator(ACTION_TABLE_BY_ID["palette.toggle"]?.defaultShortcut ?? "", platform) ?? undefined;
+  return spec ? formatShortcut(spec, platform) : "";
+}
+
+/** Search field of the list header: shows the running query and opens the palette to edit it. */
+function renderSearchField(paletteAction: ActionDef | undefined): TemplateResult {
+  const { query } = libraryStore.get();
+  const { m } = useMessages();
+  const hasQuery = query.trim().length > 0;
+  const shortcut = paletteShortcutLabel(paletteAction);
+  return html`<div class="topbar-search ${hasQuery ? "is-query" : ""}">
+    <button
+      type="button"
+      class="cmd-trigger ${hasQuery ? "has-query" : ""}"
+      aria-label=${m.toolbarSearchAria()}
+      title=${hasQuery ? query : m.cmdTriggerPlaceholder()}
+      @click=${() => openCmdk()}
+    >
+      ${icon("search", 14)}
+      <span class="q-text">${hasQuery ? query : m.topbarSearchPlaceholder()}</span>
+      ${!hasQuery && shortcut ? keycap({ keys: shortcut }) : nothing}
+    </button>
+    ${hasQuery
+      ? iconButton({
+          iconName: "x",
+          ariaLabel: m.toolbarClearSearch(),
+          size: "sm",
+          onClick: () => setSearchQuery(""),
+        })
+      : nothing}
+  </div>`;
+}
+
+/** Header of the list column: title, search, view switch, export and import. */
+export function renderLibraryTopbar(paletteAction?: ActionDef): TemplateResult {
   const app = appStore.get();
   const lib = libraryStore.get();
   const { m } = useMessages();
@@ -92,7 +132,9 @@ export function renderLibraryTopbar(): TemplateResult {
         : nothing}
     </div>
 
-    <span class="grow"></span>
+    ${isNarrowSidebarViewport(app.viewportWidth)
+      ? html`<span class="grow"></span>`
+      : renderSearchField(paletteAction)}
 
     ${hasQuery
       ? nothing
@@ -107,17 +149,13 @@ export function renderLibraryTopbar(): TemplateResult {
           onChange: (next) => setViewMode(next),
         })}
 
-    ${button({
-      label: m.toolbarExport(),
-      variant: "secondary",
-      size: "sm",
+    ${iconButton({
       iconName: "download",
+      size: "sm",
+      ariaLabel: m.toolbarExport(),
+      title: m.toolbarExport(),
       disabled: isZeroLibrary,
       dataAction: "open-export",
-      // While searching, the topbar is crowded: below 1400px the label hides and the tooltip carries it.
-      className: hasQuery ? "tb-export-compact" : undefined,
-      title: hasQuery ? m.toolbarExport() : undefined,
-      ariaLabel: hasQuery ? m.toolbarExport() : undefined,
       onClick: () =>
         openExportDialog({
           tab: "bibliography",
@@ -132,9 +170,11 @@ export function renderLibraryTopbar(): TemplateResult {
 
     ${button({
       label: m.toolbarImport(),
-      variant: "primary",
+      collapsible: true,
+      variant: "secondary",
       size: "sm",
       iconName: "plus",
+      dataAction: "open-import",
       onClick: () => openImportDialog(),
     })}
 
@@ -155,11 +195,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
   const app = appStore.get();
   const lib = libraryStore.get();
   const { m, locale } = useMessages();
-  const paletteSpec =
-    paletteAction !== undefined
-      ? paletteAction.shortcut
-      : parseAccelerator(ACTION_TABLE_BY_ID["palette.toggle"]?.defaultShortcut ?? "", app.platform) ?? undefined;
-  const paletteShortcutText = paletteSpec ? formatShortcut(paletteSpec, app.platform) : "";
+  const paletteShortcutText = paletteShortcutLabel(paletteAction);
   const importSpec = parseAccelerator(ACTION_TABLE_BY_ID["import.open"]?.defaultShortcut ?? "Mod+I", app.platform);
   const importShortcutText = importSpec ? formatShortcut(importSpec, app.platform) : "";
   const hasQuery = lib.query.trim().length > 0;
@@ -213,12 +249,11 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                 <span class="muted ui-truncate ui-truncate-1" title=${isWeb ? m.headlessWebSummary() : m.desktopSummary()}>${isWeb ? m.headlessWebSummary() : m.desktopSummary()}</span>
               `
             : html`
-                <label class="subbar-sort">
-                  <span>${m.sortLabel()}</span>
+                <div class="subbar-sort">
                   ${select<LibrarySortKey>({
                     ariaLabel: m.sortLabel(),
                     size: "sm",
-                    className: "lib-sort-select",
+                    className: "lib-sort-select is-quiet",
                     value: lib.sort,
                     options: [
                       { value: "addedDesc", label: m.sortAddedDesc() },
@@ -232,7 +267,7 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                     ],
                     onChange: (next) => setSort(next),
                   })}
-                </label>
+                </div>
                 ${smartFilterInfo
                   ? html`
                       <span>·</span>
@@ -275,7 +310,8 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                         // Visible but disabled so §10.6 stays discoverable; no second "Configure" button here
                         // (the Card tab owns that call to action).
                         label: m.cardBatchButton(),
-                        variant: "secondary",
+                        collapsible: true,
+                        variant: "ghost",
                         size: "xs",
                         iconName: "sparkles",
                         disabled: true,
@@ -283,7 +319,8 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                       })
                     : button({
                         label: m.cardBatchButton(),
-                        variant: "secondary",
+                        collapsible: true,
+                        variant: "ghost",
                         size: "xs",
                         iconName: "sparkles",
                         disabled: lib.items.length === 0,
@@ -301,7 +338,8 @@ export function renderLibraryView(onRefresh?: () => void, paletteAction?: Action
                   ? html`<div class="popover-anchor">
                       ${button({
                         label: m.tableColumns(),
-                        variant: "secondary",
+                        collapsible: true,
+                        variant: "ghost",
                         size: "xs",
                         iconName: "columns-3",
                         onClick: () => toggleColumnsMenu(),

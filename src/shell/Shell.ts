@@ -26,6 +26,7 @@ import {
 } from "../features/settings";
 import { renderCommandPalette } from "./CommandPalette";
 import {
+  renderDetailBar,
   renderDetailPane,
   renderLibraryOrgDialog,
   renderLibraryTopbar,
@@ -118,6 +119,9 @@ export function renderWindowTitlebar(
   const inspectorDocked =
     !compact &&
     (route.name === "graph" || (route.name === "library" && !isLibraryEmptyState()));
+  const detailBar = inspectorDocked && route.name === "library" ? renderDetailBar() : nothing;
+  // The list header carries the search field; every other header (and the narrow one) gets the icon.
+  const showSearchIcon = narrow || route.name !== "library";
   const paletteShortcutText = formatPaletteShortcut(actions, app.platform);
   const hasQuery = route.name === "library" && lib.query.trim().length > 0;
   const compactSearchTitle = hasQuery
@@ -161,7 +165,7 @@ export function renderWindowTitlebar(
               title: sidebarHidden ? m.navExpandRail() : m.navCollapseRail(),
               onClick: () => toggleSidebar(),
             })}
-            ${railHidden
+            ${showSearchIcon
               ? html`<div class="win-titlebar-search-compact">
                   <button
                     type="button"
@@ -183,12 +187,12 @@ export function renderWindowTitlebar(
                 </div>`
               : nothing}
           `}
-      ${isWeb ? badge({ label: m.headlessWebBadge(), tone: "accent" }) : nothing}
+      ${isWeb && !isSettings /* settings says so itself, under its title */ ? badge({ label: m.headlessWebBadge(), tone: "accent", className: "st-hide-xs" }) : nothing}
     </div>
 
     ${topbar}
 
-    <div class="win-titlebar-end" aria-hidden="true"></div>
+    <div class="win-titlebar-end">${detailBar}</div>
   </div>`;
 }
 
@@ -247,7 +251,7 @@ export function renderShell(
   } else {
     const paletteAction = actions.find((a) => a.id === "palette.toggle");
     const hideInspectorForEmpty = isLibraryEmptyState();
-    topbar = renderLibraryTopbar();
+    topbar = renderLibraryTopbar(paletteAction);
     body = html`<div class=${wsClass}>
       ${renderSidebar(route, actions)}
       <div class="workspace-frame">

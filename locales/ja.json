@@ -1874,6 +1874,6 @@
   "cardDatasetRoleEval": "評価",
   "cardDatasetRoleBoth": "学習・評価",
   "librarySwitchBlockedUnsavedNotesToast": "ライブラリを切り替える前に未保存のノート下書きを保存または対処してください",
-  "settingsLibrarySemanticTitle": "セマンティックベクトル検索（このライブラリ）",
+  "settingsLibrarySemanticTitle": "セマンティックベクトル検索",
   "settingsLibrarySemanticDesc": "このライブラリのハイブリッド検索用に、論文ごとに1つのベクトル（タイトル・要旨・最上位見出し）を計算します。大規模アーカイブではオフにしてキーワード検索のみにできます。"
 }

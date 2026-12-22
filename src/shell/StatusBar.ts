@@ -164,8 +164,8 @@ export function renderStatusBar(
 
     ${routeCountSummary
       ? html`
-          <span class="tnum">${routeCountSummary}</span>
-          <span class="st-sep"></span>
+          <span class="tnum st-hide-sm">${routeCountSummary}</span>
+          <span class="st-sep st-hide-sm"></span>
         `
       : lib.allTotal !== null
         ? html`

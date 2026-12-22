@@ -358,17 +358,140 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
       : nothing}
 
     ${!isTrashed && activeDraft
-      ? renderMetadataEditForm(paper, activeDraft)
+      ? nothing /* tag and folder changes would bump the revision under the open edit form */
       : propertyList({
           className: "insp-props",
           rows: [
             fieldRow({
-              label: m.detailVenue(),
-              value:
-                paper.venue || paper.venueShort
-                  ? sanitizePaperText(paper.venue || paper.venueShort)
-                  : html`<span class="muted">${m.settingsValueNotSet()}</span>`,
+              label: m.navTags(),
+              value: html`<div class="insp-stack">
+                ${(paper.tags ?? []).length > 0
+                  ? html`<div class="insp-inline">
+                      ${(paper.tags ?? []).map((t, idx) =>
+                        tag({
+                          label: t.name,
+                          colorIndex: resolveTagDotIndex(t.color, idx),
+                          removable: !isTrashed,
+                          removeLabel: m.detailRemoveTagAria(t.name),
+                          onRemove: () => void applyTagsToPapers([paper.id], [], [t.name]),
+                        }),
+                      )}
+                    </div>`
+                  : isTrashed
+                    ? html`<span class="muted">${m.detailNoTags()}</span>`
+                    : nothing}
+                ${!isTrashed
+                  ? html`<div class="insp-inline-nowrap insp-add">
+                      <input
+                        type="text"
+                        class="ui-input ui-control-xs"
+                        list="armari-tag-suggestions"
+                        aria-label=${m.detailAddTagPlaceholder()}
+                        placeholder=${m.detailAddTagPlaceholder()}
+                        .value=${live(inlineTagInput)}
+                        @input=${(e: InputEvent) => {
+                          inlineTagInput = (e.target as HTMLInputElement).value;
+                        }}
+                        @keydown=${(e: KeyboardEvent) => {
+                          if (e.key === "Enter" && inlineTagInput.trim()) {
+                            e.preventDefault();
+                            const val = inlineTagInput.trim();
+                            inlineTagInput = "";
+                            void applyTagsToPapers([paper.id], [val], []);
+                          }
+                        }}
+                      />
+                      ${suggestedTags.length > 0
+                        ? html`<datalist id="armari-tag-suggestions">
+                            ${suggestedTags.map((t) => html`<option value=${t.name}></option>`)}
+                          </datalist>`
+                        : nothing}
+                      ${iconButton({
+                        iconName: "plus",
+                        size: "xs",
+                        ariaLabel: m.detailAddTagBtn(),
+                        title: m.detailAddTagBtn(),
+                        onClick: () => {
+                          const val = inlineTagInput.trim();
+                          if (!val) return;
+                          inlineTagInput = "";
+                          void applyTagsToPapers([paper.id], [val], []);
+                        },
+                      })}
+                    </div>`
+                  : nothing}
+              </div>`,
             }),
+            fieldRow({
+              label: m.detailFolders(),
+              value: html`<div class="insp-stack">
+                ${(paper.collections ?? []).length > 0
+                  ? html`<div class="insp-inline">
+                      ${(paper.collections ?? []).map((cid) => {
+                        const chain = getAncestorChain(lib.collections, cid);
+                        const label =
+                          chain.length > 0
+                            ? chain.map((c) => c.name).join(" / ")
+                            : (lib.collections.find((c) => c.id === cid)?.name ?? cid);
+                        return tag({
+                          label,
+                          removable: !isTrashed,
+                          removeLabel: m.detailRemoveFromFolderAria(label),
+                          onRemove: () => void setCollectionMembershipForPapers([paper.id], cid, "remove"),
+                        });
+                      })}
+                    </div>`
+                  : isTrashed || unassignedCols.length === 0
+                    ? html`<span class="muted">${m.detailNoFolders()}</span>`
+                    : nothing}
+                ${!isTrashed && unassignedCols.length > 0
+                  ? select({
+                      size: "xs",
+                      className: "is-quiet insp-add",
+                      ariaLabel: m.detailAddToFolderBtn(),
+                      value: "",
+                      placeholder: m.detailAddToFolderBtn(),
+                      options: unassignedCols.map((row) => ({
+                        value: row.item.id,
+                        label: `${"— ".repeat(row.depth)}${row.item.name}`,
+                      })),
+                      onChange: (cid) => {
+                        if (!cid) return;
+                        void setCollectionMembershipForPapers([paper.id], cid, "add");
+                      },
+                    })
+                  : nothing}
+              </div>`,
+            }),
+          ],
+        })}
+
+    ${cardSummary
+      ? html`<div class="card-callout">
+          <div class="insp-inline">
+            <strong>${m.detailTabCard()}</strong>
+            <span class="grow"></span>
+            ${badge({ label: paper.hasFulltext ? m.detailIndexed() : m.detailNotIndexed() })}
+          </div>
+          <div>${sanitizePaperText(cardSummary)}</div>
+        </div>`
+      : nothing}
+
+    ${paper.abstract
+      ? html`<div class="insp-abstract">
+          <div class="insp-abstract-hd">${m.abstractHeading()}</div>
+          <div>${sanitizePaperText(paper.abstract)}</div>
+        </div>`
+      : nothing}
+
+    ${!isTrashed && activeDraft
+      ? renderMetadataEditForm(paper, activeDraft)
+      : propertyList({
+          className: "insp-props",
+          rows: [
+            ...(paper.venue || paper.venueShort
+              ? [fieldRow({ label: m.detailVenue(), value: sanitizePaperText(paper.venue || paper.venueShort) })]
+              : []),
             fieldRow({
               label: m.tableColYear(),
               value: paper.year
@@ -399,7 +522,19 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
               mono: Boolean(paper.citationKey),
               value:
                 paper.citationKey ||
-                html`<span class="muted">${paper.status === "draft" ? m.detailCitationKeyDraftHint() : m.settingsValueNotSet()}</span>`,
+                html`<span
+                  class="muted"
+                  title=${paper.status === "draft" ? m.detailCitationKeyDraftHint() : nothing}
+                >${m.settingsValueNotSet()}</span>`,
+              actions: isTrashed
+                ? nothing
+                : iconButton({
+                    iconName: "refresh-cw",
+                    size: "xs",
+                    ariaLabel: m.regenCiteKeyBtn(),
+                    title: paper.citationKey ? m.regenCiteKeyBtn() : m.detailCitationKeyDraftHint(),
+                    onClick: () => void regenerateCitationKey(paper.id, paper.revision),
+                  }),
             }),
             fieldRow({
               label: m.detailAddedAt(),
@@ -513,103 +648,6 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
                   }),
                 ]
               : []),
-            fieldRow({
-              label: m.navTags(),
-              value: html`<div class="insp-stack">
-                <div class="insp-inline">
-                  ${(paper.tags ?? []).length === 0
-                    ? html`<span class="muted">${m.detailNoTags()}</span>`
-                    : (paper.tags ?? []).map((t, idx) =>
-                        tag({
-                          label: t.name,
-                          colorIndex: resolveTagDotIndex(t.color, idx),
-                          removable: !isTrashed,
-                          removeLabel: m.detailRemoveTagAria(t.name),
-                          onRemove: () => void applyTagsToPapers([paper.id], [], [t.name]),
-                        }),
-                      )}
-                </div>
-                ${!isTrashed
-                  ? html`<div class="insp-inline-nowrap">
-                      <input
-                        type="text"
-                        class="ui-input ui-control-sm"
-                        list="armari-tag-suggestions"
-                        aria-label=${m.detailAddTagPlaceholder()}
-                        placeholder=${m.detailAddTagPlaceholder()}
-                        .value=${live(inlineTagInput)}
-                        @input=${(e: InputEvent) => {
-                          inlineTagInput = (e.target as HTMLInputElement).value;
-                        }}
-                        @keydown=${(e: KeyboardEvent) => {
-                          if (e.key === "Enter" && inlineTagInput.trim()) {
-                            e.preventDefault();
-                            const val = inlineTagInput.trim();
-                            inlineTagInput = "";
-                            void applyTagsToPapers([paper.id], [val], []);
-                          }
-                        }}
-                      />
-                      ${suggestedTags.length > 0
-                        ? html`<datalist id="armari-tag-suggestions">
-                            ${suggestedTags.map((t) => html`<option value=${t.name}></option>`)}
-                          </datalist>`
-                        : nothing}
-                      ${iconButton({
-                        iconName: "plus",
-                        size: "sm",
-                        variant: "secondary",
-                        ariaLabel: m.detailAddTagBtn(),
-                        title: m.detailAddTagBtn(),
-                        onClick: () => {
-                          const val = inlineTagInput.trim();
-                          if (!val) return;
-                          inlineTagInput = "";
-                          void applyTagsToPapers([paper.id], [val], []);
-                        },
-                      })}
-                    </div>`
-                  : nothing}
-              </div>`,
-            }),
-            fieldRow({
-              label: m.detailFolders(),
-              value: html`<div class="insp-stack">
-                <div class="insp-inline">
-                  ${(paper.collections ?? []).length === 0
-                    ? html`<span class="muted">${m.detailNoFolders()}</span>`
-                    : (paper.collections ?? []).map((cid) => {
-                        const chain = getAncestorChain(lib.collections, cid);
-                        const label =
-                          chain.length > 0
-                            ? chain.map((c) => c.name).join(" / ")
-                            : (lib.collections.find((c) => c.id === cid)?.name ?? cid);
-                        return tag({
-                          label,
-                          removable: !isTrashed,
-                          removeLabel: m.detailRemoveFromFolderAria(label),
-                          onRemove: () => void setCollectionMembershipForPapers([paper.id], cid, "remove"),
-                        });
-                      })}
-                </div>
-                ${!isTrashed && unassignedCols.length > 0
-                  ? select({
-                      size: "sm",
-                      ariaLabel: m.detailAddToFolderBtn(),
-                      value: "",
-                      placeholder: m.detailAddToFolderBtn(),
-                      options: unassignedCols.map((row) => ({
-                        value: row.item.id,
-                        label: `${"— ".repeat(row.depth)}${row.item.name}`,
-                      })),
-                      onChange: (cid) => {
-                        if (!cid) return;
-                        void setCollectionMembershipForPapers([paper.id], cid, "add");
-                      },
-                    })
-                  : nothing}
-              </div>`,
-            }),
           ],
         })}
 
@@ -622,15 +660,6 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
                 size: "xs",
                 variant: "ghost",
                 onClick: () => startPaperMetadataEdit(paper),
-              })
-            : nothing}
-          ${!activeDraft
-            ? button({
-                label: m.regenCiteKeyBtn(),
-                iconName: "refresh-cw",
-                size: "xs",
-                variant: "ghost",
-                onClick: () => void regenerateCitationKey(paper.id, paper.revision),
               })
             : nothing}
           ${paper.status !== "needs_review"
@@ -656,24 +685,6 @@ export function renderOverviewTab(paper: PaperGetOut): TemplateResult {
             variant: "danger",
             onClick: () => void requestSoftDeletePapersConfirm([paper.id]),
           })}
-        </div>`
-      : nothing}
-
-    ${cardSummary
-      ? html`<div class="card-callout">
-          <div class="insp-inline">
-            <strong>${m.detailTabCard()}</strong>
-            <span class="grow"></span>
-            ${badge({ label: paper.hasFulltext ? m.detailIndexed() : m.detailNotIndexed() })}
-          </div>
-          <div>${sanitizePaperText(cardSummary)}</div>
-        </div>`
-      : nothing}
-
-    ${paper.abstract
-      ? html`<div class="insp-abstract">
-          <div class="insp-abstract-hd">${m.abstractHeading()}</div>
-          <div>${sanitizePaperText(paper.abstract)}</div>
         </div>`
       : nothing}
 

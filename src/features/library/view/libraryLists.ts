@@ -47,6 +47,7 @@ export function renderComfortableVirtualList(onRefresh?: () => void): TemplateRe
 
   return html`<div
     class="vlist vlist-scroll"
+    data-multi=${isPickingPapers() ? "true" : "false"}
     data-library-scroll
     role="listbox"
     aria-label=${m.listAria()}
@@ -97,6 +98,7 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
 
   return html`<div
     class="vlist vlist-scroll"
+    data-multi=${isPickingPapers() ? "true" : "false"}
     data-library-scroll
     role="listbox"
     aria-label=${m.listAria()}
@@ -132,11 +134,15 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
   </div>`;
 }
 
-export function renderBatchBar(): TemplateResult | typeof nothing {
+/** True while several papers are being picked: the batch bar and every row checkbox are then shown. */
+export function isPickingPapers(): boolean {
   const lib = libraryStore.get();
-  const showBatch =
-    lib.selectedPaperIds.length > 0 && (lib.multiSelectMode || lib.selectedPaperIds.length > 1);
-  if (!showBatch) return nothing;
+  return lib.selectedPaperIds.length > 0 && (lib.multiSelectMode || lib.selectedPaperIds.length > 1);
+}
+
+export function renderBatchBar(): TemplateResult | typeof nothing {
+  if (!isPickingPapers()) return nothing;
+  const lib = libraryStore.get();
   const { m } = useMessages();
   const inTrash = lib.selection.kind === "bucket" && lib.selection.bucket === "trash";
   const ids = lib.selectedPaperIds;

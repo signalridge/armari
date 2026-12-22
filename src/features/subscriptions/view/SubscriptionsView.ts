@@ -76,6 +76,7 @@ export function renderSubscriptionsTopbar(onRefresh: () => void): TemplateResult
     <span class="grow"></span>
     ${button({
       label: m.subscriptionsUnreadOnly(),
+      collapsible: true,
       size: "sm",
       variant: st.unreadOnly ? "primary" : "secondary",
       selected: st.unreadOnly,
@@ -86,6 +87,7 @@ export function renderSubscriptionsTopbar(onRefresh: () => void): TemplateResult
     ${hasUnreadInView
       ? button({
           label: m.subscriptionsMarkAllRead(),
+          collapsible: true,
           size: "sm",
           variant: "secondary",
           iconName: "check",
@@ -94,6 +96,7 @@ export function renderSubscriptionsTopbar(onRefresh: () => void): TemplateResult
       : nothing}
     ${button({
       label: m.subscriptionsRefreshBtn(),
+      collapsible: true,
       size: "sm",
       variant: "secondary",
       iconName: "refresh-cw",
@@ -102,6 +105,7 @@ export function renderSubscriptionsTopbar(onRefresh: () => void): TemplateResult
     })}
     ${button({
       label: m.subscriptionsAddBtn(),
+      collapsible: true,
       size: "sm",
       variant: "primary",
       iconName: "plus",
