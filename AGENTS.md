@@ -34,9 +34,9 @@ make release-check  # 发布前的完整许可证兼容性审计
 
 ## 生成文件（不要手改）
 
-`src/mygo.ts`、`src/api/ops.gen.ts`、`src/api/actions.gen.ts`、`src/api/errs.gen.ts`、`locales/catalog_gen.go`、`src/locales.ts`、`contracts/ops.lock.json`、`internal/platform/pdfiumwasm/pdfium.wasm.gz`、`THIRD_PARTY_NOTICES.md`。
+`src/mygo.ts`、`src/api/ops.gen.ts`、`src/api/actions.gen.ts`、`src/api/errs.gen.ts`、`locales/catalog_gen.go`、`src/locales.ts`、`contracts/ops.lock.json`、`internal/platform/pdfiumwasm/pdfium.wasm.gz`、`docs/{en,zh,ja}/reference/operations.md`、`docs/assets/diagrams/*.svg`、`THIRD_PARTY_NOTICES.md`。
 
-分别用 `bunx mygo generate`、`go run ./internal/tools/armari-gen`、`go run ./internal/tools/gen-assets`、`go run ./internal/tools/gen-notices` 重新生成（或直接 `make regen`）。
+分别用 `bunx mygo generate`、`go run ./internal/tools/armari-gen`、`go run ./internal/tools/gen-assets`、`bun scripts/export-diagrams.mjs`、`go run ./internal/tools/gen-notices` 重新生成（或直接 `make regen`）。
 
 ## 代码风格
 
