@@ -3,6 +3,7 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "mygo dev",
     "dev:ios": "mygo dev -platform ios",
@@ -18,13 +19,13 @@
     "d3-force": "^3.0.1",
     "d3-quadtree": "^3.0.2",
     "lit-html": "^3.3.3",
-    "mygo-runtime": "1.0.0-beta.12"
+    "mygo-runtime": "1.0.0-beta.14"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/d3-force": "^3.0.10",
     "@types/d3-quadtree": "^3.0.6",
-    "mygo-cli": "1.0.0-beta.10",
+    "mygo-cli": "1.0.0-beta.14",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   }
