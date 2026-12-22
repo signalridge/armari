@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { resetOpClient, setOpClientForTests } from "../../../api/client";
-import type { OpClient } from "../../../api/ops.gen";
+import type { FeedEntry, OpClient } from "../../../api/ops.gen";
 import { bumpLibraryScope } from "../../../shell/libraryScope";
-import { loadSubscriptions, setSubscriptionsUnreadOnly, selectSubscription, subscriptionsStore } from "./subscriptions";
+import {
+  loadSubscriptions,
+  setSubscriptionsUnreadOnly,
+  selectSubscription,
+  subscriptionsStore,
+  toggleFeedEntryRead,
+} from "./subscriptions";
 
 const initial = subscriptionsStore.get();
 
@@ -11,8 +17,16 @@ afterEach(() => {
   subscriptionsStore.set(initial);
 });
 
-function entry(id: string) {
-  return { id, title: id } as never;
+function entry(id: string, readAt: number | null = null): FeedEntry {
+  return {
+    id,
+    subscriptionId: "sub-1",
+    externalId: id,
+    title: id,
+    authors: [],
+    readAt,
+    fetchedAt: 0,
+  };
 }
 
 // A feed.list fake whose responses the test resolves by hand, in any order.
@@ -72,5 +86,40 @@ describe("library switch", () => {
     const s = subscriptionsStore.get();
     expect(s.subscriptions).toEqual([]);
     expect(s.unreadTotal).toBe(0);
+  });
+
+  test("toggleFeedEntryRead patches entry and counts locally without resetting paginated feed entries", async () => {
+    let listCalls = 0;
+    setOpClientForTests({
+      feed: {
+        update: async () => ({ updated: 1 }),
+        list: async () => {
+          listCalls += 1;
+          return { data: [] };
+        },
+      },
+    } as unknown as OpClient);
+
+    subscriptionsStore.set({
+      subscriptions: [{ id: "sub-1", name: "Feed", kind: "rss", unreadCount: 2 } as never],
+      selectedId: "sub-1",
+      selectedEntryId: "e-1",
+      unreadOnly: false,
+      feedEntries: [entry("e-1", null), entry("e-2", null)],
+      feedNextCursor: "page-2",
+      feedHasMore: true,
+      unreadTotal: 2,
+      loading: false,
+      refreshing: false,
+      unavailable: false,
+      error: null,
+    });
+
+    await toggleFeedEntryRead("e-1", true);
+    expect(listCalls).toBe(0);
+    expect(subscriptionsStore.get().feedEntries).toHaveLength(2);
+    expect(Boolean(subscriptionsStore.get().feedEntries[0]?.readAt)).toBe(true);
+    expect(subscriptionsStore.get().unreadTotal).toBe(1);
+    expect(subscriptionsStore.get().subscriptions[0]?.unreadCount).toBe(1);
   });
 });

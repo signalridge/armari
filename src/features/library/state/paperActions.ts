@@ -10,7 +10,7 @@ import { formatCreatorList } from "../../../ui/creators";
 import { formatDownloadPdfReasonLabel } from "../../../i18n/i18n";
 import { getActiveMessages } from "../../../i18n/localeState";
 import { showToast, showOpError } from "../../../shell/app";
-import { loadLibrary, loadPaperDetail } from "./loading";
+import { loadLibrary, reloadDetailIfSelected } from "./loading";
 import { setDetailTab } from "./selection";
 import { libraryStore } from "./store";
 
@@ -74,18 +74,19 @@ export async function copyBibtexForPaper(
   copyFn: (t: string) => Promise<boolean>,
   copiedLabel: string,
 ): Promise<boolean> {
+  const m = getActiveMessages();
   const cached = libraryStore.get().detailBibtex;
   if (cached) {
-    await copyFn(cached);
-    showToast(copiedLabel);
-    return true;
+    const ok = await copyFn(cached);
+    showToast(ok ? copiedLabel : m.quickPasteCopyFailed(), ok ? "ok" : "danger");
+    return ok;
   }
   try {
     const res = await getOpClient().citation.export({ scope: { ids: [paper.id] }, format: "bibtex" });
     if (!res.text) return false;
-    await copyFn(res.text);
-    showToast(copiedLabel);
-    return true;
+    const ok = await copyFn(res.text);
+    showToast(ok ? copiedLabel : m.quickPasteCopyFailed(), ok ? "ok" : "danger");
+    return ok;
   } catch (err) {
     showOpError(err, "danger");
     return false;
@@ -127,7 +128,7 @@ export async function createPaperNote(paperId: string, bodyMd: string): Promise<
       bodyMd,
     });
     showToast(m.readerNotesSaved(), "ok");
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -150,7 +151,7 @@ export async function savePaperNote(
       bodyMd,
     });
     showToast(m.readerNotesSaved(), "ok");
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -161,7 +162,7 @@ export async function savePaperNote(
 export async function deletePaperNote(noteId: string, paperId: string): Promise<boolean> {
   try {
     await getOpClient().note.delete({ id: noteId });
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -180,8 +181,10 @@ export async function convertAttachmentToNote(
       res.alreadyImported ? m.attachmentAlreadyConvertedToast() : m.attachmentConvertedToast(),
       "ok",
     );
-    await loadPaperDetail(paperId);
-    setDetailTab("notes");
+    await reloadDetailIfSelected(paperId);
+    if (libraryStore.get().selectedPaperId === paperId) {
+      setDetailTab("notes");
+    }
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -198,7 +201,7 @@ export async function downloadOpenAccessPDF(paperId: string): Promise<boolean> {
     } else if (res.reason) {
       showToast(formatDownloadPdfReasonLabel(res.reason, m), "info");
     }
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
     return res.queued;
   } catch (err) {
     showOpError(err, "danger");
@@ -217,7 +220,7 @@ export async function confirmPaperAsOK(
       expectedRevision,
     });
     showToast(m.needsReviewConfirmedToast(), "ok");
-    await Promise.all([loadPaperDetail(paperId), loadLibrary(true, { preserveSelection: true })]);
+    await Promise.all([reloadDetailIfSelected(paperId), loadLibrary(true, { preserveSelection: true })]);
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -240,7 +243,7 @@ export async function rejectPaperCandidates(
       },
     });
     showToast(m.candidatesRejectedToast(), "info");
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
     return true;
   } catch (err) {
     showOpError(err, "danger");
@@ -268,7 +271,7 @@ export async function attachSupplementFiles(
     }
   }
   if (attached > 0) {
-    await loadPaperDetail(paperId);
+    await reloadDetailIfSelected(paperId);
   }
   return attached;
 }
@@ -288,7 +291,7 @@ export async function updatePaperMetadata(
       expectedRevision,
       ...patch,
     });
-    if (libraryStore.get().detailPaper?.id === paperId) {
+    if (libraryStore.get().selectedPaperId === paperId && libraryStore.get().detailPaper?.id === paperId) {
       libraryStore.update((s) => ({ ...s, detailPaper: updated }));
     }
     if (opts.showSavedToast) {
@@ -296,13 +299,13 @@ export async function updatePaperMetadata(
     }
     await Promise.all([
       loadLibrary(true, { preserveSelection: true }),
-      loadPaperDetail(paperId),
+      reloadDetailIfSelected(paperId),
     ]);
     return { ok: true, paper: updated };
   } catch (err) {
     if (isRevisionConflictError(err)) {
       showToast(m.detailRevisionConflictToast(), "warn");
-      await loadPaperDetail(paperId);
+      await reloadDetailIfSelected(paperId);
       return { ok: false };
     }
     showOpError(err, "danger");
@@ -372,10 +375,11 @@ export async function batchUpdatePaperAttributes(
 
   if (updated > 0) {
     showToast(m.batchUpdatedToast(updated), "ok");
-    const detailId = libraryStore.get().selectedPaperId;
     await Promise.all([
       loadLibrary(true, { preserveSelection: true }),
-      detailId && cleanIds.includes(detailId) ? loadPaperDetail(detailId) : Promise.resolve(),
+      cleanIds.includes(libraryStore.get().selectedPaperId ?? "")
+        ? reloadDetailIfSelected(libraryStore.get().selectedPaperId!)
+        : Promise.resolve(),
     ]);
   }
   return updated;

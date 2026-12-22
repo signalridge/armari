@@ -22,6 +22,7 @@ export {
   libraryStore,
   MAX_PAGE_LIMIT,
   resolveTagColor,
+  SEARCH_ROW_HEIGHT,
   TABLE_HEADER_HEIGHT,
   TABLE_ROW_HEIGHT,
 } from "./store";
@@ -31,6 +32,7 @@ export {
   loadPaperDetail,
   refreshLibraryOnEvent,
   registerLibraryScrollContainer,
+  reloadDetailIfSelected,
   runSearch,
   scrollRowIntoView,
   resetLibraryForSwitch,

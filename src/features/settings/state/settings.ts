@@ -227,92 +227,105 @@ export interface ApplySettingsOptions {
   successToast?: string;
 }
 
+let settingsWriteChain: Promise<void> = Promise.resolve();
+
+function enqueueSettingsWrite<T>(fn: () => Promise<T>): Promise<T> {
+  const run = settingsWriteChain.then(fn, fn);
+  settingsWriteChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 /**
  * Applies or previews (`dryRun`) config.toml changes using optimistic concurrency (`expectedRevision`).
  * On revisionConflict, reloads authoritative state from backend and informs user.
  */
-export async function applySettingsChanges(
+export function applySettingsChanges(
   changes: Record<string, unknown>,
   opts: ApplySettingsOptions = {},
 ): Promise<boolean> {
-  const dryRun = Boolean(opts.dryRun);
-  const trackRemote = Boolean(opts.trackRemoteListener);
-  const cur = settingsStore.get();
-  const m = getActiveMessages();
-  if (cur.unavailable) {
-    showToast(cur.error || m.settingsUnavailableError(), "warn");
-    return false;
-  }
-  if (!cur.configRevision) {
-    showToast(m.settingsRevisionRequiredError(), "warn");
-    return false;
-  }
-  settingsStore.update((s) => ({
-    ...s,
-    saving: true,
-    error: null,
-    ...(trackRemote
-      ? {
-          remoteListenerError: null,
-          ...(dryRun ? {} : { remoteListenerDryRun: null }),
-        }
-      : {}),
-  }));
-  try {
-    const res = await getOpClient().setting.apply({
-      changes,
-      expectedRevision: cur.configRevision,
-      dryRun,
-    });
-    if (dryRun) {
+  return enqueueSettingsWrite(async () => {
+    const dryRun = Boolean(opts.dryRun);
+    const trackRemote = Boolean(opts.trackRemoteListener);
+    const cur = settingsStore.get();
+    const m = getActiveMessages();
+    if (cur.unavailable) {
+      showToast(cur.error || m.settingsUnavailableError(), "warn");
+      return false;
+    }
+    if (!cur.configRevision) {
+      showToast(m.settingsRevisionRequiredError(), "warn");
+      return false;
+    }
+    settingsStore.update((s) => ({
+      ...s,
+      saving: true,
+      error: null,
+      ...(trackRemote
+        ? {
+            remoteListenerError: null,
+            ...(dryRun ? {} : { remoteListenerDryRun: null }),
+          }
+        : {}),
+    }));
+    try {
+      const res = await getOpClient().setting.apply({
+        changes,
+        expectedRevision: cur.configRevision,
+        dryRun,
+      });
+      if (dryRun) {
+        settingsStore.update((s) => ({
+          ...s,
+          saving: false,
+          ...(trackRemote
+            ? {
+                remoteListenerDryRun: {
+                  changes: res.changes ?? [],
+                  restartRequired: res.restartRequired,
+                },
+                remoteListenerError: null,
+              }
+            : {}),
+        }));
+        return true;
+      }
+      const touchesServices = Object.keys(changes).some((k) => k.startsWith("services."));
+      settingsStore.update((s) => ({
+        ...s,
+        saving: false,
+        configRevision: res.revision,
+        warnings: res.warnings ?? s.warnings,
+        restartRequired: s.restartRequired || res.restartRequired,
+        ...(touchesServices ? { serviceStatuses: [], llmTestResult: null } : {}),
+        ...(trackRemote ? { remoteListenerDryRun: null, remoteListenerError: null } : {}),
+      }));
+      await loadSettings();
+      if (opts.successToast) {
+        showToast(opts.successToast, "ok");
+      }
+      return true;
+    } catch (err) {
+      const msg = formatOpError(err);
       settingsStore.update((s) => ({
         ...s,
         saving: false,
         ...(trackRemote
           ? {
-              remoteListenerDryRun: {
-                changes: res.changes ?? [],
-                restartRequired: res.restartRequired,
-              },
-              remoteListenerError: null,
+              remoteListenerError: msg,
+              ...(dryRun ? { remoteListenerDryRun: null } : {}),
             }
-          : {}),
+          : { error: msg }),
       }));
-      return true;
+      if (isRevisionConflictError(err)) {
+        await loadSettings();
+      }
+      showToast(msg, "danger");
+      return false;
     }
-    const touchesServices = Object.keys(changes).some((k) => k.startsWith("services."));
-    settingsStore.update((s) => ({
-      ...s,
-      saving: false,
-      configRevision: res.revision,
-      warnings: res.warnings ?? s.warnings,
-      restartRequired: s.restartRequired || res.restartRequired,
-      ...(touchesServices ? { serviceStatuses: [], llmTestResult: null } : {}),
-      ...(trackRemote ? { remoteListenerDryRun: null, remoteListenerError: null } : {}),
-    }));
-    await loadSettings();
-    if (opts.successToast) {
-      showToast(opts.successToast, "ok");
-    }
-    return true;
-  } catch (err) {
-    const msg = formatOpError(err);
-    settingsStore.update((s) => ({
-      ...s,
-      saving: false,
-      ...(trackRemote
-        ? {
-            remoteListenerError: msg,
-            ...(dryRun ? { remoteListenerDryRun: null } : {}),
-          }
-        : { error: msg }),
-    }));
-    if (isRevisionConflictError(err)) {
-      await loadSettings();
-    }
-    showToast(msg, "danger");
-    return false;
-  }
+  });
 }
 
 export function clearRestartRequiredBanner(): void {
@@ -340,7 +353,7 @@ export async function reloadConfigFromDisk(): Promise<void> {
  * Updates privacy mode or per-feature switches with expectedConfigRevision &
  * expectedPolicyRevision optimistic concurrency checks.
  */
-export async function updatePrivacy(patch: {
+export function updatePrivacy(patch: {
   libraryNetworkMode?: string;
   defaultNetworkMode?: string;
   scrapeIdentifier?: boolean;
@@ -352,40 +365,42 @@ export async function updatePrivacy(patch: {
   updateCheck?: boolean;
   crossrefMailto?: string;
 }): Promise<boolean> {
-  const cur = settingsStore.get();
-  const m = getActiveMessages();
-  const cfgRev = cur.privacy?.configRevision || cur.configRevision;
-  const polRev = cur.privacy?.policyRevision;
-  if (!cfgRev && polRev === undefined) {
-    showToast(m.settingsRevisionRequiredError(), "warn");
-    return false;
-  }
-  settingsStore.update((s) => ({ ...s, saving: true, error: null }));
-  try {
-    const res = await getOpClient().privacy.set({
-      ...patch,
-      expectedConfigRevision: cfgRev || undefined,
-      expectedPolicyRevision: polRev,
-    });
-    settingsStore.update((s) => ({
-      ...s,
-      saving: false,
-      privacy: res.state,
-      configRevision: res.state.configRevision || s.configRevision,
-      configItems:
-        patch.crossrefMailto !== undefined
-          ? { ...s.configItems, "privacy.crossref_mailto": patch.crossrefMailto }
-          : s.configItems,
-    }));
-    return true;
-  } catch (err) {
-    settingsStore.update((s) => ({ ...s, saving: false, error: formatOpError(err) }));
-    if (isRevisionConflictError(err)) {
-      await loadSettings();
+  return enqueueSettingsWrite(async () => {
+    const cur = settingsStore.get();
+    const m = getActiveMessages();
+    const cfgRev = cur.privacy?.configRevision || cur.configRevision;
+    const polRev = cur.privacy?.policyRevision;
+    if (!cfgRev && polRev === undefined) {
+      showToast(m.settingsRevisionRequiredError(), "warn");
+      return false;
     }
-    showOpError(err, "danger");
-    return false;
-  }
+    settingsStore.update((s) => ({ ...s, saving: true, error: null }));
+    try {
+      const res = await getOpClient().privacy.set({
+        ...patch,
+        expectedConfigRevision: cfgRev || undefined,
+        expectedPolicyRevision: polRev,
+      });
+      settingsStore.update((s) => ({
+        ...s,
+        saving: false,
+        privacy: res.state,
+        configRevision: res.state.configRevision || s.configRevision,
+        configItems:
+          patch.crossrefMailto !== undefined
+            ? { ...s.configItems, "privacy.crossref_mailto": patch.crossrefMailto }
+            : s.configItems,
+      }));
+      return true;
+    } catch (err) {
+      settingsStore.update((s) => ({ ...s, saving: false, error: formatOpError(err) }));
+      if (isRevisionConflictError(err)) {
+        await loadSettings();
+      }
+      showOpError(err, "danger");
+      return false;
+    }
+  });
 }
 
 export async function probeServices(): Promise<void> {

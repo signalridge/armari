@@ -6,6 +6,7 @@ import {
   formatPaperCreators,
   libraryStore,
   registerLibraryScrollContainer,
+  SEARCH_ROW_HEIGHT,
   selectPaper,
   selectPaperRange,
   togglePaperMultiSelect,
@@ -21,7 +22,6 @@ import { formatVenueBadge } from "../../../ui/venue";
 import { focusClickedRow } from "../state/listFocus";
 import { retractionBadge } from "./retractionNotice";
 
-export const SEARCH_ROW_HEIGHT = 108;
 export let activeSearchHitKey: string | null = null;
 
 export function resolveTagDotIndex(color: string | undefined, fallbackIdx = 0): TagDotIndex {

@@ -203,4 +203,12 @@ describe("library loading", () => {
     await loadLibrary(true);
     expect(appStore.get().blockingError?.code).toBe("schemaMismatch");
   });
+
+  test("scrollRowIntoView uses SEARCH_ROW_HEIGHT (108px) when search query is active", () => {
+    const scrollEl = { scrollTop: 0, clientHeight: 400 } as unknown as HTMLElement;
+    registerLibraryScrollContainer(scrollEl);
+    libraryStore.update((s) => ({ ...s, query: "transformer", viewMode: "table" }));
+    scrollRowIntoView(5); // bottom = 6 * 108 = 648 > 400 -> scrollTop = 248
+    expect(scrollEl.scrollTop).toBe(6 * 108 - 400);
+  });
 });

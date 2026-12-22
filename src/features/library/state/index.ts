@@ -14,6 +14,7 @@ export {
   matchAnySearch,
   moveSelection,
   refreshLibraryOnEvent,
+  reloadDetailIfSelected,
   resetLibraryForSwitch,
   rejectPaperCandidates,
   resolveTagColor,

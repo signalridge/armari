@@ -36,7 +36,7 @@ export const subscriptionsStore = createStore<SubscriptionsState>({
   error: null,
 });
 
-export async function loadSubscriptions(): Promise<void> {
+export async function loadSubscriptions(opts: { preserveLoaded?: boolean } = {}): Promise<void> {
   subscriptionsStore.update((s) => ({ ...s, loading: true, error: null }));
   const scope = currentLibraryScope();
   try {
@@ -57,7 +57,7 @@ export async function loadSubscriptions(): Promise<void> {
       loading: false,
       unavailable: false,
     }));
-    await loadFeedEntries(true);
+    await loadFeedEntries(true, { preserveLoaded: opts.preserveLoaded });
   } catch (err) {
     if (scope !== currentLibraryScope()) return;
     subscriptionsStore.update((s) => ({
@@ -93,18 +93,25 @@ export function resetSubscriptionsForSwitch(): void {
 
 registerLibraryScopedReset(resetSubscriptionsForSwitch);
 
-export async function loadFeedEntries(reset = true): Promise<void> {
+export async function loadFeedEntries(
+  reset = true,
+  opts: { preserveLoaded?: boolean } = {},
+): Promise<void> {
   const cur = subscriptionsStore.get();
   if (!reset && (!cur.feedHasMore || !cur.feedNextCursor)) return;
   const seq = reset ? ++feedSeq : feedSeq;
   const scope = currentLibraryScope();
   const stale = () => seq !== feedSeq || scope !== currentLibraryScope();
+  const pageLimit =
+    reset && opts.preserveLoaded
+      ? Math.min(200, Math.max(40, cur.feedEntries.length))
+      : 40;
   try {
     const res = await getOpClient().feed.list({
       subscriptionId: cur.selectedId || undefined,
       unreadOnly: cur.unreadOnly || undefined,
       page: {
-        limit: 40,
+        limit: pageLimit,
         cursor: reset ? undefined : cur.feedNextCursor,
       },
     });
@@ -167,7 +174,31 @@ export async function refreshSubscriptions(id?: string): Promise<void> {
 export async function toggleFeedEntryRead(entryId: string, read: boolean): Promise<void> {
   try {
     await getOpClient().feed.update({ ids: [entryId], read });
-    await loadSubscriptions();
+    subscriptionsStore.update((s) => {
+      const target = s.feedEntries.find((e) => e.id === entryId);
+      const wasRead = target ? Boolean(target.readAt) : undefined;
+      const delta = wasRead === undefined || wasRead === read ? 0 : read ? -1 : 1;
+      const nextReadAt = read ? (target?.readAt ?? Date.now()) : null;
+      const nextEntries =
+        s.unreadOnly && read
+          ? s.feedEntries.filter((e) => e.id !== entryId)
+          : s.feedEntries.map((e) => (e.id === entryId ? { ...e, readAt: nextReadAt } : e));
+      const subId = target?.subscriptionId;
+      const nextSubs =
+        delta !== 0 && subId
+          ? s.subscriptions.map((sub) =>
+              sub.id === subId
+                ? { ...sub, unreadCount: Math.max(0, (sub.unreadCount ?? 0) + delta) }
+                : sub,
+            )
+          : s.subscriptions;
+      return {
+        ...s,
+        feedEntries: nextEntries,
+        subscriptions: nextSubs,
+        unreadTotal: Math.max(0, s.unreadTotal + delta),
+      };
+    });
   } catch (err) {
     showOpError(err, "danger");
   }

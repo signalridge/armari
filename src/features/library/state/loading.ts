@@ -16,7 +16,7 @@ import {
   invalidateCardSummaries,
   loadDetailExtraction,
 } from "../../card/state";
-import { COMFORTABLE_ROW_HEIGHT, LIST_PAGE_LIMIT, MAX_PAGE_LIMIT, TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, libraryStore, maybeLoadVisibleCardSummaries, resolveTagColor, type LibraryState } from "./store";
+import { COMFORTABLE_ROW_HEIGHT, LIST_PAGE_LIMIT, MAX_PAGE_LIMIT, SEARCH_ROW_HEIGHT, TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, libraryStore, maybeLoadVisibleCardSummaries, resolveTagColor, type LibraryState } from "./store";
 import type { SidebarCollectionSummary, SidebarSelection, SmartFilterDef } from "./types";
 
 let scrollContainer: HTMLElement | null = null;
@@ -48,7 +48,8 @@ export function getLibraryScrollTop(): number {
 }
 
 function activeRowHeight(s: LibraryState): number {
-  return !s.query.trim() && s.viewMode === "table" ? TABLE_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
+  if (s.query.trim()) return SEARCH_ROW_HEIGHT;
+  return s.viewMode === "table" ? TABLE_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
 }
 
 export function scrollRowIntoView(index: number): void {
@@ -340,7 +341,65 @@ export async function refreshLibraryOnEvent(changedIds?: string[]): Promise<void
         : cur.items.length;
       const targetCount = Math.max(LIST_PAGE_LIMIT, loadedCount);
       invalidateCardSummaries(reloadAll ? undefined : Array.from(batchIds ?? []));
-      await loadLibrary(true, { preserveSelection: true, limit: targetCount });
+
+      const canPatchInPlace =
+        !reloadAll &&
+        batchIds !== null &&
+        batchIds.size > 0 &&
+        batchIds.size <= MAX_PAGE_LIMIT &&
+        !cur.query.trim() &&
+        cur.items.length > 0 &&
+        ((cur.selection.kind === "bucket" && cur.selection.bucket === "all") ||
+          Array.from(batchIds).every((id) => cur.items.some((p) => p.id === id)));
+
+      if (canPatchInPlace) {
+        const epoch = listEpoch;
+        const ids = Array.from(batchIds!);
+        const res = await getOpClient().paper.list({
+          scope: { ids },
+          sort: cur.sort,
+          onlyDeleted: false,
+          page: { limit: MAX_PAGE_LIMIT },
+        });
+        if (epoch === listEpoch) {
+          const latest = libraryStore.get();
+          const fetchedById = new Map((res.data ?? []).map((p) => [p.id, p]));
+          const changedSet = new Set(ids);
+          let changed = false;
+          const nextItems: PaperSummaryView[] = [];
+          for (const item of latest.items) {
+            if (!changedSet.has(item.id)) {
+              nextItems.push(item);
+              continue;
+            }
+            changed = true;
+            const fresh = fetchedById.get(item.id);
+            if (fresh) {
+              nextItems.push(fresh);
+            }
+          }
+          // Prepend brand-new papers on the "All Papers" view when sorted newest-first.
+          const existingIds = new Set(latest.items.map((p) => p.id));
+          if (
+            latest.selection.kind === "bucket" &&
+            latest.selection.bucket === "all" &&
+            latest.sort === "addedDesc"
+          ) {
+            const added = (res.data ?? []).filter((p) => !existingIds.has(p.id));
+            if (added.length > 0) {
+              nextItems.unshift(...added);
+              changed = true;
+            }
+          }
+          if (changed) {
+            libraryStore.update((s) => ({ ...s, items: nextItems }));
+            maybeLoadVisibleCardSummaries();
+          }
+          void loadSidebarMetadata(epoch);
+        }
+      } else {
+        await loadLibrary(true, { preserveSelection: true, limit: targetCount });
+      }
 
       const sel = libraryStore.get().selectedPaperId;
       if (sel && (reloadAll || batchIds?.has(sel))) {
@@ -598,6 +657,18 @@ export async function runSearch(
       error: formatOpError(err),
     }));
   }
+}
+
+/**
+ * Reloads the detail pane for `paperId` only if it is still the currently selected paper.
+ * Prevents slow mutations (edits, extraction, attachment updates) from overwriting a newly selected paper.
+ */
+export async function reloadDetailIfSelected(
+  paperId: string,
+  opts: { keepSelectionIfError?: boolean; skipExtraction?: boolean } = {},
+): Promise<void> {
+  if (!paperId || libraryStore.get().selectedPaperId !== paperId) return;
+  await loadPaperDetail(paperId, opts);
 }
 
 export async function loadPaperDetail(

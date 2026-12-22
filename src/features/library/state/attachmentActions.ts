@@ -4,7 +4,7 @@ import type { AttachmentDetailView, AttachmentView } from "../../../api/ops.gen"
 import { formatFileStateLabel } from "../../../i18n/i18n";
 import { getActiveMessages } from "../../../i18n/localeState";
 import { showOpError, showToast } from "../../../shell/app";
-import { loadLibrary, loadPaperDetail } from "./loading";
+import { loadLibrary, reloadDetailIfSelected } from "./loading";
 
 /** Last path segment of a platform path (either separator), used to show the resulting file name. */
 export function pathBaseName(p: string | undefined): string {
@@ -13,7 +13,7 @@ export function pathBaseName(p: string | undefined): string {
 }
 
 async function refreshAfterWrite(paperId: string): Promise<void> {
-  await loadPaperDetail(paperId);
+  await reloadDetailIfSelected(paperId);
   void loadLibrary(true);
 }
 

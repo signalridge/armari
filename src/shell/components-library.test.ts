@@ -488,5 +488,48 @@ describe("Library UI CRUD, nested trees, batch actions, and metadata editor", ()
     expect(addedCss).toContain("margin-inline-end");
     expect(addedCss).not.toMatch(/\b(margin-left|margin-right|padding-left|padding-right)\b/);
   });
+
+  test("unsaved metadata edits are preserved per paper across selection changes", () => {
+    const p1 = {
+      id: "p-meta-1",
+      revision: 1,
+      title: "Paper 1",
+      type: "article",
+      status: "ok",
+      addedAt: 1700000000000,
+      updatedAt: 1700000000000,
+      creators: [],
+      attachments: [],
+      notes: [],
+      hasFulltext: false,
+    } as never;
+    const p2 = {
+      id: "p-meta-2",
+      revision: 1,
+      title: "Paper 2",
+      type: "article",
+      status: "ok",
+      addedAt: 1700000000000,
+      updatedAt: 1700000000000,
+      creators: [],
+      attachments: [],
+      notes: [],
+      hasFulltext: false,
+    } as never;
+
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p-meta-1", detailPaper: p1 }));
+    startPaperMetadataEdit(p1);
+    getMetadataEditDraft("p-meta-1")!.title = "Unsaved Title 1";
+
+    // Switch to paper 2 and render DetailPane.
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p-meta-2", detailPaper: p2 }));
+    renderTemplateToString(renderDetailPane());
+
+    // Switch back to paper 1: unsaved draft must still be there.
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p-meta-1", detailPaper: p1 }));
+    const backHtml = renderTemplateToString(renderDetailPane());
+    expect(getMetadataEditDraft("p-meta-1")?.title).toBe("Unsaved Title 1");
+    expect(backHtml).toContain("Unsaved Title 1");
+  });
 });
 

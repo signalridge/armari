@@ -8,6 +8,7 @@ import {
   libraryStore,
   loadLibrary,
   runSearch,
+  SEARCH_ROW_HEIGHT,
   selectAllVisiblePapers,
 } from "../state/library";
 import { tag } from "../../../ui/badge";
@@ -23,7 +24,10 @@ import {
   requestSoftDeletePapersConfirm,
 } from "./LibraryOrgDialogs";
 import { handleQuickLookKeydown } from "../state/quickLook";
-import { SEARCH_ROW_HEIGHT, renderComfortableRow, renderPaperHitRow } from "./libraryRows";
+import { renderComfortableRow, renderPaperHitRow } from "./libraryRows";
+
+let lastBrowseWindow = { start: -1, end: -1 };
+let lastSearchWindow = { start: -1, end: -1 };
 
 export function renderComfortableVirtualList(onRefresh?: () => void): TemplateResult {
   const lib = libraryStore.get();
@@ -37,7 +41,9 @@ export function renderComfortableVirtualList(onRefresh?: () => void): TemplateRe
     viewportHeight: viewportH,
     overscan: 10,
   });
+  lastBrowseWindow = { start: win.startIndex, end: win.endIndex };
   const slice = items.slice(win.startIndex, win.endIndex);
+  const selectedSet = new Set(lib.selectedPaperIds);
 
   return html`<div
     class="vlist vlist-scroll"
@@ -53,17 +59,20 @@ export function renderComfortableVirtualList(onRefresh?: () => void): TemplateRe
         itemHeight: COMFORTABLE_ROW_HEIGHT,
         scrollTop: el.scrollTop,
         viewportHeight: el.clientHeight || viewportH,
+        overscan: 10,
       });
       if (shouldLoadMore(nextWin.endIndex, items.length, lib.hasMore)) {
         void loadLibrary(false);
       }
-      onRefresh?.();
+      if (nextWin.startIndex !== lastBrowseWindow.start || nextWin.endIndex !== lastBrowseWindow.end) {
+        onRefresh?.();
+      }
     }}
   >
     <div class="vlist-spacer" style="height:${win.totalHeight}px">
       <div class="vlist-window" style="transform:translateY(${win.offsetTop}px)">
         ${slice.map((p) => {
-          const checked = lib.selectedPaperIds.includes(p.id);
+          const checked = selectedSet.has(p.id);
           return renderComfortableRow(p, lib.selectedPaperId === p.id || checked, checked);
         })}
       </div>
@@ -83,6 +92,8 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
     viewportHeight: viewportH,
     overscan: 8,
   });
+  lastSearchWindow = { start: win.startIndex, end: win.endIndex };
+  const selectedSet = new Set(lib.selectedPaperIds);
 
   return html`<div
     class="vlist vlist-scroll"
@@ -97,11 +108,14 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
         itemHeight: SEARCH_ROW_HEIGHT,
         scrollTop: el.scrollTop,
         viewportHeight: el.clientHeight || viewportH,
+        overscan: 8,
       });
       if (shouldLoadMore(nextWin.endIndex, rows.length, lib.searchHasMore)) {
         void runSearch(false);
       }
-      onRefresh?.();
+      if (nextWin.startIndex !== lastSearchWindow.start || nextWin.endIndex !== lastSearchWindow.end) {
+        onRefresh?.();
+      }
     }}
   >
     <div class="vlist-spacer" style="height:${win.totalHeight}px">
@@ -110,7 +124,7 @@ export function renderSearchResultsList(onRefresh?: () => void): TemplateResult 
           .slice(win.startIndex, win.endIndex)
           .map((h, i) => {
             const hitKey = `paper:${win.startIndex + i}:${h.paperId}`;
-            const checked = lib.selectedPaperIds.includes(h.paperId);
+            const checked = selectedSet.has(h.paperId);
             return renderPaperHitRow(h, hitKey, lib.selectedPaperId === h.paperId || checked, checked);
           })}
       </div>

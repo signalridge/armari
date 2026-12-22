@@ -238,11 +238,11 @@ export function renderJobsView(): TemplateResult {
       </div>
     </div>
 
-    ${st.unavailable
+    ${st.unavailable || st.error
       ? html`<div class="warn-box ws-banner">
           <div class="ws-inline-nowrap">
-            ${icon("server-off", 14)}
-            <span class="grow">${m.serviceTemporarilyUnavailable()}</span>
+            ${icon(st.unavailable ? "server-off" : "triangle-alert", 14)}
+            <span class="grow">${st.error || m.serviceTemporarilyUnavailable()}</span>
             ${button({
               label: m.retryBtn(),
               size: "sm",
@@ -254,13 +254,13 @@ export function renderJobsView(): TemplateResult {
       : nothing}
 
     ${st.items.length === 0
-      ? emptyState({
-          iconName: "cpu",
-          title: m.statusIdle(),
-          description: st.unavailable
-            ? m.serviceTemporarilyUnavailable()
-            : m.jobsEmpty(),
-        })
+      ? st.error || st.unavailable
+        ? nothing
+        : emptyState({
+            iconName: "cpu",
+            title: m.statusIdle(),
+            description: m.jobsEmpty(),
+          })
       : html`<div class="vlist-scroll ui-list">
           ${Array.from(groupedSkipped.values()).map((grp) => {
             const kindLabel = formatJobKindLabel(grp.kind, m);

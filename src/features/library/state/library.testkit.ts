@@ -43,6 +43,7 @@ export function makeFakeOpClient(overrides: Partial<{
   paperRestore: OpClient["paper"]["restore"];
   paperPurge: OpClient["paper"]["purge"];
   paperRefresh: OpClient["paper"]["refresh"];
+  noteCreate: OpClient["note"]["create"];
   noteFromAttachment: OpClient["note"]["fromAttachment"];
   collectionList: OpClient["collection"]["list"];
   collectionCreate: OpClient["collection"]["create"];
@@ -108,6 +109,7 @@ export function makeFakeOpClient(overrides: Partial<{
         }),
       },
       note: {
+        create: overrides.noteCreate ?? (async () => ({ id: "n1", paperId: "p1", bodyMd: "", revision: 1, createdAt: 1, updatedAt: 1 })),
         fromAttachment: overrides.noteFromAttachment ?? (async () => ({
           note: { id: "n1", paperId: "p1", bodyMd: "", revision: 1, createdAt: 1, updatedAt: 1 },
           alreadyImported: false,

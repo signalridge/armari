@@ -19,7 +19,7 @@ import { getActiveMessages } from "../../../i18n/localeState";
 import { isRemoteSyncEnabled, showToast, showOpError } from "../../../shell/app";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import { loadJobs } from "../../jobs/state";
-import { loadLibrary, loadPaperDetail, libraryStore } from "../../library/state";
+import { loadLibrary, reloadDetailIfSelected } from "../../library/state";
 import { createStore } from "../../../ui/store";
 
 export const SYNC_CONFLICT_PAGE_SIZE = 50;
@@ -400,8 +400,8 @@ export async function downloadRemoteAttachment(
     await getOpClient().sync.download({ attachmentId });
     showToast(m.syncRemotePdfDownloadedToast());
     await loadLibrary(true);
-    if (paperId && libraryStore.get().selectedPaperId === paperId) {
-      await loadPaperDetail(paperId);
+    if (paperId) {
+      await reloadDetailIfSelected(paperId);
     }
     return true;
   } catch (err) {

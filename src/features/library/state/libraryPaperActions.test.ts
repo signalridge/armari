@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { setOpClientForTests } from "../../../api/client";
 import { OpClientError, type PaperGetOut } from "../../../api/ops.gen";
+import { appStore } from "../../../shell/app";
 import { installLibraryTestReset, makePaperSummary, makeFakeOpClient } from "./library.testkit";
 import {
   buildAgentContextMarkdown,
   confirmPaperAsOK,
   convertAttachmentToNote,
+  copyBibtexForPaper,
   createPaperNote,
   deletePaperNote,
   downloadOpenAccessPDF,
@@ -171,6 +173,7 @@ describe("library paper actions", () => {
       }),
     );
 
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p-oa" }));
     expect(await convertAttachmentToNote("a1", "p-oa")).toBe(true);
     expect(libraryStore.get().detailTab).toBe("notes");
     expect(await downloadOpenAccessPDF("p-oa")).toBe(true);
@@ -235,5 +238,45 @@ describe("library paper actions", () => {
       { expectedRevision: 3, title: "Conflict Title", citationKey: undefined },
       { expectedRevision: 4, title: "New Title", citationKey: "newKey2024" },
     ]);
+  });
+
+  test("selecting another paper during a mutation does not let reload put the previous paper back in the detail pane", async () => {
+    const p1 = { ...makePaperSummary("p1"), abstract: "Paper 1", attachments: [], notes: [], hasFulltext: false };
+    const p2 = { ...makePaperSummary("p2"), abstract: "Paper 2", attachments: [], notes: [], hasFulltext: false };
+    let releaseNoteCreate: () => void = () => {};
+    setOpClientForTests(
+      makeFakeOpClient({
+        paperGet: async ({ selector }) => {
+          const id = "id" in selector ? selector.id : "";
+          return id === "p2" ? p2 : p1;
+        },
+        noteCreate: async () => {
+          await new Promise<void>((r) => {
+            releaseNoteCreate = r;
+          });
+          return { id: "n1", paperId: "p1", bodyMd: "hi", revision: 1, createdAt: 1, updatedAt: 1 };
+        },
+      }),
+    );
+
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p1", detailPaper: p1 }));
+    const notePromise = createPaperNote("p1", "hi");
+    await Promise.resolve();
+
+    // User moves selection to p2 while p1's noteCreate is still in flight.
+    libraryStore.update((s) => ({ ...s, selectedPaperId: "p2", detailPaper: p2 }));
+    releaseNoteCreate();
+    await notePromise;
+    expect(libraryStore.get().selectedPaperId).toBe("p2");
+    expect(libraryStore.get().detailPaper?.id).toBe("p2");
+  });
+
+  test("copyBibtexForPaper reports failure instead of false copied toast when copyFn returns false", async () => {
+    const paper = { ...makePaperSummary("p-copy"), abstract: "", attachments: [], notes: [], hasFulltext: false };
+    libraryStore.update((s) => ({ ...s, detailBibtex: "@article{k, title={T}}" }));
+    const ok = await copyBibtexForPaper(paper, async () => false, "Copied!");
+    expect(ok).toBe(false);
+    expect(appStore.get().toasts.some((t) => t.message === "Copied!")).toBe(false);
+    expect(appStore.get().toasts.some((t) => t.tone === "danger")).toBe(true);
   });
 });
