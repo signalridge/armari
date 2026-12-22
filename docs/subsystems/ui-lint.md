@@ -68,7 +68,7 @@ make ui-lint
 - `settings-privacy-offline`：经 `armari:ui-lint-seed` 的 `privacy-offline` 把隐私页的联网模式显示为 `offline`（无头 Web 宿主不能改模式），检查被暂停的功能开关；清理时发 `privacy-offline-clear` 还原。
 - `reader-highlight-tool`（高亮工具提示在状态栏）、`reader-paper-menu`（纸张菜单，仅 `>=1100px`，`WideOnly`；清理时关闭菜单）、`reader-annotation-edit`（编辑评论对话框）、`reader-outline-active`（翻到第 4 页，两条目同页起始，只高亮一条）、`graph-timeline-no-edges`（孤立种子的时间线，无空纵轴）。阅读器工具按钮带 `data-action="reader-tool-<id>"` 钩子。
 - 完整矩阵增加 6 个状态（每个状态 × 语言 × 尺寸 × 主题）。规则、阈值与基线均未改动。
-- wizard：另有 4 个首次启动向导状态（`wizard-network`、`wizard-library`、`wizard-library-error`、`wizard-done`，定义在 [`wizard_views.go`](../../internal/tools/ui-lint/wizard_views.go)，经 `armari:ui-lint-seed` 的 `wizard-open`/`wizard-close` 播种），在其余状态之外再加这 4 个状态（共 37 个；各状态 × 语言 × 尺寸 × 主题）。
+- wizard：另有 4 个首次启动向导状态（`wizard-network`、`wizard-library`、`wizard-library-error`、`wizard-done`，定义在 [`wizard_views.go`](../../internal/tools/ui-lint/wizard_views.go)，经 `armari:ui-lint-seed` 的 `wizard-open`/`wizard-close` 播种），在其余状态之外再加这 4 个状态（各状态 × 语言 × 尺寸 × 主题）。
 
 ## paddleocr 新状态
 

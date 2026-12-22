@@ -24,9 +24,9 @@
   - Worker 内 `FallbackFontBridge` 仅对 CJK 字符集（`gb2312`/`big5`/`shiftjis`/`hangeul`）启用字体回退并用精确日文字体规则避免非 CJK Gothic（如 `Century Gothic`）误触发；按文档重置并在缺失实际请求的 CJK 字符集时上报 `available: false` 与 `missingCharsets`。
 - **UI v2 纯 TypeScript + `lit-html` 阅读器与 R3a 壳层集成（[`src/features/reader/view/`](../../src/features/reader/view/ReaderView.ts)、[`src/features/reader/view/mount.ts`](../../src/features/reader/view/mount.ts)）**：
   - [`ReaderMountView.ts`](../../src/features/reader/view/ReaderMountView.ts) 静态导入 [`renderReaderView`](../../src/features/reader/view/mount.ts)；退出阅读器触发 `ref(undefined)` 时退订 store、销毁调度器与全局快捷键（`disposeReaderShortcuts`）、冲刷未保存笔记草稿、递增 `targetResolveSeq` 取消尚未完成的 `paper.get` 并调用 `closeActiveViewer()`。
-  - 连续虚拟滚动（[`ReaderViewport.ts`](../../src/features/reader/view/ReaderViewport.ts) 与 [`ThumbnailStrip.ts`](../../src/features/reader/view/ThumbnailStrip.ts) 在 `lit-html` `ref()` 晚于子列表提交时经 `queueMicrotask` 延迟绑定视口/缩略图观察器、通过 `inFlightBitmapKey` 去重避免重绘自取消正在进行的页面渲染、预按页分组批注与搜索高亮、以首页真实宽高为未渲染页尺寸基准、`rangeStatsStore` 独立更新底部状态栏、`createAnnotation` 指针失败与渲染错误捕获至 `actionError` 横幅）。
+  - 连续滚动与位图虚拟化（[`ReaderViewport.ts`](../../src/features/reader/view/ReaderViewport.ts) 与 [`ThumbnailStrip.ts`](../../src/features/reader/view/ThumbnailStrip.ts) 保留页容器以维持滚动定位，按视口 `IntersectionObserver` 对可见页及相邻页虚拟化渲染位图与惰性文本层，并按页缓存模板与节流搜索进度；在 `lit-html` `ref()` 晚于子列表提交时经 `queueMicrotask` 延迟绑定视口/缩略图观察器、通过 `inFlightBitmapKey` 去重避免重绘自取消正在进行的页面渲染、预按页分组批注与搜索高亮、以首页真实宽高为未渲染页尺寸基准、`rangeStatsStore` 独立更新底部状态栏、`createAnnotation` 指针失败与渲染错误捕获至 `actionError` 横幅）。
   - 使用「暗勃艮第（Archival Burgundy）」UI v2 tokens（`--accent: #6E1F36 / #F2B4C4`、`--bg-selected` / `--bg-selected-strong` 两级选中态、危险态配 `circle-x` 图标、暗色主题默认原白纸面与一键切换暖暗纸面）；`exportAnnotationsMarkdown` 直接调用后端 `annotation.export` op。
-- ** 坐标与定位跳转**：[`embedpdf-core.ts`](../../src/features/reader/engine/embedpdf-core.ts) 经 `FPDF_PageToDevice` 提取页面旋转+CropBox 规范化坐标；[`resolveLocator`](../../src/features/reader/engine/locator.ts) 仅在附件 `sha256` 已知且一致时判 `"exact"`，否则按 `quote` 就近重定位或降级提示。路由与 `armari: / open` 深链接透传完整 `Locator`（`attachment_id`、`rects`、`quote`、`page_label`、`sha256`）至 `openReaderTarget`。
+- **坐标与定位跳转**：[`embedpdf-core.ts`](../../src/features/reader/engine/embedpdf-core.ts) 经 `FPDF_PageToDevice` 提取页面旋转+CropBox 规范化坐标；[`resolveLocator`](../../src/features/reader/engine/locator.ts) 仅在附件 `sha256` 已知且一致时判 `"exact"`，否则按 `quote` 就近重定位或降级提示。路由与 `armari: / open` 深链接透传完整 `Locator`（`attachment_id`、`rects`、`quote`、`page_label`、`sha256`）至 `openReaderTarget`。
 - **区域截图批注（`type="image"`，[`regionCapture.ts`](../../src/features/reader/view/regionCapture.ts)）**：框选工具提交时从已渲染页画布裁剪 PNG（或列表/弹窗打开时通过 `viewer.renderPageInto` 离屏按需补全）缓存在 `annotationsStore.imagePreviews`，支持侧栏/弹窗缩略图预览、PNG 复制/下载以及在 Markdown 导出弹窗勾选内嵌截图输出。
 - **安全边界**：笔记与 Markdown 导出预览经 [`renderSafeMarkdown`](../../src/features/reader/engine/markdown.ts) 转义原始 HTML，禁用脚本与外链图片。
 
@@ -55,7 +55,7 @@
 - **渲染错误标签**：页面渲染失败走 `reportRenderError`（`actionErrorKind: "render"`，文案 `readerPageRenderFailed`，带 Retry），仅标注保存失败使用 `readerAnnotationSaveFailed`。
 - **并发切页与关闭安全**：`targetResolveSeq`、`openSeq` + `AbortController` 在每次切换标签、离开阅读器或打开新文档前取消未完成请求并关闭过期 viewer；失败删除笔记后保留未保存草稿与错误提示直至后端成功。
 - **阅读器 chrome 视觉约定**：工具栏从左到右为 返回（带文字 ghost）| 侧栏开关 + 页码步进器（带边框的整体，与返回键明确区分）| 缩放组 | 工具与语义色 …… 右侧为 纸面/搜索/导出 | 笔记面板开关（前置分隔线）；侧栏页签的批注筛选是药丸形 `button`（选中态来自共享的 `.is-selected`）；批注卡片头依次为 色点、类型、语义色、线型图示、页码；缩略图与大纲选中项使用 `--bg-selected` + 强调色（缩略图页码标签与大纲页码同色）；无批注时不显示计数行。`ui-lint` 增加 `reader-thumbnails`、`reader-annotations` 两个状态覆盖侧栏页签。该轮不涉及渲染/导航逻辑。
-- **焦点与无障碍**：[`dialogFocus.ts`](../../src/features/reader/engine/dialogFocus.ts) 的 `createModalController` 维护栈式弹窗 `Escape` 关闭（只关最顶层）、Tab 焦点圈与焦点归还；工具栏空闲状态下按 `Escape` 返回文献库。
+- **焦点与无障碍**：[`overlay.ts`](../../src/ui/overlay.ts)（`modalOverlayLifecycle` / `pushPopoverOverlay`）与 [`dialog.ts`](../../src/ui/dialog.ts) 维护统一 LIFO 栈式弹窗/浮层 `Escape` 关闭（只关最顶层）、Tab 焦点圈与焦点归还；[`ReaderView.ts`](../../src/features/reader/view/ReaderView.ts) 按层处理 `Escape`（搜索条 → 非选择工具 → 窄屏浮层侧栏 → 关闭阅读器返回文献库）。
 
 ## 5. 失败时的行为
 
