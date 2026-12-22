@@ -254,7 +254,7 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
     expect(SEMANTIC_HIGHLIGHTS.map((s) => `${s.id}:${s.lineStyle}`)).toEqual([
       "key:solid",
       "method:dashed",
-      "question:wavy",
+      "question:double",
       "def:dotted",
     ]);
     expect(resolveSemanticHighlight("yellow").id).toBe("key");
@@ -278,7 +278,7 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
     );
     expect(toolbar.markup).toContain("data-paper-toggle=dim");
     expect(toolbar.markup).toContain("data-semantic=key");
-    expect(toolbar.markup).toContain("data-line=wavy");
+    expect(toolbar.markup).toContain("data-line=double");
   });
 
   test("fallback font warning banner renders when fonts missing and dismisses cleanly", async () => {

@@ -994,14 +994,14 @@ function annotationStyle(ann: Annotation, rect: NormalizedRect, scale: number): 
   const height = `${Math.max(2, y2 - y1)}px`;
   const colorVar = annotationColorVar(ann.color);
   const sem = resolveSemanticHighlight(ann.color);
-  const cssLine = sem.lineStyle === "wavy" ? "wavy" : sem.lineStyle;
+  // A double border needs 3px to show two separate lines.
+  const line = `${sem.lineStyle === "double" ? "3px" : "2px"} ${sem.lineStyle} ${colorVar}`;
 
   if (ann.type === "highlight") {
-    return `left:${left};top:${top};width:${width};height:${height};background-color:color-mix(in srgb, ${colorVar} 34%, transparent);border-bottom:2px ${cssLine === "wavy" ? "dashed" : cssLine} ${colorVar};`;
+    return `left:${left};top:${top};width:${width};height:${height};background-color:color-mix(in srgb, ${colorVar} 34%, transparent);border-bottom:${line};`;
   }
   if (ann.type === "underline") {
-    const bw = "2px";
-    return `left:${left};top:${top};width:${width};height:${height};text-decoration-line:underline;text-decoration-style:${cssLine};border-bottom:${bw} ${cssLine === "wavy" ? "dotted" : cssLine} ${colorVar};`;
+    return `left:${left};top:${top};width:${width};height:${height};border-bottom:${line};`;
   }
   if (ann.type === "image") {
     return `left:${left};top:${top};width:${width};height:${height};border:2px dashed ${colorVar};background-color:color-mix(in srgb, ${colorVar} 12%, transparent);`;
