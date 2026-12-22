@@ -3,9 +3,9 @@ SHELL := /bin/bash
 .SHELLFLAGS := -o pipefail -ec
 export CGO_ENABLED := 0
 
-.PHONY: check release-check fmt vet test test-web test-python test-scripts race typecheck build-web generate assets assets-check notices notices-check check-licenses repo-check icons build build-headless dist-headless measure outdated ui-lint acceptance
+.PHONY: check release-check fmt vet test test-web test-python test-scripts race typecheck build-web regen generate assets assets-check notices notices-check check-licenses repo-check workflow-lint icons build build-headless dist-headless outdated ui-lint acceptance
 
-check: fmt vet test typecheck test-web test-python test-scripts generate assets-check notices-check repo-check
+check: fmt vet test typecheck test-web test-python test-scripts generate notices-check repo-check workflow-lint
 
 release-check: check check-licenses
 
@@ -43,6 +43,13 @@ test-scripts:
 build-web:
 	bun run build:web
 
+# Regenerate bindings, locale catalogs, embedded assets, and third-party notices.
+regen:
+	bunx mygo generate >/dev/null
+	go run ./internal/tools/armari-gen
+	go run ./internal/tools/gen-assets
+	go run ./internal/tools/gen-notices
+
 # The generated bindings, locale accessors, and compressed embedded assets must match sources.
 generate:
 	bunx mygo i18n check >/dev/null
@@ -69,6 +76,9 @@ check-licenses:
 repo-check:
 	go run ./internal/tools/repo-check
 
+workflow-lint:
+	@if command -v actionlint >/dev/null 2>&1; then actionlint; fi
+
 icons:
 	go run ./internal/tools/gen-icons
 
@@ -76,11 +86,8 @@ build:
 	MYGO_LDFLAGS="-X main.appVersion=$(VERSION)$(if $(MYGO_LDFLAGS), $(MYGO_LDFLAGS))" bun run build -- -version "$(VERSION)"
 
 build-headless:
-	bun run typecheck
 	@trap 'find internal/transport/httpapi/webui/dist -mindepth 1 ! -name .placeholder -delete' EXIT; \
-	bunx vite build --base=/ui/ --outDir internal/transport/httpapi/webui/dist --emptyOutDir=false && \
-	for f in internal/transport/httpapi/webui/dist/assets/pdfium-*.wasm; do [ -f "$$f" ] && rm -f "$$f" && : > "$$f.shared"; done && \
-	find internal/transport/httpapi/webui/dist -type f ! -name .placeholder ! -name '*.gz' ! -name '*.shared' -exec gzip -9 -n {} + && \
+	./scripts/build-webui-embed.sh internal/transport/httpapi/webui/dist && \
 	mkdir -p build && \
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.appVersion=$(VERSION)" -o build/armari .
 
@@ -88,9 +95,6 @@ build-headless:
 VERSION ?= 0.0.0-dev
 dist-headless:
 	./scripts/release-tarballs.sh $(VERSION)
-
-measure:
-	./scripts/measure-build.sh
 
 # Direct Go dependencies and frontend packages that have a newer release.
 # modernc.org/libc and memory follow modernc.org/sqlite and are not upgraded on their own.

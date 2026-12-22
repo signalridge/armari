@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM oven/bun:1 AS web-builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS web-builder
 WORKDIR /src
 
 COPY package.json bun.lock ./
@@ -9,15 +9,13 @@ RUN bun install --frozen-lockfile
 COPY index.html tsconfig.json vite.config.ts mygo.config.ts ./
 COPY src ./src
 COPY locales ./locales
-RUN bun run typecheck && \
-    bunx vite build --base=/ui/ && \
-    for f in dist/assets/pdfium-*.wasm; do [ -f "$f" ] && rm -f "$f" && : > "$f.shared"; done && \
-    find dist -type f ! -name '*.gz' ! -name '*.shared' -exec gzip -9 -n {} +
+COPY scripts/build-webui-embed.sh ./scripts/build-webui-embed.sh
+RUN ./scripts/build-webui-embed.sh dist
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS go-builder
 ARG TARGETOS
 ARG TARGETARCH
-ARG VERSION=0.1.0
+ARG VERSION=0.0.0-dev
 WORKDIR /src
 
 COPY go.mod go.sum ./

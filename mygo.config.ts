@@ -17,6 +17,7 @@ export default defineConfig({
   out: "build",
   i18n: { dir: "locales", source: "en" },
   macos: {
+    minimumSystemVersion: "13.0",
     // Per-size .icns with optically simplified 16@2x and 32@2x glyphs (`make icons`).
     // Switch to "resources/icon/armari.icon" on Xcode 26+ for macOS 26 Assets.car.
     icon: "resources/icon/armari.icns",

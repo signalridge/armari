@@ -42,7 +42,7 @@ func In(locale string) Messages { return Messages{locale} }
 //
 // UI label for nav aria.
 func NavAria() string {
-	return i18n.Say(func(l string) string { return In(l).NavAria() })
+	return Catalog.Say("navAria", nil)
 }
 
 // NavAria says "Library Navigation"
@@ -58,7 +58,7 @@ func (msgs Messages) NavAria() string {
 //
 // UI label for nav all.
 func NavAll() string {
-	return i18n.Say(func(l string) string { return In(l).NavAll() })
+	return Catalog.Say("navAll", nil)
 }
 
 // NavAll says "All Papers"
@@ -74,7 +74,7 @@ func (msgs Messages) NavAll() string {
 //
 // UI label for nav unread.
 func NavUnread() string {
-	return i18n.Say(func(l string) string { return In(l).NavUnread() })
+	return Catalog.Say("navUnread", nil)
 }
 
 // NavUnread says "Unread"
@@ -90,7 +90,7 @@ func (msgs Messages) NavUnread() string {
 //
 // UI label for nav needsReview.
 func NavNeedsReview() string {
-	return i18n.Say(func(l string) string { return In(l).NavNeedsReview() })
+	return Catalog.Say("navNeedsReview", nil)
 }
 
 // NavNeedsReview says "Needs Review"
@@ -106,7 +106,7 @@ func (msgs Messages) NavNeedsReview() string {
 //
 // UI label for nav trash.
 func NavTrash() string {
-	return i18n.Say(func(l string) string { return In(l).NavTrash() })
+	return Catalog.Say("navTrash", nil)
 }
 
 // NavTrash says "Trash"
@@ -122,7 +122,7 @@ func (msgs Messages) NavTrash() string {
 //
 // UI label for nav folders.
 func NavFolders() string {
-	return i18n.Say(func(l string) string { return In(l).NavFolders() })
+	return Catalog.Say("navFolders", nil)
 }
 
 // NavFolders says "Folders"
@@ -138,7 +138,7 @@ func (msgs Messages) NavFolders() string {
 //
 // UI label for nav tags.
 func NavTags() string {
-	return i18n.Say(func(l string) string { return In(l).NavTags() })
+	return Catalog.Say("navTags", nil)
 }
 
 // NavTags says "Tags"
@@ -154,7 +154,7 @@ func (msgs Messages) NavTags() string {
 //
 // UI label for nav smartFilters.
 func NavSmartFilters() string {
-	return i18n.Say(func(l string) string { return In(l).NavSmartFilters() })
+	return Catalog.Say("navSmartFilters", nil)
 }
 
 // NavSmartFilters says "Smart Filters"
@@ -170,7 +170,7 @@ func (msgs Messages) NavSmartFilters() string {
 //
 // UI label for nav settings.
 func NavSettings() string {
-	return i18n.Say(func(l string) string { return In(l).NavSettings() })
+	return Catalog.Say("navSettings", nil)
 }
 
 // NavSettings says "Settings"
@@ -186,7 +186,7 @@ func (msgs Messages) NavSettings() string {
 //
 // UI label for nav collapseFolder.
 func NavCollapseFolder() string {
-	return i18n.Say(func(l string) string { return In(l).NavCollapseFolder() })
+	return Catalog.Say("navCollapseFolder", nil)
 }
 
 // NavCollapseFolder says "Collapse folder"
@@ -202,7 +202,7 @@ func (msgs Messages) NavCollapseFolder() string {
 //
 // UI label for nav expandFolder.
 func NavExpandFolder() string {
-	return i18n.Say(func(l string) string { return In(l).NavExpandFolder() })
+	return Catalog.Say("navExpandFolder", nil)
 }
 
 // NavExpandFolder says "Expand folder"
@@ -218,7 +218,7 @@ func (msgs Messages) NavExpandFolder() string {
 //
 // UI label for toolbar searchAria.
 func ToolbarSearchAria() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarSearchAria() })
+	return Catalog.Say("toolbarSearchAria", nil)
 }
 
 // ToolbarSearchAria says "Search library"
@@ -234,7 +234,7 @@ func (msgs Messages) ToolbarSearchAria() string {
 //
 // UI label for toolbar clearSearch.
 func ToolbarClearSearch() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarClearSearch() })
+	return Catalog.Say("toolbarClearSearch", nil)
 }
 
 // ToolbarClearSearch says "Clear search"
@@ -250,7 +250,7 @@ func (msgs Messages) ToolbarClearSearch() string {
 //
 // UI label for toolbar edit.
 func ToolbarEdit() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarEdit() })
+	return Catalog.Say("toolbarEdit", nil)
 }
 
 // ToolbarEdit says "Edit"
@@ -266,7 +266,7 @@ func (msgs Messages) ToolbarEdit() string {
 //
 // UI label for toolbar flag.
 func ToolbarFlag() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarFlag() })
+	return Catalog.Say("toolbarFlag", nil)
 }
 
 // ToolbarFlag says "Flag"
@@ -282,7 +282,7 @@ func (msgs Messages) ToolbarFlag() string {
 //
 // UI label for toolbar unflag.
 func ToolbarUnflag() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarUnflag() })
+	return Catalog.Say("toolbarUnflag", nil)
 }
 
 // ToolbarUnflag says "Unflag"
@@ -298,7 +298,7 @@ func (msgs Messages) ToolbarUnflag() string {
 //
 // UI label for toolbar restore.
 func ToolbarRestore() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarRestore() })
+	return Catalog.Say("toolbarRestore", nil)
 }
 
 // ToolbarRestore says "Restore from Trash"
@@ -314,7 +314,7 @@ func (msgs Messages) ToolbarRestore() string {
 //
 // UI label for toolbar import.
 func ToolbarImport() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarImport() })
+	return Catalog.Say("toolbarImport", nil)
 }
 
 // ToolbarImport says "Import"
@@ -330,7 +330,7 @@ func (msgs Messages) ToolbarImport() string {
 //
 // Count of paper search or library results in the list header.
 func ToolbarResultCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarResultCount(n) })
+	return Catalog.Say("toolbarResultCount", map[string]any{"n": n})
 }
 
 // ToolbarResultCount says "{n, plural, =0 {0 papers} one {# paper} other {# papers}}"
@@ -346,7 +346,7 @@ func (msgs Messages) ToolbarResultCount(n int) string {
 //
 // Hybrid search latency indicator.
 func ToolbarHybridSearch(ms int) string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarHybridSearch(ms) })
+	return Catalog.Say("toolbarHybridSearch", map[string]any{"ms": ms})
 }
 
 // ToolbarHybridSearch says "Hybrid search · {ms, number, ::group-off} ms"
@@ -362,7 +362,7 @@ func (msgs Messages) ToolbarHybridSearch(ms int) string {
 //
 // UI label for toolbar libraryView.
 func ToolbarLibraryView() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarLibraryView() })
+	return Catalog.Say("toolbarLibraryView", nil)
 }
 
 // ToolbarLibraryView says "Library view"
@@ -378,7 +378,7 @@ func (msgs Messages) ToolbarLibraryView() string {
 //
 // UI label for toolbar viewAria.
 func ToolbarViewAria() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarViewAria() })
+	return Catalog.Say("toolbarViewAria", nil)
 }
 
 // ToolbarViewAria says "View mode"
@@ -394,7 +394,7 @@ func (msgs Messages) ToolbarViewAria() string {
 //
 // UI label for list aria.
 func ListAria() string {
-	return i18n.Say(func(l string) string { return In(l).ListAria() })
+	return Catalog.Say("listAria", nil)
 }
 
 // ListAria says "Paper list"
@@ -410,7 +410,7 @@ func (msgs Messages) ListAria() string {
 //
 // Page label displayed beside an excerpt.
 func ListPageLabel(page string) string {
-	return i18n.Say(func(l string) string { return In(l).ListPageLabel(page) })
+	return Catalog.Say("listPageLabel", map[string]any{"page": page})
 }
 
 // ListPageLabel says "p. {page}"
@@ -426,7 +426,7 @@ func (msgs Messages) ListPageLabel(page string) string {
 //
 // Accessible label for paper star rating in list view.
 func ListStars(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ListStars(n) })
+	return Catalog.Say("listStars", map[string]any{"n": n})
 }
 
 // ListStars says "{n, plural, one {# star} other {# stars}}"
@@ -442,7 +442,7 @@ func (msgs Messages) ListStars(n int) string {
 //
 // UI label for fileref missing.
 func FilerefMissing() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefMissing() })
+	return Catalog.Say("filerefMissing", nil)
 }
 
 // FilerefMissing says "Missing"
@@ -458,7 +458,7 @@ func (msgs Messages) FilerefMissing() string {
 //
 // UI label for fileref changed.
 func FilerefChanged() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefChanged() })
+	return Catalog.Say("filerefChanged", nil)
 }
 
 // FilerefChanged says "Changed"
@@ -474,7 +474,7 @@ func (msgs Messages) FilerefChanged() string {
 //
 // UI label for fileref remote.
 func FilerefRemote() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefRemote() })
+	return Catalog.Say("filerefRemote", nil)
 }
 
 // FilerefRemote says "Remote"
@@ -490,7 +490,7 @@ func (msgs Messages) FilerefRemote() string {
 //
 // UI label for fileref copyPathAria.
 func FilerefCopyPathAria() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefCopyPathAria() })
+	return Catalog.Say("filerefCopyPathAria", nil)
 }
 
 // FilerefCopyPathAria says "Copy path"
@@ -506,7 +506,7 @@ func (msgs Messages) FilerefCopyPathAria() string {
 //
 // UI label for fileref copyHashAria.
 func FilerefCopyHashAria() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefCopyHashAria() })
+	return Catalog.Say("filerefCopyHashAria", nil)
 }
 
 // FilerefCopyHashAria says "Copy SHA-256"
@@ -522,7 +522,7 @@ func (msgs Messages) FilerefCopyHashAria() string {
 //
 // UI label for fileref copied.
 func FilerefCopied() string {
-	return i18n.Say(func(l string) string { return In(l).FilerefCopied() })
+	return Catalog.Say("filerefCopied", nil)
 }
 
 // FilerefCopied says "Copied"
@@ -538,7 +538,7 @@ func (msgs Messages) FilerefCopied() string {
 //
 // Startup notice about config.toml (configNewerVersion).
 func ConfigNewerVersion() string {
-	return i18n.Say(func(l string) string { return In(l).ConfigNewerVersion() })
+	return Catalog.Say("configNewerVersion", nil)
 }
 
 // ConfigNewerVersion says "This configuration was created by a newer version of armari; some settings are ignored"
@@ -554,7 +554,7 @@ func (msgs Messages) ConfigNewerVersion() string {
 //
 // Startup notice about config.toml (configInvalid).
 func ConfigInvalid() string {
-	return i18n.Say(func(l string) string { return In(l).ConfigInvalid() })
+	return Catalog.Say("configInvalid", nil)
 }
 
 // ConfigInvalid says "config.toml is invalid; the affected settings use defaults and the file was not changed"
@@ -570,7 +570,7 @@ func (msgs Messages) ConfigInvalid() string {
 //
 // Startup notice about config.toml (configMigrated).
 func ConfigMigrated() string {
-	return i18n.Say(func(l string) string { return In(l).ConfigMigrated() })
+	return Catalog.Say("configMigrated", nil)
 }
 
 // ConfigMigrated says "config.toml was upgraded to the current format; the previous file was kept as a backup"
@@ -586,7 +586,7 @@ func (msgs Messages) ConfigMigrated() string {
 //
 // Startup notice about config.toml (configMigrationFailed).
 func ConfigMigrationFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ConfigMigrationFailed() })
+	return Catalog.Say("configMigrationFailed", nil)
 }
 
 // ConfigMigrationFailed says "config.toml could not be upgraded and was left unchanged"
@@ -602,7 +602,7 @@ func (msgs Messages) ConfigMigrationFailed() string {
 //
 // UI label for detail aria.
 func DetailAria() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAria() })
+	return Catalog.Say("detailAria", nil)
 }
 
 // DetailAria says "Paper details"
@@ -618,7 +618,7 @@ func (msgs Messages) DetailAria() string {
 //
 // UI label for detail empty.
 func DetailEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).DetailEmpty() })
+	return Catalog.Say("detailEmpty", nil)
 }
 
 // DetailEmpty says "Select a paper to inspect details"
@@ -634,7 +634,7 @@ func (msgs Messages) DetailEmpty() string {
 //
 // UI label for detail tabsAria.
 func DetailTabsAria() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabsAria() })
+	return Catalog.Say("detailTabsAria", nil)
 }
 
 // DetailTabsAria says "Detail sections"
@@ -650,7 +650,7 @@ func (msgs Messages) DetailTabsAria() string {
 //
 // UI label for detail tabInfo.
 func DetailTabInfo() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabInfo() })
+	return Catalog.Say("detailTabInfo", nil)
 }
 
 // DetailTabInfo says "Info"
@@ -666,7 +666,7 @@ func (msgs Messages) DetailTabInfo() string {
 //
 // UI label for detail tabNotes.
 func DetailTabNotes() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabNotes() })
+	return Catalog.Say("detailTabNotes", nil)
 }
 
 // DetailTabNotes says "Notes"
@@ -682,7 +682,7 @@ func (msgs Messages) DetailTabNotes() string {
 //
 // UI label for detail tabAnnotations.
 func DetailTabAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabAnnotations() })
+	return Catalog.Say("detailTabAnnotations", nil)
 }
 
 // DetailTabAnnotations says "Annotations"
@@ -698,7 +698,7 @@ func (msgs Messages) DetailTabAnnotations() string {
 //
 // UI label for detail tabCard.
 func DetailTabCard() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabCard() })
+	return Catalog.Say("detailTabCard", nil)
 }
 
 // DetailTabCard says "Card"
@@ -714,7 +714,7 @@ func (msgs Messages) DetailTabCard() string {
 //
 // UI label for detail tabRefs.
 func DetailTabRefs() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTabRefs() })
+	return Catalog.Say("detailTabRefs", nil)
 }
 
 // DetailTabRefs says "References"
@@ -730,7 +730,7 @@ func (msgs Messages) DetailTabRefs() string {
 //
 // UI label for detail statusUnread.
 func DetailStatusUnread() string {
-	return i18n.Say(func(l string) string { return In(l).DetailStatusUnread() })
+	return Catalog.Say("detailStatusUnread", nil)
 }
 
 // DetailStatusUnread says "Unread"
@@ -746,7 +746,7 @@ func (msgs Messages) DetailStatusUnread() string {
 //
 // UI label for detail statusReading.
 func DetailStatusReading() string {
-	return i18n.Say(func(l string) string { return In(l).DetailStatusReading() })
+	return Catalog.Say("detailStatusReading", nil)
 }
 
 // DetailStatusReading says "Reading"
@@ -762,7 +762,7 @@ func (msgs Messages) DetailStatusReading() string {
 //
 // UI label for detail statusRead.
 func DetailStatusRead() string {
-	return i18n.Say(func(l string) string { return In(l).DetailStatusRead() })
+	return Catalog.Say("detailStatusRead", nil)
 }
 
 // DetailStatusRead says "Read"
@@ -778,7 +778,7 @@ func (msgs Messages) DetailStatusRead() string {
 //
 // UI label for detail venue.
 func DetailVenue() string {
-	return i18n.Say(func(l string) string { return In(l).DetailVenue() })
+	return Catalog.Say("detailVenue", nil)
 }
 
 // DetailVenue says "Venue"
@@ -794,7 +794,7 @@ func (msgs Messages) DetailVenue() string {
 //
 // UI label for detail rating.
 func DetailRating() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRating() })
+	return Catalog.Say("detailRating", nil)
 }
 
 // DetailRating says "Rating"
@@ -810,7 +810,7 @@ func (msgs Messages) DetailRating() string {
 //
 // Accessible label for star rating button in detail pane.
 func DetailRatingAria(n int) string {
-	return i18n.Say(func(l string) string { return In(l).DetailRatingAria(n) })
+	return Catalog.Say("detailRatingAria", map[string]any{"n": n})
 }
 
 // DetailRatingAria says "{n, plural, one {# star} other {# stars}}"
@@ -826,7 +826,7 @@ func (msgs Messages) DetailRatingAria(n int) string {
 //
 // UI label for detail citationKey.
 func DetailCitationKey() string {
-	return i18n.Say(func(l string) string { return In(l).DetailCitationKey() })
+	return Catalog.Say("detailCitationKey", nil)
 }
 
 // DetailCitationKey says "Citation Key"
@@ -842,7 +842,7 @@ func (msgs Messages) DetailCitationKey() string {
 //
 // UI label for detail addedAt.
 func DetailAddedAt() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAddedAt() })
+	return Catalog.Say("detailAddedAt", nil)
 }
 
 // DetailAddedAt says "Added"
@@ -858,7 +858,7 @@ func (msgs Messages) DetailAddedAt() string {
 //
 // UI label for detail indexed.
 func DetailIndexed() string {
-	return i18n.Say(func(l string) string { return In(l).DetailIndexed() })
+	return Catalog.Say("detailIndexed", nil)
 }
 
 // DetailIndexed says "Indexed"
@@ -874,7 +874,7 @@ func (msgs Messages) DetailIndexed() string {
 //
 // UI label for detail notIndexed.
 func DetailNotIndexed() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNotIndexed() })
+	return Catalog.Say("detailNotIndexed", nil)
 }
 
 // DetailNotIndexed says "Not indexed"
@@ -890,7 +890,7 @@ func (msgs Messages) DetailNotIndexed() string {
 //
 // UI label for detail read.
 func DetailRead() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRead() })
+	return Catalog.Say("detailRead", nil)
 }
 
 // DetailRead says "Read"
@@ -906,7 +906,7 @@ func (msgs Messages) DetailRead() string {
 //
 // UI label for detail revealMac.
 func DetailRevealMac() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRevealMac() })
+	return Catalog.Say("detailRevealMac", nil)
 }
 
 // DetailRevealMac says "Reveal in Finder"
@@ -922,7 +922,7 @@ func (msgs Messages) DetailRevealMac() string {
 //
 // UI label for detail revealWin.
 func DetailRevealWin() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRevealWin() })
+	return Catalog.Say("detailRevealWin", nil)
 }
 
 // DetailRevealWin says "Show in Explorer"
@@ -938,7 +938,7 @@ func (msgs Messages) DetailRevealWin() string {
 //
 // UI label for detail revealLinux.
 func DetailRevealLinux() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRevealLinux() })
+	return Catalog.Say("detailRevealLinux", nil)
 }
 
 // DetailRevealLinux says "Show in File Manager"
@@ -954,7 +954,7 @@ func (msgs Messages) DetailRevealLinux() string {
 //
 // Button label for exporting a verified attachment copy via OS Save dialog.
 func DetailExportFile() string {
-	return i18n.Say(func(l string) string { return In(l).DetailExportFile() })
+	return Catalog.Say("detailExportFile", nil)
 }
 
 // DetailExportFile says "Export File"
@@ -970,7 +970,7 @@ func (msgs Messages) DetailExportFile() string {
 //
 // Button label for downloading a verified attachment in web mode.
 func DetailDownloadFile() string {
-	return i18n.Say(func(l string) string { return In(l).DetailDownloadFile() })
+	return Catalog.Say("detailDownloadFile", nil)
 }
 
 // DetailDownloadFile says "Download File"
@@ -986,7 +986,7 @@ func (msgs Messages) DetailDownloadFile() string {
 //
 // Toast shown after exporting an attachment file.
 func DetailExportedToast(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailExportedToast(name) })
+	return Catalog.Say("detailExportedToast", map[string]any{"name": name})
 }
 
 // DetailExportedToast says "Exported {name}"
@@ -1002,7 +1002,7 @@ func (msgs Messages) DetailExportedToast(name string) string {
 //
 // Toast shown after downloading an attachment file in web mode.
 func DetailDownloadedToast(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailDownloadedToast(name) })
+	return Catalog.Say("detailDownloadedToast", map[string]any{"name": name})
 }
 
 // DetailDownloadedToast says "Downloaded {name}"
@@ -1019,7 +1019,7 @@ func (msgs Messages) DetailDownloadedToast(name string) string {
 // Tooltip shown when an attachment cannot be exported because it is
 // missing, remote, or unverified.
 func DetailAttachmentExportDisabled() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentExportDisabled() })
+	return Catalog.Say("detailAttachmentExportDisabled", nil)
 }
 
 // DetailAttachmentExportDisabled says "Only locally verified files can be exported"
@@ -1036,7 +1036,7 @@ func (msgs Messages) DetailAttachmentExportDisabled() string {
 //
 // UI label for detail files.
 func DetailFiles() string {
-	return i18n.Say(func(l string) string { return In(l).DetailFiles() })
+	return Catalog.Say("detailFiles", nil)
 }
 
 // DetailFiles says "File"
@@ -1052,7 +1052,7 @@ func (msgs Messages) DetailFiles() string {
 //
 // UI label for detail sha256.
 func DetailSha256() string {
-	return i18n.Say(func(l string) string { return In(l).DetailSha256() })
+	return Catalog.Say("detailSha256", nil)
 }
 
 // DetailSha256 says "sha256"
@@ -1068,7 +1068,7 @@ func (msgs Messages) DetailSha256() string {
 //
 // UI label for detail noFile.
 func DetailNoFile() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNoFile() })
+	return Catalog.Say("detailNoFile", nil)
 }
 
 // DetailNoFile says "No PDF attached to this item"
@@ -1084,7 +1084,7 @@ func (msgs Messages) DetailNoFile() string {
 //
 // UI label for status idle.
 func StatusIdle() string {
-	return i18n.Say(func(l string) string { return In(l).StatusIdle() })
+	return Catalog.Say("statusIdle", nil)
 }
 
 // StatusIdle says "Idle"
@@ -1100,7 +1100,7 @@ func (msgs Messages) StatusIdle() string {
 //
 // UI label for settings language.
 func SettingsLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLanguage() })
+	return Catalog.Say("settingsLanguage", nil)
 }
 
 // SettingsLanguage says "Language"
@@ -1116,7 +1116,7 @@ func (msgs Messages) SettingsLanguage() string {
 //
 // UI label for settings appearanceSystem.
 func SettingsAppearanceSystem() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceSystem() })
+	return Catalog.Say("settingsAppearanceSystem", nil)
 }
 
 // SettingsAppearanceSystem says "System"
@@ -1132,7 +1132,7 @@ func (msgs Messages) SettingsAppearanceSystem() string {
 //
 // UI label for settings appearanceLight.
 func SettingsAppearanceLight() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceLight() })
+	return Catalog.Say("settingsAppearanceLight", nil)
 }
 
 // SettingsAppearanceLight says "Light"
@@ -1148,7 +1148,7 @@ func (msgs Messages) SettingsAppearanceLight() string {
 //
 // UI label for settings appearanceDark.
 func SettingsAppearanceDark() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceDark() })
+	return Catalog.Say("settingsAppearanceDark", nil)
 }
 
 // SettingsAppearanceDark says "Dark"
@@ -1164,7 +1164,7 @@ func (msgs Messages) SettingsAppearanceDark() string {
 //
 // UI label for nav jobs.
 func NavJobs() string {
-	return i18n.Say(func(l string) string { return In(l).NavJobs() })
+	return Catalog.Say("navJobs", nil)
 }
 
 // NavJobs says "Jobs"
@@ -1180,7 +1180,7 @@ func (msgs Messages) NavJobs() string {
 //
 // UI label for view jobs.
 func ViewJobs() string {
-	return i18n.Say(func(l string) string { return In(l).ViewJobs() })
+	return Catalog.Say("viewJobs", nil)
 }
 
 // ViewJobs says "Jobs"
@@ -1196,7 +1196,7 @@ func (msgs Messages) ViewJobs() string {
 //
 // UI label for view backToLibrary.
 func ViewBackToLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).ViewBackToLibrary() })
+	return Catalog.Say("viewBackToLibrary", nil)
 }
 
 // ViewBackToLibrary says "Back to Library"
@@ -1212,7 +1212,7 @@ func (msgs Messages) ViewBackToLibrary() string {
 //
 // UI label for onboarding title.
 func OnboardingTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingTitle() })
+	return Catalog.Say("onboardingTitle", nil)
 }
 
 // OnboardingTitle says "Choose Network Mode & Privacy Boundary"
@@ -1228,7 +1228,7 @@ func (msgs Messages) OnboardingTitle() string {
 //
 // UI label for onboarding subtitle.
 func OnboardingSubtitle() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingSubtitle() })
+	return Catalog.Say("onboardingSubtitle", nil)
 }
 
 // OnboardingSubtitle says "armari runs local-first by default. Choose how metadata enrichment communicates with external sources; you can change…"
@@ -1244,7 +1244,7 @@ func (msgs Messages) OnboardingSubtitle() string {
 //
 // UI label for onboarding modeOfflineDesc.
 func OnboardingModeOfflineDesc() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingModeOfflineDesc() })
+	return Catalog.Say("onboardingModeOfflineDesc", nil)
 }
 
 // OnboardingModeOfflineDesc says "Send zero external requests. All PDF parsing and full-text indexing happen locally."
@@ -1260,7 +1260,7 @@ func (msgs Messages) OnboardingModeOfflineDesc() string {
 //
 // UI label for onboarding modeIdentifierDesc.
 func OnboardingModeIdentifierDesc() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingModeIdentifierDesc() })
+	return Catalog.Say("onboardingModeIdentifierDesc", nil)
 }
 
 // OnboardingModeIdentifierDesc says "Send only DOI or arXiv IDs extracted from PDFs; never send paper titles or full text."
@@ -1276,7 +1276,7 @@ func (msgs Messages) OnboardingModeIdentifierDesc() string {
 //
 // UI label for onboarding modeBothDesc.
 func OnboardingModeBothDesc() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingModeBothDesc() })
+	return Catalog.Say("onboardingModeBothDesc", nil)
 }
 
 // OnboardingModeBothDesc says "Use identifiers first; only send guessed titles when no identifier is found."
@@ -1292,7 +1292,7 @@ func (msgs Messages) OnboardingModeBothDesc() string {
 //
 // UI label for onboarding notice.
 func OnboardingNotice() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingNotice() })
+	return Catalog.Say("onboardingNotice", nil)
 }
 
 // OnboardingNotice says "Note: Many conference PDFs lack a DOI. In Identifiers-only mode, those items require manual metadata entry. Mark unpu…"
@@ -1308,7 +1308,7 @@ func (msgs Messages) OnboardingNotice() string {
 //
 // First-run wizard text: Welcome.
 func WizardWelcome() string {
-	return i18n.Say(func(l string) string { return In(l).WizardWelcome() })
+	return Catalog.Say("wizardWelcome", nil)
 }
 
 // WizardWelcome says "Welcome to armari"
@@ -1324,7 +1324,7 @@ func (msgs Messages) WizardWelcome() string {
 //
 // Progress label of the first-run wizard, read by screen readers.
 func WizardStepOf(current string, total string) string {
-	return i18n.Say(func(l string) string { return In(l).WizardStepOf(current, total) })
+	return Catalog.Say("wizardStepOf", map[string]any{"current": current, "total": total})
 }
 
 // WizardStepOf says "Step {current} of {total}"
@@ -1340,7 +1340,7 @@ func (msgs Messages) WizardStepOf(current string, total string) string {
 //
 // First-run wizard text: PublishNote.
 func WizardPublishNote() string {
-	return i18n.Say(func(l string) string { return In(l).WizardPublishNote() })
+	return Catalog.Say("wizardPublishNote", nil)
 }
 
 // WizardPublishNote says "This step only covers outbound requests (armari contacting third parties). Letting others connect to armari (remote a…"
@@ -1356,7 +1356,7 @@ func (msgs Messages) WizardPublishNote() string {
 //
 // First-run wizard text: LibraryTitle.
 func WizardLibraryTitle() string {
-	return i18n.Say(func(l string) string { return In(l).WizardLibraryTitle() })
+	return Catalog.Say("wizardLibraryTitle", nil)
 }
 
 // WizardLibraryTitle says "Set up your library"
@@ -1372,7 +1372,7 @@ func (msgs Messages) WizardLibraryTitle() string {
 //
 // First-run wizard text: LibrarySubtitle.
 func WizardLibrarySubtitle() string {
-	return i18n.Say(func(l string) string { return In(l).WizardLibrarySubtitle() })
+	return Catalog.Say("wizardLibrarySubtitle", nil)
 }
 
 // WizardLibrarySubtitle says "A library holds your papers, notes and annotations. Imported PDFs are kept in a folder you choose."
@@ -1388,7 +1388,7 @@ func (msgs Messages) WizardLibrarySubtitle() string {
 //
 // First-run wizard text: LibraryNameLabel.
 func WizardLibraryNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).WizardLibraryNameLabel() })
+	return Catalog.Say("wizardLibraryNameLabel", nil)
 }
 
 // WizardLibraryNameLabel says "Library name"
@@ -1404,7 +1404,7 @@ func (msgs Messages) WizardLibraryNameLabel() string {
 //
 // First-run wizard text: LibraryDirLabel.
 func WizardLibraryDirLabel() string {
-	return i18n.Say(func(l string) string { return In(l).WizardLibraryDirLabel() })
+	return Catalog.Say("wizardLibraryDirLabel", nil)
 }
 
 // WizardLibraryDirLabel says "Attachment folder"
@@ -1420,7 +1420,7 @@ func (msgs Messages) WizardLibraryDirLabel() string {
 //
 // First-run wizard text: LibraryDirHint.
 func WizardLibraryDirHint() string {
-	return i18n.Say(func(l string) string { return In(l).WizardLibraryDirHint() })
+	return Catalog.Say("wizardLibraryDirHint", nil)
 }
 
 // WizardLibraryDirHint says "Imported PDFs are stored here. You can move the folder later in Settings."
@@ -1437,7 +1437,7 @@ func (msgs Messages) WizardLibraryDirHint() string {
 // First-run wizard warning under the attachment folder when the chosen
 // folder is inside a cloud-synced location (iCloud Drive, OneDrive).
 func WizardCloudSyncWarning() string {
-	return i18n.Say(func(l string) string { return In(l).WizardCloudSyncWarning() })
+	return Catalog.Say("wizardCloudSyncWarning", nil)
 }
 
 // WizardCloudSyncWarning says "This folder looks cloud-synced (iCloud Drive or OneDrive). Syncing many PDFs can be slow and cause conflicts; a local…"
@@ -1455,7 +1455,7 @@ func (msgs Messages) WizardCloudSyncWarning() string {
 // First-run wizard text under the attachment folder: where the device data
 // lives; path is the data folder.
 func WizardDataDirNote(path string) string {
-	return i18n.Say(func(l string) string { return In(l).WizardDataDirNote(path) })
+	return Catalog.Say("wizardDataDirNote", map[string]any{"path": path})
 }
 
 // WizardDataDirNote says "armari keeps its settings and library index in {path}."
@@ -1472,7 +1472,7 @@ func (msgs Messages) WizardDataDirNote(path string) string {
 //
 // First-run wizard text: BrowseBtn.
 func WizardBrowseBtn() string {
-	return i18n.Say(func(l string) string { return In(l).WizardBrowseBtn() })
+	return Catalog.Say("wizardBrowseBtn", nil)
 }
 
 // WizardBrowseBtn says "Choose…"
@@ -1488,7 +1488,7 @@ func (msgs Messages) WizardBrowseBtn() string {
 //
 // First-run wizard text: BackBtn.
 func WizardBackBtn() string {
-	return i18n.Say(func(l string) string { return In(l).WizardBackBtn() })
+	return Catalog.Say("wizardBackBtn", nil)
 }
 
 // WizardBackBtn says "Back"
@@ -1504,7 +1504,7 @@ func (msgs Messages) WizardBackBtn() string {
 //
 // First-run wizard text: NextBtn.
 func WizardNextBtn() string {
-	return i18n.Say(func(l string) string { return In(l).WizardNextBtn() })
+	return Catalog.Say("wizardNextBtn", nil)
 }
 
 // WizardNextBtn says "Continue"
@@ -1520,7 +1520,7 @@ func (msgs Messages) WizardNextBtn() string {
 //
 // First-run wizard text: CreateBtn.
 func WizardCreateBtn() string {
-	return i18n.Say(func(l string) string { return In(l).WizardCreateBtn() })
+	return Catalog.Say("wizardCreateBtn", nil)
 }
 
 // WizardCreateBtn says "Create library"
@@ -1536,7 +1536,7 @@ func (msgs Messages) WizardCreateBtn() string {
 //
 // First-run wizard text: Creating.
 func WizardCreating() string {
-	return i18n.Say(func(l string) string { return In(l).WizardCreating() })
+	return Catalog.Say("wizardCreating", nil)
 }
 
 // WizardCreating says "Creating…"
@@ -1552,7 +1552,7 @@ func (msgs Messages) WizardCreating() string {
 //
 // First-run wizard text: CreateFailed.
 func WizardCreateFailed() string {
-	return i18n.Say(func(l string) string { return In(l).WizardCreateFailed() })
+	return Catalog.Say("wizardCreateFailed", nil)
 }
 
 // WizardCreateFailed says "Couldn't create the library"
@@ -1568,7 +1568,7 @@ func (msgs Messages) WizardCreateFailed() string {
 //
 // First-run wizard text: DoneTitle.
 func WizardDoneTitle() string {
-	return i18n.Say(func(l string) string { return In(l).WizardDoneTitle() })
+	return Catalog.Say("wizardDoneTitle", nil)
 }
 
 // WizardDoneTitle says "You're all set"
@@ -1584,7 +1584,7 @@ func (msgs Messages) WizardDoneTitle() string {
 //
 // First-run wizard text: DoneSubtitle.
 func WizardDoneSubtitle() string {
-	return i18n.Say(func(l string) string { return In(l).WizardDoneSubtitle() })
+	return Catalog.Say("wizardDoneSubtitle", nil)
 }
 
 // WizardDoneSubtitle says "Your library is ready. Two things worth knowing:"
@@ -1600,7 +1600,7 @@ func (msgs Messages) WizardDoneSubtitle() string {
 //
 // Hint on the last first-run wizard step; shortcut is the import shortcut.
 func WizardTipImport(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).WizardTipImport(shortcut) })
+	return Catalog.Say("wizardTipImport", map[string]any{"shortcut": shortcut})
 }
 
 // WizardTipImport says "Drag PDFs into the window, or press {shortcut}, to import papers."
@@ -1617,7 +1617,7 @@ func (msgs Messages) WizardTipImport(shortcut string) string {
 // Hint on the last first-run wizard step; shortcut is the Quick Paste
 // hotkey.
 func WizardTipQuickPaste(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).WizardTipQuickPaste(shortcut) })
+	return Catalog.Say("wizardTipQuickPaste", map[string]any{"shortcut": shortcut})
 }
 
 // WizardTipQuickPaste says "Press {shortcut} anywhere to open Quick Paste and copy a citation."
@@ -1634,7 +1634,7 @@ func (msgs Messages) WizardTipQuickPaste(shortcut string) string {
 //
 // First-run wizard text: PickFolderTitle.
 func WizardPickFolderTitle() string {
-	return i18n.Say(func(l string) string { return In(l).WizardPickFolderTitle() })
+	return Catalog.Say("wizardPickFolderTitle", nil)
 }
 
 // WizardPickFolderTitle says "Choose attachment folder"
@@ -1650,7 +1650,7 @@ func (msgs Messages) WizardPickFolderTitle() string {
 //
 // First-run wizard text: final button.
 func WizardStartBtn() string {
-	return i18n.Say(func(l string) string { return In(l).WizardStartBtn() })
+	return Catalog.Say("wizardStartBtn", nil)
 }
 
 // WizardStartBtn says "Start using armari"
@@ -1666,7 +1666,7 @@ func (msgs Messages) WizardStartBtn() string {
 //
 // UI label for settings secBackup.
 func SettingsSecBackup() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecBackup() })
+	return Catalog.Say("settingsSecBackup", nil)
 }
 
 // SettingsSecBackup says "Backup & Restore"
@@ -1682,7 +1682,7 @@ func (msgs Messages) SettingsSecBackup() string {
 //
 // UI label for settings pauseOnBattery.
 func SettingsPauseOnBattery() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPauseOnBattery() })
+	return Catalog.Say("settingsPauseOnBattery", nil)
 }
 
 // SettingsPauseOnBattery says "Pause parsing & embedding when on battery"
@@ -1698,7 +1698,7 @@ func (msgs Messages) SettingsPauseOnBattery() string {
 //
 // UI label for settings rebuildIndex.
 func SettingsRebuildIndex() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRebuildIndex() })
+	return Catalog.Say("settingsRebuildIndex", nil)
 }
 
 // SettingsRebuildIndex says "Rebuild Full-Text Index"
@@ -1714,7 +1714,7 @@ func (msgs Messages) SettingsRebuildIndex() string {
 //
 // UI label for settings rebuildDerived.
 func SettingsRebuildDerived() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRebuildDerived() })
+	return Catalog.Say("settingsRebuildDerived", nil)
 }
 
 // SettingsRebuildDerived says "Rebuild All Derived Data"
@@ -1730,7 +1730,7 @@ func (msgs Messages) SettingsRebuildDerived() string {
 //
 // UI label for settings saved.
 func SettingsSaved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSaved() })
+	return Catalog.Say("settingsSaved", nil)
 }
 
 // SettingsSaved says "Settings saved"
@@ -1746,7 +1746,7 @@ func (msgs Messages) SettingsSaved() string {
 //
 // UI label for settings enabled.
 func SettingsEnabled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEnabled() })
+	return Catalog.Say("settingsEnabled", nil)
 }
 
 // SettingsEnabled says "Enabled"
@@ -1762,7 +1762,7 @@ func (msgs Messages) SettingsEnabled() string {
 //
 // UI label for settings disabled.
 func SettingsDisabled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDisabled() })
+	return Catalog.Say("settingsDisabled", nil)
 }
 
 // SettingsDisabled says "Disabled"
@@ -1778,7 +1778,7 @@ func (msgs Messages) SettingsDisabled() string {
 //
 // UI label for settings loopbackBadge.
 func SettingsLoopbackBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLoopbackBadge() })
+	return Catalog.Say("settingsLoopbackBadge", nil)
 }
 
 // SettingsLoopbackBadge says "Loopback"
@@ -1794,7 +1794,7 @@ func (msgs Messages) SettingsLoopbackBadge() string {
 //
 // UI label for settings nonLoopbackBadge.
 func SettingsNonLoopbackBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNonLoopbackBadge() })
+	return Catalog.Say("settingsNonLoopbackBadge", nil)
 }
 
 // SettingsNonLoopbackBadge says "Non-loopback"
@@ -1810,7 +1810,7 @@ func (msgs Messages) SettingsNonLoopbackBadge() string {
 //
 // UI label for settings cancel.
 func SettingsCancel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCancel() })
+	return Catalog.Say("settingsCancel", nil)
 }
 
 // SettingsCancel says "Cancel"
@@ -1826,7 +1826,7 @@ func (msgs Messages) SettingsCancel() string {
 //
 // UI label for settings secretConfigured.
 func SettingsSecretConfigured() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretConfigured() })
+	return Catalog.Say("settingsSecretConfigured", nil)
 }
 
 // SettingsSecretConfigured says "Configured (write-only)"
@@ -1842,7 +1842,7 @@ func (msgs Messages) SettingsSecretConfigured() string {
 //
 // UI label for settings secretUnconfigured.
 func SettingsSecretUnconfigured() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretUnconfigured() })
+	return Catalog.Say("settingsSecretUnconfigured", nil)
 }
 
 // SettingsSecretUnconfigured says "Not configured"
@@ -1858,7 +1858,7 @@ func (msgs Messages) SettingsSecretUnconfigured() string {
 //
 // UI label for settings embeddingTitle.
 func SettingsEmbeddingTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbeddingTitle() })
+	return Catalog.Say("settingsEmbeddingTitle", nil)
 }
 
 // SettingsEmbeddingTitle says "Embedding Service"
@@ -1874,7 +1874,7 @@ func (msgs Messages) SettingsEmbeddingTitle() string {
 //
 // UI label for settings llmTitle.
 func SettingsLlmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTitle() })
+	return Catalog.Say("settingsLlmTitle", nil)
 }
 
 // SettingsLlmTitle says "Structured Extraction LLM"
@@ -1890,7 +1890,7 @@ func (msgs Messages) SettingsLlmTitle() string {
 //
 // UI label for settings crossrefTitle.
 func SettingsCrossrefTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCrossrefTitle() })
+	return Catalog.Say("settingsCrossrefTitle", nil)
 }
 
 // SettingsCrossrefTitle says "Crossref Polite Pool Email (optional, off by default)"
@@ -1906,7 +1906,7 @@ func (msgs Messages) SettingsCrossrefTitle() string {
 //
 // UI label for settings provider.
 func SettingsProvider() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProvider() })
+	return Catalog.Say("settingsProvider", nil)
 }
 
 // SettingsProvider says "Provider"
@@ -1922,7 +1922,7 @@ func (msgs Messages) SettingsProvider() string {
 //
 // UI label for settings modelName.
 func SettingsModelName() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelName() })
+	return Catalog.Say("settingsModelName", nil)
 }
 
 // SettingsModelName says "Model ID"
@@ -1938,7 +1938,7 @@ func (msgs Messages) SettingsModelName() string {
 //
 // UI label for settings mcpWriteTools.
 func SettingsMcpWriteTools() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpWriteTools() })
+	return Catalog.Say("settingsMcpWriteTools", nil)
 }
 
 // SettingsMcpWriteTools says "Write Tools (all off by default, opt-in individually)"
@@ -1954,7 +1954,7 @@ func (msgs Messages) SettingsMcpWriteTools() string {
 //
 // UI label for settings mcpSnippets.
 func SettingsMcpSnippets() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSnippets() })
+	return Catalog.Say("settingsMcpSnippets", nil)
 }
 
 // SettingsMcpSnippets says "Client Config Snippets"
@@ -1970,7 +1970,7 @@ func (msgs Messages) SettingsMcpSnippets() string {
 //
 // UI label for settings mcpPrivacyWarning.
 func SettingsMcpPrivacyWarning() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPrivacyWarning() })
+	return Catalog.Say("settingsMcpPrivacyWarning", nil)
 }
 
 // SettingsMcpPrivacyWarning says "Privacy notice: absolute paths returned by search_papers contain your home username, and MCP clients may forward read…"
@@ -1986,7 +1986,7 @@ func (msgs Messages) SettingsMcpPrivacyWarning() string {
 //
 // UI label for settings copySnippet.
 func SettingsCopySnippet() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCopySnippet() })
+	return Catalog.Say("settingsCopySnippet", nil)
 }
 
 // SettingsCopySnippet says "Copy Config"
@@ -2002,7 +2002,7 @@ func (msgs Messages) SettingsCopySnippet() string {
 //
 // UI label for settings backupTitle.
 func SettingsBackupTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupTitle() })
+	return Catalog.Say("settingsBackupTitle", nil)
 }
 
 // SettingsBackupTitle says "Full Backup"
@@ -2018,7 +2018,7 @@ func (msgs Messages) SettingsBackupTitle() string {
 //
 // UI label for settings backupIncludeLinked.
 func SettingsBackupIncludeLinked() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupIncludeLinked() })
+	return Catalog.Say("settingsBackupIncludeLinked", nil)
 }
 
 // SettingsBackupIncludeLinked says "Copy linked attachments too (become managed on restore)"
@@ -2034,7 +2034,7 @@ func (msgs Messages) SettingsBackupIncludeLinked() string {
 //
 // UI label for settings backupNow.
 func SettingsBackupNow() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupNow() })
+	return Catalog.Say("settingsBackupNow", nil)
 }
 
 // SettingsBackupNow says "Create Backup Now"
@@ -2050,7 +2050,7 @@ func (msgs Messages) SettingsBackupNow() string {
 //
 // UI label for settings restoreTitle.
 func SettingsRestoreTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRestoreTitle() })
+	return Catalog.Say("settingsRestoreTitle", nil)
 }
 
 // SettingsRestoreTitle says "Restore from Backup"
@@ -2066,7 +2066,7 @@ func (msgs Messages) SettingsRestoreTitle() string {
 //
 // UI label for settings restoreNow.
 func SettingsRestoreNow() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRestoreNow() })
+	return Catalog.Say("settingsRestoreNow", nil)
 }
 
 // SettingsRestoreNow says "Verify & Restore"
@@ -2083,7 +2083,7 @@ func (msgs Messages) SettingsRestoreNow() string {
 // Title of the settings row that starts the local GROBID and docling
 // services through Docker.
 func SettingsParseDockerTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerTitle() })
+	return Catalog.Say("settingsParseDockerTitle", nil)
 }
 
 // SettingsParseDockerTitle says "Local parse services (Docker)"
@@ -2100,7 +2100,7 @@ func (msgs Messages) SettingsParseDockerTitle() string {
 //
 // Description of the row shown when Docker is detected.
 func SettingsParseDockerDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerDesc() })
+	return Catalog.Say("settingsParseDockerDesc", nil)
 }
 
 // SettingsParseDockerDesc says "Docker is available. Start GROBID and docling-serve on this computer, reachable only at 127.0.0.1. The first start do…"
@@ -2116,7 +2116,7 @@ func (msgs Messages) SettingsParseDockerDesc() string {
 //
 // Button that starts the local parse services with Docker.
 func SettingsParseDockerStart() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerStart() })
+	return Catalog.Say("settingsParseDockerStart", nil)
 }
 
 // SettingsParseDockerStart says "Start parse services"
@@ -2133,7 +2133,7 @@ func (msgs Messages) SettingsParseDockerStart() string {
 // Progress line while the Docker services are starting and images are being
 // pulled.
 func SettingsParseDockerStarting() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerStarting() })
+	return Catalog.Say("settingsParseDockerStarting", nil)
 }
 
 // SettingsParseDockerStarting says "Starting. Pulling images can take several minutes; you can keep using armari."
@@ -2150,7 +2150,7 @@ func (msgs Messages) SettingsParseDockerStarting() string {
 //
 // Result line after the Docker services started.
 func SettingsParseDockerStarted() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerStarted() })
+	return Catalog.Say("settingsParseDockerStarted", nil)
 }
 
 // SettingsParseDockerStarted says "The services are started. They may need a minute to load models. Turn on GROBID or docling below; starting does not e…"
@@ -2166,7 +2166,7 @@ func (msgs Messages) SettingsParseDockerStarted() string {
 //
 // Notice when the Docker CLI exists but the Docker daemon does not answer.
 func SettingsParseDockerNotRunning() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerNotRunning() })
+	return Catalog.Say("settingsParseDockerNotRunning", nil)
 }
 
 // SettingsParseDockerNotRunning says "Docker is installed but not running. Start Docker Desktop (or the Docker service) and try again."
@@ -2183,7 +2183,7 @@ func (msgs Messages) SettingsParseDockerNotRunning() string {
 // Failure line when docker compose failed; output is the tail of the docker
 // output.
 func SettingsParseDockerFailed(output string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseDockerFailed(output) })
+	return Catalog.Say("settingsParseDockerFailed", map[string]any{"output": output})
 }
 
 // SettingsParseDockerFailed says "Docker could not start the services: {output}"
@@ -2200,7 +2200,7 @@ func (msgs Messages) SettingsParseDockerFailed(output string) string {
 //
 // UI label for jobs title.
 func JobsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).JobsTitle() })
+	return Catalog.Say("jobsTitle", nil)
 }
 
 // JobsTitle says "Background Job Queue"
@@ -2216,7 +2216,7 @@ func (msgs Messages) JobsTitle() string {
 //
 // UI label for jobs subtitle.
 func JobsSubtitle() string {
-	return i18n.Say(func(l string) string { return In(l).JobsSubtitle() })
+	return Catalog.Say("jobsSubtitle", nil)
 }
 
 // JobsSubtitle says "Network and local stages run in parallel without blocking each other. Missing external services mark jobs skipped rat…"
@@ -2232,7 +2232,7 @@ func (msgs Messages) JobsSubtitle() string {
 //
 // UI label for jobs pauseAll.
 func JobsPauseAll() string {
-	return i18n.Say(func(l string) string { return In(l).JobsPauseAll() })
+	return Catalog.Say("jobsPauseAll", nil)
 }
 
 // JobsPauseAll says "Pause All"
@@ -2248,7 +2248,7 @@ func (msgs Messages) JobsPauseAll() string {
 //
 // UI label for jobs resumeAll.
 func JobsResumeAll() string {
-	return i18n.Say(func(l string) string { return In(l).JobsResumeAll() })
+	return Catalog.Say("jobsResumeAll", nil)
 }
 
 // JobsResumeAll says "Resume All"
@@ -2264,7 +2264,7 @@ func (msgs Messages) JobsResumeAll() string {
 //
 // Button label to retry all failed jobs with count.
 func JobsRetryFailed(n int) string {
-	return i18n.Say(func(l string) string { return In(l).JobsRetryFailed(n) })
+	return Catalog.Say("jobsRetryFailed", map[string]any{"n": n})
 }
 
 // JobsRetryFailed says "Retry Failed ({n, number})"
@@ -2280,7 +2280,7 @@ func (msgs Messages) JobsRetryFailed(n int) string {
 //
 // UI label for jobs filterAll.
 func JobsFilterAll() string {
-	return i18n.Say(func(l string) string { return In(l).JobsFilterAll() })
+	return Catalog.Say("jobsFilterAll", nil)
 }
 
 // JobsFilterAll says "All"
@@ -2296,7 +2296,7 @@ func (msgs Messages) JobsFilterAll() string {
 //
 // UI label for jobs statusQueued.
 func JobsStatusQueued() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusQueued() })
+	return Catalog.Say("jobsStatusQueued", nil)
 }
 
 // JobsStatusQueued says "Queued"
@@ -2312,7 +2312,7 @@ func (msgs Messages) JobsStatusQueued() string {
 //
 // UI label for jobs statusRunning.
 func JobsStatusRunning() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusRunning() })
+	return Catalog.Say("jobsStatusRunning", nil)
 }
 
 // JobsStatusRunning says "Running"
@@ -2328,7 +2328,7 @@ func (msgs Messages) JobsStatusRunning() string {
 //
 // UI label for jobs statusDone.
 func JobsStatusDone() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusDone() })
+	return Catalog.Say("jobsStatusDone", nil)
 }
 
 // JobsStatusDone says "Done"
@@ -2344,7 +2344,7 @@ func (msgs Messages) JobsStatusDone() string {
 //
 // UI label for jobs statusSkipped.
 func JobsStatusSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusSkipped() })
+	return Catalog.Say("jobsStatusSkipped", nil)
 }
 
 // JobsStatusSkipped says "Skipped"
@@ -2360,7 +2360,7 @@ func (msgs Messages) JobsStatusSkipped() string {
 //
 // UI label for jobs statusFailed.
 func JobsStatusFailed() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusFailed() })
+	return Catalog.Say("jobsStatusFailed", nil)
 }
 
 // JobsStatusFailed says "Failed"
@@ -2376,7 +2376,7 @@ func (msgs Messages) JobsStatusFailed() string {
 //
 // UI label for jobs statusCanceled.
 func JobsStatusCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).JobsStatusCanceled() })
+	return Catalog.Say("jobsStatusCanceled", nil)
 }
 
 // JobsStatusCanceled says "Canceled"
@@ -2392,7 +2392,7 @@ func (msgs Messages) JobsStatusCanceled() string {
 //
 // UI label for jobs cancel.
 func JobsCancel() string {
-	return i18n.Say(func(l string) string { return In(l).JobsCancel() })
+	return Catalog.Say("jobsCancel", nil)
 }
 
 // JobsCancel says "Cancel"
@@ -2408,7 +2408,7 @@ func (msgs Messages) JobsCancel() string {
 //
 // Number of execution attempts for a job.
 func JobsAttempts(n int) string {
-	return i18n.Say(func(l string) string { return In(l).JobsAttempts(n) })
+	return Catalog.Say("jobsAttempts", map[string]any{"n": n})
 }
 
 // JobsAttempts says "Attempt #{n, number, ::group-off}"
@@ -2424,7 +2424,7 @@ func (msgs Messages) JobsAttempts(n int) string {
 //
 // UI label for jobs empty.
 func JobsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).JobsEmpty() })
+	return Catalog.Say("jobsEmpty", nil)
 }
 
 // JobsEmpty says "No jobs match this filter"
@@ -2440,7 +2440,7 @@ func (msgs Messages) JobsEmpty() string {
 //
 // Button label to load the next page of jobs.
 func JobsLoadMore() string {
-	return i18n.Say(func(l string) string { return In(l).JobsLoadMore() })
+	return Catalog.Say("jobsLoadMore", nil)
 }
 
 // JobsLoadMore says "Load more"
@@ -2456,7 +2456,7 @@ func (msgs Messages) JobsLoadMore() string {
 //
 // UI label for import title.
 func ImportTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ImportTitle() })
+	return Catalog.Say("importTitle", nil)
 }
 
 // ImportTitle says "Import Papers"
@@ -2472,7 +2472,7 @@ func (msgs Messages) ImportTitle() string {
 //
 // UI label for import dropHint.
 func ImportDropHint() string {
-	return i18n.Say(func(l string) string { return In(l).ImportDropHint() })
+	return Catalog.Say("importDropHint", nil)
 }
 
 // ImportDropHint says "Drop PDF files or folders here (or anywhere on the main window)"
@@ -2488,7 +2488,7 @@ func (msgs Messages) ImportDropHint() string {
 //
 // UI label for import pickFiles.
 func ImportPickFiles() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPickFiles() })
+	return Catalog.Say("importPickFiles", nil)
 }
 
 // ImportPickFiles says "Choose PDF / Bib Files"
@@ -2504,7 +2504,7 @@ func (msgs Messages) ImportPickFiles() string {
 //
 // UI label for import markPrivate.
 func ImportMarkPrivate() string {
-	return i18n.Say(func(l string) string { return In(l).ImportMarkPrivate() })
+	return Catalog.Say("importMarkPrivate", nil)
 }
 
 // ImportMarkPrivate says "Mark as Private (never send external requests)"
@@ -2520,7 +2520,7 @@ func (msgs Messages) ImportMarkPrivate() string {
 //
 // UI label for quickPaste title.
 func QuickPasteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteTitle() })
+	return Catalog.Say("quickPasteTitle", nil)
 }
 
 // QuickPasteTitle says "Quick Paste (Cite & Quick Import)"
@@ -2536,7 +2536,7 @@ func (msgs Messages) QuickPasteTitle() string {
 //
 // UI label for quickPaste searchPlaceholder.
 func QuickPasteSearchPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteSearchPlaceholder() })
+	return Catalog.Say("quickPasteSearchPlaceholder", nil)
 }
 
 // QuickPasteSearchPlaceholder says "Search or paste a DOI / arXiv ID…"
@@ -2552,7 +2552,7 @@ func (msgs Messages) QuickPasteSearchPlaceholder() string {
 //
 // UI label for quickPaste copyKey.
 func QuickPasteCopyKey() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopyKey() })
+	return Catalog.Say("quickPasteCopyKey", nil)
 }
 
 // QuickPasteCopyKey says "Copy Key"
@@ -2568,7 +2568,7 @@ func (msgs Messages) QuickPasteCopyKey() string {
 //
 // UI label for quickPaste copyBibtex.
 func QuickPasteCopyBibtex() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopyBibtex() })
+	return Catalog.Say("quickPasteCopyBibtex", nil)
 }
 
 // QuickPasteCopyBibtex says "Copy BibTeX"
@@ -2584,7 +2584,7 @@ func (msgs Messages) QuickPasteCopyBibtex() string {
 //
 // UI label for quickPaste copyFormatted.
 func QuickPasteCopyFormatted() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopyFormatted() })
+	return Catalog.Say("quickPasteCopyFormatted", nil)
 }
 
 // QuickPasteCopyFormatted says "Copy Formatted"
@@ -2600,7 +2600,7 @@ func (msgs Messages) QuickPasteCopyFormatted() string {
 //
 // Action item in quick-paste modal to import a pasted DOI or arXiv ID.
 func QuickPasteImportAction(id string) string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteImportAction(id) })
+	return Catalog.Say("quickPasteImportAction", map[string]any{"id": id})
 }
 
 // QuickPasteImportAction says "Import identifier: {id}"
@@ -2616,7 +2616,7 @@ func (msgs Messages) QuickPasteImportAction(id string) string {
 //
 // UI label for quickPaste shortcutTip.
 func QuickPasteShortcutTip() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteShortcutTip() })
+	return Catalog.Say("quickPasteShortcutTip", nil)
 }
 
 // QuickPasteShortcutTip says "Enter copies key · ⌘/Ctrl+Enter copies BibTeX · Shift+Enter copies formatted"
@@ -2632,7 +2632,7 @@ func (msgs Messages) QuickPasteShortcutTip() string {
 //
 // UI label for table columns.
 func TableColumns() string {
-	return i18n.Say(func(l string) string { return In(l).TableColumns() })
+	return Catalog.Say("tableColumns", nil)
 }
 
 // TableColumns says "Columns"
@@ -2648,7 +2648,7 @@ func (msgs Messages) TableColumns() string {
 //
 // Count of selected papers in table view.
 func TableSelectedCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectedCount(n) })
+	return Catalog.Say("tableSelectedCount", map[string]any{"n": n})
 }
 
 // TableSelectedCount says "{n, plural, one {# selected} other {# selected}}"
@@ -2664,7 +2664,7 @@ func (msgs Messages) TableSelectedCount(n int) string {
 //
 // UI label for table selectAll.
 func TableSelectAll() string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectAll() })
+	return Catalog.Say("tableSelectAll", nil)
 }
 
 // TableSelectAll says "Select Visible"
@@ -2680,7 +2680,7 @@ func (msgs Messages) TableSelectAll() string {
 //
 // Button label when Select All covers only currently loaded paginated rows.
 func TableSelectLoaded(loaded int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectLoaded(loaded, total) })
+	return Catalog.Say("tableSelectLoaded", map[string]any{"loaded": loaded, "total": total})
 }
 
 // TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
@@ -2697,7 +2697,7 @@ func (msgs Messages) TableSelectLoaded(loaded int, total int) string {
 // Batch count label when selected papers are a paginated subset of a larger
 // total.
 func TableSelectedLoadedOfTotal(selected int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).TableSelectedLoadedOfTotal(selected, total) })
+	return Catalog.Say("tableSelectedLoadedOfTotal", map[string]any{"selected": selected, "total": total})
 }
 
 // TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
@@ -2714,7 +2714,7 @@ func (msgs Messages) TableSelectedLoadedOfTotal(selected int, total int) string 
 //
 // UI label for table clearSelection.
 func TableClearSelection() string {
-	return i18n.Say(func(l string) string { return In(l).TableClearSelection() })
+	return Catalog.Say("tableClearSelection", nil)
 }
 
 // TableClearSelection says "Clear Selection"
@@ -2730,7 +2730,7 @@ func (msgs Messages) TableClearSelection() string {
 //
 // Batch extraction button with estimated LLM call count.
 func TableBatchExtract(n int) string {
-	return i18n.Say(func(l string) string { return In(l).TableBatchExtract(n) })
+	return Catalog.Say("tableBatchExtract", map[string]any{"n": n})
 }
 
 // TableBatchExtract says "Extract Cards ({n, plural, one {# LLM call est.} other {# LLM calls est.}})"
@@ -2746,7 +2746,7 @@ func (msgs Messages) TableBatchExtract(n int) string {
 //
 // UI label for table batchTrash.
 func TableBatchTrash() string {
-	return i18n.Say(func(l string) string { return In(l).TableBatchTrash() })
+	return Catalog.Say("tableBatchTrash", nil)
 }
 
 // TableBatchTrash says "Move to Trash"
@@ -2762,7 +2762,7 @@ func (msgs Messages) TableBatchTrash() string {
 //
 // UI label for table colTitle.
 func TableColTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TableColTitle() })
+	return Catalog.Say("tableColTitle", nil)
 }
 
 // TableColTitle says "Title"
@@ -2778,7 +2778,7 @@ func (msgs Messages) TableColTitle() string {
 //
 // UI label for table colAuthors.
 func TableColAuthors() string {
-	return i18n.Say(func(l string) string { return In(l).TableColAuthors() })
+	return Catalog.Say("tableColAuthors", nil)
 }
 
 // TableColAuthors says "Authors"
@@ -2794,7 +2794,7 @@ func (msgs Messages) TableColAuthors() string {
 //
 // UI label for table colYear.
 func TableColYear() string {
-	return i18n.Say(func(l string) string { return In(l).TableColYear() })
+	return Catalog.Say("tableColYear", nil)
 }
 
 // TableColYear says "Year"
@@ -2810,7 +2810,7 @@ func (msgs Messages) TableColYear() string {
 //
 // UI label for table colVenue.
 func TableColVenue() string {
-	return i18n.Say(func(l string) string { return In(l).TableColVenue() })
+	return Catalog.Say("tableColVenue", nil)
 }
 
 // TableColVenue says "Venue"
@@ -2826,7 +2826,7 @@ func (msgs Messages) TableColVenue() string {
 //
 // UI label for table colCitationKey.
 func TableColCitationKey() string {
-	return i18n.Say(func(l string) string { return In(l).TableColCitationKey() })
+	return Catalog.Say("tableColCitationKey", nil)
 }
 
 // TableColCitationKey says "Citation Key"
@@ -2842,7 +2842,7 @@ func (msgs Messages) TableColCitationKey() string {
 //
 // UI label for table colFileState.
 func TableColFileState() string {
-	return i18n.Say(func(l string) string { return In(l).TableColFileState() })
+	return Catalog.Say("tableColFileState", nil)
 }
 
 // TableColFileState says "File"
@@ -2858,7 +2858,7 @@ func (msgs Messages) TableColFileState() string {
 //
 // UI label for table colCardTldr.
 func TableColCardTldr() string {
-	return i18n.Say(func(l string) string { return In(l).TableColCardTldr() })
+	return Catalog.Say("tableColCardTldr", nil)
 }
 
 // TableColCardTldr says "Card TL;DR"
@@ -2874,7 +2874,7 @@ func (msgs Messages) TableColCardTldr() string {
 //
 // UI label for table colCardType.
 func TableColCardType() string {
-	return i18n.Say(func(l string) string { return In(l).TableColCardType() })
+	return Catalog.Say("tableColCardType", nil)
 }
 
 // TableColCardType says "Paper Type"
@@ -2890,7 +2890,7 @@ func (msgs Messages) TableColCardType() string {
 //
 // UI label for table colCardMethod.
 func TableColCardMethod() string {
-	return i18n.Say(func(l string) string { return In(l).TableColCardMethod() })
+	return Catalog.Say("tableColCardMethod", nil)
 }
 
 // TableColCardMethod says "Method"
@@ -2906,7 +2906,7 @@ func (msgs Messages) TableColCardMethod() string {
 //
 // UI label for table colCardBestResult.
 func TableColCardBestResult() string {
-	return i18n.Say(func(l string) string { return In(l).TableColCardBestResult() })
+	return Catalog.Say("tableColCardBestResult", nil)
 }
 
 // TableColCardBestResult says "Best Result"
@@ -2922,7 +2922,7 @@ func (msgs Messages) TableColCardBestResult() string {
 //
 // UI label for card empty.
 func CardEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).CardEmpty() })
+	return Catalog.Say("cardEmpty", nil)
 }
 
 // CardEmpty says "Structured paper card has not been extracted yet"
@@ -2938,7 +2938,7 @@ func (msgs Messages) CardEmpty() string {
 //
 // UI copy for cardEmptyHint.
 func CardEmptyHint() string {
-	return i18n.Say(func(l string) string { return In(l).CardEmptyHint() })
+	return Catalog.Say("cardEmptyHint", nil)
 }
 
 // CardEmptyHint says "Builds a TL;DR, methods, datasets and results from the parsed full text."
@@ -2954,7 +2954,7 @@ func (msgs Messages) CardEmptyHint() string {
 //
 // UI copy for cardExtractFailed.
 func CardExtractFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CardExtractFailed() })
+	return Catalog.Say("cardExtractFailed", nil)
 }
 
 // CardExtractFailed says "Extraction failed"
@@ -2970,7 +2970,7 @@ func (msgs Messages) CardExtractFailed() string {
 //
 // UI label for card extractNow.
 func CardExtractNow() string {
-	return i18n.Say(func(l string) string { return In(l).CardExtractNow() })
+	return Catalog.Say("cardExtractNow", nil)
 }
 
 // CardExtractNow says "Extract Paper Card"
@@ -2986,7 +2986,7 @@ func (msgs Messages) CardExtractNow() string {
 //
 // UI label for card reextract.
 func CardReextract() string {
-	return i18n.Say(func(l string) string { return In(l).CardReextract() })
+	return Catalog.Say("cardReextract", nil)
 }
 
 // CardReextract says "Re-extract (keep user edits)"
@@ -3002,7 +3002,7 @@ func (msgs Messages) CardReextract() string {
 //
 // UI label for card exportMd.
 func CardExportMd() string {
-	return i18n.Say(func(l string) string { return In(l).CardExportMd() })
+	return Catalog.Say("cardExportMd", nil)
 }
 
 // CardExportMd says "Export Markdown"
@@ -3018,7 +3018,7 @@ func (msgs Messages) CardExportMd() string {
 //
 // UI label for card exportJson.
 func CardExportJson() string {
-	return i18n.Say(func(l string) string { return In(l).CardExportJson() })
+	return Catalog.Say("cardExportJson", nil)
 }
 
 // CardExportJson says "Export JSON"
@@ -3034,7 +3034,7 @@ func (msgs Messages) CardExportJson() string {
 //
 // UI label for card tldr.
 func CardTldr() string {
-	return i18n.Say(func(l string) string { return In(l).CardTldr() })
+	return Catalog.Say("cardTldr", nil)
 }
 
 // CardTldr says "TL;DR"
@@ -3050,7 +3050,7 @@ func (msgs Messages) CardTldr() string {
 //
 // UI label for card paperType.
 func CardPaperType() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperType() })
+	return Catalog.Say("cardPaperType", nil)
 }
 
 // CardPaperType says "Paper Type"
@@ -3066,7 +3066,7 @@ func (msgs Messages) CardPaperType() string {
 //
 // UI label for card researchProblem.
 func CardResearchProblem() string {
-	return i18n.Say(func(l string) string { return In(l).CardResearchProblem() })
+	return Catalog.Say("cardResearchProblem", nil)
 }
 
 // CardResearchProblem says "Research Problem"
@@ -3082,7 +3082,7 @@ func (msgs Messages) CardResearchProblem() string {
 //
 // UI label for card contributions.
 func CardContributions() string {
-	return i18n.Say(func(l string) string { return In(l).CardContributions() })
+	return Catalog.Say("cardContributions", nil)
 }
 
 // CardContributions says "Contributions"
@@ -3098,7 +3098,7 @@ func (msgs Messages) CardContributions() string {
 //
 // UI label for card methods.
 func CardMethods() string {
-	return i18n.Say(func(l string) string { return In(l).CardMethods() })
+	return Catalog.Say("cardMethods", nil)
 }
 
 // CardMethods says "Methods"
@@ -3114,7 +3114,7 @@ func (msgs Messages) CardMethods() string {
 //
 // UI label for card datasets.
 func CardDatasets() string {
-	return i18n.Say(func(l string) string { return In(l).CardDatasets() })
+	return Catalog.Say("cardDatasets", nil)
 }
 
 // CardDatasets says "Datasets"
@@ -3130,7 +3130,7 @@ func (msgs Messages) CardDatasets() string {
 //
 // UI label for card results.
 func CardResults() string {
-	return i18n.Say(func(l string) string { return In(l).CardResults() })
+	return Catalog.Say("cardResults", nil)
 }
 
 // CardResults says "Results"
@@ -3146,7 +3146,7 @@ func (msgs Messages) CardResults() string {
 //
 // UI label for card limitations.
 func CardLimitations() string {
-	return i18n.Say(func(l string) string { return In(l).CardLimitations() })
+	return Catalog.Say("cardLimitations", nil)
 }
 
 // CardLimitations says "Limitations"
@@ -3162,7 +3162,7 @@ func (msgs Messages) CardLimitations() string {
 //
 // UI label for card futureWork.
 func CardFutureWork() string {
-	return i18n.Say(func(l string) string { return In(l).CardFutureWork() })
+	return Catalog.Say("cardFutureWork", nil)
 }
 
 // CardFutureWork says "Future Work"
@@ -3178,7 +3178,7 @@ func (msgs Messages) CardFutureWork() string {
 //
 // UI label for card keywords.
 func CardKeywords() string {
-	return i18n.Say(func(l string) string { return In(l).CardKeywords() })
+	return Catalog.Say("cardKeywords", nil)
 }
 
 // CardKeywords says "Keywords"
@@ -3194,7 +3194,7 @@ func (msgs Messages) CardKeywords() string {
 //
 // UI label for card convertTags.
 func CardConvertTags() string {
-	return i18n.Say(func(l string) string { return In(l).CardConvertTags() })
+	return Catalog.Say("cardConvertTags", nil)
 }
 
 // CardConvertTags says "Convert to Tags (auto)"
@@ -3210,7 +3210,7 @@ func (msgs Messages) CardConvertTags() string {
 //
 // UI label for card convertedTags.
 func CardConvertedTags() string {
-	return i18n.Say(func(l string) string { return In(l).CardConvertedTags() })
+	return Catalog.Say("cardConvertedTags", nil)
 }
 
 // CardConvertedTags says "Added as Tags"
@@ -3226,7 +3226,7 @@ func (msgs Messages) CardConvertedTags() string {
 //
 // UI label for card evidenceNoQuote.
 func CardEvidenceNoQuote() string {
-	return i18n.Say(func(l string) string { return In(l).CardEvidenceNoQuote() })
+	return Catalog.Say("cardEvidenceNoQuote", nil)
 }
 
 // CardEvidenceNoQuote says "No quote"
@@ -3242,7 +3242,7 @@ func (msgs Messages) CardEvidenceNoQuote() string {
 //
 // UI label for card evidenceQuoteFound.
 func CardEvidenceQuoteFound() string {
-	return i18n.Say(func(l string) string { return In(l).CardEvidenceQuoteFound() })
+	return Catalog.Say("cardEvidenceQuoteFound", nil)
 }
 
 // CardEvidenceQuoteFound says "Quote found"
@@ -3258,7 +3258,7 @@ func (msgs Messages) CardEvidenceQuoteFound() string {
 //
 // UI label for card evidenceValueInQuote.
 func CardEvidenceValueInQuote() string {
-	return i18n.Say(func(l string) string { return In(l).CardEvidenceValueInQuote() })
+	return Catalog.Say("cardEvidenceValueInQuote", nil)
 }
 
 // CardEvidenceValueInQuote says "Value in quote"
@@ -3274,7 +3274,7 @@ func (msgs Messages) CardEvidenceValueInQuote() string {
 //
 // UI label for card evidenceConfirmed.
 func CardEvidenceConfirmed() string {
-	return i18n.Say(func(l string) string { return In(l).CardEvidenceConfirmed() })
+	return Catalog.Say("cardEvidenceConfirmed", nil)
 }
 
 // CardEvidenceConfirmed says "Confirmed"
@@ -3290,7 +3290,7 @@ func (msgs Messages) CardEvidenceConfirmed() string {
 //
 // UI label for card confirmAction.
 func CardConfirmAction() string {
-	return i18n.Say(func(l string) string { return In(l).CardConfirmAction() })
+	return Catalog.Say("cardConfirmAction", nil)
 }
 
 // CardConfirmAction says "Confirm"
@@ -3306,7 +3306,7 @@ func (msgs Messages) CardConfirmAction() string {
 //
 // Button to navigate to the cited PDF page for extraction evidence.
 func CardJumpToEvidence(page string) string {
-	return i18n.Say(func(l string) string { return In(l).CardJumpToEvidence(page) })
+	return Catalog.Say("cardJumpToEvidence", map[string]any{"page": page})
 }
 
 // CardJumpToEvidence says "Jump to p. {page}"
@@ -3322,7 +3322,7 @@ func (msgs Messages) CardJumpToEvidence(page string) string {
 //
 // Toggle button to expand ungrounded extraction results.
 func CardShowNoQuoteResults(n int) string {
-	return i18n.Say(func(l string) string { return In(l).CardShowNoQuoteResults(n) })
+	return Catalog.Say("cardShowNoQuoteResults", map[string]any{"n": n})
 }
 
 // CardShowNoQuoteResults says "Show {n, plural, one {# ungrounded result} other {# ungrounded results}} (collapsed by default)"
@@ -3338,7 +3338,7 @@ func (msgs Messages) CardShowNoQuoteResults(n int) string {
 //
 // UI label for card hideNoQuoteResults.
 func CardHideNoQuoteResults() string {
-	return i18n.Say(func(l string) string { return In(l).CardHideNoQuoteResults() })
+	return Catalog.Say("cardHideNoQuoteResults", nil)
 }
 
 // CardHideNoQuoteResults says "Hide ungrounded results"
@@ -3354,7 +3354,7 @@ func (msgs Messages) CardHideNoQuoteResults() string {
 //
 // UI label for card proposedBadge.
 func CardProposedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).CardProposedBadge() })
+	return Catalog.Say("cardProposedBadge", nil)
 }
 
 // CardProposedBadge says "Proposed"
@@ -3370,7 +3370,7 @@ func (msgs Messages) CardProposedBadge() string {
 //
 // UI label for card baselineBadge.
 func CardBaselineBadge() string {
-	return i18n.Say(func(l string) string { return In(l).CardBaselineBadge() })
+	return Catalog.Say("cardBaselineBadge", nil)
 }
 
 // CardBaselineBadge says "Baseline"
@@ -3386,7 +3386,7 @@ func (msgs Messages) CardBaselineBadge() string {
 //
 // UI label for card userEditedBadge.
 func CardUserEditedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).CardUserEditedBadge() })
+	return Catalog.Say("cardUserEditedBadge", nil)
 }
 
 // CardUserEditedBadge says "Edited"
@@ -3402,7 +3402,7 @@ func (msgs Messages) CardUserEditedBadge() string {
 //
 // UI label for card prevVersionBadge.
 func CardPrevVersionBadge() string {
-	return i18n.Say(func(l string) string { return In(l).CardPrevVersionBadge() })
+	return Catalog.Say("cardPrevVersionBadge", nil)
 }
 
 // CardPrevVersionBadge says "From prior schema"
@@ -3418,7 +3418,7 @@ func (msgs Messages) CardPrevVersionBadge() string {
 //
 // UI label for card addResult.
 func CardAddResult() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddResult() })
+	return Catalog.Say("cardAddResult", nil)
 }
 
 // CardAddResult says "Add Result Row"
@@ -3434,7 +3434,7 @@ func (msgs Messages) CardAddResult() string {
 //
 // UI label for card addContribution.
 func CardAddContribution() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddContribution() })
+	return Catalog.Say("cardAddContribution", nil)
 }
 
 // CardAddContribution says "Add Contribution"
@@ -3450,7 +3450,7 @@ func (msgs Messages) CardAddContribution() string {
 //
 // Schema name and version header on paper card tab.
 func CardSchemaLabel(name string, version int) string {
-	return i18n.Say(func(l string) string { return In(l).CardSchemaLabel(name, version) })
+	return Catalog.Say("cardSchemaLabel", map[string]any{"name": name, "version": version})
 }
 
 // CardSchemaLabel says "{name} · v{version}"
@@ -3466,7 +3466,7 @@ func (msgs Messages) CardSchemaLabel(name string, version int) string {
 //
 // UI label for card code URL field.
 func CardCodeUrl() string {
-	return i18n.Say(func(l string) string { return In(l).CardCodeUrl() })
+	return Catalog.Say("cardCodeUrl", nil)
 }
 
 // CardCodeUrl says "Code URL"
@@ -3482,7 +3482,7 @@ func (msgs Messages) CardCodeUrl() string {
 //
 // UI label for adding a method item.
 func CardAddMethod() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddMethod() })
+	return Catalog.Say("cardAddMethod", nil)
 }
 
 // CardAddMethod says "Add Method"
@@ -3498,7 +3498,7 @@ func (msgs Messages) CardAddMethod() string {
 //
 // UI label for adding a dataset item.
 func CardAddDataset() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddDataset() })
+	return Catalog.Say("cardAddDataset", nil)
 }
 
 // CardAddDataset says "Add Dataset"
@@ -3514,7 +3514,7 @@ func (msgs Messages) CardAddDataset() string {
 //
 // UI label for adding a limitation item.
 func CardAddLimitation() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddLimitation() })
+	return Catalog.Say("cardAddLimitation", nil)
 }
 
 // CardAddLimitation says "Add Limitation"
@@ -3530,7 +3530,7 @@ func (msgs Messages) CardAddLimitation() string {
 //
 // UI label for adding a future work item.
 func CardAddFutureWork() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddFutureWork() })
+	return Catalog.Say("cardAddFutureWork", nil)
 }
 
 // CardAddFutureWork says "Add Future Work"
@@ -3546,7 +3546,7 @@ func (msgs Messages) CardAddFutureWork() string {
 //
 // UI label for adding a keyword.
 func CardAddKeyword() string {
-	return i18n.Say(func(l string) string { return In(l).CardAddKeyword() })
+	return Catalog.Say("cardAddKeyword", nil)
 }
 
 // CardAddKeyword says "Add Keyword"
@@ -3562,7 +3562,7 @@ func (msgs Messages) CardAddKeyword() string {
 //
 // Button to carry forward a user edit after schema upgrade.
 func CardEditKeep() string {
-	return i18n.Say(func(l string) string { return In(l).CardEditKeep() })
+	return Catalog.Say("cardEditKeep", nil)
 }
 
 // CardEditKeep says "Keep Edit"
@@ -3578,7 +3578,7 @@ func (msgs Messages) CardEditKeep() string {
 //
 // Button to discard an orphaned or schema-mismatched user edit.
 func CardEditDiscard() string {
-	return i18n.Say(func(l string) string { return In(l).CardEditDiscard() })
+	return Catalog.Say("cardEditDiscard", nil)
 }
 
 // CardEditDiscard says "Discard Edit"
@@ -3594,7 +3594,7 @@ func (msgs Messages) CardEditDiscard() string {
 //
 // Badge showing the schema version of an older user edit.
 func CardSchemaUpgradeBadge(version int) string {
-	return i18n.Say(func(l string) string { return In(l).CardSchemaUpgradeBadge(version) })
+	return Catalog.Say("cardSchemaUpgradeBadge", map[string]any{"version": version})
 }
 
 // CardSchemaUpgradeBadge says "Edit from schema v{version}"
@@ -3610,7 +3610,7 @@ func (msgs Messages) CardSchemaUpgradeBadge(version int) string {
 //
 // Heading for orphaned or schema-mismatched user edits.
 func CardPendingEditsHeading() string {
-	return i18n.Say(func(l string) string { return In(l).CardPendingEditsHeading() })
+	return Catalog.Say("cardPendingEditsHeading", nil)
 }
 
 // CardPendingEditsHeading says "Pending Versioned Edits"
@@ -3626,7 +3626,7 @@ func (msgs Messages) CardPendingEditsHeading() string {
 //
 // Result row task field label.
 func CardResultTask() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultTask() })
+	return Catalog.Say("cardResultTask", nil)
 }
 
 // CardResultTask says "Task"
@@ -3642,7 +3642,7 @@ func (msgs Messages) CardResultTask() string {
 //
 // Result row dataset field label.
 func CardResultDataset() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultDataset() })
+	return Catalog.Say("cardResultDataset", nil)
 }
 
 // CardResultDataset says "Dataset"
@@ -3658,7 +3658,7 @@ func (msgs Messages) CardResultDataset() string {
 //
 // Result row metric field label.
 func CardResultMetric() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultMetric() })
+	return Catalog.Say("cardResultMetric", nil)
 }
 
 // CardResultMetric says "Metric"
@@ -3674,7 +3674,7 @@ func (msgs Messages) CardResultMetric() string {
 //
 // Result row system field label.
 func CardResultSystem() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultSystem() })
+	return Catalog.Say("cardResultSystem", nil)
 }
 
 // CardResultSystem says "System"
@@ -3690,7 +3690,7 @@ func (msgs Messages) CardResultSystem() string {
 //
 // Result row value field label.
 func CardResultValue() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultValue() })
+	return Catalog.Say("cardResultValue", nil)
 }
 
 // CardResultValue says "Value"
@@ -3706,7 +3706,7 @@ func (msgs Messages) CardResultValue() string {
 //
 // Result row unit field label.
 func CardResultUnit() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultUnit() })
+	return Catalog.Say("cardResultUnit", nil)
 }
 
 // CardResultUnit says "Unit"
@@ -3722,7 +3722,7 @@ func (msgs Messages) CardResultUnit() string {
 //
 // Checkbox label indicating the result belongs to the proposed method.
 func CardResultProposed() string {
-	return i18n.Say(func(l string) string { return In(l).CardResultProposed() })
+	return Catalog.Say("cardResultProposed", nil)
 }
 
 // CardResultProposed says "Proposed method"
@@ -3738,7 +3738,7 @@ func (msgs Messages) CardResultProposed() string {
 //
 // Dataset item role field label.
 func CardDatasetRole() string {
-	return i18n.Say(func(l string) string { return In(l).CardDatasetRole() })
+	return Catalog.Say("cardDatasetRole", nil)
 }
 
 // CardDatasetRole says "Role"
@@ -3754,7 +3754,7 @@ func (msgs Messages) CardDatasetRole() string {
 //
 // Button label while paper card extraction is running.
 func CardExtractRunning() string {
-	return i18n.Say(func(l string) string { return In(l).CardExtractRunning() })
+	return Catalog.Say("cardExtractRunning", nil)
 }
 
 // CardExtractRunning says "Extracting…"
@@ -3770,7 +3770,7 @@ func (msgs Messages) CardExtractRunning() string {
 //
 // Hint shown when extracting a paper with no parsed chunks.
 func CardNoFulltextHint() string {
-	return i18n.Say(func(l string) string { return In(l).CardNoFulltextHint() })
+	return Catalog.Say("cardNoFulltextHint", nil)
 }
 
 // CardNoFulltextHint says "No parsed text chunks yet — parse the PDF before extracting."
@@ -3786,7 +3786,7 @@ func (msgs Messages) CardNoFulltextHint() string {
 //
 // Label before an extracted evidence quote.
 func CardEvidenceQuoteLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CardEvidenceQuoteLabel() })
+	return Catalog.Say("cardEvidenceQuoteLabel", nil)
 }
 
 // CardEvidenceQuoteLabel says "Evidence"
@@ -3802,7 +3802,7 @@ func (msgs Messages) CardEvidenceQuoteLabel() string {
 //
 // Toolbar button to open the batch paper card extraction dialog.
 func CardBatchButton() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchButton() })
+	return Catalog.Say("cardBatchButton", nil)
 }
 
 // CardBatchButton says "Batch Extract"
@@ -3818,7 +3818,7 @@ func (msgs Messages) CardBatchButton() string {
 //
 // Dialog title for batch paper card extraction.
 func CardBatchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchTitle() })
+	return Catalog.Say("cardBatchTitle", nil)
 }
 
 // CardBatchTitle says "Batch Extract Paper Cards"
@@ -3834,7 +3834,7 @@ func (msgs Messages) CardBatchTitle() string {
 //
 // Label for scope selection in batch extraction dialog.
 func CardBatchScopeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchScopeLabel() })
+	return Catalog.Say("cardBatchScopeLabel", nil)
 }
 
 // CardBatchScopeLabel says "Target Scope"
@@ -3850,7 +3850,7 @@ func (msgs Messages) CardBatchScopeLabel() string {
 //
 // Option to extract all papers in the active folder or filter view.
 func CardBatchScopeCurrentView(name string) string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchScopeCurrentView(name) })
+	return Catalog.Say("cardBatchScopeCurrentView", map[string]any{"name": name})
 }
 
 // CardBatchScopeCurrentView says "Current folder / view ({name})"
@@ -3866,7 +3866,7 @@ func (msgs Messages) CardBatchScopeCurrentView(name string) string {
 //
 // Option to extract the currently selected paper.
 func CardBatchScopeSelectedPaper(title string) string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchScopeSelectedPaper(title) })
+	return Catalog.Say("cardBatchScopeSelectedPaper", map[string]any{"title": title})
 }
 
 // CardBatchScopeSelectedPaper says "Selected paper ({title})"
@@ -3882,7 +3882,7 @@ func (msgs Messages) CardBatchScopeSelectedPaper(title string) string {
 //
 // Checkbox option to bypass cached extractions during batch run.
 func CardBatchForceReextract() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchForceReextract() })
+	return Catalog.Say("cardBatchForceReextract", nil)
 }
 
 // CardBatchForceReextract says "Re-extract papers that already have a cached card"
@@ -3898,7 +3898,7 @@ func (msgs Messages) CardBatchForceReextract() string {
 //
 // Summary breakdown of papers in batch extraction preview.
 func CardBatchPreviewSummary(eligible int, cached int, noChunks int, privBlocked int) string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchPreviewSummary(eligible, cached, noChunks, privBlocked) })
+	return Catalog.Say("cardBatchPreviewSummary", map[string]any{"eligible": eligible, "cached": cached, "noChunks": noChunks, "privBlocked": privBlocked})
 }
 
 // CardBatchPreviewSummary says "{eligible, number} to extract · {cached, number} cached · {noChunks, number} unparsed · {privBlocked, number} priv…"
@@ -3914,7 +3914,7 @@ func (msgs Messages) CardBatchPreviewSummary(eligible int, cached int, noChunks 
 //
 // Submit button for batch extraction dialog.
 func CardBatchSubmit() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchSubmit() })
+	return Catalog.Say("cardBatchSubmit", nil)
 }
 
 // CardBatchSubmit says "Start Batch Extraction"
@@ -3930,7 +3930,7 @@ func (msgs Messages) CardBatchSubmit() string {
 //
 // Toast after enqueuing batch extraction jobs.
 func CardBatchQueuedToast(n int) string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchQueuedToast(n) })
+	return Catalog.Say("cardBatchQueuedToast", map[string]any{"n": n})
 }
 
 // CardBatchQueuedToast says "Queued {n, plural, one {# extraction job} other {# extraction jobs}}"
@@ -3946,7 +3946,7 @@ func (msgs Messages) CardBatchQueuedToast(n int) string {
 //
 // Warning when starting batch extraction without a configured LLM provider.
 func CardBatchNoLlmWarning() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchNoLlmWarning() })
+	return Catalog.Say("cardBatchNoLlmWarning", nil)
 }
 
 // CardBatchNoLlmWarning says "No LLM provider configured in Settings → Parsers & Services."
@@ -3962,7 +3962,7 @@ func (msgs Messages) CardBatchNoLlmWarning() string {
 //
 // UI label for smartFilter createTitle.
 func SmartFilterCreateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterCreateTitle() })
+	return Catalog.Say("smartFilterCreateTitle", nil)
 }
 
 // SmartFilterCreateTitle says "New Smart Filter"
@@ -3978,7 +3978,7 @@ func (msgs Messages) SmartFilterCreateTitle() string {
 //
 // UI label for smartFilter editTitle.
 func SmartFilterEditTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterEditTitle() })
+	return Catalog.Say("smartFilterEditTitle", nil)
 }
 
 // SmartFilterEditTitle says "Edit Smart Filter"
@@ -3994,7 +3994,7 @@ func (msgs Messages) SmartFilterEditTitle() string {
 //
 // UI label for smartFilter nameLabel.
 func SmartFilterNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterNameLabel() })
+	return Catalog.Say("smartFilterNameLabel", nil)
 }
 
 // SmartFilterNameLabel says "Filter Name"
@@ -4010,7 +4010,7 @@ func (msgs Messages) SmartFilterNameLabel() string {
 //
 // UI label for smartFilter namePlaceholder.
 func SmartFilterNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterNamePlaceholder() })
+	return Catalog.Say("smartFilterNamePlaceholder", nil)
 }
 
 // SmartFilterNamePlaceholder says "e.g. Top Tabular Contrastive"
@@ -4026,7 +4026,7 @@ func (msgs Messages) SmartFilterNamePlaceholder() string {
 //
 // UI label for smartFilter queryLabel.
 func SmartFilterQueryLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterQueryLabel() })
+	return Catalog.Say("smartFilterQueryLabel", nil)
 }
 
 // SmartFilterQueryLabel says "Query Syntax"
@@ -4042,7 +4042,7 @@ func (msgs Messages) SmartFilterQueryLabel() string {
 //
 // UI label for smartFilter queryPlaceholder.
 func SmartFilterQueryPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterQueryPlaceholder() })
+	return Catalog.Say("smartFilterQueryPlaceholder", nil)
 }
 
 // SmartFilterQueryPlaceholder says "e.g. contrastive tag:tabular year:>=2022 -is:read"
@@ -4058,7 +4058,7 @@ func (msgs Messages) SmartFilterQueryPlaceholder() string {
 //
 // UI label for smartFilter save.
 func SmartFilterSave() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterSave() })
+	return Catalog.Say("smartFilterSave", nil)
 }
 
 // SmartFilterSave says "Save Filter"
@@ -4074,7 +4074,7 @@ func (msgs Messages) SmartFilterSave() string {
 //
 // UI label for smartFilter delete.
 func SmartFilterDelete() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterDelete() })
+	return Catalog.Say("smartFilterDelete", nil)
 }
 
 // SmartFilterDelete says "Delete"
@@ -4090,7 +4090,7 @@ func (msgs Messages) SmartFilterDelete() string {
 //
 // UI label for paperEdit title.
 func PaperEditTitle() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditTitle() })
+	return Catalog.Say("paperEditTitle", nil)
 }
 
 // PaperEditTitle says "Edit Paper Metadata"
@@ -4106,7 +4106,7 @@ func (msgs Messages) PaperEditTitle() string {
 //
 // UI label for paperEdit fieldTitle.
 func PaperEditFieldTitle() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldTitle() })
+	return Catalog.Say("paperEditFieldTitle", nil)
 }
 
 // PaperEditFieldTitle says "Title"
@@ -4122,7 +4122,7 @@ func (msgs Messages) PaperEditFieldTitle() string {
 //
 // UI label for paperEdit fieldVenue.
 func PaperEditFieldVenue() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldVenue() })
+	return Catalog.Say("paperEditFieldVenue", nil)
 }
 
 // PaperEditFieldVenue says "Venue"
@@ -4138,7 +4138,7 @@ func (msgs Messages) PaperEditFieldVenue() string {
 //
 // UI label for paperEdit fieldYear.
 func PaperEditFieldYear() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldYear() })
+	return Catalog.Say("paperEditFieldYear", nil)
 }
 
 // PaperEditFieldYear says "Year"
@@ -4154,7 +4154,7 @@ func (msgs Messages) PaperEditFieldYear() string {
 //
 // UI label for paperEdit fieldCitationKey.
 func PaperEditFieldCitationKey() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldCitationKey() })
+	return Catalog.Say("paperEditFieldCitationKey", nil)
 }
 
 // PaperEditFieldCitationKey says "Citation Key"
@@ -4170,7 +4170,7 @@ func (msgs Messages) PaperEditFieldCitationKey() string {
 //
 // UI label for paperEdit fieldDoi.
 func PaperEditFieldDoi() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldDoi() })
+	return Catalog.Say("paperEditFieldDoi", nil)
 }
 
 // PaperEditFieldDoi says "DOI"
@@ -4186,7 +4186,7 @@ func (msgs Messages) PaperEditFieldDoi() string {
 //
 // UI label for paperEdit fieldArxiv.
 func PaperEditFieldArxiv() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldArxiv() })
+	return Catalog.Say("paperEditFieldArxiv", nil)
 }
 
 // PaperEditFieldArxiv says "arXiv ID"
@@ -4202,7 +4202,7 @@ func (msgs Messages) PaperEditFieldArxiv() string {
 //
 // UI label for paperEdit fieldAbstract.
 func PaperEditFieldAbstract() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldAbstract() })
+	return Catalog.Say("paperEditFieldAbstract", nil)
 }
 
 // PaperEditFieldAbstract says "Abstract"
@@ -4218,7 +4218,7 @@ func (msgs Messages) PaperEditFieldAbstract() string {
 //
 // UI label for paperEdit save.
 func PaperEditSave() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditSave() })
+	return Catalog.Say("paperEditSave", nil)
 }
 
 // PaperEditSave says "Save Changes"
@@ -4234,7 +4234,7 @@ func (msgs Messages) PaperEditSave() string {
 //
 // UI label for reader title.
 func ReaderTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderTitle() })
+	return Catalog.Say("readerTitle", nil)
 }
 
 // ReaderTitle says "Reader"
@@ -4250,7 +4250,7 @@ func (msgs Messages) ReaderTitle() string {
 //
 // UI label for reader emptyTitle.
 func ReaderEmptyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderEmptyTitle() })
+	return Catalog.Say("readerEmptyTitle", nil)
 }
 
 // ReaderEmptyTitle says "No PDF Open"
@@ -4266,7 +4266,7 @@ func (msgs Messages) ReaderEmptyTitle() string {
 //
 // UI label for reader emptyHint.
 func ReaderEmptyHint() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderEmptyHint() })
+	return Catalog.Say("readerEmptyHint", nil)
 }
 
 // ReaderEmptyHint says "Select a paper with a PDF attachment and click Read, or follow a locator link."
@@ -4282,7 +4282,7 @@ func (msgs Messages) ReaderEmptyHint() string {
 //
 // UI label for reader loading.
 func ReaderLoading() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLoading() })
+	return Catalog.Say("readerLoading", nil)
 }
 
 // ReaderLoading says "Loading PDF by byte ranges…"
@@ -4298,7 +4298,7 @@ func (msgs Messages) ReaderLoading() string {
 //
 // Error message when loading a PDF document fails.
 func ReaderLoadError(msg string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLoadError(msg) })
+	return Catalog.Say("readerLoadError", map[string]any{"msg": msg})
 }
 
 // ReaderLoadError says "Failed to open PDF: {msg}"
@@ -4314,7 +4314,7 @@ func (msgs Messages) ReaderLoadError(msg string) string {
 //
 // UI label for reader closeTab.
 func ReaderCloseTab() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderCloseTab() })
+	return Catalog.Say("readerCloseTab", nil)
 }
 
 // ReaderCloseTab says "Close tab"
@@ -4330,7 +4330,7 @@ func (msgs Messages) ReaderCloseTab() string {
 //
 // UI label for reader backToLibrary.
 func ReaderBackToLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderBackToLibrary() })
+	return Catalog.Say("readerBackToLibrary", nil)
 }
 
 // ReaderBackToLibrary says "Back to Library"
@@ -4347,7 +4347,7 @@ func (msgs Messages) ReaderBackToLibrary() string {
 // Short visible button text for returning from the PDF reader to the
 // library.
 func ReaderBackLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderBackLabel() })
+	return Catalog.Say("readerBackLabel", nil)
 }
 
 // ReaderBackLabel says "Library"
@@ -4365,7 +4365,7 @@ func (msgs Messages) ReaderBackLabel() string {
 // Accessible label of the grouped previous/next page control in the reader
 // toolbar.
 func ReaderPageNavAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPageNavAria() })
+	return Catalog.Say("readerPageNavAria", nil)
 }
 
 // ReaderPageNavAria says "Page navigation"
@@ -4382,7 +4382,7 @@ func (msgs Messages) ReaderPageNavAria() string {
 //
 // UI label for reader prevPage.
 func ReaderPrevPage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPrevPage() })
+	return Catalog.Say("readerPrevPage", nil)
 }
 
 // ReaderPrevPage says "Previous Page"
@@ -4398,7 +4398,7 @@ func (msgs Messages) ReaderPrevPage() string {
 //
 // UI label for reader nextPage.
 func ReaderNextPage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNextPage() })
+	return Catalog.Say("readerNextPage", nil)
 }
 
 // ReaderNextPage says "Next Page"
@@ -4414,7 +4414,7 @@ func (msgs Messages) ReaderNextPage() string {
 //
 // Button label to navigate back to the previous reading position.
 func ReaderNavHistoryBack() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryBack() })
+	return Catalog.Say("readerNavHistoryBack", nil)
 }
 
 // ReaderNavHistoryBack says "Back in Reading History"
@@ -4430,7 +4430,7 @@ func (msgs Messages) ReaderNavHistoryBack() string {
 //
 // Button label to navigate forward in reading history.
 func ReaderNavHistoryForward() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryForward() })
+	return Catalog.Say("readerNavHistoryForward", nil)
 }
 
 // ReaderNavHistoryForward says "Forward in Reading History"
@@ -4446,7 +4446,7 @@ func (msgs Messages) ReaderNavHistoryForward() string {
 //
 // Accessible label and tooltip for internal PDF page link.
 func ReaderLinkGoToPage(page int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLinkGoToPage(page) })
+	return Catalog.Say("readerLinkGoToPage", map[string]any{"page": page})
 }
 
 // ReaderLinkGoToPage says "Jump to page {page, number}"
@@ -4462,7 +4462,7 @@ func (msgs Messages) ReaderLinkGoToPage(page int) string {
 //
 // Confirmation dialog title when clicking an external URL inside a PDF.
 func ReaderExternalLinkTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkTitle() })
+	return Catalog.Say("readerExternalLinkTitle", nil)
 }
 
 // ReaderExternalLinkTitle says "Open external link?"
@@ -4478,7 +4478,7 @@ func (msgs Messages) ReaderExternalLinkTitle() string {
 //
 // Confirmation dialog explanation for external PDF link.
 func ReaderExternalLinkBody() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkBody() })
+	return Catalog.Say("readerExternalLinkBody", nil)
 }
 
 // ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
@@ -4494,7 +4494,7 @@ func (msgs Messages) ReaderExternalLinkBody() string {
 //
 // Primary confirm button to open external PDF URL.
 func ReaderExternalLinkConfirmBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkConfirmBtn() })
+	return Catalog.Say("readerExternalLinkConfirmBtn", nil)
 }
 
 // ReaderExternalLinkConfirmBtn says "Open Link"
@@ -4510,7 +4510,7 @@ func (msgs Messages) ReaderExternalLinkConfirmBtn() string {
 //
 // UI label for reader pageInputAria.
 func ReaderPageInputAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPageInputAria() })
+	return Catalog.Say("readerPageInputAria", nil)
 }
 
 // ReaderPageInputAria says "Page number"
@@ -4526,7 +4526,7 @@ func (msgs Messages) ReaderPageInputAria() string {
 //
 // Total page count indicator next to page number input.
 func ReaderPageOf(total int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPageOf(total) })
+	return Catalog.Say("readerPageOf", map[string]any{"total": total})
 }
 
 // ReaderPageOf says "/ {total, number, ::group-off}"
@@ -4542,7 +4542,7 @@ func (msgs Messages) ReaderPageOf(total int) string {
 //
 // UI label for reader zoomOut.
 func ReaderZoomOut() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderZoomOut() })
+	return Catalog.Say("readerZoomOut", nil)
 }
 
 // ReaderZoomOut says "Zoom Out"
@@ -4558,7 +4558,7 @@ func (msgs Messages) ReaderZoomOut() string {
 //
 // UI label for reader zoomIn.
 func ReaderZoomIn() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderZoomIn() })
+	return Catalog.Say("readerZoomIn", nil)
 }
 
 // ReaderZoomIn says "Zoom In"
@@ -4574,7 +4574,7 @@ func (msgs Messages) ReaderZoomIn() string {
 //
 // UI label for reader zoomFitWidth.
 func ReaderZoomFitWidth() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderZoomFitWidth() })
+	return Catalog.Say("readerZoomFitWidth", nil)
 }
 
 // ReaderZoomFitWidth says "Fit Width"
@@ -4590,7 +4590,7 @@ func (msgs Messages) ReaderZoomFitWidth() string {
 //
 // UI label for reader zoomFitPage.
 func ReaderZoomFitPage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderZoomFitPage() })
+	return Catalog.Say("readerZoomFitPage", nil)
 }
 
 // ReaderZoomFitPage says "Fit Page"
@@ -4606,7 +4606,7 @@ func (msgs Messages) ReaderZoomFitPage() string {
 //
 // UI label for reader zoomSelectAria.
 func ReaderZoomSelectAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderZoomSelectAria() })
+	return Catalog.Say("readerZoomSelectAria", nil)
 }
 
 // ReaderZoomSelectAria says "Zoom level"
@@ -4622,7 +4622,7 @@ func (msgs Messages) ReaderZoomSelectAria() string {
 //
 // UI label for reader toggleSidebar.
 func ReaderToggleSidebar() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToggleSidebar() })
+	return Catalog.Say("readerToggleSidebar", nil)
 }
 
 // ReaderToggleSidebar says "Toggle Reader Sidebar"
@@ -4638,7 +4638,7 @@ func (msgs Messages) ReaderToggleSidebar() string {
 //
 // UI label for reader toggleNotes.
 func ReaderToggleNotes() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToggleNotes() })
+	return Catalog.Say("readerToggleNotes", nil)
 }
 
 // ReaderToggleNotes says "Toggle Notes Panel"
@@ -4654,7 +4654,7 @@ func (msgs Messages) ReaderToggleNotes() string {
 //
 // UI label for reader toggleSearch.
 func ReaderToggleSearch() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToggleSearch() })
+	return Catalog.Say("readerToggleSearch", nil)
 }
 
 // ReaderToggleSearch says "Find in Document"
@@ -4670,7 +4670,7 @@ func (msgs Messages) ReaderToggleSearch() string {
 //
 // UI label for reader exportMarkdown.
 func ReaderExportMarkdown() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportMarkdown() })
+	return Catalog.Say("readerExportMarkdown", nil)
 }
 
 // ReaderExportMarkdown says "Export Markdown"
@@ -4686,7 +4686,7 @@ func (msgs Messages) ReaderExportMarkdown() string {
 //
 // UI label for reader exportCopied.
 func ReaderExportCopied() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportCopied() })
+	return Catalog.Say("readerExportCopied", nil)
 }
 
 // ReaderExportCopied says "Copied annotations Markdown"
@@ -4702,7 +4702,7 @@ func (msgs Messages) ReaderExportCopied() string {
 //
 // UI label for reader exportModalTitle.
 func ReaderExportModalTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportModalTitle() })
+	return Catalog.Say("readerExportModalTitle", nil)
 }
 
 // ReaderExportModalTitle says "Export Annotations as Markdown"
@@ -4718,7 +4718,7 @@ func (msgs Messages) ReaderExportModalTitle() string {
 //
 // UI label for reader exportCopy.
 func ReaderExportCopy() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportCopy() })
+	return Catalog.Say("readerExportCopy", nil)
 }
 
 // ReaderExportCopy says "Copy to Clipboard"
@@ -4734,7 +4734,7 @@ func (msgs Messages) ReaderExportCopy() string {
 //
 // UI label for reader exportDownload.
 func ReaderExportDownload() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportDownload() })
+	return Catalog.Say("readerExportDownload", nil)
 }
 
 // ReaderExportDownload says "Download .md"
@@ -4750,7 +4750,7 @@ func (msgs Messages) ReaderExportDownload() string {
 //
 // UI label for annotation Markdown export template input.
 func ReaderExportTemplateLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportTemplateLabel() })
+	return Catalog.Say("readerExportTemplateLabel", nil)
 }
 
 // ReaderExportTemplateLabel says "Header Template"
@@ -4766,7 +4766,7 @@ func (msgs Messages) ReaderExportTemplateLabel() string {
 //
 // Placeholder showing template variables for annotation Markdown export.
 func ReaderExportTemplatePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportTemplatePlaceholder() })
+	return Catalog.Say("readerExportTemplatePlaceholder", nil)
 }
 
 // ReaderExportTemplatePlaceholder says "Optional header template (supports title and citationKey placeholders)"
@@ -4782,7 +4782,7 @@ func (msgs Messages) ReaderExportTemplatePlaceholder() string {
 //
 // Button to save the annotation Markdown export template.
 func ReaderExportTemplateSave() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportTemplateSave() })
+	return Catalog.Say("readerExportTemplateSave", nil)
 }
 
 // ReaderExportTemplateSave says "Save Template"
@@ -4798,7 +4798,7 @@ func (msgs Messages) ReaderExportTemplateSave() string {
 //
 // UI label for reader close.
 func ReaderClose() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderClose() })
+	return Catalog.Say("readerClose", nil)
 }
 
 // ReaderClose says "Close"
@@ -4814,7 +4814,7 @@ func (msgs Messages) ReaderClose() string {
 //
 // UI label for reader tabOutline.
 func ReaderTabOutline() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderTabOutline() })
+	return Catalog.Say("readerTabOutline", nil)
 }
 
 // ReaderTabOutline says "Outline"
@@ -4830,7 +4830,7 @@ func (msgs Messages) ReaderTabOutline() string {
 //
 // UI label for reader tabThumbnails.
 func ReaderTabThumbnails() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderTabThumbnails() })
+	return Catalog.Say("readerTabThumbnails", nil)
 }
 
 // ReaderTabThumbnails says "Thumbnails"
@@ -4846,7 +4846,7 @@ func (msgs Messages) ReaderTabThumbnails() string {
 //
 // UI label for reader tabAnnotations.
 func ReaderTabAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderTabAnnotations() })
+	return Catalog.Say("readerTabAnnotations", nil)
 }
 
 // ReaderTabAnnotations says "Annotations"
@@ -4862,7 +4862,7 @@ func (msgs Messages) ReaderTabAnnotations() string {
 //
 // UI label for reader sidebarTabsAria.
 func ReaderSidebarTabsAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSidebarTabsAria() })
+	return Catalog.Say("readerSidebarTabsAria", nil)
 }
 
 // ReaderSidebarTabsAria says "Reader sidebar tabs"
@@ -4878,7 +4878,7 @@ func (msgs Messages) ReaderSidebarTabsAria() string {
 //
 // UI label for reader outlineEmpty.
 func ReaderOutlineEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderOutlineEmpty() })
+	return Catalog.Say("readerOutlineEmpty", nil)
 }
 
 // ReaderOutlineEmpty says "This PDF has no outline"
@@ -4894,7 +4894,7 @@ func (msgs Messages) ReaderOutlineEmpty() string {
 //
 // UI label for reader outlineExpand.
 func ReaderOutlineExpand() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderOutlineExpand() })
+	return Catalog.Say("readerOutlineExpand", nil)
 }
 
 // ReaderOutlineExpand says "Expand"
@@ -4910,7 +4910,7 @@ func (msgs Messages) ReaderOutlineExpand() string {
 //
 // UI label for reader outlineCollapse.
 func ReaderOutlineCollapse() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderOutlineCollapse() })
+	return Catalog.Say("readerOutlineCollapse", nil)
 }
 
 // ReaderOutlineCollapse says "Collapse"
@@ -4926,7 +4926,7 @@ func (msgs Messages) ReaderOutlineCollapse() string {
 //
 // Fallback page label for thumbnails and annotations.
 func ReaderThumbnailPage(page int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderThumbnailPage(page) })
+	return Catalog.Say("readerThumbnailPage", map[string]any{"page": page})
 }
 
 // ReaderThumbnailPage says "Page {page, number, ::group-off}"
@@ -4942,7 +4942,7 @@ func (msgs Messages) ReaderThumbnailPage(page int) string {
 //
 // UI label for reader toolAria.
 func ReaderToolAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolAria() })
+	return Catalog.Say("readerToolAria", nil)
 }
 
 // ReaderToolAria says "Annotation tools"
@@ -4958,7 +4958,7 @@ func (msgs Messages) ReaderToolAria() string {
 //
 // UI label for reader toolSelect.
 func ReaderToolSelect() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolSelect() })
+	return Catalog.Say("readerToolSelect", nil)
 }
 
 // ReaderToolSelect says "Select"
@@ -4974,7 +4974,7 @@ func (msgs Messages) ReaderToolSelect() string {
 //
 // UI label for reader toolHighlight.
 func ReaderToolHighlight() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolHighlight() })
+	return Catalog.Say("readerToolHighlight", nil)
 }
 
 // ReaderToolHighlight says "Highlight"
@@ -4990,7 +4990,7 @@ func (msgs Messages) ReaderToolHighlight() string {
 //
 // UI label for reader toolUnderline.
 func ReaderToolUnderline() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolUnderline() })
+	return Catalog.Say("readerToolUnderline", nil)
 }
 
 // ReaderToolUnderline says "Underline"
@@ -5006,7 +5006,7 @@ func (msgs Messages) ReaderToolUnderline() string {
 //
 // UI label for reader toolNote.
 func ReaderToolNote() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolNote() })
+	return Catalog.Say("readerToolNote", nil)
 }
 
 // ReaderToolNote says "Note"
@@ -5022,7 +5022,7 @@ func (msgs Messages) ReaderToolNote() string {
 //
 // UI label for reader toolImage.
 func ReaderToolImage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderToolImage() })
+	return Catalog.Say("readerToolImage", nil)
 }
 
 // ReaderToolImage says "Area"
@@ -5038,7 +5038,7 @@ func (msgs Messages) ReaderToolImage() string {
 //
 // UI label for reader annotationsEmpty.
 func ReaderAnnotationsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationsEmpty() })
+	return Catalog.Say("readerAnnotationsEmpty", nil)
 }
 
 // ReaderAnnotationsEmpty says "No annotations yet. Pick Highlight, Underline, Note, or Area above."
@@ -5054,7 +5054,7 @@ func (msgs Messages) ReaderAnnotationsEmpty() string {
 //
 // Total count of annotations in the reader sidebar.
 func ReaderAnnotationsCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationsCount(n) })
+	return Catalog.Say("readerAnnotationsCount", map[string]any{"n": n})
 }
 
 // ReaderAnnotationsCount says "{n, plural, =0 {No annotations} one {# annotation} other {# annotations}}"
@@ -5070,7 +5070,7 @@ func (msgs Messages) ReaderAnnotationsCount(n int) string {
 //
 // UI label for reader annotationAllTypes.
 func ReaderAnnotationAllTypes() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationAllTypes() })
+	return Catalog.Say("readerAnnotationAllTypes", nil)
 }
 
 // ReaderAnnotationAllTypes says "All"
@@ -5086,7 +5086,7 @@ func (msgs Messages) ReaderAnnotationAllTypes() string {
 //
 // UI label for reader annotationTypeHighlight.
 func ReaderAnnotationTypeHighlight() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationTypeHighlight() })
+	return Catalog.Say("readerAnnotationTypeHighlight", nil)
 }
 
 // ReaderAnnotationTypeHighlight says "Highlight"
@@ -5102,7 +5102,7 @@ func (msgs Messages) ReaderAnnotationTypeHighlight() string {
 //
 // UI label for reader annotationTypeUnderline.
 func ReaderAnnotationTypeUnderline() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationTypeUnderline() })
+	return Catalog.Say("readerAnnotationTypeUnderline", nil)
 }
 
 // ReaderAnnotationTypeUnderline says "Underline"
@@ -5118,7 +5118,7 @@ func (msgs Messages) ReaderAnnotationTypeUnderline() string {
 //
 // UI label for reader annotationTypeNote.
 func ReaderAnnotationTypeNote() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationTypeNote() })
+	return Catalog.Say("readerAnnotationTypeNote", nil)
 }
 
 // ReaderAnnotationTypeNote says "Note"
@@ -5134,7 +5134,7 @@ func (msgs Messages) ReaderAnnotationTypeNote() string {
 //
 // UI label for reader annotationTypeImage.
 func ReaderAnnotationTypeImage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationTypeImage() })
+	return Catalog.Say("readerAnnotationTypeImage", nil)
 }
 
 // ReaderAnnotationTypeImage says "Area"
@@ -5150,7 +5150,7 @@ func (msgs Messages) ReaderAnnotationTypeImage() string {
 //
 // UI label for reader annotationCommentPlaceholder.
 func ReaderAnnotationCommentPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationCommentPlaceholder() })
+	return Catalog.Say("readerAnnotationCommentPlaceholder", nil)
 }
 
 // ReaderAnnotationCommentPlaceholder says "Add a comment…"
@@ -5166,7 +5166,7 @@ func (msgs Messages) ReaderAnnotationCommentPlaceholder() string {
 //
 // UI label for reader annotationEdit.
 func ReaderAnnotationEdit() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationEdit() })
+	return Catalog.Say("readerAnnotationEdit", nil)
 }
 
 // ReaderAnnotationEdit says "Edit comment"
@@ -5182,7 +5182,7 @@ func (msgs Messages) ReaderAnnotationEdit() string {
 //
 // UI label for reader annotationSave.
 func ReaderAnnotationSave() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationSave() })
+	return Catalog.Say("readerAnnotationSave", nil)
 }
 
 // ReaderAnnotationSave says "Save"
@@ -5198,7 +5198,7 @@ func (msgs Messages) ReaderAnnotationSave() string {
 //
 // UI label for reader annotationDelete.
 func ReaderAnnotationDelete() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationDelete() })
+	return Catalog.Say("readerAnnotationDelete", nil)
 }
 
 // ReaderAnnotationDelete says "Delete annotation"
@@ -5214,7 +5214,7 @@ func (msgs Messages) ReaderAnnotationDelete() string {
 //
 // UI label for reader annotationNoQuote.
 func ReaderAnnotationNoQuote() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationNoQuote() })
+	return Catalog.Say("readerAnnotationNoQuote", nil)
 }
 
 // ReaderAnnotationNoQuote says "(No extracted text)"
@@ -5230,7 +5230,7 @@ func (msgs Messages) ReaderAnnotationNoQuote() string {
 //
 // UI label for reader annotationImageArea.
 func ReaderAnnotationImageArea() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationImageArea() })
+	return Catalog.Say("readerAnnotationImageArea", nil)
 }
 
 // ReaderAnnotationImageArea says "Area selection"
@@ -5246,7 +5246,7 @@ func (msgs Messages) ReaderAnnotationImageArea() string {
 //
 // UI label for reader annotationHintNote.
 func ReaderAnnotationHintNote() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationHintNote() })
+	return Catalog.Say("readerAnnotationHintNote", nil)
 }
 
 // ReaderAnnotationHintNote says "Click anywhere on a page to drop a note pin"
@@ -5262,7 +5262,7 @@ func (msgs Messages) ReaderAnnotationHintNote() string {
 //
 // UI label for reader annotationHintImage.
 func ReaderAnnotationHintImage() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationHintImage() })
+	return Catalog.Say("readerAnnotationHintImage", nil)
 }
 
 // ReaderAnnotationHintImage says "Drag a rectangle on a page to capture an area"
@@ -5278,7 +5278,7 @@ func (msgs Messages) ReaderAnnotationHintImage() string {
 //
 // Hint banner in reader when Highlight or Underline tool is active.
 func ReaderAnnotationHintText(tool string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationHintText(tool) })
+	return Catalog.Say("readerAnnotationHintText", map[string]any{"tool": tool})
 }
 
 // ReaderAnnotationHintText says "Select text to create {tool}"
@@ -5294,7 +5294,7 @@ func (msgs Messages) ReaderAnnotationHintText(tool string) string {
 //
 // UI label for reader searchPlaceholder.
 func ReaderSearchPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchPlaceholder() })
+	return Catalog.Say("readerSearchPlaceholder", nil)
 }
 
 // ReaderSearchPlaceholder says "Find in document…"
@@ -5310,7 +5310,7 @@ func (msgs Messages) ReaderSearchPlaceholder() string {
 //
 // UI label for reader searchAria.
 func ReaderSearchAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchAria() })
+	return Catalog.Say("readerSearchAria", nil)
 }
 
 // ReaderSearchAria says "Find in document"
@@ -5326,7 +5326,7 @@ func (msgs Messages) ReaderSearchAria() string {
 //
 // UI label for reader searchPrev.
 func ReaderSearchPrev() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchPrev() })
+	return Catalog.Say("readerSearchPrev", nil)
 }
 
 // ReaderSearchPrev says "Previous match"
@@ -5342,7 +5342,7 @@ func (msgs Messages) ReaderSearchPrev() string {
 //
 // UI label for reader searchNext.
 func ReaderSearchNext() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchNext() })
+	return Catalog.Say("readerSearchNext", nil)
 }
 
 // ReaderSearchNext says "Next match"
@@ -5358,7 +5358,7 @@ func (msgs Messages) ReaderSearchNext() string {
 //
 // UI label for reader searchCaseSensitive.
 func ReaderSearchCaseSensitive() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchCaseSensitive() })
+	return Catalog.Say("readerSearchCaseSensitive", nil)
 }
 
 // ReaderSearchCaseSensitive says "Match case"
@@ -5374,7 +5374,7 @@ func (msgs Messages) ReaderSearchCaseSensitive() string {
 //
 // UI label for reader searchNoMatches.
 func ReaderSearchNoMatches() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchNoMatches() })
+	return Catalog.Say("readerSearchNoMatches", nil)
 }
 
 // ReaderSearchNoMatches says "No matches"
@@ -5390,7 +5390,7 @@ func (msgs Messages) ReaderSearchNoMatches() string {
 //
 // Current match index out of total matches in reader search.
 func ReaderSearchCount(current int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchCount(current, total) })
+	return Catalog.Say("readerSearchCount", map[string]any{"current": current, "total": total})
 }
 
 // ReaderSearchCount says "{current, number, ::group-off} / {total, number, ::group-off}"
@@ -5406,7 +5406,7 @@ func (msgs Messages) ReaderSearchCount(current int, total int) string {
 //
 // UI label for reader searching.
 func ReaderSearching() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearching() })
+	return Catalog.Say("readerSearching", nil)
 }
 
 // ReaderSearching says "Searching…"
@@ -5422,7 +5422,7 @@ func (msgs Messages) ReaderSearching() string {
 //
 // Shown in the reader search bar when searching the PDF fails.
 func ReaderSearchFailed(msg string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSearchFailed(msg) })
+	return Catalog.Say("readerSearchFailed", map[string]any{"msg": msg})
 }
 
 // ReaderSearchFailed says "Search failed: {msg}"
@@ -5438,7 +5438,7 @@ func (msgs Messages) ReaderSearchFailed(msg string) string {
 //
 // UI label for reader notesTitle.
 func ReaderNotesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesTitle() })
+	return Catalog.Say("readerNotesTitle", nil)
 }
 
 // ReaderNotesTitle says "Paper Notes"
@@ -5454,7 +5454,7 @@ func (msgs Messages) ReaderNotesTitle() string {
 //
 // UI label for reader notesWrite.
 func ReaderNotesWrite() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesWrite() })
+	return Catalog.Say("readerNotesWrite", nil)
 }
 
 // ReaderNotesWrite says "Write"
@@ -5470,7 +5470,7 @@ func (msgs Messages) ReaderNotesWrite() string {
 //
 // UI label for reader notesPreview.
 func ReaderNotesPreview() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesPreview() })
+	return Catalog.Say("readerNotesPreview", nil)
 }
 
 // ReaderNotesPreview says "Preview"
@@ -5486,7 +5486,7 @@ func (msgs Messages) ReaderNotesPreview() string {
 //
 // UI label for reader notesSplit.
 func ReaderNotesSplit() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesSplit() })
+	return Catalog.Say("readerNotesSplit", nil)
 }
 
 // ReaderNotesSplit says "Split"
@@ -5502,7 +5502,7 @@ func (msgs Messages) ReaderNotesSplit() string {
 //
 // UI label for reader notesPlaceholder.
 func ReaderNotesPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesPlaceholder() })
+	return Catalog.Say("readerNotesPlaceholder", nil)
 }
 
 // ReaderNotesPlaceholder says "Write Markdown notes (supports headings, lists, quotes, code blocks, safe links)…"
@@ -5518,7 +5518,7 @@ func (msgs Messages) ReaderNotesPlaceholder() string {
 //
 // UI label for reader notesSaved.
 func ReaderNotesSaved() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesSaved() })
+	return Catalog.Say("readerNotesSaved", nil)
 }
 
 // ReaderNotesSaved says "Note saved"
@@ -5534,7 +5534,7 @@ func (msgs Messages) ReaderNotesSaved() string {
 //
 // UI label for reader notesNew.
 func ReaderNotesNew() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesNew() })
+	return Catalog.Say("readerNotesNew", nil)
 }
 
 // ReaderNotesNew says "New Note"
@@ -5550,7 +5550,7 @@ func (msgs Messages) ReaderNotesNew() string {
 //
 // UI label for reader notesDelete.
 func ReaderNotesDelete() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesDelete() })
+	return Catalog.Say("readerNotesDelete", nil)
 }
 
 // ReaderNotesDelete says "Delete Note"
@@ -5566,7 +5566,7 @@ func (msgs Messages) ReaderNotesDelete() string {
 //
 // UI label for reader notesEmpty.
 func ReaderNotesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesEmpty() })
+	return Catalog.Say("readerNotesEmpty", nil)
 }
 
 // ReaderNotesEmpty says "No notes yet"
@@ -5582,7 +5582,7 @@ func (msgs Messages) ReaderNotesEmpty() string {
 //
 // UI label for reader locatorMoved.
 func ReaderLocatorMoved() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLocatorMoved() })
+	return Catalog.Say("readerLocatorMoved", nil)
 }
 
 // ReaderLocatorMoved says "Original location may have changed"
@@ -5598,7 +5598,7 @@ func (msgs Messages) ReaderLocatorMoved() string {
 //
 // Banner shown when a PDF hash changed and locator relocated via quote.
 func ReaderLocatorRelocated(page int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLocatorRelocated(page) })
+	return Catalog.Say("readerLocatorRelocated", map[string]any{"page": page})
 }
 
 // ReaderLocatorRelocated says "File hash changed; relocated by quote to page {page, number, ::group-off}"
@@ -5614,7 +5614,7 @@ func (msgs Messages) ReaderLocatorRelocated(page int) string {
 //
 // UI label for reader locatorDismiss.
 func ReaderLocatorDismiss() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLocatorDismiss() })
+	return Catalog.Say("readerLocatorDismiss", nil)
 }
 
 // ReaderLocatorDismiss says "Dismiss"
@@ -5630,7 +5630,7 @@ func (msgs Messages) ReaderLocatorDismiss() string {
 //
 // HTTP byte-range streaming stats in reader status.
 func ReaderRangeStats(fetched string, total string, reqs int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderRangeStats(fetched, total, reqs) })
+	return Catalog.Say("readerRangeStats", map[string]any{"fetched": fetched, "total": total, "reqs": reqs})
 }
 
 // ReaderRangeStats says "Range loaded {fetched} / {total} ({reqs, plural, one {# request} other {# requests}})"
@@ -5646,7 +5646,7 @@ func (msgs Messages) ReaderRangeStats(fetched string, total string, reqs int) st
 //
 // Main desktop window title.
 func AppTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AppTitle() })
+	return Catalog.Say("appTitle", nil)
 }
 
 // AppTitle says "armari"
@@ -5662,7 +5662,7 @@ func (msgs Messages) AppTitle() string {
 //
 // Top-level File menu label in the native menu bar.
 func MenuFile() string {
-	return i18n.Say(func(l string) string { return In(l).MenuFile() })
+	return Catalog.Say("menuFile", nil)
 }
 
 // MenuFile says "File"
@@ -5678,7 +5678,7 @@ func (msgs Messages) MenuFile() string {
 //
 // File menu item to open the file import dialog.
 func MenuImportFiles() string {
-	return i18n.Say(func(l string) string { return In(l).MenuImportFiles() })
+	return Catalog.Say("menuImportFiles", nil)
 }
 
 // MenuImportFiles says "Import Files…"
@@ -5694,7 +5694,7 @@ func (msgs Messages) MenuImportFiles() string {
 //
 // File menu item to open the folder import dialog.
 func MenuImportFolder() string {
-	return i18n.Say(func(l string) string { return In(l).MenuImportFolder() })
+	return Catalog.Say("menuImportFolder", nil)
 }
 
 // MenuImportFolder says "Import Folder…"
@@ -5710,7 +5710,7 @@ func (msgs Messages) MenuImportFolder() string {
 //
 // File menu item to open application settings.
 func MenuSettings() string {
-	return i18n.Say(func(l string) string { return In(l).MenuSettings() })
+	return Catalog.Say("menuSettings", nil)
 }
 
 // MenuSettings says "Settings…"
@@ -5726,7 +5726,7 @@ func (msgs Messages) MenuSettings() string {
 //
 // Top-level View menu label in the native menu bar.
 func MenuView() string {
-	return i18n.Say(func(l string) string { return In(l).MenuView() })
+	return Catalog.Say("menuView", nil)
 }
 
 // MenuView says "View"
@@ -5743,7 +5743,7 @@ func (msgs Messages) MenuView() string {
 // Top-level Edit menu label in the native menu bar (replaces the AppKit
 // role title, which mygo does not translate for every UI language).
 func MenuEdit() string {
-	return i18n.Say(func(l string) string { return In(l).MenuEdit() })
+	return Catalog.Say("menuEdit", nil)
 }
 
 // MenuEdit says "Edit"
@@ -5760,7 +5760,7 @@ func (msgs Messages) MenuEdit() string {
 //
 // Top-level Window menu label in the native menu bar.
 func MenuWindow() string {
-	return i18n.Say(func(l string) string { return In(l).MenuWindow() })
+	return Catalog.Say("menuWindow", nil)
 }
 
 // MenuWindow says "Window"
@@ -5776,7 +5776,7 @@ func (msgs Messages) MenuWindow() string {
 //
 // Tray / menu bar menu item that shows the main window.
 func TrayOpenWindow() string {
-	return i18n.Say(func(l string) string { return In(l).TrayOpenWindow() })
+	return Catalog.Say("trayOpenWindow", nil)
 }
 
 // TrayOpenWindow says "Open Armari"
@@ -5792,7 +5792,7 @@ func (msgs Messages) TrayOpenWindow() string {
 //
 // Tray / menu bar menu item that opens the Quick Paste panel.
 func TrayQuickPaste() string {
-	return i18n.Say(func(l string) string { return In(l).TrayQuickPaste() })
+	return Catalog.Say("trayQuickPaste", nil)
 }
 
 // TrayQuickPaste says "Quick Paste"
@@ -5809,7 +5809,7 @@ func (msgs Messages) TrayQuickPaste() string {
 // Tray / menu bar menu item that fully quits the app and its background
 // jobs.
 func TrayQuit() string {
-	return i18n.Say(func(l string) string { return In(l).TrayQuit() })
+	return Catalog.Say("trayQuit", nil)
 }
 
 // TrayQuit says "Quit Armari"
@@ -5826,7 +5826,7 @@ func (msgs Messages) TrayQuit() string {
 //
 // Native notification title when a background job needs user action.
 func NotifyNeedsUserTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NotifyNeedsUserTitle() })
+	return Catalog.Say("notifyNeedsUserTitle", nil)
 }
 
 // NotifyNeedsUserTitle says "Armari Needs Attention"
@@ -5842,7 +5842,7 @@ func (msgs Messages) NotifyNeedsUserTitle() string {
 //
 // Fallback notification body when a background job fails with ErrNeedsUser.
 func NotifyNeedsUserDetail(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).NotifyNeedsUserDetail(kind) })
+	return Catalog.Say("notifyNeedsUserDetail", map[string]any{"kind": kind})
 }
 
 // NotifyNeedsUserDetail says "Task {kind} requires your confirmation or configuration to continue."
@@ -5858,7 +5858,7 @@ func (msgs Messages) NotifyNeedsUserDetail(kind string) string {
 //
 // Native notification title when background jobs finish.
 func NotifyBatchCompleteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NotifyBatchCompleteTitle() })
+	return Catalog.Say("notifyBatchCompleteTitle", nil)
 }
 
 // NotifyBatchCompleteTitle says "Armari Processing Complete"
@@ -5874,7 +5874,7 @@ func (msgs Messages) NotifyBatchCompleteTitle() string {
 //
 // Native notification body summarizing completed background tasks.
 func NotifyBatchCompleteBody(count int) string {
-	return i18n.Say(func(l string) string { return In(l).NotifyBatchCompleteBody(count) })
+	return Catalog.Say("notifyBatchCompleteBody", map[string]any{"count": count})
 }
 
 // NotifyBatchCompleteBody says "{count, plural, one {Background literature processing task has finished.} other {# background literature processing t…"
@@ -5890,7 +5890,7 @@ func (msgs Messages) NotifyBatchCompleteBody(count int) string {
 //
 // Native open-file dialog title for importing papers or bibliographies.
 func DialogPickFilesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickFilesTitle() })
+	return Catalog.Say("dialogPickFilesTitle", nil)
 }
 
 // DialogPickFilesTitle says "Select Literature Files"
@@ -5907,7 +5907,7 @@ func (msgs Messages) DialogPickFilesTitle() string {
 // File filter label matching all supported literature and bibliography
 // formats.
 func DialogFilterAllPapers() string {
-	return i18n.Say(func(l string) string { return In(l).DialogFilterAllPapers() })
+	return Catalog.Say("dialogFilterAllPapers", nil)
 }
 
 // DialogFilterAllPapers says "Literature & Bibliography Files (PDF / BibTeX / RIS / EndNote)"
@@ -5924,7 +5924,7 @@ func (msgs Messages) DialogFilterAllPapers() string {
 //
 // File filter label for PDF files.
 func DialogFilterPdf() string {
-	return i18n.Say(func(l string) string { return In(l).DialogFilterPdf() })
+	return Catalog.Say("dialogFilterPdf", nil)
 }
 
 // DialogFilterPdf says "PDF Documents"
@@ -5940,7 +5940,7 @@ func (msgs Messages) DialogFilterPdf() string {
 //
 // File filter label for BibTeX, RIS, and EndNote files.
 func DialogFilterBibliography() string {
-	return i18n.Say(func(l string) string { return In(l).DialogFilterBibliography() })
+	return Catalog.Say("dialogFilterBibliography", nil)
 }
 
 // DialogFilterBibliography says "Bibliography Files"
@@ -5956,7 +5956,7 @@ func (msgs Messages) DialogFilterBibliography() string {
 //
 // Native open-folder dialog title for recursive PDF import.
 func DialogPickFolderTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickFolderTitle() })
+	return Catalog.Say("dialogPickFolderTitle", nil)
 }
 
 // DialogPickFolderTitle says "Select Folder Containing Literature"
@@ -5972,7 +5972,7 @@ func (msgs Messages) DialogPickFolderTitle() string {
 //
 // Language option that follows the operating system preferred languages.
 func SettingsLanguageSystem() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLanguageSystem() })
+	return Catalog.Say("settingsLanguageSystem", nil)
 }
 
 // SettingsLanguageSystem says "Follow System"
@@ -5988,7 +5988,7 @@ func (msgs Messages) SettingsLanguageSystem() string {
 //
 // Restriction summary for the add_paper_by_identifier MCP write tool.
 func SettingsMcpLimitAddPaper() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpLimitAddPaper() })
+	return Catalog.Say("settingsMcpLimitAddPaper", nil)
 }
 
 // SettingsMcpLimitAddPaper says "Accepts only DOI or arXiv IDs"
@@ -6004,7 +6004,7 @@ func (msgs Messages) SettingsMcpLimitAddPaper() string {
 //
 // Restriction summary for the import_file MCP write tool.
 func SettingsMcpLimitImportFile() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpLimitImportFile() })
+	return Catalog.Say("settingsMcpLimitImportFile", nil)
 }
 
 // SettingsMcpLimitImportFile says "Must reside inside allowed directories after symlink resolution"
@@ -6020,7 +6020,7 @@ func (msgs Messages) SettingsMcpLimitImportFile() string {
 //
 // Restriction summary for the add_note MCP write tool.
 func SettingsMcpLimitAddNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpLimitAddNote() })
+	return Catalog.Say("settingsMcpLimitAddNote", nil)
 }
 
 // SettingsMcpLimitAddNote says "Adds a Markdown note to an entry"
@@ -6036,7 +6036,7 @@ func (msgs Messages) SettingsMcpLimitAddNote() string {
 //
 // Restriction summary for the set_tags MCP write tool.
 func SettingsMcpLimitSetTags() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpLimitSetTags() })
+	return Catalog.Say("settingsMcpLimitSetTags", nil)
 }
 
 // SettingsMcpLimitSetTags says "Adds or removes paper tags"
@@ -6052,7 +6052,7 @@ func (msgs Messages) SettingsMcpLimitSetTags() string {
 //
 // Restriction summary for the add_to_collection MCP write tool.
 func SettingsMcpLimitAddToCollection() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpLimitAddToCollection() })
+	return Catalog.Say("settingsMcpLimitAddToCollection", nil)
 }
 
 // SettingsMcpLimitAddToCollection says "Adds an entry to a folder"
@@ -6068,7 +6068,7 @@ func (msgs Messages) SettingsMcpLimitAddToCollection() string {
 //
 // Data flow rule title for identifier-based metadata lookup.
 func SettingsFlowScrapeIdTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeIdTitle() })
+	return Catalog.Say("settingsFlowScrapeIdTitle", nil)
 }
 
 // SettingsFlowScrapeIdTitle says "Metadata enrichment (identifier)"
@@ -6084,7 +6084,7 @@ func (msgs Messages) SettingsFlowScrapeIdTitle() string {
 //
 // Data flow recipient for identifier-based metadata lookup.
 func SettingsFlowScrapeIdTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeIdTarget() })
+	return Catalog.Say("settingsFlowScrapeIdTarget", nil)
 }
 
 // SettingsFlowScrapeIdTarget says "arXiv / Crossref / DBLP / OpenAlex / Semantic Scholar"
@@ -6100,7 +6100,7 @@ func (msgs Messages) SettingsFlowScrapeIdTarget() string {
 //
 // Data flow payload for identifier-based metadata lookup.
 func SettingsFlowScrapeIdPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeIdPayload() })
+	return Catalog.Say("settingsFlowScrapeIdPayload", nil)
 }
 
 // SettingsFlowScrapeIdPayload says "DOI or arXiv ID"
@@ -6116,7 +6116,7 @@ func (msgs Messages) SettingsFlowScrapeIdPayload() string {
 //
 // Data flow rule title for title-based metadata search.
 func SettingsFlowScrapeTitleTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeTitleTitle() })
+	return Catalog.Say("settingsFlowScrapeTitleTitle", nil)
 }
 
 // SettingsFlowScrapeTitleTitle says "Metadata enrichment (title)"
@@ -6132,7 +6132,7 @@ func (msgs Messages) SettingsFlowScrapeTitleTitle() string {
 //
 // Data flow recipient for title-based metadata search.
 func SettingsFlowScrapeTitleTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeTitleTarget() })
+	return Catalog.Say("settingsFlowScrapeTitleTarget", nil)
 }
 
 // SettingsFlowScrapeTitleTarget says "arXiv / Crossref / DBLP / OpenAlex / Semantic Scholar"
@@ -6148,7 +6148,7 @@ func (msgs Messages) SettingsFlowScrapeTitleTarget() string {
 //
 // Data flow payload for title-based metadata search.
 func SettingsFlowScrapeTitlePayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScrapeTitlePayload() })
+	return Catalog.Say("settingsFlowScrapeTitlePayload", nil)
 }
 
 // SettingsFlowScrapeTitlePayload says "Guessed paper title"
@@ -6164,7 +6164,7 @@ func (msgs Messages) SettingsFlowScrapeTitlePayload() string {
 //
 // Data flow rule title for open-access PDF downloads.
 func SettingsFlowFetchPdfTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowFetchPdfTitle() })
+	return Catalog.Say("settingsFlowFetchPdfTitle", nil)
 }
 
 // SettingsFlowFetchPdfTitle says "Fetch open-access PDF"
@@ -6180,7 +6180,7 @@ func (msgs Messages) SettingsFlowFetchPdfTitle() string {
 //
 // Data flow recipient for open-access PDF downloads.
 func SettingsFlowFetchPdfTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowFetchPdfTarget() })
+	return Catalog.Say("settingsFlowFetchPdfTarget", nil)
 }
 
 // SettingsFlowFetchPdfTarget says "arXiv or open-access host"
@@ -6196,7 +6196,7 @@ func (msgs Messages) SettingsFlowFetchPdfTarget() string {
 //
 // Data flow payload for open-access PDF downloads.
 func SettingsFlowFetchPdfPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowFetchPdfPayload() })
+	return Catalog.Say("settingsFlowFetchPdfPayload", nil)
 }
 
 // SettingsFlowFetchPdfPayload says "Paper identifier"
@@ -6212,7 +6212,7 @@ func (msgs Messages) SettingsFlowFetchPdfPayload() string {
 //
 // Data flow rule title for external PDF layout parsing.
 func SettingsFlowParseLayoutTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowParseLayoutTitle() })
+	return Catalog.Say("settingsFlowParseLayoutTitle", nil)
 }
 
 // SettingsFlowParseLayoutTitle says "Layout parsing"
@@ -6228,7 +6228,7 @@ func (msgs Messages) SettingsFlowParseLayoutTitle() string {
 //
 // Data flow recipient for external PDF layout parsing.
 func SettingsFlowParseLayoutTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowParseLayoutTarget() })
+	return Catalog.Say("settingsFlowParseLayoutTarget", nil)
 }
 
 // SettingsFlowParseLayoutTarget says "Configured parser endpoint"
@@ -6244,7 +6244,7 @@ func (msgs Messages) SettingsFlowParseLayoutTarget() string {
 //
 // Data flow payload for external PDF layout parsing.
 func SettingsFlowParseLayoutPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowParseLayoutPayload() })
+	return Catalog.Say("settingsFlowParseLayoutPayload", nil)
 }
 
 // SettingsFlowParseLayoutPayload says "Full PDF bytes"
@@ -6260,7 +6260,7 @@ func (msgs Messages) SettingsFlowParseLayoutPayload() string {
 //
 // Data flow rule title for embedding requests.
 func SettingsFlowEmbeddingTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowEmbeddingTitle() })
+	return Catalog.Say("settingsFlowEmbeddingTitle", nil)
 }
 
 // SettingsFlowEmbeddingTitle says "Embedding computation"
@@ -6276,7 +6276,7 @@ func (msgs Messages) SettingsFlowEmbeddingTitle() string {
 //
 // Data flow recipient for embedding requests.
 func SettingsFlowEmbeddingTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowEmbeddingTarget() })
+	return Catalog.Say("settingsFlowEmbeddingTarget", nil)
 }
 
 // SettingsFlowEmbeddingTarget says "Configured embedding endpoint"
@@ -6292,7 +6292,7 @@ func (msgs Messages) SettingsFlowEmbeddingTarget() string {
 //
 // Data flow payload for embedding requests.
 func SettingsFlowEmbeddingPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowEmbeddingPayload() })
+	return Catalog.Say("settingsFlowEmbeddingPayload", nil)
 }
 
 // SettingsFlowEmbeddingPayload says "Text chunks, search queries"
@@ -6308,7 +6308,7 @@ func (msgs Messages) SettingsFlowEmbeddingPayload() string {
 //
 // Data flow rule title for LLM structured extraction.
 func SettingsFlowExtractionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowExtractionTitle() })
+	return Catalog.Say("settingsFlowExtractionTitle", nil)
 }
 
 // SettingsFlowExtractionTitle says "Structured extraction"
@@ -6324,7 +6324,7 @@ func (msgs Messages) SettingsFlowExtractionTitle() string {
 //
 // Data flow recipient for LLM structured extraction.
 func SettingsFlowExtractionTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowExtractionTarget() })
+	return Catalog.Say("settingsFlowExtractionTarget", nil)
 }
 
 // SettingsFlowExtractionTarget says "Configured LLM endpoint"
@@ -6340,7 +6340,7 @@ func (msgs Messages) SettingsFlowExtractionTarget() string {
 //
 // Data flow payload for LLM structured extraction.
 func SettingsFlowExtractionPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowExtractionPayload() })
+	return Catalog.Say("settingsFlowExtractionPayload", nil)
 }
 
 // SettingsFlowExtractionPayload says "Text chunks"
@@ -6356,7 +6356,7 @@ func (msgs Messages) SettingsFlowExtractionPayload() string {
 //
 // Data flow rule title for MCP read-only tools.
 func SettingsFlowMcpReadonlyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowMcpReadonlyTitle() })
+	return Catalog.Say("settingsFlowMcpReadonlyTitle", nil)
 }
 
 // SettingsFlowMcpReadonlyTitle says "MCP read-only tools"
@@ -6372,7 +6372,7 @@ func (msgs Messages) SettingsFlowMcpReadonlyTitle() string {
 //
 // Data flow recipient for MCP read-only tools.
 func SettingsFlowMcpReadonlyTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowMcpReadonlyTarget() })
+	return Catalog.Say("settingsFlowMcpReadonlyTarget", nil)
 }
 
 // SettingsFlowMcpReadonlyTarget says "Local client"
@@ -6388,7 +6388,7 @@ func (msgs Messages) SettingsFlowMcpReadonlyTarget() string {
 //
 // Data flow payload for MCP read-only tools.
 func SettingsFlowMcpReadonlyPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowMcpReadonlyPayload() })
+	return Catalog.Say("settingsFlowMcpReadonlyPayload", nil)
 }
 
 // SettingsFlowMcpReadonlyPayload says "Metadata and full text"
@@ -6404,7 +6404,7 @@ func (msgs Messages) SettingsFlowMcpReadonlyPayload() string {
 //
 // Read-only status badge when MCP HTTP endpoint is enabled.
 func SettingsFlowMcpReadonlyStatusHttpOn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowMcpReadonlyStatusHttpOn() })
+	return Catalog.Say("settingsFlowMcpReadonlyStatusHttpOn", nil)
 }
 
 // SettingsFlowMcpReadonlyStatusHttpOn says "stdio ready · HTTP enabled"
@@ -6420,7 +6420,7 @@ func (msgs Messages) SettingsFlowMcpReadonlyStatusHttpOn() string {
 //
 // Read-only status badge when MCP HTTP endpoint is disabled.
 func SettingsFlowMcpReadonlyStatusHttpOff() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowMcpReadonlyStatusHttpOff() })
+	return Catalog.Say("settingsFlowMcpReadonlyStatusHttpOff", nil)
 }
 
 // SettingsFlowMcpReadonlyStatusHttpOff says "stdio ready · HTTP disabled"
@@ -6436,7 +6436,7 @@ func (msgs Messages) SettingsFlowMcpReadonlyStatusHttpOff() string {
 //
 // Data flow rule title for application update checks.
 func SettingsFlowUpdateCheckTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowUpdateCheckTitle() })
+	return Catalog.Say("settingsFlowUpdateCheckTitle", nil)
 }
 
 // SettingsFlowUpdateCheckTitle says "Update check"
@@ -6452,7 +6452,7 @@ func (msgs Messages) SettingsFlowUpdateCheckTitle() string {
 //
 // Data flow rule title for remote synchronization.
 func SettingsFlowRemoteSyncTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteSyncTitle() })
+	return Catalog.Say("settingsFlowRemoteSyncTitle", nil)
 }
 
 // SettingsFlowRemoteSyncTitle says "Remote sync"
@@ -6468,7 +6468,7 @@ func (msgs Messages) SettingsFlowRemoteSyncTitle() string {
 //
 // Data flow recipient for remote synchronization.
 func SettingsFlowRemoteSyncTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteSyncTarget() })
+	return Catalog.Say("settingsFlowRemoteSyncTarget", nil)
 }
 
 // SettingsFlowRemoteSyncTarget says "Configured git / WebDAV remote"
@@ -6484,7 +6484,7 @@ func (msgs Messages) SettingsFlowRemoteSyncTarget() string {
 //
 // Data flow payload for remote synchronization.
 func SettingsFlowRemoteSyncPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteSyncPayload() })
+	return Catalog.Say("settingsFlowRemoteSyncPayload", nil)
 }
 
 // SettingsFlowRemoteSyncPayload says "User data & PDFs (excluding private)"
@@ -6501,7 +6501,7 @@ func (msgs Messages) SettingsFlowRemoteSyncPayload() string {
 // Button in detail pane and edit modal to open the metadata candidates
 // dialog.
 func CandidatesOpenButton() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesOpenButton() })
+	return Catalog.Say("candidatesOpenButton", nil)
 }
 
 // CandidatesOpenButton says "Lookup Candidates…"
@@ -6518,7 +6518,7 @@ func (msgs Messages) CandidatesOpenButton() string {
 //
 // Modal title for selecting a metadata enrichment candidate.
 func CandidatesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesTitle() })
+	return Catalog.Say("candidatesTitle", nil)
 }
 
 // CandidatesTitle says "Metadata Enrichment Candidates"
@@ -6534,7 +6534,7 @@ func (msgs Messages) CandidatesTitle() string {
 //
 // Loading indicator while querying metadata candidate sources.
 func CandidatesLoading() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesLoading() })
+	return Catalog.Say("candidatesLoading", nil)
 }
 
 // CandidatesLoading says "Querying metadata sources…"
@@ -6550,7 +6550,7 @@ func (msgs Messages) CandidatesLoading() string {
 //
 // Empty state message when no metadata candidates match.
 func CandidatesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesEmpty() })
+	return Catalog.Say("candidatesEmpty", nil)
 }
 
 // CandidatesEmpty says "No matching metadata candidates found"
@@ -6566,7 +6566,7 @@ func (msgs Messages) CandidatesEmpty() string {
 //
 // Button to apply a selected metadata candidate.
 func CandidatesApply() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesApply() })
+	return Catalog.Say("candidatesApply", nil)
 }
 
 // CandidatesApply says "Apply Candidate"
@@ -6582,7 +6582,7 @@ func (msgs Messages) CandidatesApply() string {
 //
 // Toast shown after applying a metadata candidate.
 func CandidatesAppliedToast() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesAppliedToast() })
+	return Catalog.Say("candidatesAppliedToast", nil)
 }
 
 // CandidatesAppliedToast says "Applied selected metadata candidate"
@@ -6599,7 +6599,7 @@ func (msgs Messages) CandidatesAppliedToast() string {
 // Notice when title search is omitted because network mode is
 // identifiers_only.
 func CandidatesTitleSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesTitleSkipped() })
+	return Catalog.Say("candidatesTitleSkipped", nil)
 }
 
 // CandidatesTitleSkipped says "Identifiers-only mode is active; title search was skipped."
@@ -6616,7 +6616,7 @@ func (msgs Messages) CandidatesTitleSkipped() string {
 //
 // Footer hint explaining field locking and per-source best match behavior.
 func CandidatesLockHint() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesLockHint() })
+	return Catalog.Say("candidatesLockHint", nil)
 }
 
 // CandidatesLockHint says "User-edited fields remain locked; each source returns its best match."
@@ -6632,7 +6632,7 @@ func (msgs Messages) CandidatesLockHint() string {
 //
 // Feedback shown after verifying and restoring a backup to a new directory.
 func SettingsRestoreSuccess(dataDir string, libraryDir string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRestoreSuccess(dataDir, libraryDir) })
+	return Catalog.Say("settingsRestoreSuccess", map[string]any{"dataDir": dataDir, "libraryDir": libraryDir})
 }
 
 // SettingsRestoreSuccess says "Verified and restored to {dataDir} (library {libraryDir}). Derived indexes will rebuild automatically when opened."
@@ -6649,7 +6649,7 @@ func (msgs Messages) SettingsRestoreSuccess(dataDir string, libraryDir string) s
 // Badge shown next to a credential slot when reading from the OS keychain
 // failed or timed out.
 func SettingsSecretReauthBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretReauthBadge() })
+	return Catalog.Say("settingsSecretReauthBadge", nil)
 }
 
 // SettingsSecretReauthBadge says "Reauth required"
@@ -6667,7 +6667,7 @@ func (msgs Messages) SettingsSecretReauthBadge() string {
 // Dialog title shown when the existing database schema does not match this
 // version.
 func SchemaMismatchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchTitle() })
+	return Catalog.Say("schemaMismatchTitle", nil)
 }
 
 // SchemaMismatchTitle says "Database Schema Incompatible"
@@ -6685,7 +6685,7 @@ func (msgs Messages) SchemaMismatchTitle() string {
 // Dialog message shown when the existing database schema does not match
 // this version.
 func SchemaMismatchMessage() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchMessage() })
+	return Catalog.Say("schemaMismatchMessage", nil)
 }
 
 // SchemaMismatchMessage says "The database in the data directory does not match this version of Armari. To protect your data, Armari will not delet…"
@@ -6702,7 +6702,7 @@ func (msgs Messages) SchemaMismatchMessage() string {
 //
 // Button label on macOS to reveal the data directory in Finder.
 func SchemaMismatchRevealMac() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchRevealMac() })
+	return Catalog.Say("schemaMismatchRevealMac", nil)
 }
 
 // SchemaMismatchRevealMac says "Show Data Directory in Finder"
@@ -6718,7 +6718,7 @@ func (msgs Messages) SchemaMismatchRevealMac() string {
 //
 // Button label on Windows to reveal the data directory in Explorer.
 func SchemaMismatchRevealWin() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchRevealWin() })
+	return Catalog.Say("schemaMismatchRevealWin", nil)
 }
 
 // SchemaMismatchRevealWin says "Show Data Directory in Explorer"
@@ -6734,7 +6734,7 @@ func (msgs Messages) SchemaMismatchRevealWin() string {
 //
 // Button label on Linux to reveal the data directory in the file manager.
 func SchemaMismatchRevealLinux() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchRevealLinux() })
+	return Catalog.Say("schemaMismatchRevealLinux", nil)
 }
 
 // SchemaMismatchRevealLinux says "Show Data Directory in File Manager"
@@ -6750,7 +6750,7 @@ func (msgs Messages) SchemaMismatchRevealLinux() string {
 //
 // Button label to quit Armari from the schema mismatch dialog.
 func SchemaMismatchQuit() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchQuit() })
+	return Catalog.Say("schemaMismatchQuit", nil)
 }
 
 // SchemaMismatchQuit says "Quit"
@@ -6767,7 +6767,7 @@ func (msgs Messages) SchemaMismatchQuit() string {
 // Dialog title shown when the library database does not match its device.db
 // binding.
 func LibraryMismatchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).LibraryMismatchTitle() })
+	return Catalog.Say("libraryMismatchTitle", nil)
 }
 
 // LibraryMismatchTitle says "Library Does Not Match Its Binding"
@@ -6785,7 +6785,7 @@ func (msgs Messages) LibraryMismatchTitle() string {
 // Dialog message shown when the library UUID in the database differs from
 // the one recorded in device.db.
 func LibraryMismatchMessage() string {
-	return i18n.Say(func(l string) string { return In(l).LibraryMismatchMessage() })
+	return Catalog.Say("libraryMismatchMessage", nil)
 }
 
 // LibraryMismatchMessage says "The library database does not belong to the library registered for it on this device (its library UUID differs from t…"
@@ -6802,7 +6802,7 @@ func (msgs Messages) LibraryMismatchMessage() string {
 //
 // ARIA group label for the 4 semantic highlight swatches in the PDF reader.
 func ReaderSemanticAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSemanticAria() })
+	return Catalog.Say("readerSemanticAria", nil)
 }
 
 // ReaderSemanticAria says "Semantic highlight color"
@@ -6818,7 +6818,7 @@ func (msgs Messages) ReaderSemanticAria() string {
 //
 // Label for key-claim semantic highlight color.
 func ReaderSemanticKey() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSemanticKey() })
+	return Catalog.Say("readerSemanticKey", nil)
 }
 
 // ReaderSemanticKey says "Key"
@@ -6834,7 +6834,7 @@ func (msgs Messages) ReaderSemanticKey() string {
 //
 // Label for method semantic highlight color.
 func ReaderSemanticMethod() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSemanticMethod() })
+	return Catalog.Say("readerSemanticMethod", nil)
 }
 
 // ReaderSemanticMethod says "Method"
@@ -6850,7 +6850,7 @@ func (msgs Messages) ReaderSemanticMethod() string {
 //
 // Label for question semantic highlight color.
 func ReaderSemanticQuestion() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSemanticQuestion() })
+	return Catalog.Say("readerSemanticQuestion", nil)
 }
 
 // ReaderSemanticQuestion says "Question"
@@ -6866,7 +6866,7 @@ func (msgs Messages) ReaderSemanticQuestion() string {
 //
 // Label for definition semantic highlight color.
 func ReaderSemanticDef() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderSemanticDef() })
+	return Catalog.Say("readerSemanticDef", nil)
 }
 
 // ReaderSemanticDef says "Definition"
@@ -6882,7 +6882,7 @@ func (msgs Messages) ReaderSemanticDef() string {
 //
 // ARIA label for paper white vs warm dark toggle button.
 func ReaderPaperSurfaceAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPaperSurfaceAria() })
+	return Catalog.Say("readerPaperSurfaceAria", nil)
 }
 
 // ReaderPaperSurfaceAria says "Paper color"
@@ -6898,7 +6898,7 @@ func (msgs Messages) ReaderPaperSurfaceAria() string {
 //
 // Short label when PDF page surface is white.
 func ReaderPaperWhite() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPaperWhite() })
+	return Catalog.Say("readerPaperWhite", nil)
 }
 
 // ReaderPaperWhite says "White paper"
@@ -6914,7 +6914,7 @@ func (msgs Messages) ReaderPaperWhite() string {
 //
 // Short label when PDF page surface is warm dark.
 func ReaderPaperDim() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPaperDim() })
+	return Catalog.Say("readerPaperDim", nil)
 }
 
 // ReaderPaperDim says "Warm dark"
@@ -6930,7 +6930,7 @@ func (msgs Messages) ReaderPaperDim() string {
 //
 // Tooltip for paper surface toggle when currently white.
 func ReaderPaperTooltipWhite() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPaperTooltipWhite() })
+	return Catalog.Say("readerPaperTooltipWhite", nil)
 }
 
 // ReaderPaperTooltipWhite says "Paper color: White paper"
@@ -6946,7 +6946,7 @@ func (msgs Messages) ReaderPaperTooltipWhite() string {
 //
 // Tooltip for paper surface toggle when currently warm dark.
 func ReaderPaperTooltipDim() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPaperTooltipDim() })
+	return Catalog.Say("readerPaperTooltipDim", nil)
 }
 
 // ReaderPaperTooltipDim says "Paper color: Warm dark"
@@ -6962,7 +6962,7 @@ func (msgs Messages) ReaderPaperTooltipDim() string {
 //
 // Prefix for system CJK fallback font warning banner.
 func ReaderFontWarningPrefix() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderFontWarningPrefix() })
+	return Catalog.Say("readerFontWarningPrefix", nil)
 }
 
 // ReaderFontWarningPrefix says "System fallback font incomplete:"
@@ -6978,7 +6978,7 @@ func (msgs Messages) ReaderFontWarningPrefix() string {
 //
 // Warning when no system CJK fallback fonts are detected.
 func ReaderFontWarningEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderFontWarningEmpty() })
+	return Catalog.Say("readerFontWarningEmpty", nil)
 }
 
 // ReaderFontWarningEmpty says "No system CJK fallback fonts detected; non-embedded Chinese/Japanese PDFs may miss glyphs."
@@ -6994,7 +6994,7 @@ func (msgs Messages) ReaderFontWarningEmpty() string {
 //
 // Warning listing missing CJK scripts for PDF fallback rendering.
 func ReaderFontWarningMissing(scripts string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderFontWarningMissing(scripts) })
+	return Catalog.Say("readerFontWarningMissing", map[string]any{"scripts": scripts})
 }
 
 // ReaderFontWarningMissing says "Missing fallback font coverage for {scripts}; non-embedded glyphs may appear blank."
@@ -7010,7 +7010,7 @@ func (msgs Messages) ReaderFontWarningMissing(scripts string) string {
 //
 // Cancel button label inside annotation editor popover.
 func ReaderCancel() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderCancel() })
+	return Catalog.Say("readerCancel", nil)
 }
 
 // ReaderCancel says "Cancel"
@@ -7026,7 +7026,7 @@ func (msgs Messages) ReaderCancel() string {
 //
 // Compact delete button label in paper notes list.
 func ReaderNotesDeleteShort() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesDeleteShort() })
+	return Catalog.Say("readerNotesDeleteShort", nil)
 }
 
 // ReaderNotesDeleteShort says "Delete"
@@ -7042,7 +7042,7 @@ func (msgs Messages) ReaderNotesDeleteShort() string {
 //
 // Retry button label when saving a paper note fails.
 func ReaderNotesRetry() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNotesRetry() })
+	return Catalog.Say("readerNotesRetry", nil)
 }
 
 // ReaderNotesRetry says "Retry"
@@ -7058,7 +7058,7 @@ func (msgs Messages) ReaderNotesRetry() string {
 //
 // ARIA region label for temporary locator jump highlight overlay.
 func ReaderLocatorHighlightAria() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderLocatorHighlightAria() })
+	return Catalog.Say("readerLocatorHighlightAria", nil)
 }
 
 // ReaderLocatorHighlightAria says "Locator highlight"
@@ -7074,7 +7074,7 @@ func (msgs Messages) ReaderLocatorHighlightAria() string {
 //
 // Status bar label shown before byte range counts arrive.
 func ReaderRangeReadyLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderRangeReadyLabel() })
+	return Catalog.Say("readerRangeReadyLabel", nil)
 }
 
 // ReaderRangeReadyLabel says "PDFium WASM byte-range streaming"
@@ -7090,7 +7090,7 @@ func (msgs Messages) ReaderRangeReadyLabel() string {
 //
 // Status bar label when no PDF tab is open.
 func ReaderNoTabsOpen() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNoTabsOpen() })
+	return Catalog.Say("readerNoTabsOpen", nil)
 }
 
 // ReaderNoTabsOpen says "No PDF tabs open"
@@ -7106,7 +7106,7 @@ func (msgs Messages) ReaderNoTabsOpen() string {
 //
 // Error banner shown when creating or saving an annotation fails.
 func ReaderAnnotationSaveFailed(msg string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationSaveFailed(msg) })
+	return Catalog.Say("readerAnnotationSaveFailed", map[string]any{"msg": msg})
 }
 
 // ReaderAnnotationSaveFailed says "Failed to save annotation: {msg}"
@@ -7123,7 +7123,7 @@ func (msgs Messages) ReaderAnnotationSaveFailed(msg string) string {
 // Reader banner shown when the PDF renderer worker kept crashing and the
 // automatic recovery budget is spent.
 func ReaderRendererCrashed() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderRendererCrashed() })
+	return Catalog.Say("readerRendererCrashed", nil)
 }
 
 // ReaderRendererCrashed says "The PDF renderer crashed repeatedly. Retry to reload the page."
@@ -7140,7 +7140,7 @@ func (msgs Messages) ReaderRendererCrashed() string {
 //
 // Error banner shown when rendering a PDF page fails in the reader.
 func ReaderPageRenderFailed(msg string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderPageRenderFailed(msg) })
+	return Catalog.Say("readerPageRenderFailed", map[string]any{"msg": msg})
 }
 
 // ReaderPageRenderFailed says "Failed to render PDF page: {msg}"
@@ -7156,7 +7156,7 @@ func (msgs Messages) ReaderPageRenderFailed(msg string) string {
 //
 // UI copy for workspaceLibrary.
 func WorkspaceLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceLibrary() })
+	return Catalog.Say("workspaceLibrary", nil)
 }
 
 // WorkspaceLibrary says "Library"
@@ -7172,7 +7172,7 @@ func (msgs Messages) WorkspaceLibrary() string {
 //
 // UI copy for workspaceSubscriptions.
 func WorkspaceSubscriptions() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceSubscriptions() })
+	return Catalog.Say("workspaceSubscriptions", nil)
 }
 
 // WorkspaceSubscriptions says "Subscriptions"
@@ -7188,7 +7188,7 @@ func (msgs Messages) WorkspaceSubscriptions() string {
 //
 // UI copy for workspaceGraph.
 func WorkspaceGraph() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceGraph() })
+	return Catalog.Say("workspaceGraph", nil)
 }
 
 // WorkspaceGraph says "Graph"
@@ -7204,7 +7204,7 @@ func (msgs Messages) WorkspaceGraph() string {
 //
 // UI copy for workspaceDiscover.
 func WorkspaceDiscover() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceDiscover() })
+	return Catalog.Say("workspaceDiscover", nil)
 }
 
 // WorkspaceDiscover says "Discover"
@@ -7220,7 +7220,7 @@ func (msgs Messages) WorkspaceDiscover() string {
 //
 // UI copy for navCollapseRail.
 func NavCollapseRail() string {
-	return i18n.Say(func(l string) string { return In(l).NavCollapseRail() })
+	return Catalog.Say("navCollapseRail", nil)
 }
 
 // NavCollapseRail says "Collapse sidebar"
@@ -7236,7 +7236,7 @@ func (msgs Messages) NavCollapseRail() string {
 //
 // UI copy for navExpandRail.
 func NavExpandRail() string {
-	return i18n.Say(func(l string) string { return In(l).NavExpandRail() })
+	return Catalog.Say("navExpandRail", nil)
 }
 
 // NavExpandRail says "Expand sidebar"
@@ -7252,7 +7252,7 @@ func (msgs Messages) NavExpandRail() string {
 //
 // UI copy for cmdTriggerPlaceholder.
 func CmdTriggerPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).CmdTriggerPlaceholder() })
+	return Catalog.Say("cmdTriggerPlaceholder", nil)
 }
 
 // CmdTriggerPlaceholder says "Search full text, semantic, or type a command…"
@@ -7268,7 +7268,7 @@ func (msgs Messages) CmdTriggerPlaceholder() string {
 //
 // UI copy for listViewComfortable.
 func ListViewComfortable() string {
-	return i18n.Say(func(l string) string { return In(l).ListViewComfortable() })
+	return Catalog.Say("listViewComfortable", nil)
 }
 
 // ListViewComfortable says "Standard List"
@@ -7284,7 +7284,7 @@ func (msgs Messages) ListViewComfortable() string {
 //
 // UI copy for listViewCompactTable.
 func ListViewCompactTable() string {
-	return i18n.Say(func(l string) string { return In(l).ListViewCompactTable() })
+	return Catalog.Say("listViewCompactTable", nil)
 }
 
 // ListViewCompactTable says "Compact Table"
@@ -7300,7 +7300,7 @@ func (msgs Messages) ListViewCompactTable() string {
 //
 // UI copy for tableColAddedAt.
 func TableColAddedAt() string {
-	return i18n.Say(func(l string) string { return In(l).TableColAddedAt() })
+	return Catalog.Say("tableColAddedAt", nil)
 }
 
 // TableColAddedAt says "Added"
@@ -7316,7 +7316,7 @@ func (msgs Messages) TableColAddedAt() string {
 //
 // UI copy for sortLabel.
 func SortLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SortLabel() })
+	return Catalog.Say("sortLabel", nil)
 }
 
 // SortLabel says "Sort:"
@@ -7332,7 +7332,7 @@ func (msgs Messages) SortLabel() string {
 //
 // UI copy for sortAddedDesc.
 func SortAddedDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SortAddedDesc() })
+	return Catalog.Say("sortAddedDesc", nil)
 }
 
 // SortAddedDesc says "Recently added"
@@ -7348,7 +7348,7 @@ func (msgs Messages) SortAddedDesc() string {
 //
 // UI copy for sortAddedAsc.
 func SortAddedAsc() string {
-	return i18n.Say(func(l string) string { return In(l).SortAddedAsc() })
+	return Catalog.Say("sortAddedAsc", nil)
 }
 
 // SortAddedAsc says "Oldest added"
@@ -7364,7 +7364,7 @@ func (msgs Messages) SortAddedAsc() string {
 //
 // UI copy for sortUpdatedDesc.
 func SortUpdatedDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SortUpdatedDesc() })
+	return Catalog.Say("sortUpdatedDesc", nil)
 }
 
 // SortUpdatedDesc says "Recently updated"
@@ -7380,7 +7380,7 @@ func (msgs Messages) SortUpdatedDesc() string {
 //
 // UI copy for sortYearDesc.
 func SortYearDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SortYearDesc() })
+	return Catalog.Say("sortYearDesc", nil)
 }
 
 // SortYearDesc says "Year ↓"
@@ -7396,7 +7396,7 @@ func (msgs Messages) SortYearDesc() string {
 //
 // UI copy for sortYearAsc.
 func SortYearAsc() string {
-	return i18n.Say(func(l string) string { return In(l).SortYearAsc() })
+	return Catalog.Say("sortYearAsc", nil)
 }
 
 // SortYearAsc says "Year ↑"
@@ -7412,7 +7412,7 @@ func (msgs Messages) SortYearAsc() string {
 //
 // UI copy for sortTitleAsc.
 func SortTitleAsc() string {
-	return i18n.Say(func(l string) string { return In(l).SortTitleAsc() })
+	return Catalog.Say("sortTitleAsc", nil)
 }
 
 // SortTitleAsc says "Title A→Z"
@@ -7428,7 +7428,7 @@ func (msgs Messages) SortTitleAsc() string {
 //
 // UI copy for sortTitleDesc.
 func SortTitleDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SortTitleDesc() })
+	return Catalog.Say("sortTitleDesc", nil)
 }
 
 // SortTitleDesc says "Title Z→A"
@@ -7444,7 +7444,7 @@ func (msgs Messages) SortTitleDesc() string {
 //
 // UI copy for sortRatingDesc.
 func SortRatingDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SortRatingDesc() })
+	return Catalog.Say("sortRatingDesc", nil)
 }
 
 // SortRatingDesc says "Highest rated"
@@ -7460,7 +7460,7 @@ func (msgs Messages) SortRatingDesc() string {
 //
 // UI copy for unreadInlineCount.
 func UnreadInlineCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).UnreadInlineCount(n) })
+	return Catalog.Say("unreadInlineCount", map[string]any{"n": n})
 }
 
 // UnreadInlineCount says "{n, plural, one {# unread} other {# unread}}"
@@ -7476,7 +7476,7 @@ func (msgs Messages) UnreadInlineCount(n int) string {
 //
 // UI copy for listUnreadDotAria.
 func ListUnreadDotAria() string {
-	return i18n.Say(func(l string) string { return In(l).ListUnreadDotAria() })
+	return Catalog.Say("listUnreadDotAria", nil)
 }
 
 // ListUnreadDotAria says "Unread"
@@ -7492,7 +7492,7 @@ func (msgs Messages) ListUnreadDotAria() string {
 //
 // UI copy for paperStatusOk.
 func PaperStatusOk() string {
-	return i18n.Say(func(l string) string { return In(l).PaperStatusOk() })
+	return Catalog.Say("paperStatusOk", nil)
 }
 
 // PaperStatusOk says "Ready"
@@ -7508,7 +7508,7 @@ func (msgs Messages) PaperStatusOk() string {
 //
 // UI copy for paperStatusNeedsReview.
 func PaperStatusNeedsReview() string {
-	return i18n.Say(func(l string) string { return In(l).PaperStatusNeedsReview() })
+	return Catalog.Say("paperStatusNeedsReview", nil)
 }
 
 // PaperStatusNeedsReview says "Needs Review"
@@ -7524,7 +7524,7 @@ func (msgs Messages) PaperStatusNeedsReview() string {
 //
 // UI copy for paperStatusDraft.
 func PaperStatusDraft() string {
-	return i18n.Say(func(l string) string { return In(l).PaperStatusDraft() })
+	return Catalog.Say("paperStatusDraft", nil)
 }
 
 // PaperStatusDraft says "Draft"
@@ -7540,7 +7540,7 @@ func (msgs Messages) PaperStatusDraft() string {
 //
 // UI copy for serviceStateReady.
 func ServiceStateReady() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceStateReady() })
+	return Catalog.Say("serviceStateReady", nil)
 }
 
 // ServiceStateReady says "Ready"
@@ -7556,7 +7556,7 @@ func (msgs Messages) ServiceStateReady() string {
 //
 // UI copy for serviceStateOffline.
 func ServiceStateOffline() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceStateOffline() })
+	return Catalog.Say("serviceStateOffline", nil)
 }
 
 // ServiceStateOffline says "Offline"
@@ -7572,7 +7572,7 @@ func (msgs Messages) ServiceStateOffline() string {
 //
 // UI copy for serviceLoopbackLabel.
 func ServiceLoopbackLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceLoopbackLabel() })
+	return Catalog.Say("serviceLoopbackLabel", nil)
 }
 
 // ServiceLoopbackLabel says "Local loopback"
@@ -7588,7 +7588,7 @@ func (msgs Messages) ServiceLoopbackLabel() string {
 //
 // UI copy for outboundModeUnknown.
 func OutboundModeUnknown() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundModeUnknown() })
+	return Catalog.Say("outboundModeUnknown", nil)
 }
 
 // OutboundModeUnknown says "Unknown"
@@ -7604,7 +7604,7 @@ func (msgs Messages) OutboundModeUnknown() string {
 //
 // UI copy for mcpStatusConnected.
 func McpStatusConnected(count int) string {
-	return i18n.Say(func(l string) string { return In(l).McpStatusConnected(count) })
+	return Catalog.Say("mcpStatusConnected", map[string]any{"count": count})
 }
 
 // McpStatusConnected says "{count, plural, one {MCP · # configuration} other {MCP · # configurations}}"
@@ -7620,7 +7620,7 @@ func (msgs Messages) McpStatusConnected(count int) string {
 //
 // UI copy for privacySummaryBar.
 func PrivacySummaryBar(outbound string, publish string) string {
-	return i18n.Say(func(l string) string { return In(l).PrivacySummaryBar(outbound, publish) })
+	return Catalog.Say("privacySummaryBar", map[string]any{"outbound": outbound, "publish": publish})
 }
 
 // PrivacySummaryBar says "Outbound: {outbound} · Publish: {publish}"
@@ -7636,7 +7636,7 @@ func (msgs Messages) PrivacySummaryBar(outbound string, publish string) string {
 //
 // UI copy for publishOff.
 func PublishOff() string {
-	return i18n.Say(func(l string) string { return In(l).PublishOff() })
+	return Catalog.Say("publishOff", nil)
 }
 
 // PublishOff says "Off"
@@ -7652,7 +7652,7 @@ func (msgs Messages) PublishOff() string {
 //
 // UI copy for publishLocalHttp.
 func PublishLocalHttp() string {
-	return i18n.Say(func(l string) string { return In(l).PublishLocalHttp() })
+	return Catalog.Say("publishLocalHttp", nil)
 }
 
 // PublishLocalHttp says "Local HTTP"
@@ -7668,7 +7668,7 @@ func (msgs Messages) PublishLocalHttp() string {
 //
 // UI copy for outboundOffline.
 func OutboundOffline() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundOffline() })
+	return Catalog.Say("outboundOffline", nil)
 }
 
 // OutboundOffline says "Offline"
@@ -7684,7 +7684,7 @@ func (msgs Messages) OutboundOffline() string {
 //
 // UI copy for outboundNoUpstream.
 func OutboundNoUpstream() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundNoUpstream() })
+	return Catalog.Say("outboundNoUpstream", nil)
 }
 
 // OutboundNoUpstream says "No upstream"
@@ -7700,7 +7700,7 @@ func (msgs Messages) OutboundNoUpstream() string {
 //
 // UI copy for outboundIdentifiers.
 func OutboundIdentifiers() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundIdentifiers() })
+	return Catalog.Say("outboundIdentifiers", nil)
 }
 
 // OutboundIdentifiers says "Identifiers only"
@@ -7716,7 +7716,7 @@ func (msgs Messages) OutboundIdentifiers() string {
 //
 // UI copy for outboundIdentifiersAndTitle.
 func OutboundIdentifiersAndTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundIdentifiersAndTitle() })
+	return Catalog.Say("outboundIdentifiersAndTitle", nil)
 }
 
 // OutboundIdentifiersAndTitle says "Identifiers & title"
@@ -7732,7 +7732,7 @@ func (msgs Messages) OutboundIdentifiersAndTitle() string {
 //
 // UI copy for copyForAgent.
 func CopyForAgent() string {
-	return i18n.Say(func(l string) string { return In(l).CopyForAgent() })
+	return Catalog.Say("copyForAgent", nil)
 }
 
 // CopyForAgent says "For Agent"
@@ -7748,7 +7748,7 @@ func (msgs Messages) CopyForAgent() string {
 //
 // UI copy for copyBibtex.
 func CopyBibtex() string {
-	return i18n.Say(func(l string) string { return In(l).CopyBibtex() })
+	return Catalog.Say("copyBibtex", nil)
 }
 
 // CopyBibtex says "BibTeX"
@@ -7764,7 +7764,7 @@ func (msgs Messages) CopyBibtex() string {
 //
 // UI copy for openReaderJump.
 func OpenReaderJump(page int) string {
-	return i18n.Say(func(l string) string { return In(l).OpenReaderJump(page) })
+	return Catalog.Say("openReaderJump", map[string]any{"page": page})
 }
 
 // OpenReaderJump says "Jump to p.{page}"
@@ -7780,7 +7780,7 @@ func (msgs Messages) OpenReaderJump(page int) string {
 //
 // UI copy for agentBoxLibraryLabel.
 func AgentBoxLibraryLabel() string {
-	return i18n.Say(func(l string) string { return In(l).AgentBoxLibraryLabel() })
+	return Catalog.Say("agentBoxLibraryLabel", nil)
 }
 
 // AgentBoxLibraryLabel says "Copy citation key, abstract & card for Agent"
@@ -7796,7 +7796,7 @@ func (msgs Messages) AgentBoxLibraryLabel() string {
 //
 // UI copy for agentBoxHitLabel.
 func AgentBoxHitLabel() string {
-	return i18n.Say(func(l string) string { return In(l).AgentBoxHitLabel() })
+	return Catalog.Say("agentBoxHitLabel", nil)
 }
 
 // AgentBoxHitLabel says "Copy this matched passage & citation anchor for Agent"
@@ -7812,7 +7812,7 @@ func (msgs Messages) AgentBoxHitLabel() string {
 //
 // UI copy for copyBtn.
 func CopyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CopyBtn() })
+	return Catalog.Say("copyBtn", nil)
 }
 
 // CopyBtn says "Copy"
@@ -7828,7 +7828,7 @@ func (msgs Messages) CopyBtn() string {
 //
 // UI copy for privateAgentBlocked.
 func PrivateAgentBlocked() string {
-	return i18n.Say(func(l string) string { return In(l).PrivateAgentBlocked() })
+	return Catalog.Say("privateAgentBlocked", nil)
 }
 
 // PrivateAgentBlocked says "Private papers cannot be exported to external agents"
@@ -7844,7 +7844,7 @@ func (msgs Messages) PrivateAgentBlocked() string {
 //
 // UI copy for abstractHeading.
 func AbstractHeading() string {
-	return i18n.Say(func(l string) string { return In(l).AbstractHeading() })
+	return Catalog.Say("abstractHeading", nil)
 }
 
 // AbstractHeading says "Abstract"
@@ -7860,7 +7860,7 @@ func (msgs Messages) AbstractHeading() string {
 //
 // UI copy for matchedHitLabel.
 func MatchedHitLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MatchedHitLabel() })
+	return Catalog.Say("matchedHitLabel", nil)
 }
 
 // MatchedHitLabel says "Match"
@@ -7876,7 +7876,7 @@ func (msgs Messages) MatchedHitLabel() string {
 //
 // UI copy for passageLabel.
 func PassageLabel() string {
-	return i18n.Say(func(l string) string { return In(l).PassageLabel() })
+	return Catalog.Say("passageLabel", nil)
 }
 
 // PassageLabel says "Passage"
@@ -7892,7 +7892,7 @@ func (msgs Messages) PassageLabel() string {
 //
 // UI copy for matchScoreLabel.
 func MatchScoreLabel(score string) string {
-	return i18n.Say(func(l string) string { return In(l).MatchScoreLabel(score) })
+	return Catalog.Say("matchScoreLabel", map[string]any{"score": score})
 }
 
 // MatchScoreLabel says "Relevance {score}"
@@ -7908,7 +7908,7 @@ func (msgs Messages) MatchScoreLabel(score string) string {
 //
 // UI copy for linkedPill.
 func LinkedPill() string {
-	return i18n.Say(func(l string) string { return In(l).LinkedPill() })
+	return Catalog.Say("linkedPill", nil)
 }
 
 // LinkedPill says "Linked"
@@ -7924,7 +7924,7 @@ func (msgs Messages) LinkedPill() string {
 //
 // UI copy for privateBadge.
 func PrivateBadge() string {
-	return i18n.Say(func(l string) string { return In(l).PrivateBadge() })
+	return Catalog.Say("privateBadge", nil)
 }
 
 // PrivateBadge says "Private"
@@ -7940,7 +7940,7 @@ func (msgs Messages) PrivateBadge() string {
 //
 // Retraction and correction notice copy (retractionBadgeRetracted).
 func RetractionBadgeRetracted() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBadgeRetracted() })
+	return Catalog.Say("retractionBadgeRetracted", nil)
 }
 
 // RetractionBadgeRetracted says "Retracted"
@@ -7956,7 +7956,7 @@ func (msgs Messages) RetractionBadgeRetracted() string {
 //
 // Retraction and correction notice copy (retractionBadgeConcern).
 func RetractionBadgeConcern() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBadgeConcern() })
+	return Catalog.Say("retractionBadgeConcern", nil)
 }
 
 // RetractionBadgeConcern says "Concern"
@@ -7972,7 +7972,7 @@ func (msgs Messages) RetractionBadgeConcern() string {
 //
 // Retraction and correction notice copy (retractionBadgeCorrected).
 func RetractionBadgeCorrected() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBadgeCorrected() })
+	return Catalog.Say("retractionBadgeCorrected", nil)
 }
 
 // RetractionBadgeCorrected says "Corrected"
@@ -7988,7 +7988,7 @@ func (msgs Messages) RetractionBadgeCorrected() string {
 //
 // Retraction and correction notice copy (retractionBannerRetracted).
 func RetractionBannerRetracted() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBannerRetracted() })
+	return Catalog.Say("retractionBannerRetracted", nil)
 }
 
 // RetractionBannerRetracted says "This paper has been retracted."
@@ -8004,7 +8004,7 @@ func (msgs Messages) RetractionBannerRetracted() string {
 //
 // Retraction and correction notice copy (retractionBannerConcern).
 func RetractionBannerConcern() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBannerConcern() })
+	return Catalog.Say("retractionBannerConcern", nil)
 }
 
 // RetractionBannerConcern says "An expression of concern has been published for this paper."
@@ -8020,7 +8020,7 @@ func (msgs Messages) RetractionBannerConcern() string {
 //
 // Retraction and correction notice copy (retractionBannerCorrected).
 func RetractionBannerCorrected() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionBannerCorrected() })
+	return Catalog.Say("retractionBannerCorrected", nil)
 }
 
 // RetractionBannerCorrected says "A correction has been published for this paper."
@@ -8036,7 +8036,7 @@ func (msgs Messages) RetractionBannerCorrected() string {
 //
 // Retraction and correction notice copy (retractionNoticeLink).
 func RetractionNoticeLink() string {
-	return i18n.Say(func(l string) string { return In(l).RetractionNoticeLink() })
+	return Catalog.Say("retractionNoticeLink", nil)
 }
 
 // RetractionNoticeLink says "View notice"
@@ -8052,7 +8052,7 @@ func (msgs Messages) RetractionNoticeLink() string {
 //
 // UI copy for regenCiteKeyBtn.
 func RegenCiteKeyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RegenCiteKeyBtn() })
+	return Catalog.Say("regenCiteKeyBtn", nil)
 }
 
 // RegenCiteKeyBtn says "Regenerate Key"
@@ -8068,7 +8068,7 @@ func (msgs Messages) RegenCiteKeyBtn() string {
 //
 // UI copy for revisionLabel.
 func RevisionLabel(rev int) string {
-	return i18n.Say(func(l string) string { return In(l).RevisionLabel(rev) })
+	return Catalog.Say("revisionLabel", map[string]any{"rev": rev})
 }
 
 // RevisionLabel says "Revision {rev}"
@@ -8085,7 +8085,7 @@ func (msgs Messages) RevisionLabel(rev int) string {
 // Screen-reader-only suffix naming which note an Edit or Delete button acts
 // on.
 func NoteOrdinalLabel(n int) string {
-	return i18n.Say(func(l string) string { return In(l).NoteOrdinalLabel(n) })
+	return Catalog.Say("noteOrdinalLabel", map[string]any{"n": n})
 }
 
 // NoteOrdinalLabel says "Note {n}"
@@ -8102,7 +8102,7 @@ func (msgs Messages) NoteOrdinalLabel(n int) string {
 //
 // UI copy for headlessWebBadge.
 func HeadlessWebBadge() string {
-	return i18n.Say(func(l string) string { return In(l).HeadlessWebBadge() })
+	return Catalog.Say("headlessWebBadge", nil)
 }
 
 // HeadlessWebBadge says "Web"
@@ -8118,7 +8118,7 @@ func (msgs Messages) HeadlessWebBadge() string {
 //
 // UI copy for headlessWebSummary.
 func HeadlessWebSummary() string {
-	return i18n.Say(func(l string) string { return In(l).HeadlessWebSummary() })
+	return Catalog.Say("headlessWebSummary", nil)
 }
 
 // HeadlessWebSummary says "Web mode · local paths and private papers hidden"
@@ -8134,7 +8134,7 @@ func (msgs Messages) HeadlessWebSummary() string {
 //
 // UI copy for desktopSummary.
 func DesktopSummary() string {
-	return i18n.Say(func(l string) string { return In(l).DesktopSummary() })
+	return Catalog.Say("desktopSummary", nil)
 }
 
 // DesktopSummary says "Desktop · shows local path & SHA-256"
@@ -8150,7 +8150,7 @@ func (msgs Messages) DesktopSummary() string {
 //
 // UI copy for controlledAttachment.
 func ControlledAttachment() string {
-	return i18n.Say(func(l string) string { return In(l).ControlledAttachment() })
+	return Catalog.Say("controlledAttachment", nil)
 }
 
 // ControlledAttachment says "Attachment"
@@ -8166,7 +8166,7 @@ func (msgs Messages) ControlledAttachment() string {
 //
 // UI copy for localPath.
 func LocalPath() string {
-	return i18n.Say(func(l string) string { return In(l).LocalPath() })
+	return Catalog.Say("localPath", nil)
 }
 
 // LocalPath says "Local Path"
@@ -8182,7 +8182,7 @@ func (msgs Messages) LocalPath() string {
 //
 // UI copy for emptyLibraryTitle.
 func EmptyLibraryTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyLibraryTitle() })
+	return Catalog.Say("emptyLibraryTitle", nil)
 }
 
 // EmptyLibraryTitle says "This library has no papers yet"
@@ -8198,7 +8198,7 @@ func (msgs Messages) EmptyLibraryTitle() string {
 //
 // UI copy for emptyLibraryDesc.
 func EmptyLibraryDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyLibraryDesc() })
+	return Catalog.Say("emptyLibraryDesc", nil)
 }
 
 // EmptyLibraryDesc says "Drag PDF files or folders into the window, or import BibTeX / RIS. New libraries stay offline by default, and externa…"
@@ -8214,7 +8214,7 @@ func (msgs Messages) EmptyLibraryDesc() string {
 //
 // UI copy for emptyLibraryShortcuts.
 func EmptyLibraryShortcuts(importKey string, paletteKey string) string {
-	return i18n.Say(func(l string) string { return In(l).EmptyLibraryShortcuts(importKey, paletteKey) })
+	return Catalog.Say("emptyLibraryShortcuts", map[string]any{"importKey": importKey, "paletteKey": paletteKey})
 }
 
 // EmptyLibraryShortcuts says "{importKey} to import · {paletteKey} command palette"
@@ -8230,7 +8230,7 @@ func (msgs Messages) EmptyLibraryShortcuts(importKey string, paletteKey string) 
 //
 // UI copy for importBibtexDoiBtn.
 func ImportBibtexDoiBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ImportBibtexDoiBtn() })
+	return Catalog.Say("importBibtexDoiBtn", nil)
 }
 
 // ImportBibtexDoiBtn says "Import BibTeX / DOI"
@@ -8246,7 +8246,7 @@ func (msgs Messages) ImportBibtexDoiBtn() string {
 //
 // UI copy for emptySearchTitle.
 func EmptySearchTitle(query string) string {
-	return i18n.Say(func(l string) string { return In(l).EmptySearchTitle(query) })
+	return Catalog.Say("emptySearchTitle", map[string]any{"query": query})
 }
 
 // EmptySearchTitle says "No papers or passages matched \"{query}\""
@@ -8262,7 +8262,7 @@ func (msgs Messages) EmptySearchTitle(query string) string {
 //
 // UI copy for emptySearchDesc.
 func EmptySearchDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptySearchDesc() })
+	return Catalog.Say("emptySearchDesc", nil)
 }
 
 // EmptySearchDesc says "Try a broader keyword or clear active filters to search your entire library."
@@ -8278,7 +8278,7 @@ func (msgs Messages) EmptySearchDesc() string {
 //
 // UI copy for emptySearchReset.
 func EmptySearchReset(total int) string {
-	return i18n.Say(func(l string) string { return In(l).EmptySearchReset(total) })
+	return Catalog.Say("emptySearchReset", map[string]any{"total": total})
 }
 
 // EmptySearchReset says "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}"
@@ -8295,7 +8295,7 @@ func (msgs Messages) EmptySearchReset(total int) string {
 // Button offered when a plain multi-word search found nothing: rerun it so
 // any one of the words may match.
 func SearchMatchAnyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SearchMatchAnyBtn() })
+	return Catalog.Say("searchMatchAnyBtn", nil)
 }
 
 // SearchMatchAnyBtn says "Match any word"
@@ -8312,7 +8312,7 @@ func (msgs Messages) SearchMatchAnyBtn() string {
 //
 // Which query words a result matched after the match-any rerun.
 func SearchMatchedTerms(terms string) string {
-	return i18n.Say(func(l string) string { return In(l).SearchMatchedTerms(terms) })
+	return Catalog.Say("searchMatchedTerms", map[string]any{"terms": terms})
 }
 
 // SearchMatchedTerms says "Matched: {terms}"
@@ -8328,7 +8328,7 @@ func (msgs Messages) SearchMatchedTerms(terms string) string {
 //
 // UI copy for missingAttachmentTitle.
 func MissingAttachmentTitle() string {
-	return i18n.Say(func(l string) string { return In(l).MissingAttachmentTitle() })
+	return Catalog.Say("missingAttachmentTitle", nil)
 }
 
 // MissingAttachmentTitle says "Linked PDF missing"
@@ -8344,7 +8344,7 @@ func (msgs Messages) MissingAttachmentTitle() string {
 //
 // UI copy for missingAttachmentDesc.
 func MissingAttachmentDesc() string {
-	return i18n.Say(func(l string) string { return In(l).MissingAttachmentDesc() })
+	return Catalog.Say("missingAttachmentDesc", nil)
 }
 
 // MissingAttachmentDesc says "The source path moved or is unreadable; relink and verify SHA-256 before opening the reader."
@@ -8360,7 +8360,7 @@ func (msgs Messages) MissingAttachmentDesc() string {
 //
 // UI copy for schemaMismatchDesc.
 func SchemaMismatchDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SchemaMismatchDesc() })
+	return Catalog.Say("schemaMismatchDesc", nil)
 }
 
 // SchemaMismatchDesc says "Automatic migrations are disabled. Armari has left your data directory untouched; export notes first and switch to a …"
@@ -8376,7 +8376,7 @@ func (msgs Messages) SchemaMismatchDesc() string {
 //
 // UI copy for daemonUnavailableTitle.
 func DaemonUnavailableTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DaemonUnavailableTitle() })
+	return Catalog.Say("daemonUnavailableTitle", nil)
 }
 
 // DaemonUnavailableTitle says "Background service unavailable"
@@ -8392,7 +8392,7 @@ func (msgs Messages) DaemonUnavailableTitle() string {
 //
 // UI copy for retryBtn.
 func RetryBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RetryBtn() })
+	return Catalog.Say("retryBtn", nil)
 }
 
 // RetryBtn says "Retry"
@@ -8408,7 +8408,7 @@ func (msgs Messages) RetryBtn() string {
 //
 // UI copy for backendLoading.
 func BackendLoading() string {
-	return i18n.Say(func(l string) string { return In(l).BackendLoading() })
+	return Catalog.Say("backendLoading", nil)
 }
 
 // BackendLoading says "Loading…"
@@ -8424,7 +8424,7 @@ func (msgs Messages) BackendLoading() string {
 //
 // UI copy for dismissBtn.
 func DismissBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DismissBtn() })
+	return Catalog.Say("dismissBtn", nil)
 }
 
 // DismissBtn says "Dismiss"
@@ -8440,7 +8440,7 @@ func (msgs Messages) DismissBtn() string {
 //
 // UI copy for settingsUnavailableError.
 func SettingsUnavailableError() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsUnavailableError() })
+	return Catalog.Say("settingsUnavailableError", nil)
 }
 
 // SettingsUnavailableError says "Settings service is unavailable"
@@ -8456,7 +8456,7 @@ func (msgs Messages) SettingsUnavailableError() string {
 //
 // UI copy for settingsRevisionRequiredError.
 func SettingsRevisionRequiredError() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRevisionRequiredError() })
+	return Catalog.Say("settingsRevisionRequiredError", nil)
 }
 
 // SettingsRevisionRequiredError says "Cannot save settings before configuration revision finishes loading"
@@ -8472,7 +8472,7 @@ func (msgs Messages) SettingsRevisionRequiredError() string {
 //
 // UI copy for cmdkTitle.
 func CmdkTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkTitle() })
+	return Catalog.Say("cmdkTitle", nil)
 }
 
 // CmdkTitle says "Command & Search Palette"
@@ -8488,7 +8488,7 @@ func (msgs Messages) CmdkTitle() string {
 //
 // UI copy for cmdkPassageGroup.
 func CmdkPassageGroup() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkPassageGroup() })
+	return Catalog.Say("cmdkPassageGroup", nil)
 }
 
 // CmdkPassageGroup says "Matched Passages"
@@ -8504,7 +8504,7 @@ func (msgs Messages) CmdkPassageGroup() string {
 //
 // UI copy for cmdkPaperGroup.
 func CmdkPaperGroup() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkPaperGroup() })
+	return Catalog.Say("cmdkPaperGroup", nil)
 }
 
 // CmdkPaperGroup says "Jump to Paper"
@@ -8520,7 +8520,7 @@ func (msgs Messages) CmdkPaperGroup() string {
 //
 // UI copy for cmdkActionsGroup.
 func CmdkActionsGroup() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionsGroup() })
+	return Catalog.Say("cmdkActionsGroup", nil)
 }
 
 // CmdkActionsGroup says "Quick Actions"
@@ -8536,7 +8536,7 @@ func (msgs Messages) CmdkActionsGroup() string {
 //
 // UI copy for cmdkFooterSelect.
 func CmdkFooterSelect() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkFooterSelect() })
+	return Catalog.Say("cmdkFooterSelect", nil)
 }
 
 // CmdkFooterSelect says "↑↓ Select"
@@ -8552,7 +8552,7 @@ func (msgs Messages) CmdkFooterSelect() string {
 //
 // UI copy for cmdkFooterOpen.
 func CmdkFooterOpen() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkFooterOpen() })
+	return Catalog.Say("cmdkFooterOpen", nil)
 }
 
 // CmdkFooterOpen says "↵ Open"
@@ -8568,7 +8568,7 @@ func (msgs Messages) CmdkFooterOpen() string {
 //
 // UI copy for cmdkFooterCommandsOnly.
 func CmdkFooterCommandsOnly() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkFooterCommandsOnly() })
+	return Catalog.Say("cmdkFooterCommandsOnly", nil)
 }
 
 // CmdkFooterCommandsOnly says "> Commands only"
@@ -8584,7 +8584,7 @@ func (msgs Messages) CmdkFooterCommandsOnly() string {
 //
 // UI copy for cmdkFooterClose.
 func CmdkFooterClose() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkFooterClose() })
+	return Catalog.Say("cmdkFooterClose", nil)
 }
 
 // CmdkFooterClose says "Esc Close"
@@ -8600,7 +8600,7 @@ func (msgs Messages) CmdkFooterClose() string {
 //
 // UI copy for cmdkNoMatches.
 func CmdkNoMatches() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkNoMatches() })
+	return Catalog.Say("cmdkNoMatches", nil)
 }
 
 // CmdkNoMatches says "No matching passages, papers, or commands"
@@ -8616,7 +8616,7 @@ func (msgs Messages) CmdkNoMatches() string {
 //
 // UI copy for cmdkActionCopyAgent.
 func CmdkActionCopyAgent(title string) string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionCopyAgent(title) })
+	return Catalog.Say("cmdkActionCopyAgent", map[string]any{"title": title})
 }
 
 // CmdkActionCopyAgent says "Copy for Agent: {title}"
@@ -8632,7 +8632,7 @@ func (msgs Messages) CmdkActionCopyAgent(title string) string {
 //
 // UI copy for cmdkActionCopyAgentDefault.
 func CmdkActionCopyAgentDefault() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionCopyAgentDefault() })
+	return Catalog.Say("cmdkActionCopyAgentDefault", nil)
 }
 
 // CmdkActionCopyAgentDefault says "Copy selected paper context for Agent"
@@ -8648,7 +8648,7 @@ func (msgs Messages) CmdkActionCopyAgentDefault() string {
 //
 // UI copy for cmdkActionCopyAgentSub.
 func CmdkActionCopyAgentSub() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionCopyAgentSub() })
+	return Catalog.Say("cmdkActionCopyAgentSub", nil)
 }
 
 // CmdkActionCopyAgentSub says "Markdown with citation key, summary, and coordinates (private items excluded)"
@@ -8664,7 +8664,7 @@ func (msgs Messages) CmdkActionCopyAgentSub() string {
 //
 // UI copy for cmdkActionMcpInfo.
 func CmdkActionMcpInfo() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionMcpInfo() })
+	return Catalog.Say("cmdkActionMcpInfo", nil)
 }
 
 // CmdkActionMcpInfo says "Inspect MCP connection & privacy settings"
@@ -8680,7 +8680,7 @@ func (msgs Messages) CmdkActionMcpInfo() string {
 //
 // UI copy for cmdkActionMcpInfoSub.
 func CmdkActionMcpInfoSub() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionMcpInfoSub() })
+	return Catalog.Say("cmdkActionMcpInfoSub", nil)
 }
 
 // CmdkActionMcpInfoSub says "Review local MCP clients, transport options, and outbound rules"
@@ -8696,7 +8696,7 @@ func (msgs Messages) CmdkActionMcpInfoSub() string {
 //
 // UI copy for cmdkActionQuickCite.
 func CmdkActionQuickCite() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionQuickCite() })
+	return Catalog.Say("cmdkActionQuickCite", nil)
 }
 
 // CmdkActionQuickCite says "Copy BibTeX for current paper"
@@ -8712,7 +8712,7 @@ func (msgs Messages) CmdkActionQuickCite() string {
 //
 // UI copy for cmdkActionImport.
 func CmdkActionImport() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionImport() })
+	return Catalog.Say("cmdkActionImport", nil)
 }
 
 // CmdkActionImport says "Import PDFs, DOIs, arXiv links, or BibTeX"
@@ -8728,7 +8728,7 @@ func (msgs Messages) CmdkActionImport() string {
 //
 // UI copy for cmdkActionThemeCycle.
 func CmdkActionThemeCycle() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionThemeCycle() })
+	return Catalog.Say("cmdkActionThemeCycle", nil)
 }
 
 // CmdkActionThemeCycle says "Cycle Light / Dark / System appearance"
@@ -8744,7 +8744,7 @@ func (msgs Messages) CmdkActionThemeCycle() string {
 //
 // UI copy for cmdkActionNextPaper.
 func CmdkActionNextPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionNextPaper() })
+	return Catalog.Say("cmdkActionNextPaper", nil)
 }
 
 // CmdkActionNextPaper says "Next paper"
@@ -8760,7 +8760,7 @@ func (msgs Messages) CmdkActionNextPaper() string {
 //
 // UI copy for cmdkActionPrevPaper.
 func CmdkActionPrevPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionPrevPaper() })
+	return Catalog.Say("cmdkActionPrevPaper", nil)
 }
 
 // CmdkActionPrevPaper says "Previous paper"
@@ -8776,7 +8776,7 @@ func (msgs Messages) CmdkActionPrevPaper() string {
 //
 // UI copy for cmdkActionOpenReader.
 func CmdkActionOpenReader() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionOpenReader() })
+	return Catalog.Say("cmdkActionOpenReader", nil)
 }
 
 // CmdkActionOpenReader says "Open selected paper in Reader"
@@ -8792,7 +8792,7 @@ func (msgs Messages) CmdkActionOpenReader() string {
 //
 // Shortcut label for extending multi-selection downward.
 func CmdkActionExtendNextPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendNextPaper() })
+	return Catalog.Say("cmdkActionExtendNextPaper", nil)
 }
 
 // CmdkActionExtendNextPaper says "Extend selection to next paper"
@@ -8808,7 +8808,7 @@ func (msgs Messages) CmdkActionExtendNextPaper() string {
 //
 // Shortcut label for extending multi-selection upward.
 func CmdkActionExtendPrevPaper() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionExtendPrevPaper() })
+	return Catalog.Say("cmdkActionExtendPrevPaper", nil)
 }
 
 // CmdkActionExtendPrevPaper says "Extend selection to previous paper"
@@ -8824,7 +8824,7 @@ func (msgs Messages) CmdkActionExtendPrevPaper() string {
 //
 // Action label for selecting all loaded papers in library.
 func CmdkActionSelectAllPapers() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionSelectAllPapers() })
+	return Catalog.Say("cmdkActionSelectAllPapers", nil)
 }
 
 // CmdkActionSelectAllPapers says "Select all visible papers"
@@ -8840,7 +8840,7 @@ func (msgs Messages) CmdkActionSelectAllPapers() string {
 //
 // Action label for toggling flagged status on selection.
 func CmdkActionToggleFlag() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionToggleFlag() })
+	return Catalog.Say("cmdkActionToggleFlag", nil)
 }
 
 // CmdkActionToggleFlag says "Toggle flag on selected papers"
@@ -8856,7 +8856,7 @@ func (msgs Messages) CmdkActionToggleFlag() string {
 //
 // Action label for opening metadata editor on selected paper.
 func CmdkActionEditMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionEditMetadata() })
+	return Catalog.Say("cmdkActionEditMetadata", nil)
 }
 
 // CmdkActionEditMetadata says "Edit metadata for selected paper"
@@ -8872,7 +8872,7 @@ func (msgs Messages) CmdkActionEditMetadata() string {
 //
 // Action label for moving selected papers to Trash.
 func CmdkActionMoveToTrash() string {
-	return i18n.Say(func(l string) string { return In(l).CmdkActionMoveToTrash() })
+	return Catalog.Say("cmdkActionMoveToTrash", nil)
 }
 
 // CmdkActionMoveToTrash says "Move selected papers to Trash"
@@ -8888,7 +8888,7 @@ func (msgs Messages) CmdkActionMoveToTrash() string {
 //
 // UI copy for keyUp.
 func KeyUp() string {
-	return i18n.Say(func(l string) string { return In(l).KeyUp() })
+	return Catalog.Say("keyUp", nil)
 }
 
 // KeyUp says "Up"
@@ -8904,7 +8904,7 @@ func (msgs Messages) KeyUp() string {
 //
 // UI copy for keyDown.
 func KeyDown() string {
-	return i18n.Say(func(l string) string { return In(l).KeyDown() })
+	return Catalog.Say("keyDown", nil)
 }
 
 // KeyDown says "Down"
@@ -8920,7 +8920,7 @@ func (msgs Messages) KeyDown() string {
 //
 // UI copy for keyEnter.
 func KeyEnter() string {
-	return i18n.Say(func(l string) string { return In(l).KeyEnter() })
+	return Catalog.Say("keyEnter", nil)
 }
 
 // KeyEnter says "Return"
@@ -8936,7 +8936,7 @@ func (msgs Messages) KeyEnter() string {
 //
 // UI copy for keyEscape.
 func KeyEscape() string {
-	return i18n.Say(func(l string) string { return In(l).KeyEscape() })
+	return Catalog.Say("keyEscape", nil)
 }
 
 // KeyEscape says "Esc"
@@ -8952,7 +8952,7 @@ func (msgs Messages) KeyEscape() string {
 //
 // UI copy for importDialogTitle.
 func ImportDialogTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ImportDialogTitle(count) })
+	return Catalog.Say("importDialogTitle", map[string]any{"count": count})
 }
 
 // ImportDialogTitle says "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}"
@@ -8968,7 +8968,7 @@ func (msgs Messages) ImportDialogTitle(count int) string {
 //
 // UI copy for importPastePlaceholder.
 func ImportPastePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPastePlaceholder() })
+	return Catalog.Say("importPastePlaceholder", nil)
 }
 
 // ImportPastePlaceholder says "Paste DOIs, arXiv URLs, BibTeX, or RIS…"
@@ -8984,7 +8984,7 @@ func (msgs Messages) ImportPastePlaceholder() string {
 //
 // UI copy for importRecognizeBtn.
 func ImportRecognizeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ImportRecognizeBtn() })
+	return Catalog.Say("importRecognizeBtn", nil)
 }
 
 // ImportRecognizeBtn says "Add"
@@ -9000,7 +9000,7 @@ func (msgs Messages) ImportRecognizeBtn() string {
 //
 // UI copy for importWebPasteOnlyNote.
 func ImportWebPasteOnlyNote() string {
-	return i18n.Say(func(l string) string { return In(l).ImportWebPasteOnlyNote() })
+	return Catalog.Say("importWebPasteOnlyNote", nil)
 }
 
 // ImportWebPasteOnlyNote says "Web mode imports identifiers, BibTeX, or RIS. Use the desktop app to import local PDF files."
@@ -9016,7 +9016,7 @@ func (msgs Messages) ImportWebPasteOnlyNote() string {
 //
 // UI copy for importStorageLabel.
 func ImportStorageLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportStorageLabel() })
+	return Catalog.Say("importStorageLabel", nil)
 }
 
 // ImportStorageLabel says "Attachment storage:"
@@ -9032,7 +9032,7 @@ func (msgs Messages) ImportStorageLabel() string {
 //
 // UI copy for importPolicyManaged.
 func ImportPolicyManaged() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPolicyManaged() })
+	return Catalog.Say("importPolicyManaged", nil)
 }
 
 // ImportPolicyManaged says "Copy to library (verified)"
@@ -9048,7 +9048,7 @@ func (msgs Messages) ImportPolicyManaged() string {
 //
 // UI copy for importPolicyLinked.
 func ImportPolicyLinked() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPolicyLinked() })
+	return Catalog.Say("importPolicyLinked", nil)
 }
 
 // ImportPolicyLinked says "Link original path"
@@ -9064,7 +9064,7 @@ func (msgs Messages) ImportPolicyLinked() string {
 //
 // UI copy for importPolicyMove.
 func ImportPolicyMove() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPolicyMove() })
+	return Catalog.Say("importPolicyMove", nil)
 }
 
 // ImportPolicyMove says "Copy, verify & delete source"
@@ -9080,7 +9080,7 @@ func (msgs Messages) ImportPolicyMove() string {
 //
 // UI copy for importPolicyMoveHint.
 func ImportPolicyMoveHint() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPolicyMoveHint() })
+	return Catalog.Say("importPolicyMoveHint", nil)
 }
 
 // ImportPolicyMoveHint says "Source file is kept if verification fails"
@@ -9096,7 +9096,7 @@ func (msgs Messages) ImportPolicyMoveHint() string {
 //
 // UI copy for importSelectItemAria.
 func ImportSelectItemAria() string {
-	return i18n.Say(func(l string) string { return In(l).ImportSelectItemAria() })
+	return Catalog.Say("importSelectItemAria", nil)
 }
 
 // ImportSelectItemAria says "Select item"
@@ -9112,7 +9112,7 @@ func (msgs Messages) ImportSelectItemAria() string {
 //
 // UI copy for importMarkedPrivate.
 func ImportMarkedPrivate() string {
-	return i18n.Say(func(l string) string { return In(l).ImportMarkedPrivate() })
+	return Catalog.Say("importMarkedPrivate", nil)
 }
 
 // ImportMarkedPrivate says "Private"
@@ -9128,7 +9128,7 @@ func (msgs Messages) ImportMarkedPrivate() string {
 //
 // UI copy for importPrivateZeroOutbound.
 func ImportPrivateZeroOutbound() string {
-	return i18n.Say(func(l string) string { return In(l).ImportPrivateZeroOutbound() })
+	return Catalog.Say("importPrivateZeroOutbound", nil)
 }
 
 // ImportPrivateZeroOutbound says "Private · zero outbound"
@@ -9144,7 +9144,7 @@ func (msgs Messages) ImportPrivateZeroOutbound() string {
 //
 // UI copy for importArxivBadge.
 func ImportArxivBadge() string {
-	return i18n.Say(func(l string) string { return In(l).ImportArxivBadge() })
+	return Catalog.Say("importArxivBadge", nil)
 }
 
 // ImportArxivBadge says "arXiv link"
@@ -9160,7 +9160,7 @@ func (msgs Messages) ImportArxivBadge() string {
 //
 // UI copy for importDoiBadge.
 func ImportDoiBadge() string {
-	return i18n.Say(func(l string) string { return In(l).ImportDoiBadge() })
+	return Catalog.Say("importDoiBadge", nil)
 }
 
 // ImportDoiBadge says "DOI detected"
@@ -9176,7 +9176,7 @@ func (msgs Messages) ImportDoiBadge() string {
 //
 // UI copy for importSelectionSummary.
 func ImportSelectionSummary(selected int, priv int) string {
-	return i18n.Say(func(l string) string { return In(l).ImportSelectionSummary(selected, priv) })
+	return Catalog.Say("importSelectionSummary", map[string]any{"selected": selected, "priv": priv})
 }
 
 // ImportSelectionSummary says "Selected {selected} ({priv} private)"
@@ -9192,7 +9192,7 @@ func (msgs Messages) ImportSelectionSummary(selected int, priv int) string {
 //
 // UI copy for importConfirmCountBtn.
 func ImportConfirmCountBtn(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ImportConfirmCountBtn(count) })
+	return Catalog.Say("importConfirmCountBtn", map[string]any{"count": count})
 }
 
 // ImportConfirmCountBtn says "{count, plural, one {Import # item} other {Import # items}}"
@@ -9208,7 +9208,7 @@ func (msgs Messages) ImportConfirmCountBtn(count int) string {
 //
 // UI copy for importSubmittingLabel.
 func ImportSubmittingLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportSubmittingLabel() })
+	return Catalog.Say("importSubmittingLabel", nil)
 }
 
 // ImportSubmittingLabel says "Importing…"
@@ -9224,7 +9224,7 @@ func (msgs Messages) ImportSubmittingLabel() string {
 //
 // UI copy for importOutcomeImported.
 func ImportOutcomeImported() string {
-	return i18n.Say(func(l string) string { return In(l).ImportOutcomeImported() })
+	return Catalog.Say("importOutcomeImported", nil)
 }
 
 // ImportOutcomeImported says "Imported"
@@ -9240,7 +9240,7 @@ func (msgs Messages) ImportOutcomeImported() string {
 //
 // UI copy for importOutcomeDuplicate.
 func ImportOutcomeDuplicate() string {
-	return i18n.Say(func(l string) string { return In(l).ImportOutcomeDuplicate() })
+	return Catalog.Say("importOutcomeDuplicate", nil)
 }
 
 // ImportOutcomeDuplicate says "Duplicate"
@@ -9256,7 +9256,7 @@ func (msgs Messages) ImportOutcomeDuplicate() string {
 //
 // UI copy for importOutcomeFailed.
 func ImportOutcomeFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ImportOutcomeFailed() })
+	return Catalog.Say("importOutcomeFailed", nil)
 }
 
 // ImportOutcomeFailed says "Failed"
@@ -9272,7 +9272,7 @@ func (msgs Messages) ImportOutcomeFailed() string {
 //
 // UI copy for importBatchSummary.
 func ImportBatchSummary(imported int, duplicates int, failed int) string {
-	return i18n.Say(func(l string) string { return In(l).ImportBatchSummary(imported, duplicates, failed) })
+	return Catalog.Say("importBatchSummary", map[string]any{"imported": imported, "duplicates": duplicates, "failed": failed})
 }
 
 // ImportBatchSummary says "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed"
@@ -9288,7 +9288,7 @@ func (msgs Messages) ImportBatchSummary(imported int, duplicates int, failed int
 //
 // UI copy for settingsBack.
 func SettingsBack() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBack() })
+	return Catalog.Say("settingsBack", nil)
 }
 
 // SettingsBack says "← Back"
@@ -9304,7 +9304,7 @@ func (msgs Messages) SettingsBack() string {
 //
 // UI copy for settingsNavAria.
 func SettingsNavAria() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavAria() })
+	return Catalog.Say("settingsNavAria", nil)
 }
 
 // SettingsNavAria says "Settings navigation"
@@ -9320,7 +9320,7 @@ func (msgs Messages) SettingsNavAria() string {
 //
 // UI copy for settingsAppPrefsGroup.
 func SettingsAppPrefsGroup() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppPrefsGroup() })
+	return Catalog.Say("settingsAppPrefsGroup", nil)
 }
 
 // SettingsAppPrefsGroup says "Application Preferences"
@@ -9336,7 +9336,7 @@ func (msgs Messages) SettingsAppPrefsGroup() string {
 //
 // UI copy for settingsLibraryGroup.
 func SettingsLibraryGroup() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLibraryGroup() })
+	return Catalog.Say("settingsLibraryGroup", nil)
 }
 
 // SettingsLibraryGroup says "Current Library"
@@ -9352,7 +9352,7 @@ func (msgs Messages) SettingsLibraryGroup() string {
 //
 // UI copy for settingsSecurityGroup.
 func SettingsSecurityGroup() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecurityGroup() })
+	return Catalog.Say("settingsSecurityGroup", nil)
 }
 
 // SettingsSecurityGroup says "Security"
@@ -9368,7 +9368,7 @@ func (msgs Messages) SettingsSecurityGroup() string {
 //
 // UI copy for settingsNavGeneral.
 func SettingsNavGeneral() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavGeneral() })
+	return Catalog.Say("settingsNavGeneral", nil)
 }
 
 // SettingsNavGeneral says "General & Appearance"
@@ -9384,7 +9384,7 @@ func (msgs Messages) SettingsNavGeneral() string {
 //
 // UI copy for settingsNavLanguageShortcuts.
 func SettingsNavLanguageShortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavLanguageShortcuts() })
+	return Catalog.Say("settingsNavLanguageShortcuts", nil)
 }
 
 // SettingsNavLanguageShortcuts says "Language & Shortcuts"
@@ -9400,7 +9400,7 @@ func (msgs Messages) SettingsNavLanguageShortcuts() string {
 //
 // UI copy for settingsNavPrivacy.
 func SettingsNavPrivacy() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavPrivacy() })
+	return Catalog.Say("settingsNavPrivacy", nil)
 }
 
 // SettingsNavPrivacy says "Outbound & Privacy"
@@ -9416,7 +9416,7 @@ func (msgs Messages) SettingsNavPrivacy() string {
 //
 // UI copy for settingsNavParsers.
 func SettingsNavParsers() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavParsers() })
+	return Catalog.Say("settingsNavParsers", nil)
 }
 
 // SettingsNavParsers says "Parsers & Embeddings"
@@ -9432,7 +9432,7 @@ func (msgs Messages) SettingsNavParsers() string {
 //
 // UI copy for settingsNavStorage.
 func SettingsNavStorage() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavStorage() })
+	return Catalog.Say("settingsNavStorage", nil)
 }
 
 // SettingsNavStorage says "Storage & Index"
@@ -9448,7 +9448,7 @@ func (msgs Messages) SettingsNavStorage() string {
 //
 // UI copy for settingsNavMcp.
 func SettingsNavMcp() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavMcp() })
+	return Catalog.Say("settingsNavMcp", nil)
 }
 
 // SettingsNavMcp says "External Agent & MCP"
@@ -9464,7 +9464,7 @@ func (msgs Messages) SettingsNavMcp() string {
 //
 // UI copy for settingsNavSecrets.
 func SettingsNavSecrets() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavSecrets() })
+	return Catalog.Say("settingsNavSecrets", nil)
 }
 
 // SettingsNavSecrets says "Secrets (Write-Only)"
@@ -9480,7 +9480,7 @@ func (msgs Messages) SettingsNavSecrets() string {
 //
 // UI copy for settingsConfigPath.
 func SettingsConfigPath() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsConfigPath() })
+	return Catalog.Say("settingsConfigPath", nil)
 }
 
 // SettingsConfigPath says "Config file path"
@@ -9496,7 +9496,7 @@ func (msgs Messages) SettingsConfigPath() string {
 //
 // UI copy for settingsReloadConfig.
 func SettingsReloadConfig() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReloadConfig() })
+	return Catalog.Say("settingsReloadConfig", nil)
 }
 
 // SettingsReloadConfig says "Reload config"
@@ -9512,7 +9512,7 @@ func (msgs Messages) SettingsReloadConfig() string {
 //
 // UI copy for settingsAppearanceDesc.
 func SettingsAppearanceDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceDesc() })
+	return Catalog.Say("settingsAppearanceDesc", nil)
 }
 
 // SettingsAppearanceDesc says "Choose a light or dark theme, or follow your system setting"
@@ -9528,7 +9528,7 @@ func (msgs Messages) SettingsAppearanceDesc() string {
 //
 // UI copy for settingsLanguageDesc.
 func SettingsLanguageDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLanguageDesc() })
+	return Catalog.Say("settingsLanguageDesc", nil)
 }
 
 // SettingsLanguageDesc says "Choose the interface language or follow your operating system setting"
@@ -9544,7 +9544,7 @@ func (msgs Messages) SettingsLanguageDesc() string {
 //
 // UI copy for settingsShortcutsLabel.
 func SettingsShortcutsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsShortcutsLabel() })
+	return Catalog.Say("settingsShortcutsLabel", nil)
 }
 
 // SettingsShortcutsLabel says "Keyboard Shortcuts"
@@ -9560,7 +9560,7 @@ func (msgs Messages) SettingsShortcutsLabel() string {
 //
 // UI copy for settingsShortcutsSub.
 func SettingsShortcutsSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsShortcutsSub() })
+	return Catalog.Say("settingsShortcutsSub", nil)
 }
 
 // SettingsShortcutsSub says "Global and library shortcuts"
@@ -9576,7 +9576,7 @@ func (msgs Messages) SettingsShortcutsSub() string {
 //
 // UI copy for settingsOutboundTitle.
 func SettingsOutboundTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOutboundTitle() })
+	return Catalog.Say("settingsOutboundTitle", nil)
 }
 
 // SettingsOutboundTitle says "Outbound · Third-party network access"
@@ -9592,7 +9592,7 @@ func (msgs Messages) SettingsOutboundTitle() string {
 //
 // UI copy for settingsOutboundSub.
 func SettingsOutboundSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOutboundSub() })
+	return Catalog.Say("settingsOutboundSub", nil)
 }
 
 // SettingsOutboundSub says "New libraries start in offline mode by default"
@@ -9608,7 +9608,7 @@ func (msgs Messages) SettingsOutboundSub() string {
 //
 // UI copy for settingsOutboundNoUpstreamDesc.
 func SettingsOutboundNoUpstreamDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOutboundNoUpstreamDesc() })
+	return Catalog.Say("settingsOutboundNoUpstreamDesc", nil)
 }
 
 // SettingsOutboundNoUpstreamDesc says "Use configured custom mirrors without contacting upstream academic APIs"
@@ -9624,7 +9624,7 @@ func (msgs Messages) SettingsOutboundNoUpstreamDesc() string {
 //
 // UI copy for settingsOutboundFlowsTitle.
 func SettingsOutboundFlowsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOutboundFlowsTitle() })
+	return Catalog.Say("settingsOutboundFlowsTitle", nil)
 }
 
 // SettingsOutboundFlowsTitle says "Feature network permissions"
@@ -9640,7 +9640,7 @@ func (msgs Messages) SettingsOutboundFlowsTitle() string {
 //
 // UI copy for settingsCurrentMode.
 func SettingsCurrentMode(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCurrentMode(mode) })
+	return Catalog.Say("settingsCurrentMode", map[string]any{"mode": mode})
 }
 
 // SettingsCurrentMode says "Current: {mode}"
@@ -9656,7 +9656,7 @@ func (msgs Messages) SettingsCurrentMode(mode string) string {
 //
 // UI copy for settingsPublishTitle.
 func SettingsPublishTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPublishTitle() })
+	return Catalog.Say("settingsPublishTitle", nil)
 }
 
 // SettingsPublishTitle says "Local MCP HTTP Server"
@@ -9672,7 +9672,7 @@ func (msgs Messages) SettingsPublishTitle() string {
 //
 // UI copy for settingsPublishDesc.
 func SettingsPublishDesc(port int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPublishDesc(port) })
+	return Catalog.Say("settingsPublishDesc", map[string]any{"port": port})
 }
 
 // SettingsPublishDesc says "Loopback 127.0.0.1:{port, number, ::group-off}; disabled by default and omits private papers"
@@ -9688,7 +9688,7 @@ func (msgs Messages) SettingsPublishDesc(port int) string {
 //
 // UI copy for settingsPublishHttpOn.
 func SettingsPublishHttpOn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPublishHttpOn() })
+	return Catalog.Say("settingsPublishHttpOn", nil)
 }
 
 // SettingsPublishHttpOn says "HTTP on"
@@ -9704,7 +9704,7 @@ func (msgs Messages) SettingsPublishHttpOn() string {
 //
 // UI copy for settingsPublishHttpOff.
 func SettingsPublishHttpOff() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPublishHttpOff() })
+	return Catalog.Say("settingsPublishHttpOff", nil)
 }
 
 // SettingsPublishHttpOff says "HTTP off"
@@ -9720,7 +9720,7 @@ func (msgs Messages) SettingsPublishHttpOff() string {
 //
 // UI copy for settingsMcpBoundLib.
 func SettingsMcpBoundLib(libId string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpBoundLib(libId) })
+	return Catalog.Say("settingsMcpBoundLib", map[string]any{"libId": libId})
 }
 
 // SettingsMcpBoundLib says "Library: {libId}"
@@ -9736,7 +9736,7 @@ func (msgs Messages) SettingsMcpBoundLib(libId string) string {
 //
 // UI copy for settingsMcpNoClients.
 func SettingsMcpNoClients() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpNoClients() })
+	return Catalog.Say("settingsMcpNoClients", nil)
 }
 
 // SettingsMcpNoClients says "No MCP client configurations returned by the backend"
@@ -9752,7 +9752,7 @@ func (msgs Messages) SettingsMcpNoClients() string {
 //
 // UI copy for settingsApprovalsTitle.
 func SettingsApprovalsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalsTitle() })
+	return Catalog.Say("settingsApprovalsTitle", nil)
 }
 
 // SettingsApprovalsTitle says "External Service Approvals"
@@ -9768,7 +9768,7 @@ func (msgs Messages) SettingsApprovalsTitle() string {
 //
 // UI copy for settingsApprovalsSub.
 func SettingsApprovalsSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalsSub() })
+	return Catalog.Say("settingsApprovalsSub", nil)
 }
 
 // SettingsApprovalsSub says "Revoking or denying an origin blocks its requests immediately. Built-in metadata and open-access sources need no appr…"
@@ -9784,7 +9784,7 @@ func (msgs Messages) SettingsApprovalsSub() string {
 //
 // UI copy for settingsApprovalsEmpty.
 func SettingsApprovalsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalsEmpty() })
+	return Catalog.Say("settingsApprovalsEmpty", nil)
 }
 
 // SettingsApprovalsEmpty says "No external service approvals recorded"
@@ -9800,7 +9800,7 @@ func (msgs Messages) SettingsApprovalsEmpty() string {
 //
 // UI copy for settingsApprovalRevoked.
 func SettingsApprovalRevoked() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalRevoked() })
+	return Catalog.Say("settingsApprovalRevoked", nil)
 }
 
 // SettingsApprovalRevoked says "Revoked"
@@ -9816,7 +9816,7 @@ func (msgs Messages) SettingsApprovalRevoked() string {
 //
 // UI copy for settingsApprovalGranted.
 func SettingsApprovalGranted() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalGranted() })
+	return Catalog.Say("settingsApprovalGranted", nil)
 }
 
 // SettingsApprovalGranted says "Approved"
@@ -9832,7 +9832,7 @@ func (msgs Messages) SettingsApprovalGranted() string {
 //
 // UI copy for settingsRevokeBtn.
 func SettingsRevokeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRevokeBtn() })
+	return Catalog.Say("settingsRevokeBtn", nil)
 }
 
 // SettingsRevokeBtn says "Revoke"
@@ -9848,7 +9848,7 @@ func (msgs Messages) SettingsRevokeBtn() string {
 //
 // UI copy for settingsApprovalPurposeMetadata.
 func SettingsApprovalPurposeMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalPurposeMetadata() })
+	return Catalog.Say("settingsApprovalPurposeMetadata", nil)
 }
 
 // SettingsApprovalPurposeMetadata says "Metadata lookup"
@@ -9864,7 +9864,7 @@ func (msgs Messages) SettingsApprovalPurposeMetadata() string {
 //
 // UI copy for settingsApprovalPurposeOaPdf.
 func SettingsApprovalPurposeOaPdf() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalPurposeOaPdf() })
+	return Catalog.Say("settingsApprovalPurposeOaPdf", nil)
 }
 
 // SettingsApprovalPurposeOaPdf says "Open-access PDF download"
@@ -9880,7 +9880,7 @@ func (msgs Messages) SettingsApprovalPurposeOaPdf() string {
 //
 // UI copy for settingsDenyBtn.
 func SettingsDenyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDenyBtn() })
+	return Catalog.Say("settingsDenyBtn", nil)
 }
 
 // SettingsDenyBtn says "Deny"
@@ -9896,7 +9896,7 @@ func (msgs Messages) SettingsDenyBtn() string {
 //
 // UI copy for settingsReapproveBtn.
 func SettingsReapproveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReapproveBtn() })
+	return Catalog.Say("settingsReapproveBtn", nil)
 }
 
 // SettingsReapproveBtn says "Approve again"
@@ -9912,7 +9912,7 @@ func (msgs Messages) SettingsReapproveBtn() string {
 //
 // UI copy for settingsSaveBtn.
 func SettingsSaveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSaveBtn() })
+	return Catalog.Say("settingsSaveBtn", nil)
 }
 
 // SettingsSaveBtn says "Save"
@@ -9928,7 +9928,7 @@ func (msgs Messages) SettingsSaveBtn() string {
 //
 // Confirmation dialog title for clearing a stored secret.
 func SettingsSecretClearConfirmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretClearConfirmTitle() })
+	return Catalog.Say("settingsSecretClearConfirmTitle", nil)
 }
 
 // SettingsSecretClearConfirmTitle says "Clear this secret?"
@@ -9944,7 +9944,7 @@ func (msgs Messages) SettingsSecretClearConfirmTitle() string {
 //
 // Confirmation dialog body for clearing a stored secret.
 func SettingsSecretClearConfirmDesc(slot string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretClearConfirmDesc(slot) })
+	return Catalog.Say("settingsSecretClearConfirmDesc", map[string]any{"slot": slot})
 }
 
 // SettingsSecretClearConfirmDesc says "Removes {slot} from the secret store. Stored values are write-only and cannot be shown again, so you will have to ent…"
@@ -9960,7 +9960,7 @@ func (msgs Messages) SettingsSecretClearConfirmDesc(slot string) string {
 //
 // UI copy for settingsClearBtn.
 func SettingsClearBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsClearBtn() })
+	return Catalog.Say("settingsClearBtn", nil)
 }
 
 // SettingsClearBtn says "Clear"
@@ -9976,7 +9976,7 @@ func (msgs Messages) SettingsClearBtn() string {
 //
 // UI copy for settingsProbeBtn.
 func SettingsProbeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProbeBtn() })
+	return Catalog.Say("settingsProbeBtn", nil)
 }
 
 // SettingsProbeBtn says "Probe Services"
@@ -9992,7 +9992,7 @@ func (msgs Messages) SettingsProbeBtn() string {
 //
 // UI copy for settingsRotateTokenBtn.
 func SettingsRotateTokenBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRotateTokenBtn() })
+	return Catalog.Say("settingsRotateTokenBtn", nil)
 }
 
 // SettingsRotateTokenBtn says "Rotate Token"
@@ -10008,7 +10008,7 @@ func (msgs Messages) SettingsRotateTokenBtn() string {
 //
 // UI copy for settingsThemeLabel.
 func SettingsThemeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsThemeLabel() })
+	return Catalog.Say("settingsThemeLabel", nil)
 }
 
 // SettingsThemeLabel says "Appearance"
@@ -10024,7 +10024,7 @@ func (msgs Messages) SettingsThemeLabel() string {
 //
 // UI copy for settingsServicesEmpty.
 func SettingsServicesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsServicesEmpty() })
+	return Catalog.Say("settingsServicesEmpty", nil)
 }
 
 // SettingsServicesEmpty says "No external services configured"
@@ -10040,7 +10040,7 @@ func (msgs Messages) SettingsServicesEmpty() string {
 //
 // UI copy for settingsDirsLabel.
 func SettingsDirsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDirsLabel() })
+	return Catalog.Say("settingsDirsLabel", nil)
 }
 
 // SettingsDirsLabel says "Data Directory / Library Directory"
@@ -10056,7 +10056,7 @@ func (msgs Messages) SettingsDirsLabel() string {
 //
 // UI copy for settingsRebuildIndexDesc.
 func SettingsRebuildIndexDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRebuildIndexDesc() })
+	return Catalog.Say("settingsRebuildIndexDesc", nil)
 }
 
 // SettingsRebuildIndexDesc says "Enqueue background task to rebuild full-text and chunk indexes"
@@ -10072,7 +10072,7 @@ func (msgs Messages) SettingsRebuildIndexDesc() string {
 //
 // UI copy for settingsSecretsSub.
 func SettingsSecretsSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretsSub() })
+	return Catalog.Say("settingsSecretsSub", nil)
 }
 
 // SettingsSecretsSub says "Secret values are write-only and never readable by the interface"
@@ -10088,7 +10088,7 @@ func (msgs Messages) SettingsSecretsSub() string {
 //
 // UI copy for settingsSecretsEmpty.
 func SettingsSecretsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretsEmpty() })
+	return Catalog.Say("settingsSecretsEmpty", nil)
 }
 
 // SettingsSecretsEmpty says "No credential slots available"
@@ -10104,7 +10104,7 @@ func (msgs Messages) SettingsSecretsEmpty() string {
 //
 // UI copy for settingsSecretSavedToast.
 func SettingsSecretSavedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretSavedToast() })
+	return Catalog.Say("settingsSecretSavedToast", nil)
 }
 
 // SettingsSecretSavedToast says "Secret saved"
@@ -10120,7 +10120,7 @@ func (msgs Messages) SettingsSecretSavedToast() string {
 //
 // UI copy for settingsSecretRotatedBanner.
 func SettingsSecretRotatedBanner() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretRotatedBanner() })
+	return Catalog.Say("settingsSecretRotatedBanner", nil)
 }
 
 // SettingsSecretRotatedBanner says "New access token (shown once)"
@@ -10136,7 +10136,7 @@ func (msgs Messages) SettingsSecretRotatedBanner() string {
 //
 // UI copy for settingsSecretReauth.
 func SettingsSecretReauth() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretReauth() })
+	return Catalog.Say("settingsSecretReauth", nil)
 }
 
 // SettingsSecretReauth says "Reauthorization required"
@@ -10152,7 +10152,7 @@ func (msgs Messages) SettingsSecretReauth() string {
 //
 // UI copy for settingsSecretPlaceholderOverwrite.
 func SettingsSecretPlaceholderOverwrite() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretPlaceholderOverwrite() })
+	return Catalog.Say("settingsSecretPlaceholderOverwrite", nil)
 }
 
 // SettingsSecretPlaceholderOverwrite says "Enter a new secret…"
@@ -10168,7 +10168,7 @@ func (msgs Messages) SettingsSecretPlaceholderOverwrite() string {
 //
 // UI copy for settingsSecretPlaceholderNew.
 func SettingsSecretPlaceholderNew() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSecretPlaceholderNew() })
+	return Catalog.Say("settingsSecretPlaceholderNew", nil)
 }
 
 // SettingsSecretPlaceholderNew says "Enter secret…"
@@ -10184,7 +10184,7 @@ func (msgs Messages) SettingsSecretPlaceholderNew() string {
 //
 // UI copy for jobsFailedInline.
 func JobsFailedInline(count int) string {
-	return i18n.Say(func(l string) string { return In(l).JobsFailedInline(count) })
+	return Catalog.Say("jobsFailedInline", map[string]any{"count": count})
 }
 
 // JobsFailedInline says "{count, plural, one {# failed} other {# failed}}"
@@ -10200,7 +10200,7 @@ func (msgs Messages) JobsFailedInline(count int) string {
 //
 // UI copy for subscriptionsTitle.
 func SubscriptionsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsTitle() })
+	return Catalog.Say("subscriptionsTitle", nil)
 }
 
 // SubscriptionsTitle says "Subscriptions & Feeds"
@@ -10216,7 +10216,7 @@ func (msgs Messages) SubscriptionsTitle() string {
 //
 // UI copy for subscriptionsAddBtn.
 func SubscriptionsAddBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsAddBtn() })
+	return Catalog.Say("subscriptionsAddBtn", nil)
 }
 
 // SubscriptionsAddBtn says "New Subscription"
@@ -10232,7 +10232,7 @@ func (msgs Messages) SubscriptionsAddBtn() string {
 //
 // UI copy for subscriptionsRefreshBtn.
 func SubscriptionsRefreshBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsRefreshBtn() })
+	return Catalog.Say("subscriptionsRefreshBtn", nil)
 }
 
 // SubscriptionsRefreshBtn says "Refresh All"
@@ -10248,7 +10248,7 @@ func (msgs Messages) SubscriptionsRefreshBtn() string {
 //
 // Headline of the empty Subscriptions view.
 func SubscriptionsEmptyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsEmptyTitle() })
+	return Catalog.Say("subscriptionsEmptyTitle", nil)
 }
 
 // SubscriptionsEmptyTitle says "No subscriptions yet"
@@ -10264,7 +10264,7 @@ func (msgs Messages) SubscriptionsEmptyTitle() string {
 //
 // UI copy for subscriptionsEmpty.
 func SubscriptionsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsEmpty() })
+	return Catalog.Say("subscriptionsEmpty", nil)
 }
 
 // SubscriptionsEmpty says "Add a saved query or RSS/Atom feed to get new papers here."
@@ -10281,7 +10281,7 @@ func (msgs Messages) SubscriptionsEmpty() string {
 // Primary action label in the empty Subscriptions state; opens the
 // new-subscription form.
 func SubscriptionsEmptyCta() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsEmptyCta() })
+	return Catalog.Say("subscriptionsEmptyCta", nil)
 }
 
 // SubscriptionsEmptyCta says "Subscribe to a query or feed"
@@ -10298,7 +10298,7 @@ func (msgs Messages) SubscriptionsEmptyCta() string {
 //
 // UI copy for subscriptionsNamePlaceholder.
 func SubscriptionsNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsNamePlaceholder() })
+	return Catalog.Say("subscriptionsNamePlaceholder", nil)
 }
 
 // SubscriptionsNamePlaceholder says "Subscription name"
@@ -10314,7 +10314,7 @@ func (msgs Messages) SubscriptionsNamePlaceholder() string {
 //
 // UI copy for subscriptionsQueryKind.
 func SubscriptionsQueryKind() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsQueryKind() })
+	return Catalog.Say("subscriptionsQueryKind", nil)
 }
 
 // SubscriptionsQueryKind says "Saved query"
@@ -10330,7 +10330,7 @@ func (msgs Messages) SubscriptionsQueryKind() string {
 //
 // UI copy for subscriptionsQueryPlaceholder.
 func SubscriptionsQueryPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsQueryPlaceholder() })
+	return Catalog.Say("subscriptionsQueryPlaceholder", nil)
 }
 
 // SubscriptionsQueryPlaceholder says "Search query…"
@@ -10346,7 +10346,7 @@ func (msgs Messages) SubscriptionsQueryPlaceholder() string {
 //
 // UI copy for subscriptionsCreateBtn.
 func SubscriptionsCreateBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsCreateBtn() })
+	return Catalog.Say("subscriptionsCreateBtn", nil)
 }
 
 // SubscriptionsCreateBtn says "Create"
@@ -10362,7 +10362,7 @@ func (msgs Messages) SubscriptionsCreateBtn() string {
 //
 // UI copy for feedTitle.
 func FeedTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FeedTitle() })
+	return Catalog.Say("feedTitle", nil)
 }
 
 // FeedTitle says "Feed Entries"
@@ -10378,7 +10378,7 @@ func (msgs Messages) FeedTitle() string {
 //
 // UI copy for feedAddToLibrary.
 func FeedAddToLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).FeedAddToLibrary() })
+	return Catalog.Say("feedAddToLibrary", nil)
 }
 
 // FeedAddToLibrary says "Add to Library"
@@ -10394,7 +10394,7 @@ func (msgs Messages) FeedAddToLibrary() string {
 //
 // UI copy for feedInLibraryPill.
 func FeedInLibraryPill() string {
-	return i18n.Say(func(l string) string { return In(l).FeedInLibraryPill() })
+	return Catalog.Say("feedInLibraryPill", nil)
 }
 
 // FeedInLibraryPill says "In Library"
@@ -10410,7 +10410,7 @@ func (msgs Messages) FeedInLibraryPill() string {
 //
 // UI copy for graphTitle.
 func GraphTitle() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTitle() })
+	return Catalog.Say("graphTitle", nil)
 }
 
 // GraphTitle says "Citation Graph"
@@ -10426,7 +10426,7 @@ func (msgs Messages) GraphTitle() string {
 //
 // UI copy for discoverTitle.
 func DiscoverTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverTitle() })
+	return Catalog.Say("discoverTitle", nil)
 }
 
 // DiscoverTitle says "Online Discovery"
@@ -10442,7 +10442,7 @@ func (msgs Messages) DiscoverTitle() string {
 //
 // UI copy for discoverPlaceholder.
 func DiscoverPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverPlaceholder() })
+	return Catalog.Say("discoverPlaceholder", nil)
 }
 
 // DiscoverPlaceholder says "Search online sources…"
@@ -10458,7 +10458,7 @@ func (msgs Messages) DiscoverPlaceholder() string {
 //
 // UI copy for discoverSourcesLabel.
 func DiscoverSourcesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSourcesLabel() })
+	return Catalog.Say("discoverSourcesLabel", nil)
 }
 
 // DiscoverSourcesLabel says "Sources:"
@@ -10474,7 +10474,7 @@ func (msgs Messages) DiscoverSourcesLabel() string {
 //
 // UI copy for discoverResultsCount.
 func DiscoverResultsCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverResultsCount(count) })
+	return Catalog.Say("discoverResultsCount", map[string]any{"count": count})
 }
 
 // DiscoverResultsCount says "{count, plural, one {# result} other {# results}}"
@@ -10490,7 +10490,7 @@ func (msgs Messages) DiscoverResultsCount(count int) string {
 //
 // UI copy for discoverViewInLibrary.
 func DiscoverViewInLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverViewInLibrary() })
+	return Catalog.Say("discoverViewInLibrary", nil)
 }
 
 // DiscoverViewInLibrary says "View in Library"
@@ -10506,7 +10506,7 @@ func (msgs Messages) DiscoverViewInLibrary() string {
 //
 // UI copy for discoverSearchBtn.
 func DiscoverSearchBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSearchBtn() })
+	return Catalog.Say("discoverSearchBtn", nil)
 }
 
 // DiscoverSearchBtn says "Search"
@@ -10522,7 +10522,7 @@ func (msgs Messages) DiscoverSearchBtn() string {
 //
 // UI copy for discoverEmpty.
 func DiscoverEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverEmpty() })
+	return Catalog.Say("discoverEmpty", nil)
 }
 
 // DiscoverEmpty says "Enter a query to search online sources; items already in your library are marked."
@@ -10538,7 +10538,7 @@ func (msgs Messages) DiscoverEmpty() string {
 //
 // UI copy for outboundUnrestricted.
 func OutboundUnrestricted() string {
-	return i18n.Say(func(l string) string { return In(l).OutboundUnrestricted() })
+	return Catalog.Say("outboundUnrestricted", nil)
 }
 
 // OutboundUnrestricted says "Unrestricted"
@@ -10554,7 +10554,7 @@ func (msgs Messages) OutboundUnrestricted() string {
 //
 // UI copy for searchSemanticDegraded.
 func SearchSemanticDegraded() string {
-	return i18n.Say(func(l string) string { return In(l).SearchSemanticDegraded() })
+	return Catalog.Say("searchSemanticDegraded", nil)
 }
 
 // SearchSemanticDegraded says "Keyword-only search"
@@ -10570,7 +10570,7 @@ func (msgs Messages) SearchSemanticDegraded() string {
 //
 // UI copy for serviceTemporarilyUnavailable.
 func ServiceTemporarilyUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceTemporarilyUnavailable() })
+	return Catalog.Say("serviceTemporarilyUnavailable", nil)
 }
 
 // ServiceTemporarilyUnavailable says "This service is temporarily unavailable"
@@ -10586,7 +10586,7 @@ func (msgs Messages) ServiceTemporarilyUnavailable() string {
 //
 // UI copy for webSessionStatus.
 func WebSessionStatus() string {
-	return i18n.Say(func(l string) string { return In(l).WebSessionStatus() })
+	return Catalog.Say("webSessionStatus", nil)
 }
 
 // WebSessionStatus says "Web session"
@@ -10602,7 +10602,7 @@ func (msgs Messages) WebSessionStatus() string {
 //
 // UI copy for publishWebHost.
 func PublishWebHost() string {
-	return i18n.Say(func(l string) string { return In(l).PublishWebHost() })
+	return Catalog.Say("publishWebHost", nil)
 }
 
 // PublishWebHost says "Host-managed"
@@ -10618,7 +10618,7 @@ func (msgs Messages) PublishWebHost() string {
 //
 // UI copy for settingsPublishDescNoPort.
 func SettingsPublishDescNoPort() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPublishDescNoPort() })
+	return Catalog.Say("settingsPublishDescNoPort", nil)
 }
 
 // SettingsPublishDescNoPort says "Loopback-only HTTP endpoint; disabled by default and omits private papers"
@@ -10635,7 +10635,7 @@ func (msgs Messages) SettingsPublishDescNoPort() string {
 // Pre-click privacy disclosure shown before sending a paper title to Google
 // Scholar in the browser.
 func ScholarDisclosure() string {
-	return i18n.Say(func(l string) string { return In(l).ScholarDisclosure() })
+	return Catalog.Say("scholarDisclosure", nil)
 }
 
 // ScholarDisclosure says "Armari will open Google Scholar in your browser and send the paper title to Google (scholar.google.com). Confirm to c…"
@@ -10653,7 +10653,7 @@ func (msgs Messages) ScholarDisclosure() string {
 // Explicit warning shown before binding or resuming a collection auto-.bib
 // export over an existing file.
 func CollectionBibOverwriteWarning() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibOverwriteWarning() })
+	return Catalog.Say("collectionBibOverwriteWarning", nil)
 }
 
 // CollectionBibOverwriteWarning says "This file will be overwritten by armari: the target .bib file already exists on disk."
@@ -10670,7 +10670,7 @@ func (msgs Messages) CollectionBibOverwriteWarning() string {
 //
 // Fallback title for a PDF outline bookmark with an empty title.
 func ReaderOutlineUntitled() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderOutlineUntitled() })
+	return Catalog.Say("readerOutlineUntitled", nil)
 }
 
 // ReaderOutlineUntitled says "Untitled"
@@ -10686,7 +10686,7 @@ func (msgs Messages) ReaderOutlineUntitled() string {
 //
 // Empty state text when quick paste search returns no papers.
 func QuickPasteEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteEmpty() })
+	return Catalog.Say("quickPasteEmpty", nil)
 }
 
 // QuickPasteEmpty says "No matching papers found in library"
@@ -10702,7 +10702,7 @@ func (msgs Messages) QuickPasteEmpty() string {
 //
 // Toast when trying to copy citation key for a paper without one.
 func QuickPasteNoKey() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteNoKey() })
+	return Catalog.Say("quickPasteNoKey", nil)
 }
 
 // QuickPasteNoKey says "Paper has no citation key yet"
@@ -10718,7 +10718,7 @@ func (msgs Messages) QuickPasteNoKey() string {
 //
 // Toast shown after copying a citation key from quick paste.
 func QuickPasteCopiedKey(key string) string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopiedKey(key) })
+	return Catalog.Say("quickPasteCopiedKey", map[string]any{"key": key})
 }
 
 // QuickPasteCopiedKey says "Copied citation key: {key}"
@@ -10734,7 +10734,7 @@ func (msgs Messages) QuickPasteCopiedKey(key string) string {
 //
 // Toast shown after copying BibTeX from quick paste.
 func QuickPasteCopiedBibtex() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopiedBibtex() })
+	return Catalog.Say("quickPasteCopiedBibtex", nil)
 }
 
 // QuickPasteCopiedBibtex says "Copied BibTeX"
@@ -10750,7 +10750,7 @@ func (msgs Messages) QuickPasteCopiedBibtex() string {
 //
 // Toast shown after copying a formatted citation from quick paste.
 func QuickPasteCopiedFormatted() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopiedFormatted() })
+	return Catalog.Say("quickPasteCopiedFormatted", nil)
 }
 
 // QuickPasteCopiedFormatted says "Copied formatted citation"
@@ -10766,7 +10766,7 @@ func (msgs Messages) QuickPasteCopiedFormatted() string {
 //
 // Button to reset a customized shortcut back to its default.
 func KeymapResetBtn() string {
-	return i18n.Say(func(l string) string { return In(l).KeymapResetBtn() })
+	return Catalog.Say("keymapResetBtn", nil)
 }
 
 // KeymapResetBtn says "Reset"
@@ -10782,7 +10782,7 @@ func (msgs Messages) KeymapResetBtn() string {
 //
 // Badge shown when an action shortcut is unbound.
 func KeymapUnbound() string {
-	return i18n.Say(func(l string) string { return In(l).KeymapUnbound() })
+	return Catalog.Say("keymapUnbound", nil)
 }
 
 // KeymapUnbound says "Unbound"
@@ -10798,7 +10798,7 @@ func (msgs Messages) KeymapUnbound() string {
 //
 // Button to edit a shortcut binding in settings.
 func KeymapEditBtn() string {
-	return i18n.Say(func(l string) string { return In(l).KeymapEditBtn() })
+	return Catalog.Say("keymapEditBtn", nil)
 }
 
 // KeymapEditBtn says "Edit"
@@ -10814,7 +10814,7 @@ func (msgs Messages) KeymapEditBtn() string {
 //
 // Placeholder text in the shortcut override input.
 func KeymapPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).KeymapPlaceholder() })
+	return Catalog.Say("keymapPlaceholder", nil)
 }
 
 // KeymapPlaceholder says "e.g. CmdOrCtrl+Shift+P"
@@ -10830,7 +10830,7 @@ func (msgs Messages) KeymapPlaceholder() string {
 //
 // Validation message when two actions share the same shortcut.
 func KeymapConflictError(shortcut string, actions string) string {
-	return i18n.Say(func(l string) string { return In(l).KeymapConflictError(shortcut, actions) })
+	return Catalog.Say("keymapConflictError", map[string]any{"shortcut": shortcut, "actions": actions})
 }
 
 // KeymapConflictError says "Shortcut \"{shortcut}\" conflicts with {actions}"
@@ -10846,7 +10846,7 @@ func (msgs Messages) KeymapConflictError(shortcut string, actions string) string
 //
 // Validation message when a shortcut override cannot be parsed.
 func KeymapInvalidError(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).KeymapInvalidError(shortcut) })
+	return Catalog.Say("keymapInvalidError", map[string]any{"shortcut": shortcut})
 }
 
 // KeymapInvalidError says "Invalid shortcut: {shortcut}"
@@ -10862,7 +10862,7 @@ func (msgs Messages) KeymapInvalidError(shortcut string) string {
 //
 // Badge indicating a system-wide global shortcut.
 func KeymapScopeGlobal() string {
-	return i18n.Say(func(l string) string { return In(l).KeymapScopeGlobal() })
+	return Catalog.Say("keymapScopeGlobal", nil)
 }
 
 // KeymapScopeGlobal says "Global"
@@ -10878,7 +10878,7 @@ func (msgs Messages) KeymapScopeGlobal() string {
 //
 // Error message shown when writing to the clipboard fails in quick paste.
 func QuickPasteCopyFailed() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteCopyFailed() })
+	return Catalog.Say("quickPasteCopyFailed", nil)
 }
 
 // QuickPasteCopyFailed says "Failed to copy to clipboard"
@@ -10894,7 +10894,7 @@ func (msgs Messages) QuickPasteCopyFailed() string {
 //
 // Button to open the paper merge preview dialog.
 func MergeOpenButton() string {
-	return i18n.Say(func(l string) string { return In(l).MergeOpenButton() })
+	return Catalog.Say("mergeOpenButton", nil)
 }
 
 // MergeOpenButton says "Merge…"
@@ -10910,7 +10910,7 @@ func (msgs Messages) MergeOpenButton() string {
 //
 // Title of the two-paper merge preview dialog.
 func MergeDialogTitle() string {
-	return i18n.Say(func(l string) string { return In(l).MergeDialogTitle() })
+	return Catalog.Say("mergeDialogTitle", nil)
 }
 
 // MergeDialogTitle says "Merge Papers"
@@ -10926,7 +10926,7 @@ func (msgs Messages) MergeDialogTitle() string {
 //
 // Banner heading when suspected duplicate papers are found.
 func MergeDuplicatesBannerTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeDuplicatesBannerTitle(count) })
+	return Catalog.Say("mergeDuplicatesBannerTitle", map[string]any{"count": count})
 }
 
 // MergeDuplicatesBannerTitle says "Suspected duplicates ({count})"
@@ -10942,7 +10942,7 @@ func (msgs Messages) MergeDuplicatesBannerTitle(count int) string {
 //
 // Label for selecting the second paper in merge.
 func MergePickTargetLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MergePickTargetLabel() })
+	return Catalog.Say("mergePickTargetLabel", nil)
 }
 
 // MergePickTargetLabel says "Select paper to merge with"
@@ -10958,7 +10958,7 @@ func (msgs Messages) MergePickTargetLabel() string {
 //
 // Placeholder for searching a paper to merge with.
 func MergePickTargetPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).MergePickTargetPlaceholder() })
+	return Catalog.Say("mergePickTargetPlaceholder", nil)
 }
 
 // MergePickTargetPlaceholder says "Search library by title, DOI, or citation key…"
@@ -10974,7 +10974,7 @@ func (msgs Messages) MergePickTargetPlaceholder() string {
 //
 // Label for the paper that will be retained after merge.
 func MergeKeepChoiceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MergeKeepChoiceLabel() })
+	return Catalog.Say("mergeKeepChoiceLabel", nil)
 }
 
 // MergeKeepChoiceLabel says "Kept Paper"
@@ -10990,7 +10990,7 @@ func (msgs Messages) MergeKeepChoiceLabel() string {
 //
 // Label for the source paper merged into kept and removed.
 func MergeSourceChoiceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSourceChoiceLabel() })
+	return Catalog.Say("mergeSourceChoiceLabel", nil)
 }
 
 // MergeSourceChoiceLabel says "Merged & Removed"
@@ -11006,7 +11006,7 @@ func (msgs Messages) MergeSourceChoiceLabel() string {
 //
 // Button to swap which paper is kept vs source.
 func MergeSwapBtn() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSwapBtn() })
+	return Catalog.Say("mergeSwapBtn", nil)
 }
 
 // MergeSwapBtn says "Swap Kept Paper"
@@ -11022,7 +11022,7 @@ func (msgs Messages) MergeSwapBtn() string {
 //
 // Column header for paper field name in merge preview.
 func MergeColField() string {
-	return i18n.Say(func(l string) string { return In(l).MergeColField() })
+	return Catalog.Say("mergeColField", nil)
 }
 
 // MergeColField says "Field"
@@ -11038,7 +11038,7 @@ func (msgs Messages) MergeColField() string {
 //
 // Column header for kept paper value in merge preview.
 func MergeColKept() string {
-	return i18n.Say(func(l string) string { return In(l).MergeColKept() })
+	return Catalog.Say("mergeColKept", nil)
 }
 
 // MergeColKept says "Kept"
@@ -11054,7 +11054,7 @@ func (msgs Messages) MergeColKept() string {
 //
 // Column header for source paper value in merge preview.
 func MergeColSource() string {
-	return i18n.Say(func(l string) string { return In(l).MergeColSource() })
+	return Catalog.Say("mergeColSource", nil)
 }
 
 // MergeColSource says "Source"
@@ -11070,7 +11070,7 @@ func (msgs Messages) MergeColSource() string {
 //
 // Column header for resulting merged value.
 func MergeColResult() string {
-	return i18n.Say(func(l string) string { return In(l).MergeColResult() })
+	return Catalog.Say("mergeColResult", nil)
 }
 
 // MergeColResult says "Merged Result"
@@ -11086,7 +11086,7 @@ func (msgs Messages) MergeColResult() string {
 //
 // Toggle to hide identical fields in merge preview.
 func MergeOnlyDiffsToggle() string {
-	return i18n.Say(func(l string) string { return In(l).MergeOnlyDiffsToggle() })
+	return Catalog.Say("mergeOnlyDiffsToggle", nil)
 }
 
 // MergeOnlyDiffsToggle says "Show differing fields only"
@@ -11102,7 +11102,7 @@ func (msgs Messages) MergeOnlyDiffsToggle() string {
 //
 // Notice showing the retained citation key during merge.
 func MergeCiteKeyHint(key string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeCiteKeyHint(key) })
+	return Catalog.Say("mergeCiteKeyHint", map[string]any{"key": key})
 }
 
 // MergeCiteKeyHint says "Citation key stays with the kept paper: {key}"
@@ -11118,7 +11118,7 @@ func (msgs Messages) MergeCiteKeyHint(key string) string {
 //
 // Notice when kept paper has no citation key yet.
 func MergeCiteKeyGeneratedHint() string {
-	return i18n.Say(func(l string) string { return In(l).MergeCiteKeyGeneratedHint() })
+	return Catalog.Say("mergeCiteKeyGeneratedHint", nil)
 }
 
 // MergeCiteKeyGeneratedHint says "A unique citation key will be generated on confirm if status is OK."
@@ -11134,7 +11134,7 @@ func (msgs Messages) MergeCiteKeyGeneratedHint() string {
 //
 // Hint shown in place of an empty citation key on a draft paper.
 func DetailCitationKeyDraftHint() string {
-	return i18n.Say(func(l string) string { return In(l).DetailCitationKeyDraftHint() })
+	return Catalog.Say("detailCitationKeyDraftHint", nil)
 }
 
 // DetailCitationKeyDraftHint says "Not generated yet. A draft paper gets its key once it is identified; press Regenerate Key to create it now."
@@ -11150,7 +11150,7 @@ func (msgs Messages) DetailCitationKeyDraftHint() string {
 //
 // Short placeholder for the empty citation key input on a draft paper.
 func DetailCitationKeyDraftPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DetailCitationKeyDraftPlaceholder() })
+	return Catalog.Say("detailCitationKeyDraftPlaceholder", nil)
 }
 
 // DetailCitationKeyDraftPlaceholder says "Generated after identification"
@@ -11166,7 +11166,7 @@ func (msgs Messages) DetailCitationKeyDraftPlaceholder() string {
 //
 // Badge showing field_sources is locked by user edit.
 func MergeUserLockedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).MergeUserLockedBadge() })
+	return Catalog.Say("mergeUserLockedBadge", nil)
 }
 
 // MergeUserLockedBadge says "User locked"
@@ -11182,7 +11182,7 @@ func (msgs Messages) MergeUserLockedBadge() string {
 //
 // Section title for conflicting extraction_edits rows during merge.
 func MergeCardConflictsTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeCardConflictsTitle(count) })
+	return Catalog.Say("mergeCardConflictsTitle", map[string]any{"count": count})
 }
 
 // MergeCardConflictsTitle says "Card Edit Conflicts ({count})"
@@ -11198,7 +11198,7 @@ func (msgs Messages) MergeCardConflictsTitle(count int) string {
 //
 // Explanation for resolving extraction_edits conflicts.
 func MergeCardConflictsDesc() string {
-	return i18n.Say(func(l string) string { return In(l).MergeCardConflictsDesc() })
+	return Catalog.Say("mergeCardConflictsDesc", nil)
 }
 
 // MergeCardConflictsDesc says "Choose which paper's manual card edit to keep for each conflicting field."
@@ -11214,7 +11214,7 @@ func (msgs Messages) MergeCardConflictsDesc() string {
 //
 // Message when keep and source have no extraction_edits conflicts.
 func MergeNoCardConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).MergeNoCardConflicts() })
+	return Catalog.Say("mergeNoCardConflicts", nil)
 }
 
 // MergeNoCardConflicts says "No card edit conflicts."
@@ -11230,7 +11230,7 @@ func (msgs Messages) MergeNoCardConflicts() string {
 //
 // Summary of associated records migrated in a single merge transaction.
 func MergeAssetsSummary(keptAtts int, sourceAtts int, keptNotes int, sourceNotes int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeAssetsSummary(keptAtts, sourceAtts, keptNotes, sourceNotes) })
+	return Catalog.Say("mergeAssetsSummary", map[string]any{"keptAtts": keptAtts, "sourceAtts": sourceAtts, "keptNotes": keptNotes, "sourceNotes": sourceNotes})
 }
 
 // MergeAssetsSummary says "Attachments ({keptAtts} + {sourceAtts}, extra main PDF becomes supplement), notes ({keptNotes} + {sourceNotes}), tags…"
@@ -11246,7 +11246,7 @@ func (msgs Messages) MergeAssetsSummary(keptAtts int, sourceAtts int, keptNotes 
 //
 // Error shown if paper revision changed while merge modal was open.
 func MergeRevisionChangedError() string {
-	return i18n.Say(func(l string) string { return In(l).MergeRevisionChangedError() })
+	return Catalog.Say("mergeRevisionChangedError", nil)
 }
 
 // MergeRevisionChangedError says "One of the papers changed since previewing. Reload preview before merging."
@@ -11262,7 +11262,7 @@ func (msgs Messages) MergeRevisionChangedError() string {
 //
 // Button to reload both papers and dryRun preview.
 func MergeReloadPreviewBtn() string {
-	return i18n.Say(func(l string) string { return In(l).MergeReloadPreviewBtn() })
+	return Catalog.Say("mergeReloadPreviewBtn", nil)
 }
 
 // MergeReloadPreviewBtn says "Reload Preview"
@@ -11278,7 +11278,7 @@ func (msgs Messages) MergeReloadPreviewBtn() string {
 //
 // Primary confirm button for executing paper.merge.
 func MergeConfirmBtn() string {
-	return i18n.Say(func(l string) string { return In(l).MergeConfirmBtn() })
+	return Catalog.Say("mergeConfirmBtn", nil)
 }
 
 // MergeConfirmBtn says "Merge in Single Transaction"
@@ -11294,7 +11294,7 @@ func (msgs Messages) MergeConfirmBtn() string {
 //
 // Submitting state label for merge button.
 func MergeSubmittingBtn() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSubmittingBtn() })
+	return Catalog.Say("mergeSubmittingBtn", nil)
 }
 
 // MergeSubmittingBtn says "Merging…"
@@ -11310,7 +11310,7 @@ func (msgs Messages) MergeSubmittingBtn() string {
 //
 // Toast shown after merge transaction commits.
 func MergeSuccessToast() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSuccessToast() })
+	return Catalog.Say("mergeSuccessToast", nil)
 }
 
 // MergeSuccessToast says "Merged papers into kept entry"
@@ -11326,7 +11326,7 @@ func (msgs Messages) MergeSuccessToast() string {
 //
 // Field label: title.
 func MergeFieldTitle() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldTitle() })
+	return Catalog.Say("mergeFieldTitle", nil)
 }
 
 // MergeFieldTitle says "Title"
@@ -11342,7 +11342,7 @@ func (msgs Messages) MergeFieldTitle() string {
 //
 // Field label: creators.
 func MergeFieldCreators() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldCreators() })
+	return Catalog.Say("mergeFieldCreators", nil)
 }
 
 // MergeFieldCreators says "Authors / Creators"
@@ -11358,7 +11358,7 @@ func (msgs Messages) MergeFieldCreators() string {
 //
 // Field label: year.
 func MergeFieldYear() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldYear() })
+	return Catalog.Say("mergeFieldYear", nil)
 }
 
 // MergeFieldYear says "Year"
@@ -11374,7 +11374,7 @@ func (msgs Messages) MergeFieldYear() string {
 //
 // Field label: date.
 func MergeFieldDate() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldDate() })
+	return Catalog.Say("mergeFieldDate", nil)
 }
 
 // MergeFieldDate says "Date"
@@ -11390,7 +11390,7 @@ func (msgs Messages) MergeFieldDate() string {
 //
 // Field label: venue.
 func MergeFieldVenue() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldVenue() })
+	return Catalog.Say("mergeFieldVenue", nil)
 }
 
 // MergeFieldVenue says "Venue"
@@ -11406,7 +11406,7 @@ func (msgs Messages) MergeFieldVenue() string {
 //
 // Field label: venue_short.
 func MergeFieldVenueShort() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldVenueShort() })
+	return Catalog.Say("mergeFieldVenueShort", nil)
 }
 
 // MergeFieldVenueShort says "Short Venue"
@@ -11422,7 +11422,7 @@ func (msgs Messages) MergeFieldVenueShort() string {
 //
 // Field label: volume.
 func MergeFieldVolume() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldVolume() })
+	return Catalog.Say("mergeFieldVolume", nil)
 }
 
 // MergeFieldVolume says "Volume"
@@ -11438,7 +11438,7 @@ func (msgs Messages) MergeFieldVolume() string {
 //
 // Field label: issue.
 func MergeFieldIssue() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldIssue() })
+	return Catalog.Say("mergeFieldIssue", nil)
 }
 
 // MergeFieldIssue says "Issue"
@@ -11454,7 +11454,7 @@ func (msgs Messages) MergeFieldIssue() string {
 //
 // Field label: pages.
 func MergeFieldPages() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldPages() })
+	return Catalog.Say("mergeFieldPages", nil)
 }
 
 // MergeFieldPages says "Pages"
@@ -11470,7 +11470,7 @@ func (msgs Messages) MergeFieldPages() string {
 //
 // Field label: publisher.
 func MergeFieldPublisher() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldPublisher() })
+	return Catalog.Say("mergeFieldPublisher", nil)
 }
 
 // MergeFieldPublisher says "Publisher"
@@ -11486,7 +11486,7 @@ func (msgs Messages) MergeFieldPublisher() string {
 //
 // Field label: doi.
 func MergeFieldDoi() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldDoi() })
+	return Catalog.Say("mergeFieldDoi", nil)
 }
 
 // MergeFieldDoi says "DOI"
@@ -11502,7 +11502,7 @@ func (msgs Messages) MergeFieldDoi() string {
 //
 // Field label: arxiv_id.
 func MergeFieldArxiv() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldArxiv() })
+	return Catalog.Say("mergeFieldArxiv", nil)
 }
 
 // MergeFieldArxiv says "arXiv ID"
@@ -11518,7 +11518,7 @@ func (msgs Messages) MergeFieldArxiv() string {
 //
 // Field label: pmid.
 func MergeFieldPmid() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldPmid() })
+	return Catalog.Say("mergeFieldPmid", nil)
 }
 
 // MergeFieldPmid says "PMID"
@@ -11534,7 +11534,7 @@ func (msgs Messages) MergeFieldPmid() string {
 //
 // Field label: url.
 func MergeFieldUrl() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldUrl() })
+	return Catalog.Say("mergeFieldUrl", nil)
 }
 
 // MergeFieldUrl says "URL"
@@ -11550,7 +11550,7 @@ func (msgs Messages) MergeFieldUrl() string {
 //
 // Field label: language.
 func MergeFieldLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldLanguage() })
+	return Catalog.Say("mergeFieldLanguage", nil)
 }
 
 // MergeFieldLanguage says "Language"
@@ -11566,7 +11566,7 @@ func (msgs Messages) MergeFieldLanguage() string {
 //
 // Field label: type.
 func MergeFieldType() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldType() })
+	return Catalog.Say("mergeFieldType", nil)
 }
 
 // MergeFieldType says "Type"
@@ -11582,7 +11582,7 @@ func (msgs Messages) MergeFieldType() string {
 //
 // Field label: status.
 func MergeFieldStatus() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldStatus() })
+	return Catalog.Say("mergeFieldStatus", nil)
 }
 
 // MergeFieldStatus says "Status"
@@ -11598,7 +11598,7 @@ func (msgs Messages) MergeFieldStatus() string {
 //
 // Field label: abstract.
 func MergeFieldAbstract() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldAbstract() })
+	return Catalog.Say("mergeFieldAbstract", nil)
 }
 
 // MergeFieldAbstract says "Abstract"
@@ -11614,7 +11614,7 @@ func (msgs Messages) MergeFieldAbstract() string {
 //
 // Field label: rating.
 func MergeFieldRating() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldRating() })
+	return Catalog.Say("mergeFieldRating", nil)
 }
 
 // MergeFieldRating says "Rating"
@@ -11630,7 +11630,7 @@ func (msgs Messages) MergeFieldRating() string {
 //
 // Field label: flagged.
 func MergeFieldFlagged() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldFlagged() })
+	return Catalog.Say("mergeFieldFlagged", nil)
 }
 
 // MergeFieldFlagged says "Flagged"
@@ -11646,7 +11646,7 @@ func (msgs Messages) MergeFieldFlagged() string {
 //
 // Field label: private.
 func MergeFieldPrivate() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldPrivate() })
+	return Catalog.Say("mergeFieldPrivate", nil)
 }
 
 // MergeFieldPrivate says "Private"
@@ -11662,7 +11662,7 @@ func (msgs Messages) MergeFieldPrivate() string {
 //
 // Field label: read_status.
 func MergeFieldReadStatus() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFieldReadStatus() })
+	return Catalog.Say("mergeFieldReadStatus", nil)
 }
 
 // MergeFieldReadStatus says "Read Status"
@@ -11678,7 +11678,7 @@ func (msgs Messages) MergeFieldReadStatus() string {
 //
 // Heading for attachments list in detail pane.
 func AttachmentsSectionTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentsSectionTitle(count) })
+	return Catalog.Say("attachmentsSectionTitle", map[string]any{"count": count})
 }
 
 // AttachmentsSectionTitle says "Attachments ({count})"
@@ -11694,7 +11694,7 @@ func (msgs Messages) AttachmentsSectionTitle(count int) string {
 //
 // Button to attach a supplement file to the current paper.
 func AttachmentAttachFileBtn() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentAttachFileBtn() })
+	return Catalog.Say("attachmentAttachFileBtn", nil)
 }
 
 // AttachmentAttachFileBtn says "Attach File…"
@@ -11710,7 +11710,7 @@ func (msgs Messages) AttachmentAttachFileBtn() string {
 //
 // Explicit action button to convert a Markdown attachment to a note.
 func AttachmentConvertToNoteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentConvertToNoteBtn() })
+	return Catalog.Say("attachmentConvertToNoteBtn", nil)
 }
 
 // AttachmentConvertToNoteBtn says "Convert to Note"
@@ -11726,7 +11726,7 @@ func (msgs Messages) AttachmentConvertToNoteBtn() string {
 //
 // Badge indicating attachment has been converted to a note.
 func AttachmentConvertedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentConvertedBadge() })
+	return Catalog.Say("attachmentConvertedBadge", nil)
 }
 
 // AttachmentConvertedBadge says "Converted to note"
@@ -11742,7 +11742,7 @@ func (msgs Messages) AttachmentConvertedBadge() string {
 //
 // Hint explaining source attachment stays intact on conversion.
 func AttachmentConvertKeepSourceHint() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentConvertKeepSourceHint() })
+	return Catalog.Say("attachmentConvertKeepSourceHint", nil)
 }
 
 // AttachmentConvertKeepSourceHint says "Source attachment is preserved and provenance is recorded."
@@ -11758,7 +11758,7 @@ func (msgs Messages) AttachmentConvertKeepSourceHint() string {
 //
 // Toast shown when note.from-attachment creates a note.
 func AttachmentConvertedToast() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentConvertedToast() })
+	return Catalog.Say("attachmentConvertedToast", nil)
 }
 
 // AttachmentConvertedToast says "Converted Markdown attachment to note (source preserved)"
@@ -11774,7 +11774,7 @@ func (msgs Messages) AttachmentConvertedToast() string {
 //
 // Toast shown when note.from-attachment returns alreadyImported.
 func AttachmentAlreadyConvertedToast() string {
-	return i18n.Say(func(l string) string { return In(l).AttachmentAlreadyConvertedToast() })
+	return Catalog.Say("attachmentAlreadyConvertedToast", nil)
 }
 
 // AttachmentAlreadyConvertedToast says "This attachment was already converted to a note (source preserved)"
@@ -11790,7 +11790,7 @@ func (msgs Messages) AttachmentAlreadyConvertedToast() string {
 //
 // Banner heading in detail pane for needs_review papers.
 func NeedsReviewBannerTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewBannerTitle() })
+	return Catalog.Say("needsReviewBannerTitle", nil)
 }
 
 // NeedsReviewBannerTitle says "Metadata Needs Review"
@@ -11807,7 +11807,7 @@ func (msgs Messages) NeedsReviewBannerTitle() string {
 // Button to confirm current metadata without applying an upstream
 // candidate.
 func NeedsReviewConfirmAsIsBtn() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewConfirmAsIsBtn() })
+	return Catalog.Say("needsReviewConfirmAsIsBtn", nil)
 }
 
 // NeedsReviewConfirmAsIsBtn says "Confirm As Is"
@@ -11824,7 +11824,7 @@ func (msgs Messages) NeedsReviewConfirmAsIsBtn() string {
 //
 // Toast shown after paper.confirm succeeds.
 func NeedsReviewConfirmedToast() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewConfirmedToast() })
+	return Catalog.Say("needsReviewConfirmedToast", nil)
 }
 
 // NeedsReviewConfirmedToast says "Paper marked as confirmed"
@@ -11840,7 +11840,7 @@ func (msgs Messages) NeedsReviewConfirmedToast() string {
 //
 // Badge showing the paper ID and revision that candidates are bound to.
 func CandidatesBindingBadge(paperId string, revision int) string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesBindingBadge(paperId, revision) })
+	return Catalog.Say("candidatesBindingBadge", map[string]any{"paperId": paperId, "revision": revision})
 }
 
 // CandidatesBindingBadge says "Paper {paperId} · rev {revision}"
@@ -11856,7 +11856,7 @@ func (msgs Messages) CandidatesBindingBadge(paperId string, revision int) string
 //
 // Placeholder for manual DOI input in metadata candidates modal.
 func CandidatesManualDoiPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesManualDoiPlaceholder() })
+	return Catalog.Say("candidatesManualDoiPlaceholder", nil)
 }
 
 // CandidatesManualDoiPlaceholder says "DOI (e.g. 10.1000/xyz)"
@@ -11872,7 +11872,7 @@ func (msgs Messages) CandidatesManualDoiPlaceholder() string {
 //
 // Placeholder for manual arXiv ID input in metadata candidates modal.
 func CandidatesManualArxivPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesManualArxivPlaceholder() })
+	return Catalog.Say("candidatesManualArxivPlaceholder", nil)
 }
 
 // CandidatesManualArxivPlaceholder says "arXiv ID (e.g. 2401.12345)"
@@ -11888,7 +11888,7 @@ func (msgs Messages) CandidatesManualArxivPlaceholder() string {
 //
 // Placeholder for manual title override in metadata candidates modal.
 func CandidatesManualTitlePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesManualTitlePlaceholder() })
+	return Catalog.Say("candidatesManualTitlePlaceholder", nil)
 }
 
 // CandidatesManualTitlePlaceholder says "Title override (optional)"
@@ -11904,7 +11904,7 @@ func (msgs Messages) CandidatesManualTitlePlaceholder() string {
 //
 // Button to re-fetch metadata candidates with manual identifiers or title.
 func CandidatesRefetchBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesRefetchBtn() })
+	return Catalog.Say("candidatesRefetchBtn", nil)
 }
 
 // CandidatesRefetchBtn says "Re-fetch"
@@ -11920,7 +11920,7 @@ func (msgs Messages) CandidatesRefetchBtn() string {
 //
 // Button to reject all current metadata candidates.
 func CandidatesRejectAllBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesRejectAllBtn() })
+	return Catalog.Say("candidatesRejectAllBtn", nil)
 }
 
 // CandidatesRejectAllBtn says "Reject All"
@@ -11936,7 +11936,7 @@ func (msgs Messages) CandidatesRejectAllBtn() string {
 //
 // Toast shown after rejecting all metadata candidates.
 func CandidatesRejectedToast() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesRejectedToast() })
+	return Catalog.Say("candidatesRejectedToast", nil)
 }
 
 // CandidatesRejectedToast says "Cleared candidate suggestions; enter an identifier or edit fields manually"
@@ -11952,7 +11952,7 @@ func (msgs Messages) CandidatesRejectedToast() string {
 //
 // Warning banner when paper revision changed after candidates were loaded.
 func CandidatesStaleBanner(fetchedRev int, currentRev int) string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesStaleBanner(fetchedRev, currentRev) })
+	return Catalog.Say("candidatesStaleBanner", map[string]any{"fetchedRev": fetchedRev, "currentRev": currentRev})
 }
 
 // CandidatesStaleBanner says "Paper changed since candidates were fetched (v{fetchedRev} → v{currentRev}). Re-fetch before applying."
@@ -11969,7 +11969,7 @@ func (msgs Messages) CandidatesStaleBanner(fetchedRev int, currentRev int) strin
 // Checkbox label for resetExternalFields when applying a metadata
 // candidate.
 func CandidatesResetExternalLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesResetExternalLabel() })
+	return Catalog.Say("candidatesResetExternalLabel", nil)
 }
 
 // CandidatesResetExternalLabel says "Replace stale external fields (keeps user-edited fields locked)"
@@ -11986,7 +11986,7 @@ func (msgs Messages) CandidatesResetExternalLabel() string {
 //
 // Title similarity percentage badge on a metadata candidate.
 func CandidatesSimilarityBadge(pct int) string {
-	return i18n.Say(func(l string) string { return In(l).CandidatesSimilarityBadge(pct) })
+	return Catalog.Say("candidatesSimilarityBadge", map[string]any{"pct": pct})
 }
 
 // CandidatesSimilarityBadge says "Match {pct}%"
@@ -12003,7 +12003,7 @@ func (msgs Messages) CandidatesSimilarityBadge(pct int) string {
 // Section title showing open-access evidence for automatic or manual PDF
 // download.
 func OaEvidenceHeading() string {
-	return i18n.Say(func(l string) string { return In(l).OaEvidenceHeading() })
+	return Catalog.Say("oaEvidenceHeading", nil)
 }
 
 // OaEvidenceHeading says "Open-Access PDF Evidence"
@@ -12020,7 +12020,7 @@ func (msgs Messages) OaEvidenceHeading() string {
 //
 // Button to enqueue fetch_pdf when open-access evidence exists.
 func OaDownloadPdfBtn() string {
-	return i18n.Say(func(l string) string { return In(l).OaDownloadPdfBtn() })
+	return Catalog.Say("oaDownloadPdfBtn", nil)
 }
 
 // OaDownloadPdfBtn says "Download Open-Access PDF"
@@ -12036,7 +12036,7 @@ func (msgs Messages) OaDownloadPdfBtn() string {
 //
 // Notice when no verified open-access PDF evidence exists.
 func OaNoEvidenceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).OaNoEvidenceLabel() })
+	return Catalog.Say("oaNoEvidenceLabel", nil)
 }
 
 // OaNoEvidenceLabel says "No open-access PDF evidence; bibliography only"
@@ -12052,7 +12052,7 @@ func (msgs Messages) OaNoEvidenceLabel() string {
 //
 // Toast shown after enqueueing an open-access PDF download.
 func OaDownloadQueuedToast(source string) string {
-	return i18n.Say(func(l string) string { return In(l).OaDownloadQueuedToast(source) })
+	return Catalog.Say("oaDownloadQueuedToast", map[string]any{"source": source})
 }
 
 // OaDownloadQueuedToast says "Queued open-access PDF download ({source})"
@@ -12068,7 +12068,7 @@ func (msgs Messages) OaDownloadQueuedToast(source string) string {
 //
 // Label for open-access evidence source.
 func OaSourceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).OaSourceLabel() })
+	return Catalog.Say("oaSourceLabel", nil)
 }
 
 // OaSourceLabel says "Source"
@@ -12084,7 +12084,7 @@ func (msgs Messages) OaSourceLabel() string {
 //
 // fetch_pdf failure reason: no_open_access.
 func FetchPdfReasonNoOA() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonNoOA() })
+	return Catalog.Say("fetchPdfReasonNoOA", nil)
 }
 
 // FetchPdfReasonNoOA says "No open-access PDF source"
@@ -12100,7 +12100,7 @@ func (msgs Messages) FetchPdfReasonNoOA() string {
 //
 // fetch_pdf failure reason: privacy_denied.
 func FetchPdfReasonPrivacy() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonPrivacy() })
+	return Catalog.Say("fetchPdfReasonPrivacy", nil)
 }
 
 // FetchPdfReasonPrivacy says "Blocked by privacy or network mode"
@@ -12116,7 +12116,7 @@ func (msgs Messages) FetchPdfReasonPrivacy() string {
 //
 // fetch_pdf failure reason: https_required.
 func FetchPdfReasonHttps() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonHttps() })
+	return Catalog.Say("fetchPdfReasonHttps", nil)
 }
 
 // FetchPdfReasonHttps says "HTTPS required for PDF download"
@@ -12132,7 +12132,7 @@ func (msgs Messages) FetchPdfReasonHttps() string {
 //
 // fetch_pdf failure reason: too_many_redirects.
 func FetchPdfReasonRedirects() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonRedirects() })
+	return Catalog.Say("fetchPdfReasonRedirects", nil)
 }
 
 // FetchPdfReasonRedirects says "Too many redirects"
@@ -12148,7 +12148,7 @@ func (msgs Messages) FetchPdfReasonRedirects() string {
 //
 // fetch_pdf failure reason: too_large.
 func FetchPdfReasonTooLarge() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonTooLarge() })
+	return Catalog.Say("fetchPdfReasonTooLarge", nil)
 }
 
 // FetchPdfReasonTooLarge says "PDF exceeds 200 MB limit"
@@ -12164,7 +12164,7 @@ func (msgs Messages) FetchPdfReasonTooLarge() string {
 //
 // fetch_pdf failure reason: not_pdf.
 func FetchPdfReasonNotPdf() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonNotPdf() })
+	return Catalog.Say("fetchPdfReasonNotPdf", nil)
 }
 
 // FetchPdfReasonNotPdf says "Server returned webpage or non-PDF content"
@@ -12180,7 +12180,7 @@ func (msgs Messages) FetchPdfReasonNotPdf() string {
 //
 // fetch_pdf failure reason: timeout.
 func FetchPdfReasonTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonTimeout() })
+	return Catalog.Say("fetchPdfReasonTimeout", nil)
 }
 
 // FetchPdfReasonTimeout says "PDF download timed out"
@@ -12196,7 +12196,7 @@ func (msgs Messages) FetchPdfReasonTimeout() string {
 //
 // fetch_pdf failure reason: http_error.
 func FetchPdfReasonHttp() string {
-	return i18n.Say(func(l string) string { return In(l).FetchPdfReasonHttp() })
+	return Catalog.Say("fetchPdfReasonHttp", nil)
 }
 
 // FetchPdfReasonHttp says "HTTP error while downloading PDF"
@@ -12212,7 +12212,7 @@ func (msgs Messages) FetchPdfReasonHttp() string {
 //
 // Boolean label for true.
 func ValueYes() string {
-	return i18n.Say(func(l string) string { return In(l).ValueYes() })
+	return Catalog.Say("valueYes", nil)
 }
 
 // ValueYes says "Yes"
@@ -12228,7 +12228,7 @@ func (msgs Messages) ValueYes() string {
 //
 // Boolean label for false.
 func ValueNo() string {
-	return i18n.Say(func(l string) string { return In(l).ValueNo() })
+	return Catalog.Say("valueNo", nil)
 }
 
 // ValueNo says "No"
@@ -12244,7 +12244,7 @@ func (msgs Messages) ValueNo() string {
 //
 // Duplicate detection reason: doi.
 func DupReasonDoi() string {
-	return i18n.Say(func(l string) string { return In(l).DupReasonDoi() })
+	return Catalog.Say("dupReasonDoi", nil)
 }
 
 // DupReasonDoi says "Same DOI"
@@ -12260,7 +12260,7 @@ func (msgs Messages) DupReasonDoi() string {
 //
 // Duplicate detection reason: arxiv.
 func DupReasonArxiv() string {
-	return i18n.Say(func(l string) string { return In(l).DupReasonArxiv() })
+	return Catalog.Say("dupReasonArxiv", nil)
 }
 
 // DupReasonArxiv says "Same arXiv ID"
@@ -12276,7 +12276,7 @@ func (msgs Messages) DupReasonArxiv() string {
 //
 // Duplicate detection reason: title.
 func DupReasonTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DupReasonTitle() })
+	return Catalog.Say("dupReasonTitle", nil)
 }
 
 // DupReasonTitle says "Similar title & year"
@@ -12292,7 +12292,7 @@ func (msgs Messages) DupReasonTitle() string {
 //
 // Candidate query kind label: identifier.
 func CandQueryIdentifier() string {
-	return i18n.Say(func(l string) string { return In(l).CandQueryIdentifier() })
+	return Catalog.Say("candQueryIdentifier", nil)
 }
 
 // CandQueryIdentifier says "Identifier"
@@ -12308,7 +12308,7 @@ func (msgs Messages) CandQueryIdentifier() string {
 //
 // Candidate query kind label: title.
 func CandQueryTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CandQueryTitle() })
+	return Catalog.Say("candQueryTitle", nil)
 }
 
 // CandQueryTitle says "Title"
@@ -12324,7 +12324,7 @@ func (msgs Messages) CandQueryTitle() string {
 //
 // Toast when downloadPdf returns already_has_pdf.
 func OaDownloadAlreadyHasPdfToast() string {
-	return i18n.Say(func(l string) string { return In(l).OaDownloadAlreadyHasPdfToast() })
+	return Catalog.Say("oaDownloadAlreadyHasPdfToast", nil)
 }
 
 // OaDownloadAlreadyHasPdfToast says "Paper already has a main PDF attachment"
@@ -12340,7 +12340,7 @@ func (msgs Messages) OaDownloadAlreadyHasPdfToast() string {
 //
 // Toast when downloadPdf returns already_queued.
 func OaDownloadAlreadyQueuedToast() string {
-	return i18n.Say(func(l string) string { return In(l).OaDownloadAlreadyQueuedToast() })
+	return Catalog.Say("oaDownloadAlreadyQueuedToast", nil)
 }
 
 // OaDownloadAlreadyQueuedToast says "Open-access PDF download is already queued"
@@ -12356,7 +12356,7 @@ func (msgs Messages) OaDownloadAlreadyQueuedToast() string {
 //
 // Provenance label showing which attachment a note was converted from.
 func NoteSourceFromLabel(name string) string {
-	return i18n.Say(func(l string) string { return In(l).NoteSourceFromLabel(name) })
+	return Catalog.Say("noteSourceFromLabel", map[string]any{"name": name})
 }
 
 // NoteSourceFromLabel says "From attachment: {name}"
@@ -12372,7 +12372,7 @@ func (msgs Messages) NoteSourceFromLabel(name string) string {
 //
 // Localized needs_review reason for ambiguous/multiple matches.
 func NeedsReviewReasonAmbiguous() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewReasonAmbiguous() })
+	return Catalog.Say("needsReviewReasonAmbiguous", nil)
 }
 
 // NeedsReviewReasonAmbiguous says "Multiple matching metadata records found; please choose one."
@@ -12388,7 +12388,7 @@ func (msgs Messages) NeedsReviewReasonAmbiguous() string {
 //
 // Localized needs_review reason for low confidence match.
 func NeedsReviewReasonLowConfidence() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewReasonLowConfidence() })
+	return Catalog.Say("needsReviewReasonLowConfidence", nil)
 }
 
 // NeedsReviewReasonLowConfidence says "Title similarity is below automatic confirmation threshold."
@@ -12404,7 +12404,7 @@ func (msgs Messages) NeedsReviewReasonLowConfidence() string {
 //
 // Localized needs_review reason for identifier cross-check failure.
 func NeedsReviewReasonCrossCheck() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewReasonCrossCheck() })
+	return Catalog.Say("needsReviewReasonCrossCheck", nil)
 }
 
 // NeedsReviewReasonCrossCheck says "Page-1 identifiers did not match the document title."
@@ -12420,7 +12420,7 @@ func (msgs Messages) NeedsReviewReasonCrossCheck() string {
 //
 // Fallback localized reason when metadata requires review.
 func NeedsReviewReasonDefault() string {
-	return i18n.Say(func(l string) string { return In(l).NeedsReviewReasonDefault() })
+	return Catalog.Say("needsReviewReasonDefault", nil)
 }
 
 // NeedsReviewReasonDefault says "Automatic lookup could not confirm metadata reliably."
@@ -12436,7 +12436,7 @@ func (msgs Messages) NeedsReviewReasonDefault() string {
 //
 // Optional author filter input placeholder in Discover view.
 func DiscoverAuthorPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAuthorPlaceholder() })
+	return Catalog.Say("discoverAuthorPlaceholder", nil)
 }
 
 // DiscoverAuthorPlaceholder says "Author (optional)"
@@ -12452,7 +12452,7 @@ func (msgs Messages) DiscoverAuthorPlaceholder() string {
 //
 // Start year filter input placeholder in Discover view.
 func DiscoverYearFromPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverYearFromPlaceholder() })
+	return Catalog.Say("discoverYearFromPlaceholder", nil)
 }
 
 // DiscoverYearFromPlaceholder says "From year"
@@ -12468,7 +12468,7 @@ func (msgs Messages) DiscoverYearFromPlaceholder() string {
 //
 // End year filter input placeholder in Discover view.
 func DiscoverYearToPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverYearToPlaceholder() })
+	return Catalog.Say("discoverYearToPlaceholder", nil)
 }
 
 // DiscoverYearToPlaceholder says "To year"
@@ -12484,7 +12484,7 @@ func (msgs Messages) DiscoverYearToPlaceholder() string {
 //
 // Button label to add an online discovery result into the local library.
 func DiscoverAddToLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAddToLibrary() })
+	return Catalog.Say("discoverAddToLibrary", nil)
 }
 
 // DiscoverAddToLibrary says "Add to Library"
@@ -12500,7 +12500,7 @@ func (msgs Messages) DiscoverAddToLibrary() string {
 //
 // Button label shown while adding a discovery result to the library.
 func DiscoverAddingToLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAddingToLibrary() })
+	return Catalog.Say("discoverAddingToLibrary", nil)
 }
 
 // DiscoverAddingToLibrary says "Adding…"
@@ -12517,7 +12517,7 @@ func (msgs Messages) DiscoverAddingToLibrary() string {
 // Toast message shown after adding an online paper or feed entry to the
 // library.
 func DiscoverAddedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAddedToast() })
+	return Catalog.Say("discoverAddedToast", nil)
 }
 
 // DiscoverAddedToast says "Added to library"
@@ -12535,7 +12535,7 @@ func (msgs Messages) DiscoverAddedToast() string {
 // Warning pill shown when a discovery result matches an existing paper by
 // title.
 func DiscoverPossibleDuplicate() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverPossibleDuplicate() })
+	return Catalog.Say("discoverPossibleDuplicate", nil)
 }
 
 // DiscoverPossibleDuplicate says "Possible title match"
@@ -12552,7 +12552,7 @@ func (msgs Messages) DiscoverPossibleDuplicate() string {
 //
 // Badge indicating an open-access PDF is available for a discovery hit.
 func DiscoverOpenAccessPdf() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverOpenAccessPdf() })
+	return Catalog.Say("discoverOpenAccessPdf", nil)
 }
 
 // DiscoverOpenAccessPdf says "Open Access PDF"
@@ -12568,7 +12568,7 @@ func (msgs Messages) DiscoverOpenAccessPdf() string {
 //
 // Citation count label on discovery and graph nodes.
 func DiscoverCitationsCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverCitationsCount(count) })
+	return Catalog.Say("discoverCitationsCount", map[string]any{"count": count})
 }
 
 // DiscoverCitationsCount says "{count, plural, one {# citation} other {# citations}}"
@@ -12585,7 +12585,7 @@ func (msgs Messages) DiscoverCitationsCount(count int) string {
 // Button label to save the current Discover query as a recurring
 // subscription.
 func DiscoverSaveAsSub() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSaveAsSub() })
+	return Catalog.Say("discoverSaveAsSub", nil)
 }
 
 // DiscoverSaveAsSub says "Save as Subscription"
@@ -12602,7 +12602,7 @@ func (msgs Messages) DiscoverSaveAsSub() string {
 //
 // Toast shown when a Discover search is saved as a subscription.
 func DiscoverSavedSubToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSavedSubToast() })
+	return Catalog.Say("discoverSavedSubToast", nil)
 }
 
 // DiscoverSavedSubToast says "Saved query subscription"
@@ -12618,7 +12618,7 @@ func (msgs Messages) DiscoverSavedSubToast() string {
 //
 // Tooltip indicating an API key is configured for this discovery source.
 func DiscoverSourceApiKey() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSourceApiKey() })
+	return Catalog.Say("discoverSourceApiKey", nil)
 }
 
 // DiscoverSourceApiKey says "API key configured"
@@ -12634,7 +12634,7 @@ func (msgs Messages) DiscoverSourceApiKey() string {
 //
 // Label of the alphaXiv account row in Discover.
 func DiscoverAlphaxivLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivLabel() })
+	return Catalog.Say("discoverAlphaxivLabel", nil)
 }
 
 // DiscoverAlphaxivLabel says "alphaXiv account"
@@ -12650,7 +12650,7 @@ func (msgs Messages) DiscoverAlphaxivLabel() string {
 //
 // Status: the alphaXiv account is not connected.
 func DiscoverAlphaxivNotConnected() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivNotConnected() })
+	return Catalog.Say("discoverAlphaxivNotConnected", nil)
 }
 
 // DiscoverAlphaxivNotConnected says "Not connected"
@@ -12666,7 +12666,7 @@ func (msgs Messages) DiscoverAlphaxivNotConnected() string {
 //
 // Status: the alphaXiv account is connected through sign-in.
 func DiscoverAlphaxivConnected() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivConnected() })
+	return Catalog.Say("discoverAlphaxivConnected", nil)
 }
 
 // DiscoverAlphaxivConnected says "Connected"
@@ -12682,7 +12682,7 @@ func (msgs Messages) DiscoverAlphaxivConnected() string {
 //
 // Status: alphaXiv is used through a pasted API key.
 func DiscoverAlphaxivConnectedKey() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivConnectedKey() })
+	return Catalog.Say("discoverAlphaxivConnectedKey", nil)
 }
 
 // DiscoverAlphaxivConnectedKey says "Using an API key"
@@ -12698,7 +12698,7 @@ func (msgs Messages) DiscoverAlphaxivConnectedKey() string {
 //
 // Status: the alphaXiv authorization expired or was rejected.
 func DiscoverAlphaxivReconnect() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivReconnect() })
+	return Catalog.Say("discoverAlphaxivReconnect", nil)
 }
 
 // DiscoverAlphaxivReconnect says "Authorization expired. Connect again."
@@ -12714,7 +12714,7 @@ func (msgs Messages) DiscoverAlphaxivReconnect() string {
 //
 // Button that starts connecting the alphaXiv account.
 func DiscoverAlphaxivConnectBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivConnectBtn() })
+	return Catalog.Say("discoverAlphaxivConnectBtn", nil)
 }
 
 // DiscoverAlphaxivConnectBtn says "Connect"
@@ -12730,7 +12730,7 @@ func (msgs Messages) DiscoverAlphaxivConnectBtn() string {
 //
 // Button that approves the alphaXiv origin for discovery before connecting.
 func DiscoverAlphaxivApproveBtn(source string) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivApproveBtn(source) })
+	return Catalog.Say("discoverAlphaxivApproveBtn", map[string]any{"source": source})
 }
 
 // DiscoverAlphaxivApproveBtn says "Approve {source}"
@@ -12746,7 +12746,7 @@ func (msgs Messages) DiscoverAlphaxivApproveBtn(source string) string {
 //
 // Button that cancels the alphaXiv sign-in while waiting for the browser.
 func DiscoverAlphaxivCancelBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivCancelBtn() })
+	return Catalog.Say("discoverAlphaxivCancelBtn", nil)
 }
 
 // DiscoverAlphaxivCancelBtn says "Cancel"
@@ -12763,7 +12763,7 @@ func (msgs Messages) DiscoverAlphaxivCancelBtn() string {
 // Button that connects the alphaXiv account again after the authorization
 // expired.
 func DiscoverAlphaxivReconnectBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivReconnectBtn() })
+	return Catalog.Say("discoverAlphaxivReconnectBtn", nil)
 }
 
 // DiscoverAlphaxivReconnectBtn says "Reconnect"
@@ -12780,7 +12780,7 @@ func (msgs Messages) DiscoverAlphaxivReconnectBtn() string {
 //
 // Shown while the alphaXiv sign-in is open in the browser.
 func DiscoverAlphaxivWaiting() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivWaiting() })
+	return Catalog.Say("discoverAlphaxivWaiting", nil)
 }
 
 // DiscoverAlphaxivWaiting says "Waiting for the browser…"
@@ -12797,7 +12797,7 @@ func (msgs Messages) DiscoverAlphaxivWaiting() string {
 // Link to the alphaXiv sign-in page when the browser did not open by
 // itself.
 func DiscoverAlphaxivOpenLink() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivOpenLink() })
+	return Catalog.Say("discoverAlphaxivOpenLink", nil)
 }
 
 // DiscoverAlphaxivOpenLink says "Open the sign-in page"
@@ -12814,7 +12814,7 @@ func (msgs Messages) DiscoverAlphaxivOpenLink() string {
 //
 // Button that disconnects the alphaXiv account.
 func DiscoverAlphaxivDisconnectBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivDisconnectBtn() })
+	return Catalog.Say("discoverAlphaxivDisconnectBtn", nil)
 }
 
 // DiscoverAlphaxivDisconnectBtn says "Disconnect"
@@ -12831,7 +12831,7 @@ func (msgs Messages) DiscoverAlphaxivDisconnectBtn() string {
 // Button that disconnects only the alphaXiv OAuth sign-in while an API key
 // is also stored.
 func DiscoverAlphaxivDisconnectOauthBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivDisconnectOauthBtn() })
+	return Catalog.Say("discoverAlphaxivDisconnectOauthBtn", nil)
 }
 
 // DiscoverAlphaxivDisconnectOauthBtn says "Disconnect OAuth"
@@ -12848,7 +12848,7 @@ func (msgs Messages) DiscoverAlphaxivDisconnectOauthBtn() string {
 //
 // Link that reveals the alphaXiv API key form.
 func DiscoverAlphaxivUseKey() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivUseKey() })
+	return Catalog.Say("discoverAlphaxivUseKey", nil)
 }
 
 // DiscoverAlphaxivUseKey says "Use an API key instead"
@@ -12864,7 +12864,7 @@ func (msgs Messages) DiscoverAlphaxivUseKey() string {
 //
 // Placeholder of the alphaXiv API key field.
 func DiscoverAlphaxivKeyPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivKeyPlaceholder() })
+	return Catalog.Say("discoverAlphaxivKeyPlaceholder", nil)
 }
 
 // DiscoverAlphaxivKeyPlaceholder says "alphaXiv API key"
@@ -12880,7 +12880,7 @@ func (msgs Messages) DiscoverAlphaxivKeyPlaceholder() string {
 //
 // Button that stores the pasted alphaXiv API key.
 func DiscoverAlphaxivKeySave() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivKeySave() })
+	return Catalog.Say("discoverAlphaxivKeySave", nil)
 }
 
 // DiscoverAlphaxivKeySave says "Save key"
@@ -12896,7 +12896,7 @@ func (msgs Messages) DiscoverAlphaxivKeySave() string {
 //
 // Button that removes the stored alphaXiv API key.
 func DiscoverAlphaxivKeyRemove() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivKeyRemove() })
+	return Catalog.Say("discoverAlphaxivKeyRemove", nil)
 }
 
 // DiscoverAlphaxivKeyRemove says "Remove key"
@@ -12912,7 +12912,7 @@ func (msgs Messages) DiscoverAlphaxivKeyRemove() string {
 //
 // Help link for the alphaXiv API key.
 func DiscoverAlphaxivKeyHelp() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivKeyHelp() })
+	return Catalog.Say("discoverAlphaxivKeyHelp", nil)
 }
 
 // DiscoverAlphaxivKeyHelp says "How to get an API key"
@@ -12928,7 +12928,7 @@ func (msgs Messages) DiscoverAlphaxivKeyHelp() string {
 //
 // Note that alphaXiv searches use the user's alphaXiv assistant quota.
 func DiscoverAlphaxivQuotaNote() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivQuotaNote() })
+	return Catalog.Say("discoverAlphaxivQuotaNote", nil)
 }
 
 // DiscoverAlphaxivQuotaNote says "Searching alphaXiv uses your alphaXiv assistant quota."
@@ -12944,7 +12944,7 @@ func (msgs Messages) DiscoverAlphaxivQuotaNote() string {
 //
 // Shown when the secret store is read-only so sign-in cannot be saved.
 func DiscoverAlphaxivReadOnlyHint() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivReadOnlyHint() })
+	return Catalog.Say("discoverAlphaxivReadOnlyHint", nil)
 }
 
 // DiscoverAlphaxivReadOnlyHint says "This install can only use an API key."
@@ -12960,7 +12960,7 @@ func (msgs Messages) DiscoverAlphaxivReadOnlyHint() string {
 //
 // Toast after the alphaXiv account was connected.
 func DiscoverAlphaxivConnectedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivConnectedToast() })
+	return Catalog.Say("discoverAlphaxivConnectedToast", nil)
 }
 
 // DiscoverAlphaxivConnectedToast says "alphaXiv connected"
@@ -12976,7 +12976,7 @@ func (msgs Messages) DiscoverAlphaxivConnectedToast() string {
 //
 // Toast when the alphaXiv sign-in was cancelled.
 func DiscoverAlphaxivCancelledToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivCancelledToast() })
+	return Catalog.Say("discoverAlphaxivCancelledToast", nil)
 }
 
 // DiscoverAlphaxivCancelledToast says "Sign-in was cancelled."
@@ -12992,7 +12992,7 @@ func (msgs Messages) DiscoverAlphaxivCancelledToast() string {
 //
 // Toast when the alphaXiv sign-in timed out.
 func DiscoverAlphaxivExpiredToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivExpiredToast() })
+	return Catalog.Say("discoverAlphaxivExpiredToast", nil)
 }
 
 // DiscoverAlphaxivExpiredToast says "Sign-in timed out. Try again."
@@ -13008,7 +13008,7 @@ func (msgs Messages) DiscoverAlphaxivExpiredToast() string {
 //
 // Toast when the alphaXiv sign-in failed.
 func DiscoverAlphaxivFailedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivFailedToast() })
+	return Catalog.Say("discoverAlphaxivFailedToast", nil)
 }
 
 // DiscoverAlphaxivFailedToast says "Sign-in failed. Try again."
@@ -13024,7 +13024,7 @@ func (msgs Messages) DiscoverAlphaxivFailedToast() string {
 //
 // Toast after the alphaXiv account was disconnected and its tokens revoked.
 func DiscoverAlphaxivDisconnectedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivDisconnectedToast() })
+	return Catalog.Say("discoverAlphaxivDisconnectedToast", nil)
 }
 
 // DiscoverAlphaxivDisconnectedToast says "Disconnected from alphaXiv."
@@ -13041,7 +13041,7 @@ func (msgs Messages) DiscoverAlphaxivDisconnectedToast() string {
 // Toast when disconnecting worked locally but alphaXiv did not confirm the
 // revocation.
 func DiscoverAlphaxivRevokeFailedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivRevokeFailedToast() })
+	return Catalog.Say("discoverAlphaxivRevokeFailedToast", nil)
 }
 
 // DiscoverAlphaxivRevokeFailedToast says "Disconnected on this device. To revoke access, go to the alphaXiv website."
@@ -13058,7 +13058,7 @@ func (msgs Messages) DiscoverAlphaxivRevokeFailedToast() string {
 //
 // Toast after the alphaXiv API key was stored.
 func DiscoverAlphaxivKeySavedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverAlphaxivKeySavedToast() })
+	return Catalog.Say("discoverAlphaxivKeySavedToast", nil)
 }
 
 // DiscoverAlphaxivKeySavedToast says "API key saved."
@@ -13074,7 +13074,7 @@ func (msgs Messages) DiscoverAlphaxivKeySavedToast() string {
 //
 // Status pill showing a discovery provider succeeded with count results.
 func DiscoverProviderOk(source string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverProviderOk(source, count) })
+	return Catalog.Say("discoverProviderOk", map[string]any{"source": source, "count": count})
 }
 
 // DiscoverProviderOk says "{source}: {count}"
@@ -13090,7 +13090,7 @@ func (msgs Messages) DiscoverProviderOk(source string, count int) string {
 //
 // Status pill showing a discovery provider non-ok status.
 func DiscoverProviderError(source string, status string) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverProviderError(source, status) })
+	return Catalog.Say("discoverProviderError", map[string]any{"source": source, "status": status})
 }
 
 // DiscoverProviderError says "{source}: {status}"
@@ -13106,7 +13106,7 @@ func (msgs Messages) DiscoverProviderError(source string, status string) string 
 //
 // Status pill showing a discovery provider has not answered yet.
 func DiscoverProviderPending(source string) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverProviderPending(source) })
+	return Catalog.Say("discoverProviderPending", map[string]any{"source": source})
 }
 
 // DiscoverProviderPending says "{source}: searching…"
@@ -13122,7 +13122,7 @@ func (msgs Messages) DiscoverProviderPending(source string) string {
 //
 // Status pill showing the search stopped waiting for a discovery provider.
 func DiscoverProviderStopped(source string) string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverProviderStopped(source) })
+	return Catalog.Say("discoverProviderStopped", map[string]any{"source": source})
 }
 
 // DiscoverProviderStopped says "{source}: stopped"
@@ -13138,7 +13138,7 @@ func (msgs Messages) DiscoverProviderStopped(source string) string {
 //
 // Button that stops waiting for the discovery sources still searching.
 func DiscoverStopBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverStopBtn() })
+	return Catalog.Say("discoverStopBtn", nil)
 }
 
 // DiscoverStopBtn says "Stop"
@@ -13154,7 +13154,7 @@ func (msgs Messages) DiscoverStopBtn() string {
 //
 // Filter toggle showing only unread feed entries.
 func SubscriptionsUnreadOnly() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsUnreadOnly() })
+	return Catalog.Say("subscriptionsUnreadOnly", nil)
 }
 
 // SubscriptionsUnreadOnly says "Unread only"
@@ -13170,7 +13170,7 @@ func (msgs Messages) SubscriptionsUnreadOnly() string {
 //
 // Button to mark visible or selected subscription feed entries as read.
 func SubscriptionsMarkAllRead() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsMarkAllRead() })
+	return Catalog.Say("subscriptionsMarkAllRead", nil)
 }
 
 // SubscriptionsMarkAllRead says "Mark all read"
@@ -13186,7 +13186,7 @@ func (msgs Messages) SubscriptionsMarkAllRead() string {
 //
 // Toast shown after marking feed entries as read.
 func FeedMarkedAllReadToast() string {
-	return i18n.Say(func(l string) string { return In(l).FeedMarkedAllReadToast() })
+	return Catalog.Say("feedMarkedAllReadToast", nil)
 }
 
 // FeedMarkedAllReadToast says "Marked entries as read"
@@ -13202,7 +13202,7 @@ func (msgs Messages) FeedMarkedAllReadToast() string {
 //
 // Action button to mark a feed entry as read.
 func SubscriptionsMarkRead() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsMarkRead() })
+	return Catalog.Say("subscriptionsMarkRead", nil)
 }
 
 // SubscriptionsMarkRead says "Mark read"
@@ -13218,7 +13218,7 @@ func (msgs Messages) SubscriptionsMarkRead() string {
 //
 // Action button to mark a feed entry as unread.
 func SubscriptionsMarkUnread() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsMarkUnread() })
+	return Catalog.Say("subscriptionsMarkUnread", nil)
 }
 
 // SubscriptionsMarkUnread says "Mark unread"
@@ -13234,7 +13234,7 @@ func (msgs Messages) SubscriptionsMarkUnread() string {
 //
 // Action button to refresh a single subscription or reload data.
 func SubscriptionsRefreshOne() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsRefreshOne() })
+	return Catalog.Say("subscriptionsRefreshOne", nil)
 }
 
 // SubscriptionsRefreshOne says "Refresh"
@@ -13250,7 +13250,7 @@ func (msgs Messages) SubscriptionsRefreshOne() string {
 //
 // Toast shown when a subscription refresh job is queued in the background.
 func SubscriptionsRefreshQueued() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsRefreshQueued() })
+	return Catalog.Say("subscriptionsRefreshQueued", nil)
 }
 
 // SubscriptionsRefreshQueued says "Subscription refresh queued"
@@ -13266,7 +13266,7 @@ func (msgs Messages) SubscriptionsRefreshQueued() string {
 //
 // Toast shown when subscription refresh finishes with new item count.
 func SubscriptionsRefreshedToast(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsRefreshedToast(count) })
+	return Catalog.Say("subscriptionsRefreshedToast", map[string]any{"count": count})
 }
 
 // SubscriptionsRefreshedToast says "Refreshed ({count} new)"
@@ -13282,7 +13282,7 @@ func (msgs Messages) SubscriptionsRefreshedToast(count int) string {
 //
 // Toast shown when adding a feed entry matches an existing library paper.
 func FeedAlreadyInLibraryToast() string {
-	return i18n.Say(func(l string) string { return In(l).FeedAlreadyInLibraryToast() })
+	return Catalog.Say("feedAlreadyInLibraryToast", nil)
 }
 
 // FeedAlreadyInLibraryToast says "Matched existing paper in library"
@@ -13298,7 +13298,7 @@ func (msgs Messages) FeedAlreadyInLibraryToast() string {
 //
 // Badge indicating a subscription's scheduled refresh is paused.
 func SubscriptionsPausedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsPausedBadge() })
+	return Catalog.Say("subscriptionsPausedBadge", nil)
 }
 
 // SubscriptionsPausedBadge says "Paused"
@@ -13314,7 +13314,7 @@ func (msgs Messages) SubscriptionsPausedBadge() string {
 //
 // Button to pause scheduled refresh of a subscription.
 func SubscriptionsPauseBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsPauseBtn() })
+	return Catalog.Say("subscriptionsPauseBtn", nil)
 }
 
 // SubscriptionsPauseBtn says "Pause"
@@ -13330,7 +13330,7 @@ func (msgs Messages) SubscriptionsPauseBtn() string {
 //
 // Button to resume scheduled refresh of a subscription.
 func SubscriptionsResumeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsResumeBtn() })
+	return Catalog.Say("subscriptionsResumeBtn", nil)
 }
 
 // SubscriptionsResumeBtn says "Resume"
@@ -13346,7 +13346,7 @@ func (msgs Messages) SubscriptionsResumeBtn() string {
 //
 // Button to delete a subscription.
 func SubscriptionsDeleteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsDeleteBtn() })
+	return Catalog.Say("subscriptionsDeleteBtn", nil)
 }
 
 // SubscriptionsDeleteBtn says "Delete"
@@ -13362,7 +13362,7 @@ func (msgs Messages) SubscriptionsDeleteBtn() string {
 //
 // Button to edit a subscription.
 func SubscriptionsEditBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsEditBtn() })
+	return Catalog.Say("subscriptionsEditBtn", nil)
 }
 
 // SubscriptionsEditBtn says "Edit"
@@ -13378,7 +13378,7 @@ func (msgs Messages) SubscriptionsEditBtn() string {
 //
 // Button to save edited subscription settings.
 func SubscriptionsSaveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsSaveBtn() })
+	return Catalog.Say("subscriptionsSaveBtn", nil)
 }
 
 // SubscriptionsSaveBtn says "Save"
@@ -13394,7 +13394,7 @@ func (msgs Messages) SubscriptionsSaveBtn() string {
 //
 // Button to cancel an inline form or modal dialog.
 func SubscriptionsCancelBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsCancelBtn() })
+	return Catalog.Say("subscriptionsCancelBtn", nil)
 }
 
 // SubscriptionsCancelBtn says "Cancel"
@@ -13410,7 +13410,7 @@ func (msgs Messages) SubscriptionsCancelBtn() string {
 //
 // Label for subscription refresh interval in minutes.
 func SubscriptionsIntervalLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsIntervalLabel() })
+	return Catalog.Say("subscriptionsIntervalLabel", nil)
 }
 
 // SubscriptionsIntervalLabel says "Interval (min)"
@@ -13427,7 +13427,7 @@ func (msgs Messages) SubscriptionsIntervalLabel() string {
 // Unit suffix (minutes) shown next to the subscription refresh interval
 // input.
 func SubscriptionsIntervalUnit() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsIntervalUnit() })
+	return Catalog.Say("subscriptionsIntervalUnit", nil)
 }
 
 // SubscriptionsIntervalUnit says "min"
@@ -13444,7 +13444,7 @@ func (msgs Messages) SubscriptionsIntervalUnit() string {
 //
 // Label showing when a subscription was last fetched.
 func SubscriptionsLastFetched(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsLastFetched(time_) })
+	return Catalog.Say("subscriptionsLastFetched", map[string]any{"time": time_})
 }
 
 // SubscriptionsLastFetched says "Updated {time}"
@@ -13460,7 +13460,7 @@ func (msgs Messages) SubscriptionsLastFetched(time_ string) string {
 //
 // Label prefix before a subscription's last refresh error.
 func SubscriptionsErrorLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsErrorLabel() })
+	return Catalog.Say("subscriptionsErrorLabel", nil)
 }
 
 // SubscriptionsErrorLabel says "Refresh error"
@@ -13476,7 +13476,7 @@ func (msgs Messages) SubscriptionsErrorLabel() string {
 //
 // Empty state description when no feed entries match the current filter.
 func SubscriptionsEntriesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsEntriesEmpty() })
+	return Catalog.Say("subscriptionsEntriesEmpty", nil)
 }
 
 // SubscriptionsEntriesEmpty says "No feed entries match the current filter."
@@ -13492,7 +13492,7 @@ func (msgs Messages) SubscriptionsEntriesEmpty() string {
 //
 // Summary of node and edge counts in the graph topbar.
 func GraphStatsSummary(nodes int, edges int) string {
-	return i18n.Say(func(l string) string { return In(l).GraphStatsSummary(nodes, edges) })
+	return Catalog.Say("graphStatsSummary", map[string]any{"nodes": nodes, "edges": edges})
 }
 
 // GraphStatsSummary says "{nodes, plural, one {# node} other {# nodes}} · {edges, plural, one {# edge} other {# edges}}"
@@ -13508,7 +13508,7 @@ func (msgs Messages) GraphStatsSummary(nodes int, edges int) string {
 //
 // Label for citation direction selector.
 func GraphDirectionLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphDirectionLabel() })
+	return Catalog.Say("graphDirectionLabel", nil)
 }
 
 // GraphDirectionLabel says "Direction"
@@ -13524,7 +13524,7 @@ func (msgs Messages) GraphDirectionLabel() string {
 //
 // Both citing and cited citation directions.
 func GraphDirBoth() string {
-	return i18n.Say(func(l string) string { return In(l).GraphDirBoth() })
+	return Catalog.Say("graphDirBoth", nil)
 }
 
 // GraphDirBoth says "Both"
@@ -13540,7 +13540,7 @@ func (msgs Messages) GraphDirBoth() string {
 //
 // Outgoing references (citing -> cited).
 func GraphDirOutgoing() string {
-	return i18n.Say(func(l string) string { return In(l).GraphDirOutgoing() })
+	return Catalog.Say("graphDirOutgoing", nil)
 }
 
 // GraphDirOutgoing says "References"
@@ -13556,7 +13556,7 @@ func (msgs Messages) GraphDirOutgoing() string {
 //
 // Incoming citations (cited by).
 func GraphDirIncoming() string {
-	return i18n.Say(func(l string) string { return In(l).GraphDirIncoming() })
+	return Catalog.Say("graphDirIncoming", nil)
 }
 
 // GraphDirIncoming says "Citations"
@@ -13572,7 +13572,7 @@ func (msgs Messages) GraphDirIncoming() string {
 //
 // Accessible label for hop depth selector.
 func GraphDepthLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphDepthLabel() })
+	return Catalog.Say("graphDepthLabel", nil)
 }
 
 // GraphDepthLabel says "Hop depth"
@@ -13588,7 +13588,7 @@ func (msgs Messages) GraphDepthLabel() string {
 //
 // Accessible label for graph canvas/list mode switch.
 func GraphViewModeAria() string {
-	return i18n.Say(func(l string) string { return In(l).GraphViewModeAria() })
+	return Catalog.Say("graphViewModeAria", nil)
 }
 
 // GraphViewModeAria says "Graph display mode"
@@ -13604,7 +13604,7 @@ func (msgs Messages) GraphViewModeAria() string {
 //
 // Button that opens the citation graph scope and display filter popover.
 func GraphFiltersBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphFiltersBtn() })
+	return Catalog.Say("graphFiltersBtn", nil)
 }
 
 // GraphFiltersBtn says "Filters"
@@ -13620,7 +13620,7 @@ func (msgs Messages) GraphFiltersBtn() string {
 //
 // Accessible label for accessible node list mode.
 func GraphListMode() string {
-	return i18n.Say(func(l string) string { return In(l).GraphListMode() })
+	return Catalog.Say("graphListMode", nil)
 }
 
 // GraphListMode says "Node list"
@@ -13636,7 +13636,7 @@ func (msgs Messages) GraphListMode() string {
 //
 // Label for the citation graph force-directed map view.
 func GraphMapMode() string {
-	return i18n.Say(func(l string) string { return In(l).GraphMapMode() })
+	return Catalog.Say("graphMapMode", nil)
 }
 
 // GraphMapMode says "Map"
@@ -13652,7 +13652,7 @@ func (msgs Messages) GraphMapMode() string {
 //
 // Label for the citation graph year-by-citations timeline view.
 func GraphTimelineMode() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTimelineMode() })
+	return Catalog.Say("graphTimelineMode", nil)
 }
 
 // GraphTimelineMode says "Timeline"
@@ -13668,7 +13668,7 @@ func (msgs Messages) GraphTimelineMode() string {
 //
 // Button that fits the whole citation graph into the viewport.
 func GraphFitView() string {
-	return i18n.Say(func(l string) string { return In(l).GraphFitView() })
+	return Catalog.Say("graphFitView", nil)
 }
 
 // GraphFitView says "Fit to view"
@@ -13684,7 +13684,7 @@ func (msgs Messages) GraphFitView() string {
 //
 // Button that shows or hides the side list of graph papers.
 func GraphToggleList() string {
-	return i18n.Say(func(l string) string { return In(l).GraphToggleList() })
+	return Catalog.Say("graphToggleList", nil)
 }
 
 // GraphToggleList says "Paper list"
@@ -13700,7 +13700,7 @@ func (msgs Messages) GraphToggleList() string {
 //
 // Accessible label and keyboard help for the citation graph canvas.
 func GraphCanvasAria() string {
-	return i18n.Say(func(l string) string { return In(l).GraphCanvasAria() })
+	return Catalog.Say("graphCanvasAria", nil)
 }
 
 // GraphCanvasAria says "Citation graph. Arrow keys move between connected papers, Page Up and Page Down cycle through all papers, Enter selec…"
@@ -13716,7 +13716,7 @@ func (msgs Messages) GraphCanvasAria() string {
 //
 // Heading of the citation graph legend.
 func GraphLegendTitle() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendTitle() })
+	return Catalog.Say("graphLegendTitle", nil)
 }
 
 // GraphLegendTitle says "Legend"
@@ -13732,7 +13732,7 @@ func (msgs Messages) GraphLegendTitle() string {
 //
 // Legend label for the publication-year colour ramp.
 func GraphLegendYear() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendYear() })
+	return Catalog.Say("graphLegendYear", nil)
 }
 
 // GraphLegendYear says "Year"
@@ -13748,7 +13748,7 @@ func (msgs Messages) GraphLegendYear() string {
 //
 // Legend entry explaining node size.
 func GraphLegendSize() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendSize() })
+	return Catalog.Say("graphLegendSize", nil)
 }
 
 // GraphLegendSize says "Size = citations or links"
@@ -13764,7 +13764,7 @@ func (msgs Messages) GraphLegendSize() string {
 //
 // Legend entry explaining the seed ring.
 func GraphLegendSeed() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendSeed() })
+	return Catalog.Say("graphLegendSeed", nil)
 }
 
 // GraphLegendSeed says "Ring = seed paper"
@@ -13780,7 +13780,7 @@ func (msgs Messages) GraphLegendSeed() string {
 //
 // Legend entry explaining filled nodes.
 func GraphLegendInLibrary() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendInLibrary() })
+	return Catalog.Say("graphLegendInLibrary", nil)
 }
 
 // GraphLegendInLibrary says "Filled = in library"
@@ -13796,7 +13796,7 @@ func (msgs Messages) GraphLegendInLibrary() string {
 //
 // Legend entry explaining outlined nodes.
 func GraphLegendExternal() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendExternal() })
+	return Catalog.Say("graphLegendExternal", nil)
 }
 
 // GraphLegendExternal says "Outlined = external"
@@ -13812,7 +13812,7 @@ func (msgs Messages) GraphLegendExternal() string {
 //
 // Legend entry explaining edge arrow direction.
 func GraphLegendArrow() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendArrow() })
+	return Catalog.Say("graphLegendArrow", nil)
 }
 
 // GraphLegendArrow says "Arrow: older → newer"
@@ -13828,7 +13828,7 @@ func (msgs Messages) GraphLegendArrow() string {
 //
 // Vertical axis label of the citation graph timeline.
 func GraphTimelineYAxis() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTimelineYAxis() })
+	return Catalog.Say("graphTimelineYAxis", nil)
 }
 
 // GraphTimelineYAxis says "Citations (log scale)"
@@ -13845,7 +13845,7 @@ func (msgs Messages) GraphTimelineYAxis() string {
 // Vertical axis label of the citation graph timeline when it plots local
 // connection counts instead of citations.
 func GraphTimelineYAxisDegree() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTimelineYAxisDegree() })
+	return Catalog.Say("graphTimelineYAxisDegree", nil)
 }
 
 // GraphTimelineYAxisDegree says "Connections in graph (log scale)"
@@ -13863,7 +13863,7 @@ func (msgs Messages) GraphTimelineYAxisDegree() string {
 // Caption of the timeline gutter that holds papers without a publication
 // year.
 func GraphTimelineUnknownYear() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTimelineUnknownYear() })
+	return Catalog.Say("graphTimelineUnknownYear", nil)
 }
 
 // GraphTimelineUnknownYear says "Unknown year"
@@ -13880,7 +13880,7 @@ func (msgs Messages) GraphTimelineUnknownYear() string {
 //
 // Timeline column caption for papers older than the first year tick.
 func GraphTimelineBefore(year string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphTimelineBefore(year) })
+	return Catalog.Say("graphTimelineBefore", map[string]any{"year": year})
 }
 
 // GraphTimelineBefore says "Before {year}"
@@ -13897,7 +13897,7 @@ func (msgs Messages) GraphTimelineBefore(year string) string {
 // Caption above the map shelf of papers that have no citation link in the
 // current graph.
 func GraphIsolatedShelf() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIsolatedShelf() })
+	return Catalog.Say("graphIsolatedShelf", nil)
 }
 
 // GraphIsolatedShelf says "Not connected"
@@ -13914,7 +13914,7 @@ func (msgs Messages) GraphIsolatedShelf() string {
 //
 // Button that expands the graph legend.
 func GraphLegendShow() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendShow() })
+	return Catalog.Say("graphLegendShow", nil)
 }
 
 // GraphLegendShow says "Show legend"
@@ -13930,7 +13930,7 @@ func (msgs Messages) GraphLegendShow() string {
 //
 // Button that collapses the graph legend.
 func GraphLegendHide() string {
-	return i18n.Say(func(l string) string { return In(l).GraphLegendHide() })
+	return Catalog.Say("graphLegendHide", nil)
 }
 
 // GraphLegendHide says "Hide legend"
@@ -13946,7 +13946,7 @@ func (msgs Messages) GraphLegendHide() string {
 //
 // Screen-reader announcement when keyboard focus moves to a graph paper.
 func GraphNodeAnnounce(title string, year string, citations string, connections string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphNodeAnnounce(title, year, citations, connections) })
+	return Catalog.Say("graphNodeAnnounce", map[string]any{"title": title, "year": year, "citations": citations, "connections": connections})
 }
 
 // GraphNodeAnnounce says "{title}, {year}, {citations} citations, {connections} connections in this graph"
@@ -13962,7 +13962,7 @@ func (msgs Messages) GraphNodeAnnounce(title string, year string, citations stri
 //
 // Screen-reader announcement for a graph paper without a year.
 func GraphNodeAnnounceNoYear(title string, citations string, connections string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphNodeAnnounceNoYear(title, citations, connections) })
+	return Catalog.Say("graphNodeAnnounceNoYear", map[string]any{"title": title, "citations": citations, "connections": connections})
 }
 
 // GraphNodeAnnounceNoYear says "{title}, year unknown, {citations} citations, {connections} connections in this graph"
@@ -13978,7 +13978,7 @@ func (msgs Messages) GraphNodeAnnounceNoYear(title string, citations string, con
 //
 // Tooltip action that opens a graph paper.
 func GraphTipOpen() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTipOpen() })
+	return Catalog.Say("graphTipOpen", nil)
 }
 
 // GraphTipOpen says "Open"
@@ -13994,7 +13994,7 @@ func (msgs Messages) GraphTipOpen() string {
 //
 // Tooltip action that opens online expansion seeded from the hovered paper.
 func GraphTipExpandFrom() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTipExpandFrom() })
+	return Catalog.Say("graphTipExpandFrom", nil)
 }
 
 // GraphTipExpandFrom says "Expand from here"
@@ -14010,7 +14010,7 @@ func (msgs Messages) GraphTipExpandFrom() string {
 //
 // Button to open the approval-gated online graph expansion dialog.
 func GraphExpandBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandBtn() })
+	return Catalog.Say("graphExpandBtn", nil)
 }
 
 // GraphExpandBtn says "Expand Online"
@@ -14026,7 +14026,7 @@ func (msgs Messages) GraphExpandBtn() string {
 //
 // Accessible label for seed paper selector in graph subbar.
 func GraphSeedSelectAria() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSeedSelectAria() })
+	return Catalog.Say("graphSeedSelectAria", nil)
 }
 
 // GraphSeedSelectAria says "Seed paper"
@@ -14042,7 +14042,7 @@ func (msgs Messages) GraphSeedSelectAria() string {
 //
 // Dropdown option to show the entire visible local library graph.
 func GraphAllLocalOption() string {
-	return i18n.Say(func(l string) string { return In(l).GraphAllLocalOption() })
+	return Catalog.Say("graphAllLocalOption", nil)
 }
 
 // GraphAllLocalOption says "All visible library papers"
@@ -14059,7 +14059,7 @@ func (msgs Messages) GraphAllLocalOption() string {
 // Seed dropdown label while the seed paper is not in the library and could
 // not be loaded.
 func GraphSeedUnknownOption() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSeedUnknownOption() })
+	return Catalog.Say("graphSeedUnknownOption", nil)
 }
 
 // GraphSeedUnknownOption says "Unknown paper"
@@ -14076,7 +14076,7 @@ func (msgs Messages) GraphSeedUnknownOption() string {
 //
 // Button to clear the active graph seed filter.
 func GraphClearSeedBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphClearSeedBtn() })
+	return Catalog.Say("graphClearSeedBtn", nil)
 }
 
 // GraphClearSeedBtn says "Clear seed"
@@ -14092,7 +14092,7 @@ func (msgs Messages) GraphClearSeedBtn() string {
 //
 // Checkbox label to include cached external graph nodes.
 func GraphIncludeExternal() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIncludeExternal() })
+	return Catalog.Say("graphIncludeExternal", nil)
 }
 
 // GraphIncludeExternal says "External cache"
@@ -14108,7 +14108,7 @@ func (msgs Messages) GraphIncludeExternal() string {
 //
 // Checkbox label to include unmatched parsed local references.
 func GraphIncludeUnmatched() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIncludeUnmatched() })
+	return Catalog.Say("graphIncludeUnmatched", nil)
 }
 
 // GraphIncludeUnmatched says "Unmatched refs"
@@ -14124,7 +14124,7 @@ func (msgs Messages) GraphIncludeUnmatched() string {
 //
 // Accessible label for zoom in button.
 func GraphZoomIn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphZoomIn() })
+	return Catalog.Say("graphZoomIn", nil)
 }
 
 // GraphZoomIn says "Zoom in"
@@ -14140,7 +14140,7 @@ func (msgs Messages) GraphZoomIn() string {
 //
 // Accessible label for zoom out button.
 func GraphZoomOut() string {
-	return i18n.Say(func(l string) string { return In(l).GraphZoomOut() })
+	return Catalog.Say("graphZoomOut", nil)
 }
 
 // GraphZoomOut says "Zoom out"
@@ -14156,7 +14156,7 @@ func (msgs Messages) GraphZoomOut() string {
 //
 // Notice shown when local subgraph results were truncated by node limit.
 func GraphTruncatedNotice() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTruncatedNotice() })
+	return Catalog.Say("graphTruncatedNotice", nil)
 }
 
 // GraphTruncatedNotice says "Graph truncated to maximum visible nodes; narrow to a seed paper for deeper exploration."
@@ -14173,7 +14173,7 @@ func (msgs Messages) GraphTruncatedNotice() string {
 // Empty state description when no citation graph nodes or edges are cached
 // locally.
 func GraphEmptyDesc() string {
-	return i18n.Say(func(l string) string { return In(l).GraphEmptyDesc() })
+	return Catalog.Say("graphEmptyDesc", nil)
 }
 
 // GraphEmptyDesc says "No local citation edges yet. Parse paper references or run an approved 1-hop expansion."
@@ -14190,7 +14190,7 @@ func (msgs Messages) GraphEmptyDesc() string {
 //
 // Badge marking a seed node in the citation graph.
 func GraphSeedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSeedBadge() })
+	return Catalog.Say("graphSeedBadge", nil)
 }
 
 // GraphSeedBadge says "Seed"
@@ -14206,7 +14206,7 @@ func (msgs Messages) GraphSeedBadge() string {
 //
 // Badge marking a cached external node not yet in the library.
 func GraphExternalCacheBadge() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExternalCacheBadge() })
+	return Catalog.Say("graphExternalCacheBadge", nil)
 }
 
 // GraphExternalCacheBadge says "Cached external"
@@ -14222,7 +14222,7 @@ func (msgs Messages) GraphExternalCacheBadge() string {
 //
 // Accessible label for the citation graph right inspector panel.
 func GraphInspectorAria() string {
-	return i18n.Say(func(l string) string { return In(l).GraphInspectorAria() })
+	return Catalog.Say("graphInspectorAria", nil)
 }
 
 // GraphInspectorAria says "Citation graph inspector"
@@ -14238,7 +14238,7 @@ func (msgs Messages) GraphInspectorAria() string {
 //
 // Button to re-center the graph around the selected node.
 func GraphFocusSeedBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphFocusSeedBtn() })
+	return Catalog.Say("graphFocusSeedBtn", nil)
 }
 
 // GraphFocusSeedBtn says "Focus here"
@@ -14255,7 +14255,7 @@ func (msgs Messages) GraphFocusSeedBtn() string {
 // Secondary inspector line: how many of a paper's cited-by / cites links
 // are drawn in the current (possibly truncated) graph.
 func GraphDegreeInGraph(incoming string, outgoing string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphDegreeInGraph(incoming, outgoing) })
+	return Catalog.Say("graphDegreeInGraph", map[string]any{"incoming": incoming, "outgoing": outgoing})
 }
 
 // GraphDegreeInGraph says "{incoming} / {outgoing} in this graph"
@@ -14272,7 +14272,7 @@ func (msgs Messages) GraphDegreeInGraph(incoming string, outgoing string) string
 //
 // In-degree and out-degree citation stats for a graph node.
 func GraphDegreeStats(incoming string, outgoing string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphDegreeStats(incoming, outgoing) })
+	return Catalog.Say("graphDegreeStats", map[string]any{"incoming": incoming, "outgoing": outgoing})
 }
 
 // GraphDegreeStats says "Cited by {incoming} · Cites {outgoing}"
@@ -14288,7 +14288,7 @@ func (msgs Messages) GraphDegreeStats(incoming string, outgoing string) string {
 //
 // Graph inspector tab for 1-hop neighbors.
 func GraphTabNeighbors() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTabNeighbors() })
+	return Catalog.Say("graphTabNeighbors", nil)
 }
 
 // GraphTabNeighbors says "Neighbors"
@@ -14304,7 +14304,7 @@ func (msgs Messages) GraphTabNeighbors() string {
 //
 // Graph inspector tab for citation contexts.
 func GraphTabContexts() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTabContexts() })
+	return Catalog.Say("graphTabContexts", nil)
 }
 
 // GraphTabContexts says "Contexts"
@@ -14320,7 +14320,7 @@ func (msgs Messages) GraphTabContexts() string {
 //
 // Graph inspector tab for shortest citation paths.
 func GraphTabPaths() string {
-	return i18n.Say(func(l string) string { return In(l).GraphTabPaths() })
+	return Catalog.Say("graphTabPaths", nil)
 }
 
 // GraphTabPaths says "Paths"
@@ -14336,7 +14336,7 @@ func (msgs Messages) GraphTabPaths() string {
 //
 // Label for neighbor sort dropdown.
 func GraphSortLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSortLabel() })
+	return Catalog.Say("graphSortLabel", nil)
 }
 
 // GraphSortLabel says "Sort:"
@@ -14352,7 +14352,7 @@ func (msgs Messages) GraphSortLabel() string {
 //
 // Sort neighbors by influential citations first.
 func GraphSortInfluential() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSortInfluential() })
+	return Catalog.Say("graphSortInfluential", nil)
 }
 
 // GraphSortInfluential says "Influential first"
@@ -14368,7 +14368,7 @@ func (msgs Messages) GraphSortInfluential() string {
 //
 // Sort neighbors by publication year descending.
 func GraphSortYearDesc() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSortYearDesc() })
+	return Catalog.Say("graphSortYearDesc", nil)
 }
 
 // GraphSortYearDesc says "Year (newest)"
@@ -14384,7 +14384,7 @@ func (msgs Messages) GraphSortYearDesc() string {
 //
 // Sort neighbors by citation count descending.
 func GraphSortCitationsDesc() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSortCitationsDesc() })
+	return Catalog.Say("graphSortCitationsDesc", nil)
 }
 
 // GraphSortCitationsDesc says "Most cited"
@@ -14400,7 +14400,7 @@ func (msgs Messages) GraphSortCitationsDesc() string {
 //
 // Sort neighbors alphabetically by title.
 func GraphSortTitleAsc() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSortTitleAsc() })
+	return Catalog.Say("graphSortTitleAsc", nil)
 }
 
 // GraphSortTitleAsc says "Title (A–Z)"
@@ -14416,7 +14416,7 @@ func (msgs Messages) GraphSortTitleAsc() string {
 //
 // Empty state text when the selected node has no cached neighbors.
 func GraphNoNeighbors() string {
-	return i18n.Say(func(l string) string { return In(l).GraphNoNeighbors() })
+	return Catalog.Say("graphNoNeighbors", nil)
 }
 
 // GraphNoNeighbors says "No cached neighbors for this node."
@@ -14432,7 +14432,7 @@ func (msgs Messages) GraphNoNeighbors() string {
 //
 // Badge marking an influential citation.
 func GraphInfluentialBadge() string {
-	return i18n.Say(func(l string) string { return In(l).GraphInfluentialBadge() })
+	return Catalog.Say("graphInfluentialBadge", nil)
 }
 
 // GraphInfluentialBadge says "Influential"
@@ -14448,7 +14448,7 @@ func (msgs Messages) GraphInfluentialBadge() string {
 //
 // Notice when an external node is selected in the Contexts tab.
 func GraphContextsLibraryOnly() string {
-	return i18n.Say(func(l string) string { return In(l).GraphContextsLibraryOnly() })
+	return Catalog.Say("graphContextsLibraryOnly", nil)
 }
 
 // GraphContextsLibraryOnly says "Select a library paper to inspect parsed reference and citation contexts."
@@ -14464,7 +14464,7 @@ func (msgs Messages) GraphContextsLibraryOnly() string {
 //
 // Empty state text when no citation contexts exist for the selected paper.
 func GraphNoContexts() string {
-	return i18n.Say(func(l string) string { return In(l).GraphNoContexts() })
+	return Catalog.Say("graphNoContexts", nil)
 }
 
 // GraphNoContexts says "No citation contexts recorded for this paper."
@@ -14480,7 +14480,7 @@ func (msgs Messages) GraphNoContexts() string {
 //
 // Source paper selector label in the Paths tab.
 func GraphPathFromLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphPathFromLabel() })
+	return Catalog.Say("graphPathFromLabel", nil)
 }
 
 // GraphPathFromLabel says "From paper"
@@ -14496,7 +14496,7 @@ func (msgs Messages) GraphPathFromLabel() string {
 //
 // Target paper selector label in the Paths tab.
 func GraphPathToLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphPathToLabel() })
+	return Catalog.Say("graphPathToLabel", nil)
 }
 
 // GraphPathToLabel says "To paper"
@@ -14512,7 +14512,7 @@ func (msgs Messages) GraphPathToLabel() string {
 //
 // Default option in paper selector dropdowns.
 func GraphSelectPaperPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).GraphSelectPaperPlaceholder() })
+	return Catalog.Say("graphSelectPaperPlaceholder", nil)
 }
 
 // GraphSelectPaperPlaceholder says "Select a paper…"
@@ -14528,7 +14528,7 @@ func (msgs Messages) GraphSelectPaperPlaceholder() string {
 //
 // Input label for maximum path length in hops.
 func GraphMaxHopsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphMaxHopsLabel() })
+	return Catalog.Say("graphMaxHopsLabel", nil)
 }
 
 // GraphMaxHopsLabel says "Max hops"
@@ -14544,7 +14544,7 @@ func (msgs Messages) GraphMaxHopsLabel() string {
 //
 // Button to compute shortest cached citation paths.
 func GraphFindPathsBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphFindPathsBtn() })
+	return Catalog.Say("graphFindPathsBtn", nil)
 }
 
 // GraphFindPathsBtn says "Find Paths"
@@ -14560,7 +14560,7 @@ func (msgs Messages) GraphFindPathsBtn() string {
 //
 // Empty state text when no citation path is found.
 func GraphNoPathsFound() string {
-	return i18n.Say(func(l string) string { return In(l).GraphNoPathsFound() })
+	return Catalog.Say("graphNoPathsFound", nil)
 }
 
 // GraphNoPathsFound says "No cached citation path found between these papers."
@@ -14576,7 +14576,7 @@ func (msgs Messages) GraphNoPathsFound() string {
 //
 // Hop count label on a found shortest path.
 func GraphPathHops(hops int) string {
-	return i18n.Say(func(l string) string { return In(l).GraphPathHops(hops) })
+	return Catalog.Say("graphPathHops", map[string]any{"hops": hops})
 }
 
 // GraphPathHops says "{hops, plural, one {# hop} other {# hops}}"
@@ -14592,7 +14592,7 @@ func (msgs Messages) GraphPathHops(hops int) string {
 //
 // Title of the 1-hop citation graph expansion dialog.
 func GraphExpandTitle() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandTitle() })
+	return Catalog.Say("graphExpandTitle", nil)
 }
 
 // GraphExpandTitle says "Expand Citation Graph (1-Hop)"
@@ -14608,7 +14608,7 @@ func (msgs Messages) GraphExpandTitle() string {
 //
 // Privacy and budget explanation inside the graph expansion dialog.
 func GraphExpandDesc() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandDesc() })
+	return Catalog.Say("graphExpandDesc", nil)
 }
 
 // GraphExpandDesc says "Sends only normalized DOI/arXiv identifiers for non-private seed papers to approved providers within your request and…"
@@ -14625,7 +14625,7 @@ func (msgs Messages) GraphExpandDesc() string {
 // Warning shown in the expand dialog when privacy mode blocks outbound
 // requests.
 func GraphExpandOfflineWarn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandOfflineWarn() })
+	return Catalog.Say("graphExpandOfflineWarn", nil)
 }
 
 // GraphExpandOfflineWarn says "Current library privacy mode blocks outbound network requests. Switch mode in Privacy settings to expand online."
@@ -14642,7 +14642,7 @@ func (msgs Messages) GraphExpandOfflineWarn() string {
 //
 // Label for provider selection in the graph expand dialog.
 func GraphExpandProvidersLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandProvidersLabel() })
+	return Catalog.Say("graphExpandProvidersLabel", nil)
 }
 
 // GraphExpandProvidersLabel says "External providers & approvals"
@@ -14658,7 +14658,7 @@ func (msgs Messages) GraphExpandProvidersLabel() string {
 //
 // Warning pill indicating outbound approval is needed for a provider.
 func GraphApprovalRequired() string {
-	return i18n.Say(func(l string) string { return In(l).GraphApprovalRequired() })
+	return Catalog.Say("graphApprovalRequired", nil)
 }
 
 // GraphApprovalRequired says "Needs approval"
@@ -14674,7 +14674,7 @@ func (msgs Messages) GraphApprovalRequired() string {
 //
 // Button to grant outbound graph approval for a provider origin.
 func GraphApproveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphApproveBtn() })
+	return Catalog.Say("graphApproveBtn", nil)
 }
 
 // GraphApproveBtn says "Approve"
@@ -14690,7 +14690,7 @@ func (msgs Messages) GraphApproveBtn() string {
 //
 // Toast shown after approving an outbound graph provider.
 func GraphProviderApprovedToast(provider string) string {
-	return i18n.Say(func(l string) string { return In(l).GraphProviderApprovedToast(provider) })
+	return Catalog.Say("graphProviderApprovedToast", map[string]any{"provider": provider})
 }
 
 // GraphProviderApprovedToast says "Approved {provider} for graph expansion"
@@ -14706,7 +14706,7 @@ func (msgs Messages) GraphProviderApprovedToast(provider string) string {
 //
 // Input label for maximum HTTP requests per expansion.
 func GraphMaxRequestsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphMaxRequestsLabel() })
+	return Catalog.Say("graphMaxRequestsLabel", nil)
 }
 
 // GraphMaxRequestsLabel says "Max requests (1–50)"
@@ -14722,7 +14722,7 @@ func (msgs Messages) GraphMaxRequestsLabel() string {
 //
 // Input label for maximum cached nodes per expansion.
 func GraphMaxNodesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphMaxNodesLabel() })
+	return Catalog.Say("graphMaxNodesLabel", nil)
 }
 
 // GraphMaxNodesLabel says "Max nodes (1–500)"
@@ -14738,7 +14738,7 @@ func (msgs Messages) GraphMaxNodesLabel() string {
 //
 // Input label for maximum cached edges per expansion.
 func GraphMaxEdgesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).GraphMaxEdgesLabel() })
+	return Catalog.Say("graphMaxEdgesLabel", nil)
 }
 
 // GraphMaxEdgesLabel says "Max edges (1–1000)"
@@ -14754,7 +14754,7 @@ func (msgs Messages) GraphMaxEdgesLabel() string {
 //
 // Checkbox to bypass 7-day expansion cache TTL.
 func GraphExpandForceBypass() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandForceBypass() })
+	return Catalog.Say("graphExpandForceBypass", nil)
 }
 
 // GraphExpandForceBypass says "Force refresh (bypass 7-day local cache)"
@@ -14770,7 +14770,7 @@ func (msgs Messages) GraphExpandForceBypass() string {
 //
 // Button to run a dry-run preview of graph expansion.
 func GraphExpandPreviewBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandPreviewBtn() })
+	return Catalog.Say("graphExpandPreviewBtn", nil)
 }
 
 // GraphExpandPreviewBtn says "Preview (Dry Run)"
@@ -14786,7 +14786,7 @@ func (msgs Messages) GraphExpandPreviewBtn() string {
 //
 // Heading for the dry-run preview results box.
 func GraphExpandPreviewTitle() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandPreviewTitle() })
+	return Catalog.Say("graphExpandPreviewTitle", nil)
 }
 
 // GraphExpandPreviewTitle says "Expansion preview"
@@ -14802,7 +14802,7 @@ func (msgs Messages) GraphExpandPreviewTitle() string {
 //
 // Badge indicating all requested seeds are already cached locally.
 func GraphExpandCacheHitBadge() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandCacheHitBadge() })
+	return Catalog.Say("graphExpandCacheHitBadge", nil)
 }
 
 // GraphExpandCacheHitBadge says "Cache hit (0 requests)"
@@ -14818,7 +14818,7 @@ func (msgs Messages) GraphExpandCacheHitBadge() string {
 //
 // Primary button to execute the graph expansion.
 func GraphExpandRunBtn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandRunBtn() })
+	return Catalog.Say("graphExpandRunBtn", nil)
 }
 
 // GraphExpandRunBtn says "Run Expansion"
@@ -14834,7 +14834,7 @@ func (msgs Messages) GraphExpandRunBtn() string {
 //
 // Error message when attempting expansion with no seed paper available.
 func GraphExpandNeedSeed() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandNeedSeed() })
+	return Catalog.Say("graphExpandNeedSeed", nil)
 }
 
 // GraphExpandNeedSeed says "Select at least one non-private library paper to expand."
@@ -14850,7 +14850,7 @@ func (msgs Messages) GraphExpandNeedSeed() string {
 //
 // Toast shown when graph expansion hits local cache.
 func GraphExpandCacheHitToast() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandCacheHitToast() })
+	return Catalog.Say("graphExpandCacheHitToast", nil)
 }
 
 // GraphExpandCacheHitToast says "Graph loaded from local expansion cache"
@@ -14866,7 +14866,7 @@ func (msgs Messages) GraphExpandCacheHitToast() string {
 //
 // Toast shown when graph expansion job is queued.
 func GraphExpandQueuedToast() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandQueuedToast() })
+	return Catalog.Say("graphExpandQueuedToast", nil)
 }
 
 // GraphExpandQueuedToast says "Graph expansion queued"
@@ -14882,7 +14882,7 @@ func (msgs Messages) GraphExpandQueuedToast() string {
 //
 // Settings sidebar navigation item for Remote Access.
 func SettingsNavRemote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavRemote() })
+	return Catalog.Say("settingsNavRemote", nil)
 }
 
 // SettingsNavRemote says "Remote Access"
@@ -14899,7 +14899,7 @@ func (msgs Messages) SettingsNavRemote() string {
 // Subtitle describing local-only management of remote credentials, OAuth
 // grants, passkeys, and audit logs.
 func RemoteAccessSub() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAccessSub() })
+	return Catalog.Say("remoteAccessSub", nil)
 }
 
 // RemoteAccessSub says "Manage personal access tokens, OAuth client grants, owner passkeys, and privacy-safe audit records locally."
@@ -14916,7 +14916,7 @@ func (msgs Messages) RemoteAccessSub() string {
 //
 // Checkbox label to include revoked tokens and passkeys in lists.
 func RemoteIncludeRevoked() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteIncludeRevoked() })
+	return Catalog.Say("remoteIncludeRevoked", nil)
 }
 
 // RemoteIncludeRevoked says "Include revoked"
@@ -14933,7 +14933,7 @@ func (msgs Messages) RemoteIncludeRevoked() string {
 // Banner title shown once when a new PAT or derived token plaintext is
 // created.
 func RemotePatOnceBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePatOnceBanner() })
+	return Catalog.Say("remotePatOnceBanner", nil)
 }
 
 // RemotePatOnceBanner says "New access token (shown once — copy now)"
@@ -14951,7 +14951,7 @@ func (msgs Messages) RemotePatOnceBanner() string {
 // Banner title shown once when a passkey enrollment bootstrap link is
 // created.
 func RemoteBootstrapOnceBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteBootstrapOnceBanner() })
+	return Catalog.Say("remoteBootstrapOnceBanner", nil)
 }
 
 // RemoteBootstrapOnceBanner says "One-time owner passkey enrollment link (shown once)"
@@ -14968,7 +14968,7 @@ func (msgs Messages) RemoteBootstrapOnceBanner() string {
 //
 // Section heading for Personal Access Tokens.
 func RemotePatSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePatSectionTitle() })
+	return Catalog.Say("remotePatSectionTitle", nil)
 }
 
 // RemotePatSectionTitle says "Personal Access Tokens (PAT)"
@@ -14984,7 +14984,7 @@ func (msgs Messages) RemotePatSectionTitle() string {
 //
 // Button to create a new personal access token.
 func RemoteCreatePatBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCreatePatBtn() })
+	return Catalog.Say("remoteCreatePatBtn", nil)
 }
 
 // RemoteCreatePatBtn says "New PAT"
@@ -15000,7 +15000,7 @@ func (msgs Messages) RemoteCreatePatBtn() string {
 //
 // Input placeholder for token label.
 func RemoteTokenLabelPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTokenLabelPlaceholder() })
+	return Catalog.Say("remoteTokenLabelPlaceholder", nil)
 }
 
 // RemoteTokenLabelPlaceholder says "Token label (e.g. Claude Desktop remote)"
@@ -15016,7 +15016,7 @@ func (msgs Messages) RemoteTokenLabelPlaceholder() string {
 //
 // Input placeholder for PAT lifetime in days.
 func RemoteTtlDaysPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTtlDaysPlaceholder() })
+	return Catalog.Say("remoteTtlDaysPlaceholder", nil)
 }
 
 // RemoteTtlDaysPlaceholder says "TTL (days, max 365)"
@@ -15033,7 +15033,7 @@ func (msgs Messages) RemoteTtlDaysPlaceholder() string {
 // Input placeholder for short-lived token or bootstrap link lifetime in
 // seconds.
 func RemoteTtlSecondsPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTtlSecondsPlaceholder() })
+	return Catalog.Say("remoteTtlSecondsPlaceholder", nil)
 }
 
 // RemoteTtlSecondsPlaceholder says "TTL (seconds)"
@@ -15050,7 +15050,7 @@ func (msgs Messages) RemoteTtlSecondsPlaceholder() string {
 //
 // Label for token scopes checkboxes.
 func RemoteScopesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteScopesLabel() })
+	return Catalog.Say("remoteScopesLabel", nil)
 }
 
 // RemoteScopesLabel says "Scopes:"
@@ -15066,7 +15066,7 @@ func (msgs Messages) RemoteScopesLabel() string {
 //
 // Input placeholder for optional comma-separated MCP tool allowlist.
 func RemoteToolAllowlistPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteToolAllowlistPlaceholder() })
+	return Catalog.Say("remoteToolAllowlistPlaceholder", nil)
 }
 
 // RemoteToolAllowlistPlaceholder says "Optional MCP tool allowlist (comma-separated; blank = all)"
@@ -15082,7 +15082,7 @@ func (msgs Messages) RemoteToolAllowlistPlaceholder() string {
 //
 // Empty state text when no personal access tokens exist.
 func RemotePatEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePatEmpty() })
+	return Catalog.Say("remotePatEmpty", nil)
 }
 
 // RemotePatEmpty says "No personal access tokens issued yet."
@@ -15098,7 +15098,7 @@ func (msgs Messages) RemotePatEmpty() string {
 //
 // Toast shown when a PAT or derived token is created.
 func RemotePatCreatedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePatCreatedToast() })
+	return Catalog.Say("remotePatCreatedToast", nil)
 }
 
 // RemotePatCreatedToast says "Access token created"
@@ -15114,7 +15114,7 @@ func (msgs Messages) RemotePatCreatedToast() string {
 //
 // Toast shown when a token or OAuth grant family is revoked.
 func RemoteTokenRevokedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTokenRevokedToast() })
+	return Catalog.Say("remoteTokenRevokedToast", nil)
 }
 
 // RemoteTokenRevokedToast says "Token revoked"
@@ -15130,7 +15130,7 @@ func (msgs Messages) RemoteTokenRevokedToast() string {
 //
 // Badge marking a short-lived derived token.
 func RemoteDerivedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteDerivedBadge() })
+	return Catalog.Say("remoteDerivedBadge", nil)
 }
 
 // RemoteDerivedBadge says "Derived"
@@ -15146,7 +15146,7 @@ func (msgs Messages) RemoteDerivedBadge() string {
 //
 // Badge marking an active token or passkey.
 func RemoteActiveBadge() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteActiveBadge() })
+	return Catalog.Say("remoteActiveBadge", nil)
 }
 
 // RemoteActiveBadge says "Active"
@@ -15162,7 +15162,7 @@ func (msgs Messages) RemoteActiveBadge() string {
 //
 // Badge marking an expired token.
 func RemoteExpiredBadge() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteExpiredBadge() })
+	return Catalog.Say("remoteExpiredBadge", nil)
 }
 
 // RemoteExpiredBadge says "Expired"
@@ -15178,7 +15178,7 @@ func (msgs Messages) RemoteExpiredBadge() string {
 //
 // Button to open the derive short-lived token inline form.
 func RemoteDeriveShortBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteDeriveShortBtn() })
+	return Catalog.Say("remoteDeriveShortBtn", nil)
 }
 
 // RemoteDeriveShortBtn says "Derive Short-Lived"
@@ -15194,7 +15194,7 @@ func (msgs Messages) RemoteDeriveShortBtn() string {
 //
 // Submit button to issue a derived short-lived token.
 func RemoteIssueDerivedBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteIssueDerivedBtn() })
+	return Catalog.Say("remoteIssueDerivedBtn", nil)
 }
 
 // RemoteIssueDerivedBtn says "Issue"
@@ -15210,7 +15210,7 @@ func (msgs Messages) RemoteIssueDerivedBtn() string {
 //
 // Badge showing how many MCP tools are in a token's allowlist.
 func RemoteToolAllowlistCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteToolAllowlistCount(count) })
+	return Catalog.Say("remoteToolAllowlistCount", map[string]any{"count": count})
 }
 
 // RemoteToolAllowlistCount says "{count, plural, one {# tool} other {# tools}}"
@@ -15226,7 +15226,7 @@ func (msgs Messages) RemoteToolAllowlistCount(count int) string {
 //
 // Label showing expiration date/time.
 func RemoteExpiresLabel(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteExpiresLabel(time_) })
+	return Catalog.Say("remoteExpiresLabel", map[string]any{"time": time_})
 }
 
 // RemoteExpiresLabel says "Expires {time}"
@@ -15242,7 +15242,7 @@ func (msgs Messages) RemoteExpiresLabel(time_ string) string {
 //
 // Label showing last used date/time.
 func RemoteLastUsedLabel(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteLastUsedLabel(time_) })
+	return Catalog.Say("remoteLastUsedLabel", map[string]any{"time": time_})
 }
 
 // RemoteLastUsedLabel says "Last used {time}"
@@ -15258,7 +15258,7 @@ func (msgs Messages) RemoteLastUsedLabel(time_ string) string {
 //
 // Section heading for OAuth 2.1 clients and grant families.
 func RemoteOAuthSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthSectionTitle() })
+	return Catalog.Say("remoteOAuthSectionTitle", nil)
 }
 
 // RemoteOAuthSectionTitle says "OAuth 2.1 Clients & Grants"
@@ -15274,7 +15274,7 @@ func (msgs Messages) RemoteOAuthSectionTitle() string {
 //
 // Subtitle explaining OAuth 2.1 PKCE S256 grant families.
 func RemoteOAuthSub() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthSub() })
+	return Catalog.Say("remoteOAuthSub", nil)
 }
 
 // RemoteOAuthSub says "Active OAuth authorization families (PKCE S256); revoking cuts access & refresh tokens immediately."
@@ -15290,7 +15290,7 @@ func (msgs Messages) RemoteOAuthSub() string {
 //
 // Empty state text when no OAuth client grants exist.
 func RemoteOAuthEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthEmpty() })
+	return Catalog.Say("remoteOAuthEmpty", nil)
 }
 
 // RemoteOAuthEmpty says "No OAuth 2.1 client grants issued yet."
@@ -15306,7 +15306,7 @@ func (msgs Messages) RemoteOAuthEmpty() string {
 //
 // Button label to pre-register a local OAuth 2.1 client.
 func RemoteOAuthClientCreateBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientCreateBtn() })
+	return Catalog.Say("remoteOAuthClientCreateBtn", nil)
 }
 
 // RemoteOAuthClientCreateBtn says "Register OAuth Client"
@@ -15323,7 +15323,7 @@ func (msgs Messages) RemoteOAuthClientCreateBtn() string {
 // Warning banner heading when a confidential OAuth client secret is shown
 // once.
 func RemoteOAuthClientSecretOnceBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientSecretOnceBanner() })
+	return Catalog.Say("remoteOAuthClientSecretOnceBanner", nil)
 }
 
 // RemoteOAuthClientSecretOnceBanner says "OAuth Client Secret Created (Shown Once)"
@@ -15340,7 +15340,7 @@ func (msgs Messages) RemoteOAuthClientSecretOnceBanner() string {
 //
 // Placeholder for the OAuth client name input.
 func RemoteOAuthClientNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientNamePlaceholder() })
+	return Catalog.Say("remoteOAuthClientNamePlaceholder", nil)
 }
 
 // RemoteOAuthClientNamePlaceholder says "Client name (e.g. Claude Desktop)"
@@ -15356,7 +15356,7 @@ func (msgs Messages) RemoteOAuthClientNamePlaceholder() string {
 //
 // Placeholder for the optional custom OAuth client ID input.
 func RemoteOAuthClientIdPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientIdPlaceholder() })
+	return Catalog.Say("remoteOAuthClientIdPlaceholder", nil)
 }
 
 // RemoteOAuthClientIdPlaceholder says "Client ID (optional, auto-generated if empty)"
@@ -15372,7 +15372,7 @@ func (msgs Messages) RemoteOAuthClientIdPlaceholder() string {
 //
 // Placeholder for OAuth client redirect URIs input.
 func RemoteOAuthRedirectUrisPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthRedirectUrisPlaceholder() })
+	return Catalog.Say("remoteOAuthRedirectUrisPlaceholder", nil)
 }
 
 // RemoteOAuthRedirectUrisPlaceholder says "Redirect URIs (comma or newline separated, e.g. http://127.0.0.1:8787/callback)"
@@ -15388,7 +15388,7 @@ func (msgs Messages) RemoteOAuthRedirectUrisPlaceholder() string {
 //
 // Option label for public PKCE OAuth client.
 func RemoteOAuthClientTypePublic() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientTypePublic() })
+	return Catalog.Say("remoteOAuthClientTypePublic", nil)
 }
 
 // RemoteOAuthClientTypePublic says "Public (PKCE, no secret)"
@@ -15404,7 +15404,7 @@ func (msgs Messages) RemoteOAuthClientTypePublic() string {
 //
 // Option label for confidential OAuth client.
 func RemoteOAuthClientTypeConfidential() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientTypeConfidential() })
+	return Catalog.Say("remoteOAuthClientTypeConfidential", nil)
 }
 
 // RemoteOAuthClientTypeConfidential says "Confidential (generates secret once)"
@@ -15420,7 +15420,7 @@ func (msgs Messages) RemoteOAuthClientTypeConfidential() string {
 //
 // Subheading for pre-registered, CIMD, and DCR OAuth clients.
 func RemoteOAuthClientRegisteredTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientRegisteredTitle() })
+	return Catalog.Say("remoteOAuthClientRegisteredTitle", nil)
 }
 
 // RemoteOAuthClientRegisteredTitle says "Registered Clients"
@@ -15436,7 +15436,7 @@ func (msgs Messages) RemoteOAuthClientRegisteredTitle() string {
 //
 // Empty state text when no OAuth clients are stored.
 func RemoteOAuthClientRegisteredEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientRegisteredEmpty() })
+	return Catalog.Say("remoteOAuthClientRegisteredEmpty", nil)
 }
 
 // RemoteOAuthClientRegisteredEmpty says "No OAuth 2.1 clients registered yet."
@@ -15452,7 +15452,7 @@ func (msgs Messages) RemoteOAuthClientRegisteredEmpty() string {
 //
 // Toast shown after creating a pre-registered OAuth client.
 func RemoteOAuthClientCreatedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientCreatedToast() })
+	return Catalog.Say("remoteOAuthClientCreatedToast", nil)
 }
 
 // RemoteOAuthClientCreatedToast says "OAuth client registered"
@@ -15468,7 +15468,7 @@ func (msgs Messages) RemoteOAuthClientCreatedToast() string {
 //
 // Toast shown after revoking an OAuth client.
 func RemoteOAuthClientRevokedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthClientRevokedToast() })
+	return Catalog.Say("remoteOAuthClientRevokedToast", nil)
 }
 
 // RemoteOAuthClientRevokedToast says "OAuth client revoked"
@@ -15484,7 +15484,7 @@ func (msgs Messages) RemoteOAuthClientRevokedToast() string {
 //
 // Badge label for locally pre-registered OAuth clients.
 func RemoteOAuthKindPreregistered() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthKindPreregistered() })
+	return Catalog.Say("remoteOAuthKindPreregistered", nil)
 }
 
 // RemoteOAuthKindPreregistered says "Pre-registered"
@@ -15500,7 +15500,7 @@ func (msgs Messages) RemoteOAuthKindPreregistered() string {
 //
 // Badge label for HTTPS Client ID Metadata Document OAuth clients.
 func RemoteOAuthKindCIMD() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthKindCIMD() })
+	return Catalog.Say("remoteOAuthKindCIMD", nil)
 }
 
 // RemoteOAuthKindCIMD says "CIMD"
@@ -15516,7 +15516,7 @@ func (msgs Messages) RemoteOAuthKindCIMD() string {
 //
 // Badge label for Dynamic Client Registration OAuth clients.
 func RemoteOAuthKindDCR() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthKindDCR() })
+	return Catalog.Say("remoteOAuthKindDCR", nil)
 }
 
 // RemoteOAuthKindDCR says "DCR"
@@ -15532,7 +15532,7 @@ func (msgs Messages) RemoteOAuthKindDCR() string {
 //
 // Subheading for active OAuth grant token families.
 func RemoteOAuthGrantsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOAuthGrantsTitle() })
+	return Catalog.Say("remoteOAuthGrantsTitle", nil)
 }
 
 // RemoteOAuthGrantsTitle says "Active Grant Families"
@@ -15549,7 +15549,7 @@ func (msgs Messages) RemoteOAuthGrantsTitle() string {
 // Section title for headless runtime status and remote listener
 // configuration.
 func RemoteHeadlessSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteHeadlessSectionTitle() })
+	return Catalog.Say("remoteHeadlessSectionTitle", nil)
 }
 
 // RemoteHeadlessSectionTitle says "Headless & Remote Listener"
@@ -15566,7 +15566,7 @@ func (msgs Messages) RemoteHeadlessSectionTitle() string {
 //
 // Subtitle explaining remote listener and Web UI configuration.
 func RemoteHeadlessSectionSub() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteHeadlessSectionSub() })
+	return Catalog.Say("remoteHeadlessSectionSub", nil)
 }
 
 // RemoteHeadlessSectionSub says "Configure the isolated TLS or trusted-proxy remote listener and embedded Web UI (requires restart)."
@@ -15583,7 +15583,7 @@ func (msgs Messages) RemoteHeadlessSectionSub() string {
 // Label showing whether Armari is running in headless server mode or
 // desktop mode.
 func RemoteRuntimeModeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteRuntimeModeLabel() })
+	return Catalog.Say("remoteRuntimeModeLabel", nil)
 }
 
 // RemoteRuntimeModeLabel says "Runtime Mode"
@@ -15600,7 +15600,7 @@ func (msgs Messages) RemoteRuntimeModeLabel() string {
 //
 // Badge text when running in headless server mode.
 func RemoteRuntimeHeadless() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteRuntimeHeadless() })
+	return Catalog.Say("remoteRuntimeHeadless", nil)
 }
 
 // RemoteRuntimeHeadless says "Headless server"
@@ -15616,7 +15616,7 @@ func (msgs Messages) RemoteRuntimeHeadless() string {
 //
 // Badge text when running in desktop app mode.
 func RemoteRuntimeDesktop() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteRuntimeDesktop() })
+	return Catalog.Say("remoteRuntimeDesktop", nil)
 }
 
 // RemoteRuntimeDesktop says "Desktop"
@@ -15633,7 +15633,7 @@ func (msgs Messages) RemoteRuntimeDesktop() string {
 // Hint shown when library network mode is offline while viewing remote
 // listener settings.
 func RemoteOfflineListenerHint() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteOfflineListenerHint() })
+	return Catalog.Say("remoteOfflineListenerHint", nil)
 }
 
 // RemoteOfflineListenerHint says "Library network mode is offline — the remote listener stays closed until a bound library allows network access."
@@ -15650,7 +15650,7 @@ func (msgs Messages) RemoteOfflineListenerHint() string {
 //
 // Toggle label for remote.enabled.
 func RemoteListenerEnabledLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerEnabledLabel() })
+	return Catalog.Say("remoteListenerEnabledLabel", nil)
 }
 
 // RemoteListenerEnabledLabel says "Enable remote listener"
@@ -15666,7 +15666,7 @@ func (msgs Messages) RemoteListenerEnabledLabel() string {
 //
 // Description for remote.enabled toggle.
 func RemoteListenerEnabledDesc() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerEnabledDesc() })
+	return Catalog.Say("remoteListenerEnabledDesc", nil)
 }
 
 // RemoteListenerEnabledDesc says "Bind an explicit address (no default port). Requires TLS certificate + key or trusted proxies."
@@ -15682,7 +15682,7 @@ func (msgs Messages) RemoteListenerEnabledDesc() string {
 //
 // Toggle label for remote.web_ui_enabled.
 func RemoteWebUiEnabledLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteWebUiEnabledLabel() })
+	return Catalog.Say("remoteWebUiEnabledLabel", nil)
 }
 
 // RemoteWebUiEnabledLabel says "Serve embedded Web UI (/ui/)"
@@ -15698,7 +15698,7 @@ func (msgs Messages) RemoteWebUiEnabledLabel() string {
 //
 // Description for remote.web_ui_enabled toggle.
 func RemoteWebUiEnabledDesc() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteWebUiEnabledDesc() })
+	return Catalog.Say("remoteWebUiEnabledDesc", nil)
 }
 
 // RemoteWebUiEnabledDesc says "Expose the same-origin Web UI on the remote listener alongside /api/v1 and /mcp."
@@ -15714,7 +15714,7 @@ func (msgs Messages) RemoteWebUiEnabledDesc() string {
 //
 // Toggle label for remote.allow_dynamic_registration.
 func RemoteAllowDcrLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAllowDcrLabel() })
+	return Catalog.Say("remoteAllowDcrLabel", nil)
 }
 
 // RemoteAllowDcrLabel says "Allow dynamic client registration (RFC 7591)"
@@ -15731,7 +15731,7 @@ func (msgs Messages) RemoteAllowDcrLabel() string {
 // Description and risk note for the remote.allow_dynamic_registration
 // toggle.
 func RemoteAllowDcrDesc() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAllowDcrDesc() })
+	return Catalog.Say("remoteAllowDcrDesc", nil)
 }
 
 // RemoteAllowDcrDesc says "Advertises /oauth/register so MCP clients that only support dynamic registration can connect. Risk: anyone who can re…"
@@ -15748,7 +15748,7 @@ func (msgs Messages) RemoteAllowDcrDesc() string {
 //
 // Label for remote.listen input.
 func RemoteListenLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenLabel() })
+	return Catalog.Say("remoteListenLabel", nil)
 }
 
 // RemoteListenLabel says "Listen address"
@@ -15764,7 +15764,7 @@ func (msgs Messages) RemoteListenLabel() string {
 //
 // Placeholder for remote.listen host:port input.
 func RemoteListenPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenPlaceholder() })
+	return Catalog.Say("remoteListenPlaceholder", nil)
 }
 
 // RemoteListenPlaceholder says "127.0.0.1:8443"
@@ -15780,7 +15780,7 @@ func (msgs Messages) RemoteListenPlaceholder() string {
 //
 // Label for remote.public_url input.
 func RemotePublicUrlLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePublicUrlLabel() })
+	return Catalog.Say("remotePublicUrlLabel", nil)
 }
 
 // RemotePublicUrlLabel says "Public root URL"
@@ -15796,7 +15796,7 @@ func (msgs Messages) RemotePublicUrlLabel() string {
 //
 // Placeholder for remote.public_url root URL input.
 func RemotePublicUrlPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePublicUrlPlaceholder() })
+	return Catalog.Say("remotePublicUrlPlaceholder", nil)
 }
 
 // RemotePublicUrlPlaceholder says "https://armari.example.com"
@@ -15812,7 +15812,7 @@ func (msgs Messages) RemotePublicUrlPlaceholder() string {
 //
 // Label for remote.tls_cert path input.
 func RemoteTlsCertLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTlsCertLabel() })
+	return Catalog.Say("remoteTlsCertLabel", nil)
 }
 
 // RemoteTlsCertLabel says "TLS certificate path"
@@ -15828,7 +15828,7 @@ func (msgs Messages) RemoteTlsCertLabel() string {
 //
 // Label for remote.tls_key path input.
 func RemoteTlsKeyLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTlsKeyLabel() })
+	return Catalog.Say("remoteTlsKeyLabel", nil)
 }
 
 // RemoteTlsKeyLabel says "TLS private key path"
@@ -15844,7 +15844,7 @@ func (msgs Messages) RemoteTlsKeyLabel() string {
 //
 // Notice when server local paths cannot be exposed in remote Web UI.
 func RemoteTlsWebRedacted() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTlsWebRedacted() })
+	return Catalog.Say("remoteTlsWebRedacted", nil)
 }
 
 // RemoteTlsWebRedacted says "Server TLS file paths are hidden in Web mode; edit them locally via config.toml or CLI."
@@ -15860,7 +15860,7 @@ func (msgs Messages) RemoteTlsWebRedacted() string {
 //
 // Label for remote.trusted_proxies input.
 func RemoteTrustedProxiesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTrustedProxiesLabel() })
+	return Catalog.Say("remoteTrustedProxiesLabel", nil)
 }
 
 // RemoteTrustedProxiesLabel says "Trusted proxies"
@@ -15876,7 +15876,7 @@ func (msgs Messages) RemoteTrustedProxiesLabel() string {
 //
 // Placeholder for remote.trusted_proxies input.
 func RemoteTrustedProxiesPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteTrustedProxiesPlaceholder() })
+	return Catalog.Say("remoteTrustedProxiesPlaceholder", nil)
 }
 
 // RemoteTrustedProxiesPlaceholder says "IP or CIDR per line or comma-separated (e.g. 127.0.0.1/32); /0 is forbidden and X-Forwarded-* is ignored."
@@ -15892,7 +15892,7 @@ func (msgs Messages) RemoteTrustedProxiesPlaceholder() string {
 //
 // Button label to preview remote listener config changes via dryRun.
 func RemoteListenerPreviewBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerPreviewBtn() })
+	return Catalog.Say("remoteListenerPreviewBtn", nil)
 }
 
 // RemoteListenerPreviewBtn says "Preview (Dry Run)"
@@ -15908,7 +15908,7 @@ func (msgs Messages) RemoteListenerPreviewBtn() string {
 //
 // Button label to save remote listener configuration.
 func RemoteListenerSaveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerSaveBtn() })
+	return Catalog.Say("remoteListenerSaveBtn", nil)
 }
 
 // RemoteListenerSaveBtn says "Save Listener Settings"
@@ -15924,7 +15924,7 @@ func (msgs Messages) RemoteListenerSaveBtn() string {
 //
 // Button label to reset unsaved remote listener draft changes.
 func RemoteListenerResetBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerResetBtn() })
+	return Catalog.Say("remoteListenerResetBtn", nil)
 }
 
 // RemoteListenerResetBtn says "Reset"
@@ -15940,7 +15940,7 @@ func (msgs Messages) RemoteListenerResetBtn() string {
 //
 // Heading for setting.apply dry-run preview changes.
 func RemoteListenerDryRunTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerDryRunTitle() })
+	return Catalog.Say("remoteListenerDryRunTitle", nil)
 }
 
 // RemoteListenerDryRunTitle says "Planned Configuration Changes"
@@ -15956,7 +15956,7 @@ func (msgs Messages) RemoteListenerDryRunTitle() string {
 //
 // Warning banner shown when applied configuration changes require restart.
 func RemoteRestartRequiredBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteRestartRequiredBanner() })
+	return Catalog.Say("remoteRestartRequiredBanner", nil)
 }
 
 // RemoteRestartRequiredBanner says "Restart Armari for remote listener or MCP HTTP changes to take effect."
@@ -15972,7 +15972,7 @@ func (msgs Messages) RemoteRestartRequiredBanner() string {
 //
 // Toast shown after saving remote listener configuration.
 func RemoteListenerSavedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteListenerSavedToast() })
+	return Catalog.Say("remoteListenerSavedToast", nil)
 }
 
 // RemoteListenerSavedToast says "Remote listener settings saved (restart required)"
@@ -15988,7 +15988,7 @@ func (msgs Messages) RemoteListenerSavedToast() string {
 //
 // Heading shown when [remote] config section failed security validation.
 func RemoteSectionErrorTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteSectionErrorTitle() })
+	return Catalog.Say("remoteSectionErrorTitle", nil)
 }
 
 // RemoteSectionErrorTitle says "Remote configuration rejected (fail-closed)"
@@ -16005,7 +16005,7 @@ func (msgs Messages) RemoteSectionErrorTitle() string {
 // Status pill when remote.enabled is true in config but the listener is
 // inactive (desktop mode or offline library).
 func RemoteConfiguredNotListening() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteConfiguredNotListening() })
+	return Catalog.Say("remoteConfiguredNotListening", nil)
 }
 
 // RemoteConfiguredNotListening says "Configured (inactive)"
@@ -16023,7 +16023,7 @@ func (msgs Messages) RemoteConfiguredNotListening() string {
 // Warning when a discover search cannot be saved as a subscription because
 // only alphaXiv is selected.
 func DiscoverSubscriptionNoSource() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSubscriptionNoSource() })
+	return Catalog.Say("discoverSubscriptionNoSource", nil)
 }
 
 // DiscoverSubscriptionNoSource says "alphaXiv cannot be used for subscriptions because every search uses your account quota. Select another source."
@@ -16040,7 +16040,7 @@ func (msgs Messages) DiscoverSubscriptionNoSource() string {
 //
 // Validation warning shown when all discovery sources are deselected.
 func DiscoverSelectSourceRequired() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverSelectSourceRequired() })
+	return Catalog.Say("discoverSelectSourceRequired", nil)
 }
 
 // DiscoverSelectSourceRequired says "Select at least one discovery source to search."
@@ -16056,7 +16056,7 @@ func (msgs Messages) DiscoverSelectSourceRequired() string {
 //
 // Label before inline per-origin approval buttons in Discover.
 func DiscoverApprovalsNeeded() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverApprovalsNeeded() })
+	return Catalog.Say("discoverApprovalsNeeded", nil)
 }
 
 // DiscoverApprovalsNeeded says "Outbound approval required for selected sources:"
@@ -16072,7 +16072,7 @@ func (msgs Messages) DiscoverApprovalsNeeded() string {
 //
 // Localized provider status for rate_limited.
 func DiscoverStatusRateLimited() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverStatusRateLimited() })
+	return Catalog.Say("discoverStatusRateLimited", nil)
 }
 
 // DiscoverStatusRateLimited says "Rate limited"
@@ -16088,7 +16088,7 @@ func (msgs Messages) DiscoverStatusRateLimited() string {
 //
 // Localized provider status for disabled.
 func DiscoverStatusDisabled() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverStatusDisabled() })
+	return Catalog.Say("discoverStatusDisabled", nil)
 }
 
 // DiscoverStatusDisabled says "Disabled"
@@ -16104,7 +16104,7 @@ func (msgs Messages) DiscoverStatusDisabled() string {
 //
 // Localized provider status for error.
 func DiscoverStatusError() string {
-	return i18n.Say(func(l string) string { return In(l).DiscoverStatusError() })
+	return Catalog.Say("discoverStatusError", nil)
 }
 
 // DiscoverStatusError says "Error"
@@ -16120,7 +16120,7 @@ func (msgs Messages) DiscoverStatusError() string {
 //
 // Subscription kind label for RSS / Atom feeds.
 func SubscriptionsRssKind() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsRssKind() })
+	return Catalog.Say("subscriptionsRssKind", nil)
 }
 
 // SubscriptionsRssKind says "RSS / Atom"
@@ -16137,7 +16137,7 @@ func (msgs Messages) SubscriptionsRssKind() string {
 // Toast shown when short-wait non-cached graph expansion completes
 // immediately.
 func GraphExpandDoneToast() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandDoneToast() })
+	return Catalog.Say("graphExpandDoneToast", nil)
 }
 
 // GraphExpandDoneToast says "Citation graph expanded"
@@ -16154,7 +16154,7 @@ func (msgs Messages) GraphExpandDoneToast() string {
 //
 // Localized citation intent label for background citations.
 func GraphIntentBackground() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIntentBackground() })
+	return Catalog.Say("graphIntentBackground", nil)
 }
 
 // GraphIntentBackground says "Background"
@@ -16170,7 +16170,7 @@ func (msgs Messages) GraphIntentBackground() string {
 //
 // Localized citation intent label for methodology citations.
 func GraphIntentMethodology() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIntentMethodology() })
+	return Catalog.Say("graphIntentMethodology", nil)
 }
 
 // GraphIntentMethodology says "Methodology"
@@ -16186,7 +16186,7 @@ func (msgs Messages) GraphIntentMethodology() string {
 //
 // Localized citation intent label for result citations.
 func GraphIntentResult() string {
-	return i18n.Say(func(l string) string { return In(l).GraphIntentResult() })
+	return Catalog.Say("graphIntentResult", nil)
 }
 
 // GraphIntentResult says "Result"
@@ -16202,7 +16202,7 @@ func (msgs Messages) GraphIntentResult() string {
 //
 // Localized OAuth token endpoint auth method for public PKCE clients.
 func OauthAuthMethodNone() string {
-	return i18n.Say(func(l string) string { return In(l).OauthAuthMethodNone() })
+	return Catalog.Say("oauthAuthMethodNone", nil)
 }
 
 // OauthAuthMethodNone says "Public (none)"
@@ -16218,7 +16218,7 @@ func (msgs Messages) OauthAuthMethodNone() string {
 //
 // Localized OAuth token endpoint auth method client_secret_post.
 func OauthAuthMethodPost() string {
-	return i18n.Say(func(l string) string { return In(l).OauthAuthMethodPost() })
+	return Catalog.Say("oauthAuthMethodPost", nil)
 }
 
 // OauthAuthMethodPost says "Secret (POST)"
@@ -16234,7 +16234,7 @@ func (msgs Messages) OauthAuthMethodPost() string {
 //
 // Localized OAuth token endpoint auth method client_secret_basic.
 func OauthAuthMethodBasic() string {
-	return i18n.Say(func(l string) string { return In(l).OauthAuthMethodBasic() })
+	return Catalog.Say("oauthAuthMethodBasic", nil)
 }
 
 // OauthAuthMethodBasic says "Secret (Basic)"
@@ -16250,7 +16250,7 @@ func (msgs Messages) OauthAuthMethodBasic() string {
 //
 // Section heading for Owner WebAuthn Passkeys.
 func RemotePasskeySectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePasskeySectionTitle() })
+	return Catalog.Say("remotePasskeySectionTitle", nil)
 }
 
 // RemotePasskeySectionTitle says "Owner Passkeys"
@@ -16267,7 +16267,7 @@ func (msgs Messages) RemotePasskeySectionTitle() string {
 // Button to generate a one-time bootstrap link for owner passkey
 // enrollment.
 func RemoteBootstrapBtn() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteBootstrapBtn() })
+	return Catalog.Say("remoteBootstrapBtn", nil)
 }
 
 // RemoteBootstrapBtn says "New Bootstrap Link"
@@ -16284,7 +16284,7 @@ func (msgs Messages) RemoteBootstrapBtn() string {
 //
 // Placeholder for device label on passkey bootstrap link.
 func RemoteBootstrapLabelPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteBootstrapLabelPlaceholder() })
+	return Catalog.Say("remoteBootstrapLabelPlaceholder", nil)
 }
 
 // RemoteBootstrapLabelPlaceholder says "Device label (e.g. MacBook Pro)"
@@ -16300,7 +16300,7 @@ func (msgs Messages) RemoteBootstrapLabelPlaceholder() string {
 //
 // Toast shown when a passkey bootstrap link is generated.
 func RemoteBootstrapCreatedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteBootstrapCreatedToast() })
+	return Catalog.Say("remoteBootstrapCreatedToast", nil)
 }
 
 // RemoteBootstrapCreatedToast says "Bootstrap enrollment link generated"
@@ -16316,7 +16316,7 @@ func (msgs Messages) RemoteBootstrapCreatedToast() string {
 //
 // Toast shown when a passkey is revoked.
 func RemotePasskeyRevokedToast() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePasskeyRevokedToast() })
+	return Catalog.Say("remotePasskeyRevokedToast", nil)
 }
 
 // RemotePasskeyRevokedToast says "Passkey revoked"
@@ -16332,7 +16332,7 @@ func (msgs Messages) RemotePasskeyRevokedToast() string {
 //
 // Empty state text when no owner passkeys are enrolled.
 func RemotePasskeysEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).RemotePasskeysEmpty() })
+	return Catalog.Say("remotePasskeysEmpty", nil)
 }
 
 // RemotePasskeysEmpty says "No owner passkeys enrolled yet. Generate a bootstrap link to enroll from your browser."
@@ -16348,7 +16348,7 @@ func (msgs Messages) RemotePasskeysEmpty() string {
 //
 // Section heading for Remote Access Audit Log.
 func RemoteAuditSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditSectionTitle() })
+	return Catalog.Say("remoteAuditSectionTitle", nil)
 }
 
 // RemoteAuditSectionTitle says "Audit Log"
@@ -16365,7 +16365,7 @@ func (msgs Messages) RemoteAuditSectionTitle() string {
 // Subtitle noting audit log privacy guarantees (90d logs, 7d auth-failure
 // source IP).
 func RemoteAuditSub() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditSub() })
+	return Catalog.Say("remoteAuditSub", nil)
 }
 
 // RemoteAuditSub says "Privacy-safe records (no queries, titles, paths, or token values; 90-day retention, 7-day failure IP)."
@@ -16382,7 +16382,7 @@ func (msgs Messages) RemoteAuditSub() string {
 //
 // Filter option showing all audit log entries.
 func RemoteAuditFilterAll() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditFilterAll() })
+	return Catalog.Say("remoteAuditFilterAll", nil)
 }
 
 // RemoteAuditFilterAll says "All"
@@ -16398,7 +16398,7 @@ func (msgs Messages) RemoteAuditFilterAll() string {
 //
 // Filter option showing only failed authentication audit entries.
 func RemoteAuditFilterFailed() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditFilterFailed() })
+	return Catalog.Say("remoteAuditFilterFailed", nil)
 }
 
 // RemoteAuditFilterFailed says "Auth failures"
@@ -16414,7 +16414,7 @@ func (msgs Messages) RemoteAuditFilterFailed() string {
 //
 // Filter option showing only successful authenticated audit entries.
 func RemoteAuditFilterOk() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditFilterOk() })
+	return Catalog.Say("remoteAuditFilterOk", nil)
 }
 
 // RemoteAuditFilterOk says "Authenticated"
@@ -16430,7 +16430,7 @@ func (msgs Messages) RemoteAuditFilterOk() string {
 //
 // Empty state text when no audit log entries match the filter.
 func RemoteAuditEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteAuditEmpty() })
+	return Catalog.Say("remoteAuditEmpty", nil)
 }
 
 // RemoteAuditEmpty says "No remote audit records yet."
@@ -16446,7 +16446,7 @@ func (msgs Messages) RemoteAuditEmpty() string {
 //
 // Localized display name for the built-in paper_card extraction schema.
 func CardSchemaPaperCardName() string {
-	return i18n.Say(func(l string) string { return In(l).CardSchemaPaperCardName() })
+	return Catalog.Say("cardSchemaPaperCardName", nil)
 }
 
 // CardSchemaPaperCardName says "Paper Card"
@@ -16462,7 +16462,7 @@ func (msgs Messages) CardSchemaPaperCardName() string {
 //
 // Accessible label for the extraction schema selector.
 func CardSchemaSelectAria() string {
-	return i18n.Say(func(l string) string { return In(l).CardSchemaSelectAria() })
+	return Catalog.Say("cardSchemaSelectAria", nil)
 }
 
 // CardSchemaSelectAria says "Extraction schema"
@@ -16478,7 +16478,7 @@ func (msgs Messages) CardSchemaSelectAria() string {
 //
 // Label and placeholder for an extraction method name input.
 func CardMethodName() string {
-	return i18n.Say(func(l string) string { return In(l).CardMethodName() })
+	return Catalog.Say("cardMethodName", nil)
 }
 
 // CardMethodName says "Method name"
@@ -16494,7 +16494,7 @@ func (msgs Messages) CardMethodName() string {
 //
 // Label and placeholder for an extraction method description input.
 func CardMethodDescription() string {
-	return i18n.Say(func(l string) string { return In(l).CardMethodDescription() })
+	return Catalog.Say("cardMethodDescription", nil)
 }
 
 // CardMethodDescription says "Description"
@@ -16510,7 +16510,7 @@ func (msgs Messages) CardMethodDescription() string {
 //
 // Toast shown when a card export downloads without clipboard copy.
 func CardExportDownloaded(filename string) string {
-	return i18n.Say(func(l string) string { return In(l).CardExportDownloaded(filename) })
+	return Catalog.Say("cardExportDownloaded", map[string]any{"filename": filename})
 }
 
 // CardExportDownloaded says "Exported {filename}"
@@ -16526,7 +16526,7 @@ func (msgs Messages) CardExportDownloaded(filename string) string {
 //
 // Toast shown when exporting a paper card fails in the browser.
 func CardExportFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CardExportFailed() })
+	return Catalog.Say("cardExportFailed", nil)
 }
 
 // CardExportFailed says "Export failed"
@@ -16542,7 +16542,7 @@ func (msgs Messages) CardExportFailed() string {
 //
 // Settings heading for private-by-default collections.
 func SettingsDefaultPrivateFoldersTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultPrivateFoldersTitle() })
+	return Catalog.Say("settingsDefaultPrivateFoldersTitle", nil)
 }
 
 // SettingsDefaultPrivateFoldersTitle says "Private-by-default folders"
@@ -16558,7 +16558,7 @@ func (msgs Messages) SettingsDefaultPrivateFoldersTitle() string {
 //
 // Description of private-by-default folders.
 func SettingsDefaultPrivateFoldersDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultPrivateFoldersDesc() })
+	return Catalog.Say("settingsDefaultPrivateFoldersDesc", nil)
 }
 
 // SettingsDefaultPrivateFoldersDesc says "Papers created in or imported into a private-by-default folder are automatically marked private"
@@ -16574,7 +16574,7 @@ func (msgs Messages) SettingsDefaultPrivateFoldersDesc() string {
 //
 // Toggle label for marking a folder default-private.
 func SettingsDefaultPrivateToggle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultPrivateToggle() })
+	return Catalog.Say("settingsDefaultPrivateToggle", nil)
 }
 
 // SettingsDefaultPrivateToggle says "Default private on import/create"
@@ -16590,7 +16590,7 @@ func (msgs Messages) SettingsDefaultPrivateToggle() string {
 //
 // Empty state when no collections exist.
 func SettingsFoldersEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFoldersEmpty() })
+	return Catalog.Say("settingsFoldersEmpty", nil)
 }
 
 // SettingsFoldersEmpty says "No folders created yet"
@@ -16606,7 +16606,7 @@ func (msgs Messages) SettingsFoldersEmpty() string {
 //
 // Description for Crossref polite pool email field.
 func SettingsCrossrefMailtoDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCrossrefMailtoDesc() })
+	return Catalog.Say("settingsCrossrefMailtoDesc", nil)
 }
 
 // SettingsCrossrefMailtoDesc says "Sent only in online User-Agent headers for Crossref polite pool rate limits"
@@ -16622,7 +16622,7 @@ func (msgs Messages) SettingsCrossrefMailtoDesc() string {
 //
 // Heading for full privacy dataflow table.
 func SettingsDataflowTableTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDataflowTableTitle() })
+	return Catalog.Say("settingsDataflowTableTitle", nil)
 }
 
 // SettingsDataflowTableTitle says "All Feature Data Flows"
@@ -16638,7 +16638,7 @@ func (msgs Messages) SettingsDataflowTableTitle() string {
 //
 // Dataflow table Feature column header.
 func SettingsDataflowColFeature() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDataflowColFeature() })
+	return Catalog.Say("settingsDataflowColFeature", nil)
 }
 
 // SettingsDataflowColFeature says "Feature"
@@ -16654,7 +16654,7 @@ func (msgs Messages) SettingsDataflowColFeature() string {
 //
 // Dataflow table Recipient column header.
 func SettingsDataflowColTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDataflowColTarget() })
+	return Catalog.Say("settingsDataflowColTarget", nil)
 }
 
 // SettingsDataflowColTarget says "Recipient"
@@ -16670,7 +16670,7 @@ func (msgs Messages) SettingsDataflowColTarget() string {
 //
 // Dataflow table Sent Data column header.
 func SettingsDataflowColPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDataflowColPayload() })
+	return Catalog.Say("settingsDataflowColPayload", nil)
 }
 
 // SettingsDataflowColPayload says "Sent Data"
@@ -16686,7 +16686,7 @@ func (msgs Messages) SettingsDataflowColPayload() string {
 //
 // Dataflow table Status column header.
 func SettingsDataflowColStatus() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDataflowColStatus() })
+	return Catalog.Say("settingsDataflowColStatus", nil)
 }
 
 // SettingsDataflowColStatus says "Status"
@@ -16702,7 +16702,7 @@ func (msgs Messages) SettingsDataflowColStatus() string {
 //
 // Dataflow row title for Google Scholar fallback.
 func SettingsFlowScholarTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScholarTitle() })
+	return Catalog.Say("settingsFlowScholarTitle", nil)
 }
 
 // SettingsFlowScholarTitle says "Google Scholar fallback"
@@ -16718,7 +16718,7 @@ func (msgs Messages) SettingsFlowScholarTitle() string {
 //
 // Dataflow recipient for Google Scholar.
 func SettingsFlowScholarTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScholarTarget() })
+	return Catalog.Say("settingsFlowScholarTarget", nil)
 }
 
 // SettingsFlowScholarTarget says "Google (via your browser)"
@@ -16734,7 +16734,7 @@ func (msgs Messages) SettingsFlowScholarTarget() string {
 //
 // Dataflow payload for Google Scholar.
 func SettingsFlowScholarPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScholarPayload() })
+	return Catalog.Say("settingsFlowScholarPayload", nil)
 }
 
 // SettingsFlowScholarPayload says "Paper title (per explicit click)"
@@ -16750,7 +16750,7 @@ func (msgs Messages) SettingsFlowScholarPayload() string {
 //
 // Dataflow status note for Google Scholar.
 func SettingsFlowScholarStatus() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowScholarStatus() })
+	return Catalog.Say("settingsFlowScholarStatus", nil)
 }
 
 // SettingsFlowScholarStatus says "Requires click confirmation"
@@ -16766,7 +16766,7 @@ func (msgs Messages) SettingsFlowScholarStatus() string {
 //
 // Dataflow row title for discover and subscriptions.
 func SettingsFlowDiscoverTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverTitle() })
+	return Catalog.Say("settingsFlowDiscoverTitle", nil)
 }
 
 // SettingsFlowDiscoverTitle says "Discover & subscriptions"
@@ -16782,7 +16782,7 @@ func (msgs Messages) SettingsFlowDiscoverTitle() string {
 //
 // Dataflow recipient for discover and subscriptions.
 func SettingsFlowDiscoverTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverTarget() })
+	return Catalog.Say("settingsFlowDiscoverTarget", nil)
 }
 
 // SettingsFlowDiscoverTarget says "Enabled online sources / feed URLs"
@@ -16798,7 +16798,7 @@ func (msgs Messages) SettingsFlowDiscoverTarget() string {
 //
 // Dataflow payload for discover and subscriptions.
 func SettingsFlowDiscoverPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverPayload() })
+	return Catalog.Say("settingsFlowDiscoverPayload", nil)
 }
 
 // SettingsFlowDiscoverPayload says "Search query, feed URL"
@@ -16814,7 +16814,7 @@ func (msgs Messages) SettingsFlowDiscoverPayload() string {
 //
 // Dataflow feature row for the Lacuna Research discover source.
 func SettingsFlowDiscoverMcpTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverMcpTitle() })
+	return Catalog.Say("settingsFlowDiscoverMcpTitle", nil)
 }
 
 // SettingsFlowDiscoverMcpTitle says "Discover: Lacuna Research (MCP)"
@@ -16830,7 +16830,7 @@ func (msgs Messages) SettingsFlowDiscoverMcpTitle() string {
 //
 // Dataflow recipient for the Lacuna Research discover source.
 func SettingsFlowDiscoverMcpTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverMcpTarget() })
+	return Catalog.Say("settingsFlowDiscoverMcpTarget", nil)
 }
 
 // SettingsFlowDiscoverMcpTarget says "Lacuna Research (Tiptree Systems), only if selected"
@@ -16846,7 +16846,7 @@ func (msgs Messages) SettingsFlowDiscoverMcpTarget() string {
 //
 // Dataflow payload for the Lacuna Research discover source.
 func SettingsFlowDiscoverMcpPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowDiscoverMcpPayload() })
+	return Catalog.Say("settingsFlowDiscoverMcpPayload", nil)
 }
 
 // SettingsFlowDiscoverMcpPayload says "Search query and year/author filters; no account, not preselected"
@@ -16862,7 +16862,7 @@ func (msgs Messages) SettingsFlowDiscoverMcpPayload() string {
 //
 // Dataflow row title for citation graph expansion.
 func SettingsFlowCitationGraphTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowCitationGraphTitle() })
+	return Catalog.Say("settingsFlowCitationGraphTitle", nil)
 }
 
 // SettingsFlowCitationGraphTitle says "Citation graph expansion"
@@ -16878,7 +16878,7 @@ func (msgs Messages) SettingsFlowCitationGraphTitle() string {
 //
 // Dataflow recipient for citation graph expansion.
 func SettingsFlowCitationGraphTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowCitationGraphTarget() })
+	return Catalog.Say("settingsFlowCitationGraphTarget", nil)
 }
 
 // SettingsFlowCitationGraphTarget says "OpenAlex / Semantic Scholar"
@@ -16894,7 +16894,7 @@ func (msgs Messages) SettingsFlowCitationGraphTarget() string {
 //
 // Dataflow payload for citation graph expansion.
 func SettingsFlowCitationGraphPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowCitationGraphPayload() })
+	return Catalog.Say("settingsFlowCitationGraphPayload", nil)
 }
 
 // SettingsFlowCitationGraphPayload says "Paper identifiers"
@@ -16910,7 +16910,7 @@ func (msgs Messages) SettingsFlowCitationGraphPayload() string {
 //
 // Dataflow row title for remote access.
 func SettingsFlowRemoteAccessTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteAccessTitle() })
+	return Catalog.Say("settingsFlowRemoteAccessTitle", nil)
 }
 
 // SettingsFlowRemoteAccessTitle says "Remote access"
@@ -16926,7 +16926,7 @@ func (msgs Messages) SettingsFlowRemoteAccessTitle() string {
 //
 // Dataflow recipient for remote access.
 func SettingsFlowRemoteAccessTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteAccessTarget() })
+	return Catalog.Say("settingsFlowRemoteAccessTarget", nil)
 }
 
 // SettingsFlowRemoteAccessTarget says "Owner-authorized remote clients"
@@ -16942,7 +16942,7 @@ func (msgs Messages) SettingsFlowRemoteAccessTarget() string {
 //
 // Dataflow payload for remote access.
 func SettingsFlowRemoteAccessPayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowRemoteAccessPayload() })
+	return Catalog.Say("settingsFlowRemoteAccessPayload", nil)
 }
 
 // SettingsFlowRemoteAccessPayload says "Metadata & text (excluding private items and local paths)"
@@ -16958,7 +16958,7 @@ func (msgs Messages) SettingsFlowRemoteAccessPayload() string {
 //
 // Generic enabled status in dataflow table.
 func SettingsFlowEnabled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowEnabled() })
+	return Catalog.Say("settingsFlowEnabled", nil)
 }
 
 // SettingsFlowEnabled says "Active"
@@ -16974,7 +16974,7 @@ func (msgs Messages) SettingsFlowEnabled() string {
 //
 // Status for config-driven flows.
 func SettingsFlowControlledByConfig() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowControlledByConfig() })
+	return Catalog.Say("settingsFlowControlledByConfig", nil)
 }
 
 // SettingsFlowControlledByConfig says "Controlled in config"
@@ -16990,7 +16990,7 @@ func (msgs Messages) SettingsFlowControlledByConfig() string {
 //
 // Heading for folder auto-bib bindings.
 func CollectionBibSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibSectionTitle() })
+	return Catalog.Say("collectionBibSectionTitle", nil)
 }
 
 // CollectionBibSectionTitle says "Folder Auto-Sync .bib"
@@ -17006,7 +17006,7 @@ func (msgs Messages) CollectionBibSectionTitle() string {
 //
 // Description for folder auto-bib bindings.
 func CollectionBibSectionDesc() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibSectionDesc() })
+	return Catalog.Say("collectionBibSectionDesc", nil)
 }
 
 // CollectionBibSectionDesc says "Keep a folder's references mirrored to a local .bib file automatically"
@@ -17022,7 +17022,7 @@ func (msgs Messages) CollectionBibSectionDesc() string {
 //
 // Label for selecting folder for auto-bib.
 func CollectionBibFolderLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibFolderLabel() })
+	return Catalog.Say("collectionBibFolderLabel", nil)
 }
 
 // CollectionBibFolderLabel says "Folder"
@@ -17038,7 +17038,7 @@ func (msgs Messages) CollectionBibFolderLabel() string {
 //
 // Label for target .bib path input.
 func CollectionBibPathLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibPathLabel() })
+	return Catalog.Say("collectionBibPathLabel", nil)
 }
 
 // CollectionBibPathLabel says "Target .bib file path"
@@ -17054,7 +17054,7 @@ func (msgs Messages) CollectionBibPathLabel() string {
 //
 // Placeholder for target .bib path.
 func CollectionBibPathPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibPathPlaceholder() })
+	return Catalog.Say("collectionBibPathPlaceholder", nil)
 }
 
 // CollectionBibPathPlaceholder says "/path/to/references.bib"
@@ -17070,7 +17070,7 @@ func (msgs Messages) CollectionBibPathPlaceholder() string {
 //
 // Checkbox label for including private papers in auto-bib.
 func CollectionBibIncludePrivate() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibIncludePrivate() })
+	return Catalog.Say("collectionBibIncludePrivate", nil)
 }
 
 // CollectionBibIncludePrivate says "Include private papers"
@@ -17086,7 +17086,7 @@ func (msgs Messages) CollectionBibIncludePrivate() string {
 //
 // Button label to bind a folder to a .bib file.
 func CollectionBibBindBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibBindBtn() })
+	return Catalog.Say("collectionBibBindBtn", nil)
 }
 
 // CollectionBibBindBtn says "Bind & Sync"
@@ -17102,7 +17102,7 @@ func (msgs Messages) CollectionBibBindBtn() string {
 //
 // Button label confirming overwriting an existing .bib file.
 func CollectionBibConfirmOverwriteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibConfirmOverwriteBtn() })
+	return Catalog.Say("collectionBibConfirmOverwriteBtn", nil)
 }
 
 // CollectionBibConfirmOverwriteBtn says "Confirm Overwrite & Bind"
@@ -17118,7 +17118,7 @@ func (msgs Messages) CollectionBibConfirmOverwriteBtn() string {
 //
 // Button label to sync auto-bib binding now.
 func CollectionBibSyncNowBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibSyncNowBtn() })
+	return Catalog.Say("collectionBibSyncNowBtn", nil)
 }
 
 // CollectionBibSyncNowBtn says "Sync Now"
@@ -17134,7 +17134,7 @@ func (msgs Messages) CollectionBibSyncNowBtn() string {
 //
 // Button label to resume a paused auto-bib binding.
 func CollectionBibResumeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibResumeBtn() })
+	return Catalog.Say("collectionBibResumeBtn", nil)
 }
 
 // CollectionBibResumeBtn says "Resume & Sync"
@@ -17150,7 +17150,7 @@ func (msgs Messages) CollectionBibResumeBtn() string {
 //
 // Button label to remove an auto-bib binding.
 func CollectionBibUnbindBtn() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibUnbindBtn() })
+	return Catalog.Say("collectionBibUnbindBtn", nil)
 }
 
 // CollectionBibUnbindBtn says "Unbind"
@@ -17166,7 +17166,7 @@ func (msgs Messages) CollectionBibUnbindBtn() string {
 //
 // Badge showing paused auto-bib reason.
 func CollectionBibPausedBadge(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibPausedBadge(reason) })
+	return Catalog.Say("collectionBibPausedBadge", map[string]any{"reason": reason})
 }
 
 // CollectionBibPausedBadge says "Paused: {reason}"
@@ -17182,7 +17182,7 @@ func (msgs Messages) CollectionBibPausedBadge(reason string) string {
 //
 // Empty state for folder auto-bib bindings.
 func CollectionBibEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibEmpty() })
+	return Catalog.Say("collectionBibEmpty", nil)
 }
 
 // CollectionBibEmpty says "No folder .bib auto-sync bindings configured"
@@ -17198,7 +17198,7 @@ func (msgs Messages) CollectionBibEmpty() string {
 //
 // Toast after syncing a folder auto-bib binding.
 func CollectionBibSyncedToast(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CollectionBibSyncedToast(count) })
+	return Catalog.Say("collectionBibSyncedToast", map[string]any{"count": count})
 }
 
 // CollectionBibSyncedToast says "Synced .bib ({count, number} entries)"
@@ -17214,7 +17214,7 @@ func (msgs Messages) CollectionBibSyncedToast(count int) string {
 //
 // Heading for per-tool MCP permissions.
 func SettingsMcpToolsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpToolsTitle() })
+	return Catalog.Say("settingsMcpToolsTitle", nil)
 }
 
 // SettingsMcpToolsTitle says "Per-Tool Permissions"
@@ -17230,7 +17230,7 @@ func (msgs Messages) SettingsMcpToolsTitle() string {
 //
 // Subheading for MCP read tools.
 func SettingsMcpReadTools() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpReadTools() })
+	return Catalog.Say("settingsMcpReadTools", nil)
 }
 
 // SettingsMcpReadTools says "Read Tools (enabled by default)"
@@ -17246,7 +17246,7 @@ func (msgs Messages) SettingsMcpReadTools() string {
 //
 // Subheading for MCP network tools.
 func SettingsMcpNetworkTools() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpNetworkTools() })
+	return Catalog.Say("settingsMcpNetworkTools", nil)
 }
 
 // SettingsMcpNetworkTools says "Network Tools (gated by privacy policy)"
@@ -17262,7 +17262,7 @@ func (msgs Messages) SettingsMcpNetworkTools() string {
 //
 // Heading for Agent Skills install UI.
 func SettingsMcpSkillsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsTitle() })
+	return Catalog.Say("settingsMcpSkillsTitle", nil)
 }
 
 // SettingsMcpSkillsTitle says "Agent Skills"
@@ -17278,7 +17278,7 @@ func (msgs Messages) SettingsMcpSkillsTitle() string {
 //
 // Description for Agent Skills install UI.
 func SettingsMcpSkillsDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsDesc() })
+	return Catalog.Say("settingsMcpSkillsDesc", nil)
 }
 
 // SettingsMcpSkillsDesc says "Install Armari workflow skills for external coding agents"
@@ -17294,7 +17294,7 @@ func (msgs Messages) SettingsMcpSkillsDesc() string {
 //
 // User scope label for Agent Skills.
 func SettingsMcpSkillsScopeUser() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsScopeUser() })
+	return Catalog.Say("settingsMcpSkillsScopeUser", nil)
 }
 
 // SettingsMcpSkillsScopeUser says "Global (~/.claude/skills)"
@@ -17310,7 +17310,7 @@ func (msgs Messages) SettingsMcpSkillsScopeUser() string {
 //
 // Project scope label for Agent Skills.
 func SettingsMcpSkillsScopeProject() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsScopeProject() })
+	return Catalog.Say("settingsMcpSkillsScopeProject", nil)
 }
 
 // SettingsMcpSkillsScopeProject says "Project (.claude/skills)"
@@ -17326,7 +17326,7 @@ func (msgs Messages) SettingsMcpSkillsScopeProject() string {
 //
 // Placeholder/label for Agent Skills project directory.
 func SettingsMcpSkillsProjectDir() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsProjectDir() })
+	return Catalog.Say("settingsMcpSkillsProjectDir", nil)
 }
 
 // SettingsMcpSkillsProjectDir says "Project directory path"
@@ -17342,7 +17342,7 @@ func (msgs Messages) SettingsMcpSkillsProjectDir() string {
 //
 // Button label to install all Agent Skills.
 func SettingsMcpSkillsInstallAll() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsInstallAll() })
+	return Catalog.Say("settingsMcpSkillsInstallAll", nil)
 }
 
 // SettingsMcpSkillsInstallAll says "Install All"
@@ -17358,7 +17358,7 @@ func (msgs Messages) SettingsMcpSkillsInstallAll() string {
 //
 // Button label to install one Agent Skill.
 func SettingsMcpSkillsInstallOne() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsInstallOne() })
+	return Catalog.Say("settingsMcpSkillsInstallOne", nil)
 }
 
 // SettingsMcpSkillsInstallOne says "Install"
@@ -17374,7 +17374,7 @@ func (msgs Messages) SettingsMcpSkillsInstallOne() string {
 //
 // Button label to uninstall one Agent Skill.
 func SettingsMcpSkillsUninstallOne() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsUninstallOne() })
+	return Catalog.Say("settingsMcpSkillsUninstallOne", nil)
 }
 
 // SettingsMcpSkillsUninstallOne says "Uninstall"
@@ -17390,7 +17390,7 @@ func (msgs Messages) SettingsMcpSkillsUninstallOne() string {
 //
 // Badge showing an Agent Skill is installed.
 func SettingsMcpSkillsInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsInstalled() })
+	return Catalog.Say("settingsMcpSkillsInstalled", nil)
 }
 
 // SettingsMcpSkillsInstalled says "Installed"
@@ -17406,7 +17406,7 @@ func (msgs Messages) SettingsMcpSkillsInstalled() string {
 //
 // Badge showing an Agent Skill is not installed.
 func SettingsMcpSkillsNotInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsNotInstalled() })
+	return Catalog.Say("settingsMcpSkillsNotInstalled", nil)
 }
 
 // SettingsMcpSkillsNotInstalled says "Not installed"
@@ -17422,7 +17422,7 @@ func (msgs Messages) SettingsMcpSkillsNotInstalled() string {
 //
 // Badge marking a read-only Agent Skill.
 func SettingsMcpSkillsReadOnly() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsReadOnly() })
+	return Catalog.Say("settingsMcpSkillsReadOnly", nil)
 }
 
 // SettingsMcpSkillsReadOnly says "Read-only"
@@ -17438,7 +17438,7 @@ func (msgs Messages) SettingsMcpSkillsReadOnly() string {
 //
 // Notice shown after installing write skills.
 func SettingsMcpSkillsWriteNotice() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsWriteNotice() })
+	return Catalog.Say("settingsMcpSkillsWriteNotice", nil)
 }
 
 // SettingsMcpSkillsWriteNotice says "Write skill installed; corresponding write tools remain opt-in above."
@@ -17454,7 +17454,7 @@ func (msgs Messages) SettingsMcpSkillsWriteNotice() string {
 //
 // Button label to download captured region PNG.
 func AnnotDownloadImage() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotDownloadImage() })
+	return Catalog.Say("annotDownloadImage", nil)
 }
 
 // AnnotDownloadImage says "Save PNG"
@@ -17470,7 +17470,7 @@ func (msgs Messages) AnnotDownloadImage() string {
 //
 // Button label to copy captured region image.
 func AnnotCopyImage() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotCopyImage() })
+	return Catalog.Say("annotCopyImage", nil)
 }
 
 // AnnotCopyImage says "Copy Image"
@@ -17486,7 +17486,7 @@ func (msgs Messages) AnnotCopyImage() string {
 //
 // Checkbox label in Markdown export dialog.
 func ExportIncludeImages() string {
-	return i18n.Say(func(l string) string { return In(l).ExportIncludeImages() })
+	return Catalog.Say("exportIncludeImages", nil)
 }
 
 // ExportIncludeImages says "Embed captured region images in Markdown"
@@ -17502,7 +17502,7 @@ func (msgs Messages) ExportIncludeImages() string {
 //
 // Preview label when CSL-JSON bibliography input is detected.
 func ImportFormatCslJson(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ImportFormatCslJson(count) })
+	return Catalog.Say("importFormatCslJson", map[string]any{"count": count})
 }
 
 // ImportFormatCslJson says "Detected CSL-JSON bibliography ({count, number} items)"
@@ -17518,7 +17518,7 @@ func (msgs Messages) ImportFormatCslJson(count int) string {
 //
 // Fallback prompt when publisher URL scraping fails.
 func ImportSiteScrapeFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ImportSiteScrapeFailed() })
+	return Catalog.Say("importSiteScrapeFailed", nil)
 }
 
 // ImportSiteScrapeFailed says "Page scraping did not find complete metadata; enter details manually below to create the paper."
@@ -17534,7 +17534,7 @@ func (msgs Messages) ImportSiteScrapeFailed() string {
 //
 // Label for manual paper title input in import dialog.
 func ImportManualTitleLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportManualTitleLabel() })
+	return Catalog.Say("importManualTitleLabel", nil)
 }
 
 // ImportManualTitleLabel says "Paper title"
@@ -17550,7 +17550,7 @@ func (msgs Messages) ImportManualTitleLabel() string {
 //
 // Label for manual authors input in import dialog.
 func ImportManualAuthorsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportManualAuthorsLabel() })
+	return Catalog.Say("importManualAuthorsLabel", nil)
 }
 
 // ImportManualAuthorsLabel says "Authors (comma-separated)"
@@ -17566,7 +17566,7 @@ func (msgs Messages) ImportManualAuthorsLabel() string {
 //
 // Label for manual publication year input in import dialog.
 func ImportManualYearLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportManualYearLabel() })
+	return Catalog.Say("importManualYearLabel", nil)
 }
 
 // ImportManualYearLabel says "Year"
@@ -17582,7 +17582,7 @@ func (msgs Messages) ImportManualYearLabel() string {
 //
 // Label for manual venue input in import dialog.
 func ImportManualVenueLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportManualVenueLabel() })
+	return Catalog.Say("importManualVenueLabel", nil)
 }
 
 // ImportManualVenueLabel says "Venue / Journal"
@@ -17598,7 +17598,7 @@ func (msgs Messages) ImportManualVenueLabel() string {
 //
 // Submit button for manual fallback paper creation.
 func ImportManualCreateBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ImportManualCreateBtn() })
+	return Catalog.Say("importManualCreateBtn", nil)
 }
 
 // ImportManualCreateBtn says "Create Paper Manually"
@@ -17614,7 +17614,7 @@ func (msgs Messages) ImportManualCreateBtn() string {
 //
 // Label for optional target folder selector during import.
 func ImportTargetFolderLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ImportTargetFolderLabel() })
+	return Catalog.Say("importTargetFolderLabel", nil)
 }
 
 // ImportTargetFolderLabel says "Target folder (optional)"
@@ -17630,7 +17630,7 @@ func (msgs Messages) ImportTargetFolderLabel() string {
 //
 // Option representing no folder selected during import.
 func ImportNoFolderOption() string {
-	return i18n.Say(func(l string) string { return In(l).ImportNoFolderOption() })
+	return Catalog.Say("importNoFolderOption", nil)
 }
 
 // ImportNoFolderOption says "None"
@@ -17646,7 +17646,7 @@ func (msgs Messages) ImportNoFolderOption() string {
 //
 // Button label to open Google Scholar search.
 func ScholarOpenBrowserBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ScholarOpenBrowserBtn() })
+	return Catalog.Say("scholarOpenBrowserBtn", nil)
 }
 
 // ScholarOpenBrowserBtn says "Search Google Scholar"
@@ -17662,7 +17662,7 @@ func (msgs Messages) ScholarOpenBrowserBtn() string {
 //
 // Button label confirming sending title to Google Scholar.
 func ScholarConfirmOpenBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ScholarConfirmOpenBtn() })
+	return Catalog.Say("scholarConfirmOpenBtn", nil)
 }
 
 // ScholarConfirmOpenBtn says "Confirm & Open Browser"
@@ -17678,7 +17678,7 @@ func (msgs Messages) ScholarConfirmOpenBtn() string {
 //
 // Dataflow table row for per-site scraping (§13.3).
 func SettingsFlowSiteScrapeTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowSiteScrapeTitle() })
+	return Catalog.Say("settingsFlowSiteScrapeTitle", nil)
 }
 
 // SettingsFlowSiteScrapeTitle says "Per-site metadata scraping"
@@ -17694,7 +17694,7 @@ func (msgs Messages) SettingsFlowSiteScrapeTitle() string {
 //
 // Dataflow recipient for per-site scraping (§13.3).
 func SettingsFlowSiteScrapeTarget() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowSiteScrapeTarget() })
+	return Catalog.Say("settingsFlowSiteScrapeTarget", nil)
 }
 
 // SettingsFlowSiteScrapeTarget says "Publisher or site host"
@@ -17710,7 +17710,7 @@ func (msgs Messages) SettingsFlowSiteScrapeTarget() string {
 //
 // Dataflow payload for per-site scraping (§13.3).
 func SettingsFlowSiteScrapePayload() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFlowSiteScrapePayload() })
+	return Catalog.Say("settingsFlowSiteScrapePayload", nil)
 }
 
 // SettingsFlowSiteScrapePayload says "Paper identifier or page URL"
@@ -17726,7 +17726,7 @@ func (msgs Messages) SettingsFlowSiteScrapePayload() string {
 //
 // Button label to load Agent Skills from a project directory.
 func SettingsMcpSkillsLoadDirBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpSkillsLoadDirBtn() })
+	return Catalog.Say("settingsMcpSkillsLoadDirBtn", nil)
 }
 
 // SettingsMcpSkillsLoadDirBtn says "Load"
@@ -17742,7 +17742,7 @@ func (msgs Messages) SettingsMcpSkillsLoadDirBtn() string {
 //
 // Sidebar bucket for entries added via MCP.
 func NavMcpAdded() string {
-	return i18n.Say(func(l string) string { return In(l).NavMcpAdded() })
+	return Catalog.Say("navMcpAdded", nil)
 }
 
 // NavMcpAdded says "Added via MCP"
@@ -17758,7 +17758,7 @@ func (msgs Messages) NavMcpAdded() string {
 //
 // Tooltip of the sidebar bucket listing papers added through MCP.
 func NavMcpAddedTip() string {
-	return i18n.Say(func(l string) string { return In(l).NavMcpAddedTip() })
+	return Catalog.Say("navMcpAddedTip", nil)
 }
 
 // NavMcpAddedTip says "Papers added through the MCP interface (e.g. from Claude, Cursor or other MCP clients)"
@@ -17774,7 +17774,7 @@ func (msgs Messages) NavMcpAddedTip() string {
 //
 // Dialog title for creating a root folder.
 func FolderCreateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FolderCreateTitle() })
+	return Catalog.Say("folderCreateTitle", nil)
 }
 
 // FolderCreateTitle says "New Folder"
@@ -17790,7 +17790,7 @@ func (msgs Messages) FolderCreateTitle() string {
 //
 // Dialog title for creating a nested subfolder.
 func FolderSubCreateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FolderSubCreateTitle() })
+	return Catalog.Say("folderSubCreateTitle", nil)
 }
 
 // FolderSubCreateTitle says "New Subfolder"
@@ -17806,7 +17806,7 @@ func (msgs Messages) FolderSubCreateTitle() string {
 //
 // Dialog title for renaming a folder.
 func FolderRenameTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FolderRenameTitle() })
+	return Catalog.Say("folderRenameTitle", nil)
 }
 
 // FolderRenameTitle says "Rename Folder"
@@ -17822,7 +17822,7 @@ func (msgs Messages) FolderRenameTitle() string {
 //
 // Dialog title for moving a folder to another parent.
 func FolderMoveTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FolderMoveTitle() })
+	return Catalog.Say("folderMoveTitle", nil)
 }
 
 // FolderMoveTitle says "Move Folder"
@@ -17838,7 +17838,7 @@ func (msgs Messages) FolderMoveTitle() string {
 //
 // Dialog title for deleting a folder.
 func FolderDeleteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).FolderDeleteTitle() })
+	return Catalog.Say("folderDeleteTitle", nil)
 }
 
 // FolderDeleteTitle says "Delete Folder"
@@ -17854,7 +17854,7 @@ func (msgs Messages) FolderDeleteTitle() string {
 //
 // Input label for folder name.
 func FolderNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).FolderNameLabel() })
+	return Catalog.Say("folderNameLabel", nil)
 }
 
 // FolderNameLabel says "Folder Name"
@@ -17870,7 +17870,7 @@ func (msgs Messages) FolderNameLabel() string {
 //
 // Placeholder for folder name input.
 func FolderNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).FolderNamePlaceholder() })
+	return Catalog.Say("folderNamePlaceholder", nil)
 }
 
 // FolderNamePlaceholder says "e.g. Contrastive Learning"
@@ -17886,7 +17886,7 @@ func (msgs Messages) FolderNamePlaceholder() string {
 //
 // Label for parent folder selector.
 func FolderParentLabel() string {
-	return i18n.Say(func(l string) string { return In(l).FolderParentLabel() })
+	return Catalog.Say("folderParentLabel", nil)
 }
 
 // FolderParentLabel says "Parent Folder"
@@ -17902,7 +17902,7 @@ func (msgs Messages) FolderParentLabel() string {
 //
 // Option representing root level in folder or smart filter hierarchy.
 func FolderRootOption() string {
-	return i18n.Say(func(l string) string { return In(l).FolderRootOption() })
+	return Catalog.Say("folderRootOption", nil)
 }
 
 // FolderRootOption says "Top Level (Root)"
@@ -17918,7 +17918,7 @@ func (msgs Messages) FolderRootOption() string {
 //
 // Menu item to create a subfolder.
 func FolderAddSubBtn() string {
-	return i18n.Say(func(l string) string { return In(l).FolderAddSubBtn() })
+	return Catalog.Say("folderAddSubBtn", nil)
 }
 
 // FolderAddSubBtn says "New Subfolder…"
@@ -17934,7 +17934,7 @@ func (msgs Messages) FolderAddSubBtn() string {
 //
 // Menu item to rename a folder.
 func FolderRenameBtn() string {
-	return i18n.Say(func(l string) string { return In(l).FolderRenameBtn() })
+	return Catalog.Say("folderRenameBtn", nil)
 }
 
 // FolderRenameBtn says "Rename…"
@@ -17950,7 +17950,7 @@ func (msgs Messages) FolderRenameBtn() string {
 //
 // Menu item to move a folder or smart filter.
 func FolderMoveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).FolderMoveBtn() })
+	return Catalog.Say("folderMoveBtn", nil)
 }
 
 // FolderMoveBtn says "Move…"
@@ -17966,7 +17966,7 @@ func (msgs Messages) FolderMoveBtn() string {
 //
 // Confirmation prompt before deleting a folder.
 func FolderDeleteConfirm(name string) string {
-	return i18n.Say(func(l string) string { return In(l).FolderDeleteConfirm(name) })
+	return Catalog.Say("folderDeleteConfirm", map[string]any{"name": name})
 }
 
 // FolderDeleteConfirm says "Delete folder \"{name}\" and any nested subfolders? Papers inside remain in the library."
@@ -17982,7 +17982,7 @@ func (msgs Messages) FolderDeleteConfirm(name string) string {
 //
 // Dialog title for creating a tag.
 func TagCreateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TagCreateTitle() })
+	return Catalog.Say("tagCreateTitle", nil)
 }
 
 // TagCreateTitle says "New Tag"
@@ -17998,7 +17998,7 @@ func (msgs Messages) TagCreateTitle() string {
 //
 // Dialog title for editing a tag.
 func TagEditTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TagEditTitle() })
+	return Catalog.Say("tagEditTitle", nil)
 }
 
 // TagEditTitle says "Edit Tag"
@@ -18014,7 +18014,7 @@ func (msgs Messages) TagEditTitle() string {
 //
 // Dialog title for deleting a tag.
 func TagDeleteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TagDeleteTitle() })
+	return Catalog.Say("tagDeleteTitle", nil)
 }
 
 // TagDeleteTitle says "Delete Tag"
@@ -18030,7 +18030,7 @@ func (msgs Messages) TagDeleteTitle() string {
 //
 // Input label for tag name.
 func TagNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).TagNameLabel() })
+	return Catalog.Say("tagNameLabel", nil)
 }
 
 // TagNameLabel says "Tag Name"
@@ -18046,7 +18046,7 @@ func (msgs Messages) TagNameLabel() string {
 //
 // Placeholder for tag name input.
 func TagNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).TagNamePlaceholder() })
+	return Catalog.Say("tagNamePlaceholder", nil)
 }
 
 // TagNamePlaceholder says "e.g. tabular"
@@ -18062,7 +18062,7 @@ func (msgs Messages) TagNamePlaceholder() string {
 //
 // Label for tag color picker.
 func TagColorLabel() string {
-	return i18n.Say(func(l string) string { return In(l).TagColorLabel() })
+	return Catalog.Say("tagColorLabel", nil)
 }
 
 // TagColorLabel says "Color"
@@ -18078,7 +18078,7 @@ func (msgs Messages) TagColorLabel() string {
 //
 // Confirmation prompt before deleting a tag.
 func TagDeleteConfirm(name string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).TagDeleteConfirm(name, count) })
+	return Catalog.Say("tagDeleteConfirm", map[string]any{"name": name, "count": count})
 }
 
 // TagDeleteConfirm says "Delete tag \"{name}\" and detach it from {count, plural, one {# paper} other {# papers}}?"
@@ -18094,7 +18094,7 @@ func (msgs Messages) TagDeleteConfirm(name string, count int) string {
 //
 // Dialog title for reparenting a smart filter.
 func SmartFilterMoveTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterMoveTitle() })
+	return Catalog.Say("smartFilterMoveTitle", nil)
 }
 
 // SmartFilterMoveTitle says "Move Smart Filter"
@@ -18110,7 +18110,7 @@ func (msgs Messages) SmartFilterMoveTitle() string {
 //
 // Label for parent smart filter selector.
 func SmartFilterParentLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterParentLabel() })
+	return Catalog.Say("smartFilterParentLabel", nil)
 }
 
 // SmartFilterParentLabel says "Parent Filter"
@@ -18126,7 +18126,7 @@ func (msgs Messages) SmartFilterParentLabel() string {
 //
 // Button to save current search query as a smart filter.
 func SmartFilterSaveFromSearch() string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterSaveFromSearch() })
+	return Catalog.Say("smartFilterSaveFromSearch", nil)
 }
 
 // SmartFilterSaveFromSearch says "Save as Filter"
@@ -18142,7 +18142,7 @@ func (msgs Messages) SmartFilterSaveFromSearch() string {
 //
 // Displays inherited ancestor query conditions on a smart filter.
 func SmartFilterInheritedLabel(query string) string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterInheritedLabel(query) })
+	return Catalog.Say("smartFilterInheritedLabel", map[string]any{"query": query})
 }
 
 // SmartFilterInheritedLabel says "Inherited: {query}"
@@ -18158,7 +18158,7 @@ func (msgs Messages) SmartFilterInheritedLabel(query string) string {
 //
 // Displays full combined parent-and-child query for a smart filter.
 func SmartFilterEffectiveLabel(query string) string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterEffectiveLabel(query) })
+	return Catalog.Say("smartFilterEffectiveLabel", map[string]any{"query": query})
 }
 
 // SmartFilterEffectiveLabel says "Effective query: {query}"
@@ -18174,7 +18174,7 @@ func (msgs Messages) SmartFilterEffectiveLabel(query string) string {
 //
 // Preview match count before committing a smart filter move.
 func SmartFilterMovePreviewCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterMovePreviewCount(count) })
+	return Catalog.Say("smartFilterMovePreviewCount", map[string]any{"count": count})
 }
 
 // SmartFilterMovePreviewCount says "Matches {count, plural, one {# paper} other {# papers}} after move"
@@ -18190,7 +18190,7 @@ func (msgs Messages) SmartFilterMovePreviewCount(count int) string {
 //
 // Confirmation prompt before deleting a smart filter.
 func SmartFilterDeleteConfirm(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterDeleteConfirm(name) })
+	return Catalog.Say("smartFilterDeleteConfirm", map[string]any{"name": name})
 }
 
 // SmartFilterDeleteConfirm says "Delete smart filter \"{name}\" and any child filters?"
@@ -18206,7 +18206,7 @@ func (msgs Messages) SmartFilterDeleteConfirm(name string) string {
 //
 // Aria label for per-item action menu button.
 func MoreActionsAria() string {
-	return i18n.Say(func(l string) string { return In(l).MoreActionsAria() })
+	return Catalog.Say("moreActionsAria", nil)
 }
 
 // MoreActionsAria says "More actions"
@@ -18222,7 +18222,7 @@ func (msgs Messages) MoreActionsAria() string {
 //
 // Button to permanently purge all papers in Trash.
 func TrashEmptyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).TrashEmptyBtn() })
+	return Catalog.Say("trashEmptyBtn", nil)
 }
 
 // TrashEmptyBtn says "Empty Trash"
@@ -18238,7 +18238,7 @@ func (msgs Messages) TrashEmptyBtn() string {
 //
 // Button to permanently purge a trashed paper.
 func TrashPurgeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).TrashPurgeBtn() })
+	return Catalog.Say("trashPurgeBtn", nil)
 }
 
 // TrashPurgeBtn says "Delete Permanently"
@@ -18254,7 +18254,7 @@ func (msgs Messages) TrashPurgeBtn() string {
 //
 // Banner shown in DetailPane for a paper in Trash.
 func TrashBannerDesc(when string) string {
-	return i18n.Say(func(l string) string { return In(l).TrashBannerDesc(when) })
+	return Catalog.Say("trashBannerDesc", map[string]any{"when": when})
 }
 
 // TrashBannerDesc says "Moved to Trash {when}. Items are permanently purged after 30 days."
@@ -18270,7 +18270,7 @@ func (msgs Messages) TrashBannerDesc(when string) string {
 //
 // Toast shown when paper restore succeeds.
 func TrashRestoredToast() string {
-	return i18n.Say(func(l string) string { return In(l).TrashRestoredToast() })
+	return Catalog.Say("trashRestoredToast", nil)
 }
 
 // TrashRestoredToast says "Restored from Trash"
@@ -18287,7 +18287,7 @@ func (msgs Messages) TrashRestoredToast() string {
 // Toast shown when restored paper matches an existing paper as a suspected
 // duplicate.
 func TrashRestoredDuplicateToast() string {
-	return i18n.Say(func(l string) string { return In(l).TrashRestoredDuplicateToast() })
+	return Catalog.Say("trashRestoredDuplicateToast", nil)
 }
 
 // TrashRestoredDuplicateToast says "Restored from Trash (marked as suspected duplicate)"
@@ -18304,7 +18304,7 @@ func (msgs Messages) TrashRestoredDuplicateToast() string {
 //
 // Toast shown when restored paper had its citation key reassigned.
 func TrashRestoredKeyReassignedToast() string {
-	return i18n.Say(func(l string) string { return In(l).TrashRestoredKeyReassignedToast() })
+	return Catalog.Say("trashRestoredKeyReassignedToast", nil)
 }
 
 // TrashRestoredKeyReassignedToast says "Restored from Trash (citation key reassigned)"
@@ -18320,7 +18320,7 @@ func (msgs Messages) TrashRestoredKeyReassignedToast() string {
 //
 // Toast shown when papers are soft-deleted.
 func TrashMovedToast() string {
-	return i18n.Say(func(l string) string { return In(l).TrashMovedToast() })
+	return Catalog.Say("trashMovedToast", nil)
 }
 
 // TrashMovedToast says "Moved to Trash"
@@ -18336,7 +18336,7 @@ func (msgs Messages) TrashMovedToast() string {
 //
 // Toast shown after permanent purge.
 func TrashPurgedToast() string {
-	return i18n.Say(func(l string) string { return In(l).TrashPurgedToast() })
+	return Catalog.Say("trashPurgedToast", nil)
 }
 
 // TrashPurgedToast says "Permanently deleted"
@@ -18352,7 +18352,7 @@ func (msgs Messages) TrashPurgedToast() string {
 //
 // Dialog title for confirming soft deletion.
 func TrashConfirmDeleteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TrashConfirmDeleteTitle() })
+	return Catalog.Say("trashConfirmDeleteTitle", nil)
 }
 
 // TrashConfirmDeleteTitle says "Move to Trash"
@@ -18368,7 +18368,7 @@ func (msgs Messages) TrashConfirmDeleteTitle() string {
 //
 // Confirmation message before soft-deleting papers.
 func TrashConfirmDeleteBody(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TrashConfirmDeleteBody(count) })
+	return Catalog.Say("trashConfirmDeleteBody", map[string]any{"count": count})
 }
 
 // TrashConfirmDeleteBody says "Move {count, plural, one {# paper} other {# papers}} to Trash? You can restore them within 30 days."
@@ -18384,7 +18384,7 @@ func (msgs Messages) TrashConfirmDeleteBody(count int) string {
 //
 // Dialog title for confirming permanent purge.
 func TrashConfirmPurgeTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TrashConfirmPurgeTitle() })
+	return Catalog.Say("trashConfirmPurgeTitle", nil)
 }
 
 // TrashConfirmPurgeTitle says "Delete Permanently"
@@ -18400,7 +18400,7 @@ func (msgs Messages) TrashConfirmPurgeTitle() string {
 //
 // Confirmation message before permanently purging papers.
 func TrashConfirmPurgeBody(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TrashConfirmPurgeBody(count) })
+	return Catalog.Say("trashConfirmPurgeBody", map[string]any{"count": count})
 }
 
 // TrashConfirmPurgeBody says "Permanently delete {count, plural, one {# paper} other {# papers}} and managed attachments? This cannot be undone."
@@ -18416,7 +18416,7 @@ func (msgs Messages) TrashConfirmPurgeBody(count int) string {
 //
 // Dialog title for confirming emptying Trash.
 func TrashConfirmEmptyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TrashConfirmEmptyTitle() })
+	return Catalog.Say("trashConfirmEmptyTitle", nil)
 }
 
 // TrashConfirmEmptyTitle says "Empty Trash"
@@ -18432,7 +18432,7 @@ func (msgs Messages) TrashConfirmEmptyTitle() string {
 //
 // Confirm button on plan-token preview dialog.
 func PlanConfirmBtn() string {
-	return i18n.Say(func(l string) string { return In(l).PlanConfirmBtn() })
+	return Catalog.Say("planConfirmBtn", nil)
 }
 
 // PlanConfirmBtn says "Confirm"
@@ -18448,7 +18448,7 @@ func (msgs Messages) PlanConfirmBtn() string {
 //
 // Localized message for operation error code notFound.
 func OpErrNotFound() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrNotFound() })
+	return Catalog.Say("opErrNotFound", nil)
 }
 
 // OpErrNotFound says "This item could not be found. It may have been removed."
@@ -18465,7 +18465,7 @@ func (msgs Messages) OpErrNotFound() string {
 // Localized message for operation error codes conflict, revisionConflict,
 // requestIdConflict, planChanged and ambiguousSelector.
 func OpErrConflict() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrConflict() })
+	return Catalog.Say("opErrConflict", nil)
 }
 
 // OpErrConflict says "This item was changed elsewhere. Reload and try again."
@@ -18482,7 +18482,7 @@ func (msgs Messages) OpErrConflict() string {
 //
 // Localized message for operation error code alreadyExists.
 func OpErrAlreadyExists() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrAlreadyExists() })
+	return Catalog.Say("opErrAlreadyExists", nil)
 }
 
 // OpErrAlreadyExists says "This item already exists."
@@ -18499,7 +18499,7 @@ func (msgs Messages) OpErrAlreadyExists() string {
 // Localized message for operation error codes forbidden and
 // insufficientScope.
 func OpErrForbidden() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrForbidden() })
+	return Catalog.Say("opErrForbidden", nil)
 }
 
 // OpErrForbidden says "You do not have permission to do this."
@@ -18516,7 +18516,7 @@ func (msgs Messages) OpErrForbidden() string {
 //
 // Localized message for operation error code unauthenticated.
 func OpErrUnauthenticated() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrUnauthenticated() })
+	return Catalog.Say("opErrUnauthenticated", nil)
 }
 
 // OpErrUnauthenticated says "Sign-in is required."
@@ -18532,7 +18532,7 @@ func (msgs Messages) OpErrUnauthenticated() string {
 //
 // Localized message for operation error code policyDenied.
 func OpErrPolicyDenied() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrPolicyDenied() })
+	return Catalog.Say("opErrPolicyDenied", nil)
 }
 
 // OpErrPolicyDenied says "Not allowed by the current settings or access policy."
@@ -18549,7 +18549,7 @@ func (msgs Messages) OpErrPolicyDenied() string {
 // Localized message for operation error codes unavailable, noExecutor,
 // semanticUnavailable and indexBuilding.
 func OpErrUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrUnavailable() })
+	return Catalog.Say("opErrUnavailable", nil)
 }
 
 // OpErrUnavailable says "This service is temporarily unavailable. Try again shortly."
@@ -18566,7 +18566,7 @@ func (msgs Messages) OpErrUnavailable() string {
 //
 // Localized message for operation error code busy.
 func OpErrBusy() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrBusy() })
+	return Catalog.Say("opErrBusy", nil)
 }
 
 // OpErrBusy says "Another operation is still running. Wait a moment and try again."
@@ -18582,7 +18582,7 @@ func (msgs Messages) OpErrBusy() string {
 //
 // Localized message for operation error code rateLimited.
 func OpErrRateLimited() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrRateLimited() })
+	return Catalog.Say("opErrRateLimited", nil)
 }
 
 // OpErrRateLimited says "Too many requests, or the quota is used up. Try again later."
@@ -18598,7 +18598,7 @@ func (msgs Messages) OpErrRateLimited() string {
 //
 // Localized message for operation error code timeout.
 func OpErrTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrTimeout() })
+	return Catalog.Say("opErrTimeout", nil)
 }
 
 // OpErrTimeout says "The operation timed out. Try again."
@@ -18614,7 +18614,7 @@ func (msgs Messages) OpErrTimeout() string {
 //
 // Localized message for operation error code canceled.
 func OpErrCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrCanceled() })
+	return Catalog.Say("opErrCanceled", nil)
 }
 
 // OpErrCanceled says "The operation was canceled."
@@ -18631,7 +18631,7 @@ func (msgs Messages) OpErrCanceled() string {
 // Localized message for operation error codes staleCursor and
 // cursorExpired.
 func OpErrStaleCursor() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrStaleCursor() })
+	return Catalog.Say("opErrStaleCursor", nil)
 }
 
 // OpErrStaleCursor says "The list changed while loading. Refresh and try again."
@@ -18648,7 +18648,7 @@ func (msgs Messages) OpErrStaleCursor() string {
 //
 // Localized message for operation error code invalidArgument.
 func OpErrInvalidArgument() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrInvalidArgument() })
+	return Catalog.Say("opErrInvalidArgument", nil)
 }
 
 // OpErrInvalidArgument says "The input is not valid. Check it and try again."
@@ -18664,7 +18664,7 @@ func (msgs Messages) OpErrInvalidArgument() string {
 //
 // Localized message for operation error code internal.
 func OpErrInternal() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrInternal() })
+	return Catalog.Say("opErrInternal", nil)
 }
 
 // OpErrInternal says "Something went wrong inside armari. Try again."
@@ -18680,7 +18680,7 @@ func (msgs Messages) OpErrInternal() string {
 //
 // Localized message for operation error code unsupported.
 func OpErrUnsupported() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrUnsupported() })
+	return Catalog.Say("opErrUnsupported", nil)
 }
 
 // OpErrUnsupported says "This is not supported here."
@@ -18696,7 +18696,7 @@ func (msgs Messages) OpErrUnsupported() string {
 //
 // Toggle label on an error toast that reveals the technical detail.
 func OpErrDetailsBtn() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrDetailsBtn() })
+	return Catalog.Say("opErrDetailsBtn", nil)
 }
 
 // OpErrDetailsBtn says "Details"
@@ -18713,7 +18713,7 @@ func (msgs Messages) OpErrDetailsBtn() string {
 // Inline error under the approvals address field when it is not a full
 // http(s) URL.
 func SettingsApprovalsUrlInvalid() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalsUrlInvalid() })
+	return Catalog.Say("settingsApprovalsUrlInvalid", nil)
 }
 
 // SettingsApprovalsUrlInvalid says "Enter a full web address starting with http:// or https://, for example https://api.crossref.org."
@@ -18731,7 +18731,7 @@ func (msgs Messages) SettingsApprovalsUrlInvalid() string {
 // Inline error under the approvals address field when the URL embeds
 // credentials.
 func SettingsApprovalsUrlCredentials() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApprovalsUrlCredentials() })
+	return Catalog.Say("settingsApprovalsUrlCredentials", nil)
 }
 
 // SettingsApprovalsUrlCredentials says "Remove the user name and password from the address."
@@ -18749,7 +18749,7 @@ func (msgs Messages) SettingsApprovalsUrlCredentials() string {
 // Secondary line under a localized error showing the original server
 // message.
 func OpErrDetailLine(message string) string {
-	return i18n.Say(func(l string) string { return In(l).OpErrDetailLine(message) })
+	return Catalog.Say("opErrDetailLine", map[string]any{"message": message})
 }
 
 // OpErrDetailLine says "Details: {message}"
@@ -18766,7 +18766,7 @@ func (msgs Messages) OpErrDetailLine(message string) string {
 //
 // Dialog title for confirming deletion of a single note.
 func NoteDeleteConfirmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).NoteDeleteConfirmTitle() })
+	return Catalog.Say("noteDeleteConfirmTitle", nil)
 }
 
 // NoteDeleteConfirmTitle says "Delete Note"
@@ -18782,7 +18782,7 @@ func (msgs Messages) NoteDeleteConfirmTitle() string {
 //
 // Confirmation message before deleting a single note.
 func NoteDeleteConfirmBody() string {
-	return i18n.Say(func(l string) string { return In(l).NoteDeleteConfirmBody() })
+	return Catalog.Say("noteDeleteConfirmBody", nil)
 }
 
 // NoteDeleteConfirmBody says "Delete this note? This cannot be undone."
@@ -18798,7 +18798,7 @@ func (msgs Messages) NoteDeleteConfirmBody() string {
 //
 // Localized message for operation error code ambiguousSelector.
 func OpErrAmbiguousSelector() string {
-	return i18n.Say(func(l string) string { return In(l).OpErrAmbiguousSelector() })
+	return Catalog.Say("opErrAmbiguousSelector", nil)
 }
 
 // OpErrAmbiguousSelector says "This matched more than one item. Narrow the selection and try again."
@@ -18814,7 +18814,7 @@ func (msgs Messages) OpErrAmbiguousSelector() string {
 //
 // Checkbox aria label for multi-selecting a paper.
 func SelectPaperAria(title string) string {
-	return i18n.Say(func(l string) string { return In(l).SelectPaperAria(title) })
+	return Catalog.Say("selectPaperAria", map[string]any{"title": title})
 }
 
 // SelectPaperAria says "Select {title}"
@@ -18830,7 +18830,7 @@ func (msgs Messages) SelectPaperAria(title string) string {
 //
 // Batch bar button to trigger paper.refresh for selected papers.
 func BatchRefreshMetadataBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchRefreshMetadataBtn() })
+	return Catalog.Say("batchRefreshMetadataBtn", nil)
 }
 
 // BatchRefreshMetadataBtn says "Refresh Metadata"
@@ -18846,7 +18846,7 @@ func (msgs Messages) BatchRefreshMetadataBtn() string {
 //
 // Toast shown when batch metadata refresh jobs are queued.
 func BatchRefreshQueuedToast(count int) string {
-	return i18n.Say(func(l string) string { return In(l).BatchRefreshQueuedToast(count) })
+	return Catalog.Say("batchRefreshQueuedToast", map[string]any{"count": count})
 }
 
 // BatchRefreshQueuedToast says "Queued metadata refresh for {count, plural, one {# paper} other {# papers}}"
@@ -18862,7 +18862,7 @@ func (msgs Messages) BatchRefreshQueuedToast(count int) string {
 //
 // Batch bar button to add/remove tags on selected papers.
 func BatchTagsBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchTagsBtn() })
+	return Catalog.Say("batchTagsBtn", nil)
 }
 
 // BatchTagsBtn says "Tags…"
@@ -18878,7 +18878,7 @@ func (msgs Messages) BatchTagsBtn() string {
 //
 // Input label for tags to add in batch.
 func BatchTagsAddLabel() string {
-	return i18n.Say(func(l string) string { return In(l).BatchTagsAddLabel() })
+	return Catalog.Say("batchTagsAddLabel", nil)
 }
 
 // BatchTagsAddLabel says "Add tags (comma-separated)"
@@ -18894,7 +18894,7 @@ func (msgs Messages) BatchTagsAddLabel() string {
 //
 // Input label for tags to remove in batch.
 func BatchTagsRemoveLabel() string {
-	return i18n.Say(func(l string) string { return In(l).BatchTagsRemoveLabel() })
+	return Catalog.Say("batchTagsRemoveLabel", nil)
 }
 
 // BatchTagsRemoveLabel says "Remove tags (comma-separated)"
@@ -18910,7 +18910,7 @@ func (msgs Messages) BatchTagsRemoveLabel() string {
 //
 // Batch bar button to assign/remove folders for selected papers.
 func BatchFoldersBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchFoldersBtn() })
+	return Catalog.Say("batchFoldersBtn", nil)
 }
 
 // BatchFoldersBtn says "Folders…"
@@ -18926,7 +18926,7 @@ func (msgs Messages) BatchFoldersBtn() string {
 //
 // Action option to add selected papers to a folder.
 func BatchFolderActionAdd() string {
-	return i18n.Say(func(l string) string { return In(l).BatchFolderActionAdd() })
+	return Catalog.Say("batchFolderActionAdd", nil)
 }
 
 // BatchFolderActionAdd says "Add to folder"
@@ -18942,7 +18942,7 @@ func (msgs Messages) BatchFolderActionAdd() string {
 //
 // Action option to remove selected papers from a folder.
 func BatchFolderActionRemove() string {
-	return i18n.Say(func(l string) string { return In(l).BatchFolderActionRemove() })
+	return Catalog.Say("batchFolderActionRemove", nil)
 }
 
 // BatchFolderActionRemove says "Remove from folder"
@@ -18958,7 +18958,7 @@ func (msgs Messages) BatchFolderActionRemove() string {
 //
 // Batch bar button for read status, flag, and private updates.
 func BatchStatusBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchStatusBtn() })
+	return Catalog.Say("batchStatusBtn", nil)
 }
 
 // BatchStatusBtn says "Status & Flags…"
@@ -18974,7 +18974,7 @@ func (msgs Messages) BatchStatusBtn() string {
 //
 // Toast shown after batch organization update succeeds.
 func BatchUpdatedToast(count int) string {
-	return i18n.Say(func(l string) string { return In(l).BatchUpdatedToast(count) })
+	return Catalog.Say("batchUpdatedToast", map[string]any{"count": count})
 }
 
 // BatchUpdatedToast says "Updated {count, plural, one {# paper} other {# papers}}"
@@ -18990,7 +18990,7 @@ func (msgs Messages) BatchUpdatedToast(count int) string {
 //
 // Batch bar button to restore selected trashed papers.
 func BatchRestoreBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchRestoreBtn() })
+	return Catalog.Say("batchRestoreBtn", nil)
 }
 
 // BatchRestoreBtn says "Restore Selected"
@@ -19006,7 +19006,7 @@ func (msgs Messages) BatchRestoreBtn() string {
 //
 // Batch bar button to permanently purge selected trashed papers.
 func BatchPurgeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).BatchPurgeBtn() })
+	return Catalog.Say("batchPurgeBtn", nil)
 }
 
 // BatchPurgeBtn says "Delete Permanently"
@@ -19022,7 +19022,7 @@ func (msgs Messages) BatchPurgeBtn() string {
 //
 // Property label for read status in DetailPane.
 func DetailReadStatus() string {
-	return i18n.Say(func(l string) string { return In(l).DetailReadStatus() })
+	return Catalog.Say("detailReadStatus", nil)
 }
 
 // DetailReadStatus says "Read Status"
@@ -19038,7 +19038,7 @@ func (msgs Messages) DetailReadStatus() string {
 //
 // Property label for flagged state in DetailPane.
 func DetailFlagLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DetailFlagLabel() })
+	return Catalog.Say("detailFlagLabel", nil)
 }
 
 // DetailFlagLabel says "Flag"
@@ -19054,7 +19054,7 @@ func (msgs Messages) DetailFlagLabel() string {
 //
 // Property label for private flag in DetailPane.
 func DetailPrivateLabel() string {
-	return i18n.Say(func(l string) string { return In(l).DetailPrivateLabel() })
+	return Catalog.Say("detailPrivateLabel", nil)
 }
 
 // DetailPrivateLabel says "Private"
@@ -19070,7 +19070,7 @@ func (msgs Messages) DetailPrivateLabel() string {
 //
 // Property label for assigned folders in DetailPane.
 func DetailFolders() string {
-	return i18n.Say(func(l string) string { return In(l).DetailFolders() })
+	return Catalog.Say("detailFolders", nil)
 }
 
 // DetailFolders says "Folders"
@@ -19086,7 +19086,7 @@ func (msgs Messages) DetailFolders() string {
 //
 // Placeholder for inline tag input in DetailPane.
 func DetailAddTagPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAddTagPlaceholder() })
+	return Catalog.Say("detailAddTagPlaceholder", nil)
 }
 
 // DetailAddTagPlaceholder says "Add tag…"
@@ -19102,7 +19102,7 @@ func (msgs Messages) DetailAddTagPlaceholder() string {
 //
 // Button to attach a tag in DetailPane.
 func DetailAddTagBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAddTagBtn() })
+	return Catalog.Say("detailAddTagBtn", nil)
 }
 
 // DetailAddTagBtn says "Add"
@@ -19118,7 +19118,7 @@ func (msgs Messages) DetailAddTagBtn() string {
 //
 // Aria label for removing a tag from a paper.
 func DetailRemoveTagAria(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailRemoveTagAria(name) })
+	return Catalog.Say("detailRemoveTagAria", map[string]any{"name": name})
 }
 
 // DetailRemoveTagAria says "Remove tag {name}"
@@ -19134,7 +19134,7 @@ func (msgs Messages) DetailRemoveTagAria(name string) string {
 //
 // Control label to add a paper to a folder.
 func DetailAddToFolderBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAddToFolderBtn() })
+	return Catalog.Say("detailAddToFolderBtn", nil)
 }
 
 // DetailAddToFolderBtn says "+ Folder"
@@ -19150,7 +19150,7 @@ func (msgs Messages) DetailAddToFolderBtn() string {
 //
 // Aria label for removing a paper from a folder.
 func DetailRemoveFromFolderAria(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailRemoveFromFolderAria(name) })
+	return Catalog.Say("detailRemoveFromFolderAria", map[string]any{"name": name})
 }
 
 // DetailRemoveFromFolderAria says "Remove from folder {name}"
@@ -19166,7 +19166,7 @@ func (msgs Messages) DetailRemoveFromFolderAria(name string) string {
 //
 // Empty label when paper belongs to no folders.
 func DetailNoFolders() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNoFolders() })
+	return Catalog.Say("detailNoFolders", nil)
 }
 
 // DetailNoFolders says "No folders"
@@ -19182,7 +19182,7 @@ func (msgs Messages) DetailNoFolders() string {
 //
 // Empty label when paper has no tags.
 func DetailNoTags() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNoTags() })
+	return Catalog.Say("detailNoTags", nil)
 }
 
 // DetailNoTags says "No tags"
@@ -19198,7 +19198,7 @@ func (msgs Messages) DetailNoTags() string {
 //
 // Tooltip indicating field_sources is user-locked.
 func DetailUserLockedHint() string {
-	return i18n.Say(func(l string) string { return In(l).DetailUserLockedHint() })
+	return Catalog.Say("detailUserLockedHint", nil)
 }
 
 // DetailUserLockedHint says "Locked by user edit"
@@ -19214,7 +19214,7 @@ func (msgs Messages) DetailUserLockedHint() string {
 //
 // Toast shown after saving paper metadata.
 func DetailSavedToast() string {
-	return i18n.Say(func(l string) string { return In(l).DetailSavedToast() })
+	return Catalog.Say("detailSavedToast", nil)
 }
 
 // DetailSavedToast says "Saved metadata"
@@ -19230,7 +19230,7 @@ func (msgs Messages) DetailSavedToast() string {
 //
 // Toast shown when paper.update fails with revisionConflict.
 func DetailRevisionConflictToast() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRevisionConflictToast() })
+	return Catalog.Say("detailRevisionConflictToast", nil)
 }
 
 // DetailRevisionConflictToast says "Entry was modified elsewhere; reloaded latest version"
@@ -19246,7 +19246,7 @@ func (msgs Messages) DetailRevisionConflictToast() string {
 //
 // Field label for paper type in metadata editor.
 func PaperEditFieldType() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldType() })
+	return Catalog.Say("paperEditFieldType", nil)
 }
 
 // PaperEditFieldType says "Type"
@@ -19262,7 +19262,7 @@ func (msgs Messages) PaperEditFieldType() string {
 //
 // Field label for paper status in metadata editor.
 func PaperEditFieldStatus() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldStatus() })
+	return Catalog.Say("paperEditFieldStatus", nil)
 }
 
 // PaperEditFieldStatus says "Entry Status"
@@ -19278,7 +19278,7 @@ func (msgs Messages) PaperEditFieldStatus() string {
 //
 // Field label for short venue in metadata editor.
 func PaperEditFieldVenueShort() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldVenueShort() })
+	return Catalog.Say("paperEditFieldVenueShort", nil)
 }
 
 // PaperEditFieldVenueShort says "Short Venue"
@@ -19294,7 +19294,7 @@ func (msgs Messages) PaperEditFieldVenueShort() string {
 //
 // Field label for ISO date in metadata editor.
 func PaperEditFieldDate() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldDate() })
+	return Catalog.Say("paperEditFieldDate", nil)
 }
 
 // PaperEditFieldDate says "Date (ISO)"
@@ -19310,7 +19310,7 @@ func (msgs Messages) PaperEditFieldDate() string {
 //
 // Field label for volume in metadata editor.
 func PaperEditFieldVolume() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldVolume() })
+	return Catalog.Say("paperEditFieldVolume", nil)
 }
 
 // PaperEditFieldVolume says "Volume"
@@ -19326,7 +19326,7 @@ func (msgs Messages) PaperEditFieldVolume() string {
 //
 // Field label for issue in metadata editor.
 func PaperEditFieldIssue() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldIssue() })
+	return Catalog.Say("paperEditFieldIssue", nil)
 }
 
 // PaperEditFieldIssue says "Issue"
@@ -19342,7 +19342,7 @@ func (msgs Messages) PaperEditFieldIssue() string {
 //
 // Field label for pages in metadata editor.
 func PaperEditFieldPages() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldPages() })
+	return Catalog.Say("paperEditFieldPages", nil)
 }
 
 // PaperEditFieldPages says "Pages"
@@ -19358,7 +19358,7 @@ func (msgs Messages) PaperEditFieldPages() string {
 //
 // Field label for publisher in metadata editor.
 func PaperEditFieldPublisher() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldPublisher() })
+	return Catalog.Say("paperEditFieldPublisher", nil)
 }
 
 // PaperEditFieldPublisher says "Publisher"
@@ -19374,7 +19374,7 @@ func (msgs Messages) PaperEditFieldPublisher() string {
 //
 // Field label for PubMed ID in metadata editor.
 func PaperEditFieldPmid() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldPmid() })
+	return Catalog.Say("paperEditFieldPmid", nil)
 }
 
 // PaperEditFieldPmid says "PMID"
@@ -19390,7 +19390,7 @@ func (msgs Messages) PaperEditFieldPmid() string {
 //
 // Field label for URL in metadata editor.
 func PaperEditFieldUrl() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldUrl() })
+	return Catalog.Say("paperEditFieldUrl", nil)
 }
 
 // PaperEditFieldUrl says "URL"
@@ -19406,7 +19406,7 @@ func (msgs Messages) PaperEditFieldUrl() string {
 //
 // Field label for document language in metadata editor.
 func PaperEditFieldLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditFieldLanguage() })
+	return Catalog.Say("paperEditFieldLanguage", nil)
 }
 
 // PaperEditFieldLanguage says "Language"
@@ -19422,7 +19422,7 @@ func (msgs Messages) PaperEditFieldLanguage() string {
 //
 // Section label for creators in metadata editor.
 func PaperEditCreatorsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).PaperEditCreatorsLabel() })
+	return Catalog.Say("paperEditCreatorsLabel", nil)
 }
 
 // PaperEditCreatorsLabel says "Creators"
@@ -19438,7 +19438,7 @@ func (msgs Messages) PaperEditCreatorsLabel() string {
 //
 // Button to add a creator row in metadata editor.
 func PaperCreatorsAddBtn() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorsAddBtn() })
+	return Catalog.Say("paperCreatorsAddBtn", nil)
 }
 
 // PaperCreatorsAddBtn says "+ Creator"
@@ -19454,7 +19454,7 @@ func (msgs Messages) PaperCreatorsAddBtn() string {
 //
 // Placeholder for creator given name.
 func PaperCreatorGiven() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorGiven() })
+	return Catalog.Say("paperCreatorGiven", nil)
 }
 
 // PaperCreatorGiven says "Given"
@@ -19470,7 +19470,7 @@ func (msgs Messages) PaperCreatorGiven() string {
 //
 // Placeholder for creator family name.
 func PaperCreatorFamily() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorFamily() })
+	return Catalog.Say("paperCreatorFamily", nil)
 }
 
 // PaperCreatorFamily says "Family"
@@ -19486,7 +19486,7 @@ func (msgs Messages) PaperCreatorFamily() string {
 //
 // Placeholder for literal or organizational creator name.
 func PaperCreatorLiteral() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorLiteral() })
+	return Catalog.Say("paperCreatorLiteral", nil)
 }
 
 // PaperCreatorLiteral says "Full / Org Name"
@@ -19502,7 +19502,7 @@ func (msgs Messages) PaperCreatorLiteral() string {
 //
 // Creator role option: author.
 func PaperCreatorRoleAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorRoleAuthor() })
+	return Catalog.Say("paperCreatorRoleAuthor", nil)
 }
 
 // PaperCreatorRoleAuthor says "Author"
@@ -19518,7 +19518,7 @@ func (msgs Messages) PaperCreatorRoleAuthor() string {
 //
 // Creator role option: editor.
 func PaperCreatorRoleEditor() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorRoleEditor() })
+	return Catalog.Say("paperCreatorRoleEditor", nil)
 }
 
 // PaperCreatorRoleEditor says "Editor"
@@ -19534,7 +19534,7 @@ func (msgs Messages) PaperCreatorRoleEditor() string {
 //
 // Creator role option: translator.
 func PaperCreatorRoleTranslator() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorRoleTranslator() })
+	return Catalog.Say("paperCreatorRoleTranslator", nil)
 }
 
 // PaperCreatorRoleTranslator says "Translator"
@@ -19550,7 +19550,7 @@ func (msgs Messages) PaperCreatorRoleTranslator() string {
 //
 // Aria label for removing a creator row.
 func PaperCreatorRemoveAria() string {
-	return i18n.Say(func(l string) string { return In(l).PaperCreatorRemoveAria() })
+	return Catalog.Say("paperCreatorRemoveAria", nil)
 }
 
 // PaperCreatorRemoveAria says "Remove creator"
@@ -19566,7 +19566,7 @@ func (msgs Messages) PaperCreatorRemoveAria() string {
 //
 // Paper type option: article.
 func PaperTypeArticle() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeArticle() })
+	return Catalog.Say("paperTypeArticle", nil)
 }
 
 // PaperTypeArticle says "Journal Article"
@@ -19582,7 +19582,7 @@ func (msgs Messages) PaperTypeArticle() string {
 //
 // Paper type option: conference.
 func PaperTypeConference() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeConference() })
+	return Catalog.Say("paperTypeConference", nil)
 }
 
 // PaperTypeConference says "Conference Paper"
@@ -19598,7 +19598,7 @@ func (msgs Messages) PaperTypeConference() string {
 //
 // Paper type option: preprint.
 func PaperTypePreprint() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypePreprint() })
+	return Catalog.Say("paperTypePreprint", nil)
 }
 
 // PaperTypePreprint says "Preprint"
@@ -19614,7 +19614,7 @@ func (msgs Messages) PaperTypePreprint() string {
 //
 // Paper type option: book.
 func PaperTypeBook() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeBook() })
+	return Catalog.Say("paperTypeBook", nil)
 }
 
 // PaperTypeBook says "Book"
@@ -19630,7 +19630,7 @@ func (msgs Messages) PaperTypeBook() string {
 //
 // Paper type option: chapter.
 func PaperTypeChapter() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeChapter() })
+	return Catalog.Say("paperTypeChapter", nil)
 }
 
 // PaperTypeChapter says "Book Chapter"
@@ -19646,7 +19646,7 @@ func (msgs Messages) PaperTypeChapter() string {
 //
 // Paper type option: thesis.
 func PaperTypeThesis() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeThesis() })
+	return Catalog.Say("paperTypeThesis", nil)
 }
 
 // PaperTypeThesis says "Thesis"
@@ -19662,7 +19662,7 @@ func (msgs Messages) PaperTypeThesis() string {
 //
 // Paper type option: report.
 func PaperTypeReport() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeReport() })
+	return Catalog.Say("paperTypeReport", nil)
 }
 
 // PaperTypeReport says "Report"
@@ -19678,7 +19678,7 @@ func (msgs Messages) PaperTypeReport() string {
 //
 // Paper type option: other.
 func PaperTypeOther() string {
-	return i18n.Say(func(l string) string { return In(l).PaperTypeOther() })
+	return Catalog.Say("paperTypeOther", nil)
 }
 
 // PaperTypeOther says "Other"
@@ -19694,7 +19694,7 @@ func (msgs Messages) PaperTypeOther() string {
 //
 // Button to open inline metadata editor in DetailPane.
 func DetailEditMetadataBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailEditMetadataBtn() })
+	return Catalog.Say("detailEditMetadataBtn", nil)
 }
 
 // DetailEditMetadataBtn says "Edit Metadata"
@@ -19710,7 +19710,7 @@ func (msgs Messages) DetailEditMetadataBtn() string {
 //
 // Button to soft-delete paper into Trash.
 func DetailMoveToTrashBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailMoveToTrashBtn() })
+	return Catalog.Say("detailMoveToTrashBtn", nil)
 }
 
 // DetailMoveToTrashBtn says "Move to Trash"
@@ -19726,7 +19726,7 @@ func (msgs Messages) DetailMoveToTrashBtn() string {
 //
 // Validation error when saving metadata with blank title.
 func DetailTitleRequiredError() string {
-	return i18n.Say(func(l string) string { return In(l).DetailTitleRequiredError() })
+	return Catalog.Say("detailTitleRequiredError", nil)
 }
 
 // DetailTitleRequiredError says "Title cannot be empty"
@@ -19742,7 +19742,7 @@ func (msgs Messages) DetailTitleRequiredError() string {
 //
 // Tooltip explaining how to reset rating to 0.
 func DetailRatingClearHint() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRatingClearHint() })
+	return Catalog.Say("detailRatingClearHint", nil)
 }
 
 // DetailRatingClearHint says "Click active star to clear"
@@ -19758,7 +19758,7 @@ func (msgs Messages) DetailRatingClearHint() string {
 //
 // Toast shown when batch permanent purge partially succeeds.
 func TrashPurgePartialToast(purgedCount int, failedCount int, error string) string {
-	return i18n.Say(func(l string) string { return In(l).TrashPurgePartialToast(purgedCount, failedCount, error) })
+	return Catalog.Say("trashPurgePartialToast", map[string]any{"purgedCount": purgedCount, "failedCount": failedCount, "error": error})
 }
 
 // TrashPurgePartialToast says "Deleted {purgedCount, plural, one {# paper} other {# papers}}; {failedCount} failed: {error}"
@@ -19774,7 +19774,7 @@ func (msgs Messages) TrashPurgePartialToast(purgedCount int, failedCount int, er
 //
 // Shows paper count before and after moving a smart filter.
 func SmartFilterMovePreviewBeforeAfter(beforeCount int, afterCount int) string {
-	return i18n.Say(func(l string) string { return In(l).SmartFilterMovePreviewBeforeAfter(beforeCount, afterCount) })
+	return Catalog.Say("smartFilterMovePreviewBeforeAfter", map[string]any{"beforeCount": beforeCount, "afterCount": afterCount})
 }
 
 // SmartFilterMovePreviewBeforeAfter says "Matches: {beforeCount} before → {afterCount} after move"
@@ -19790,7 +19790,7 @@ func (msgs Messages) SmartFilterMovePreviewBeforeAfter(beforeCount int, afterCou
 //
 // Validation error when saving metadata with non-numeric year.
 func DetailInvalidYearError() string {
-	return i18n.Say(func(l string) string { return In(l).DetailInvalidYearError() })
+	return Catalog.Say("detailInvalidYearError", nil)
 }
 
 // DetailInvalidYearError says "Year must be a 1–4 digit integer"
@@ -19807,7 +19807,7 @@ func (msgs Messages) DetailInvalidYearError() string {
 // Warning shown in inline metadata editor when paper revision changed
 // concurrently.
 func DetailEditorRevisionChangedWarning() string {
-	return i18n.Say(func(l string) string { return In(l).DetailEditorRevisionChangedWarning() })
+	return Catalog.Say("detailEditorRevisionChangedWarning", nil)
 }
 
 // DetailEditorRevisionChangedWarning says "This paper was modified externally since you started editing."
@@ -19824,7 +19824,7 @@ func (msgs Messages) DetailEditorRevisionChangedWarning() string {
 //
 // Button to reload the latest server revision into the metadata editor.
 func DetailReloadLatestBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailReloadLatestBtn() })
+	return Catalog.Say("detailReloadLatestBtn", nil)
 }
 
 // DetailReloadLatestBtn says "Reload Latest"
@@ -19840,7 +19840,7 @@ func (msgs Messages) DetailReloadLatestBtn() string {
 //
 // Accessible label for a tag color swatch button.
 func TagColorSwatchAria(index int) string {
-	return i18n.Say(func(l string) string { return In(l).TagColorSwatchAria(index) })
+	return Catalog.Say("tagColorSwatchAria", map[string]any{"index": index})
 }
 
 // TagColorSwatchAria says "Tag color {index}"
@@ -19856,7 +19856,7 @@ func (msgs Messages) TagColorSwatchAria(index int) string {
 //
 // Library toolbar button label to open the Cite & Export dialog.
 func ToolbarExport() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarExport() })
+	return Catalog.Say("toolbarExport", nil)
 }
 
 // ToolbarExport says "Export"
@@ -19873,7 +19873,7 @@ func (msgs Messages) ToolbarExport() string {
 // Detail inspector button label to open the Cite & Export dialog for the
 // selected paper.
 func DetailCiteExportBtn() string {
-	return i18n.Say(func(l string) string { return In(l).DetailCiteExportBtn() })
+	return Catalog.Say("detailCiteExportBtn", nil)
 }
 
 // DetailCiteExportBtn says "Cite / Export"
@@ -19890,7 +19890,7 @@ func (msgs Messages) DetailCiteExportBtn() string {
 //
 // Heading of the Cite & Export dialog.
 func ExportDialogTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ExportDialogTitle() })
+	return Catalog.Say("exportDialogTitle", nil)
 }
 
 // ExportDialogTitle says "Cite & Export"
@@ -19906,7 +19906,7 @@ func (msgs Messages) ExportDialogTitle() string {
 //
 // Tab label for CSL formatted citations.
 func ExportTabFormatted() string {
-	return i18n.Say(func(l string) string { return In(l).ExportTabFormatted() })
+	return Catalog.Say("exportTabFormatted", nil)
 }
 
 // ExportTabFormatted says "Formatted Citation"
@@ -19922,7 +19922,7 @@ func (msgs Messages) ExportTabFormatted() string {
 //
 // Tab label for structured bibliography export formats.
 func ExportTabBibliography() string {
-	return i18n.Say(func(l string) string { return In(l).ExportTabBibliography() })
+	return Catalog.Say("exportTabBibliography", nil)
 }
 
 // ExportTabBibliography says "BibTeX / RIS / CSL-JSON"
@@ -19938,7 +19938,7 @@ func (msgs Messages) ExportTabBibliography() string {
 //
 // Field label for selecting which papers to export or format.
 func ExportScopeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ExportScopeLabel() })
+	return Catalog.Say("exportScopeLabel", nil)
 }
 
 // ExportScopeLabel says "Scope"
@@ -19954,7 +19954,7 @@ func (msgs Messages) ExportScopeLabel() string {
 //
 // Scope option targeting the currently selected paper.
 func ExportScopeSelected() string {
-	return i18n.Say(func(l string) string { return In(l).ExportScopeSelected() })
+	return Catalog.Say("exportScopeSelected", nil)
 }
 
 // ExportScopeSelected says "Selected paper"
@@ -19970,7 +19970,7 @@ func (msgs Messages) ExportScopeSelected() string {
 //
 // Scope option targeting the active collection, tag, or filter view.
 func ExportScopeCurrentView() string {
-	return i18n.Say(func(l string) string { return In(l).ExportScopeCurrentView() })
+	return Catalog.Say("exportScopeCurrentView", nil)
 }
 
 // ExportScopeCurrentView says "Current view"
@@ -19986,7 +19986,7 @@ func (msgs Messages) ExportScopeCurrentView() string {
 //
 // Scope option targeting all visible papers in the library.
 func ExportScopeAll() string {
-	return i18n.Say(func(l string) string { return In(l).ExportScopeAll() })
+	return Catalog.Say("exportScopeAll", nil)
 }
 
 // ExportScopeAll says "Entire library"
@@ -20002,7 +20002,7 @@ func (msgs Messages) ExportScopeAll() string {
 //
 // Field label for choosing BibTeX, BibLaTeX, RIS, or CSL-JSON.
 func ExportFormatLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ExportFormatLabel() })
+	return Catalog.Say("exportFormatLabel", nil)
 }
 
 // ExportFormatLabel says "Format"
@@ -20018,7 +20018,7 @@ func (msgs Messages) ExportFormatLabel() string {
 //
 // Field label for choosing a bundled CSL style.
 func ExportStyleLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ExportStyleLabel() })
+	return Catalog.Say("exportStyleLabel", nil)
 }
 
 // ExportStyleLabel says "Citation style"
@@ -20034,7 +20034,7 @@ func (msgs Messages) ExportStyleLabel() string {
 //
 // Field label for choosing the citation formatting locale.
 func ExportLocaleLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ExportLocaleLabel() })
+	return Catalog.Say("exportLocaleLabel", nil)
 }
 
 // ExportLocaleLabel says "Locale"
@@ -20050,7 +20050,7 @@ func (msgs Messages) ExportLocaleLabel() string {
 //
 // Locale option that defers to the selected CSL style default locale.
 func ExportLocaleDefault() string {
-	return i18n.Say(func(l string) string { return In(l).ExportLocaleDefault() })
+	return Catalog.Say("exportLocaleDefault", nil)
 }
 
 // ExportLocaleDefault says "Style default"
@@ -20066,7 +20066,7 @@ func (msgs Messages) ExportLocaleDefault() string {
 //
 // Field label for choosing bibliography entry vs in-text citation.
 func ExportModeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ExportModeLabel() })
+	return Catalog.Say("exportModeLabel", nil)
 }
 
 // ExportModeLabel says "Output"
@@ -20082,7 +20082,7 @@ func (msgs Messages) ExportModeLabel() string {
 //
 // CSL output mode for full reference list entries.
 func ExportModeBibliography() string {
-	return i18n.Say(func(l string) string { return In(l).ExportModeBibliography() })
+	return Catalog.Say("exportModeBibliography", nil)
 }
 
 // ExportModeBibliography says "Bibliography"
@@ -20098,7 +20098,7 @@ func (msgs Messages) ExportModeBibliography() string {
 //
 // CSL output mode for inline in-text citations.
 func ExportModeCitation() string {
-	return i18n.Say(func(l string) string { return In(l).ExportModeCitation() })
+	return Catalog.Say("exportModeCitation", nil)
 }
 
 // ExportModeCitation says "In-text citation"
@@ -20114,7 +20114,7 @@ func (msgs Messages) ExportModeCitation() string {
 //
 // Action button to copy formatted citation plain text.
 func ExportCopyText() string {
-	return i18n.Say(func(l string) string { return In(l).ExportCopyText() })
+	return Catalog.Say("exportCopyText", nil)
 }
 
 // ExportCopyText says "Copy Text"
@@ -20130,7 +20130,7 @@ func (msgs Messages) ExportCopyText() string {
 //
 // Action button to copy formatted citation HTML.
 func ExportCopyHtml() string {
-	return i18n.Say(func(l string) string { return In(l).ExportCopyHtml() })
+	return Catalog.Say("exportCopyHtml", nil)
 }
 
 // ExportCopyHtml says "Copy HTML"
@@ -20147,7 +20147,7 @@ func (msgs Messages) ExportCopyHtml() string {
 // Action button to download exported bibliography or formatted citations as
 // a file.
 func ExportDownloadFile() string {
-	return i18n.Say(func(l string) string { return In(l).ExportDownloadFile() })
+	return Catalog.Say("exportDownloadFile", nil)
 }
 
 // ExportDownloadFile says "Download File"
@@ -20165,7 +20165,7 @@ func (msgs Messages) ExportDownloadFile() string {
 // Empty state shown in export preview when zero papers match the selected
 // scope.
 func ExportPreviewEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ExportPreviewEmpty() })
+	return Catalog.Say("exportPreviewEmpty", nil)
 }
 
 // ExportPreviewEmpty says "No matching papers in this scope."
@@ -20182,7 +20182,7 @@ func (msgs Messages) ExportPreviewEmpty() string {
 //
 // Count summary badge shown in the Cite & Export dialog.
 func ExportCountSummary(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ExportCountSummary(count) })
+	return Catalog.Say("exportCountSummary", map[string]any{"count": count})
 }
 
 // ExportCountSummary says "{count, plural, one {# item} other {# items}}"
@@ -20198,7 +20198,7 @@ func (msgs Messages) ExportCountSummary(count int) string {
 //
 // Toast shown after copying formatted citation HTML.
 func ExportCopiedHtml() string {
-	return i18n.Say(func(l string) string { return In(l).ExportCopiedHtml() })
+	return Catalog.Say("exportCopiedHtml", nil)
 }
 
 // ExportCopiedHtml says "Copied formatted HTML"
@@ -20214,7 +20214,7 @@ func (msgs Messages) ExportCopiedHtml() string {
 //
 // Toast shown after copying exported bibliography text.
 func ExportCopiedFormat(format string) string {
-	return i18n.Say(func(l string) string { return In(l).ExportCopiedFormat(format) })
+	return Catalog.Say("exportCopiedFormat", map[string]any{"format": format})
 }
 
 // ExportCopiedFormat says "Copied {format}"
@@ -20230,7 +20230,7 @@ func (msgs Messages) ExportCopiedFormat(format string) string {
 //
 // Accessible label for the CSL style picker in Quick Paste.
 func QuickPasteStyleAria() string {
-	return i18n.Say(func(l string) string { return In(l).QuickPasteStyleAria() })
+	return Catalog.Say("quickPasteStyleAria", nil)
 }
 
 // QuickPasteStyleAria says "Citation style for formatted copy"
@@ -20247,7 +20247,7 @@ func (msgs Messages) QuickPasteStyleAria() string {
 // Heading for the third-party licenses and attributions section in General
 // Settings.
 func SettingsLicensesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLicensesTitle() })
+	return Catalog.Say("settingsLicensesTitle", nil)
 }
 
 // SettingsLicensesTitle says "Licenses & Attribution"
@@ -20265,7 +20265,7 @@ func (msgs Messages) SettingsLicensesTitle() string {
 // Card title for the bundled Citation Style Language specification and
 // styles.
 func AboutCslTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCslTitle() })
+	return Catalog.Say("aboutCslTitle", nil)
 }
 
 // AboutCslTitle says "Citation Style Language (CSL 1.0.2)"
@@ -20283,7 +20283,7 @@ func (msgs Messages) AboutCslTitle() string {
 // CC BY-SA 3.0 attribution notice for bundled official CSL styles and
 // locales.
 func CslLicenseAttribution() string {
-	return i18n.Say(func(l string) string { return In(l).CslLicenseAttribution() })
+	return Catalog.Say("cslLicenseAttribution", nil)
 }
 
 // CslLicenseAttribution says "Bundled CSL 1.0.2 styles and locales © Citation Style Language contributors, licensed under CC BY-SA 3.0."
@@ -20301,7 +20301,7 @@ func (msgs Messages) CslLicenseAttribution() string {
 // AGPL-3.0-or-later free software notice shown in Settings and Web UI
 // footer.
 func AboutFreeSoftwareDesc() string {
-	return i18n.Say(func(l string) string { return In(l).AboutFreeSoftwareDesc() })
+	return Catalog.Say("aboutFreeSoftwareDesc", nil)
 }
 
 // AboutFreeSoftwareDesc says "armari is free software under AGPL-3.0-or-later."
@@ -20318,7 +20318,7 @@ func (msgs Messages) AboutFreeSoftwareDesc() string {
 //
 // Link label pointing to the corresponding source code repository.
 func AboutSourceCode() string {
-	return i18n.Say(func(l string) string { return In(l).AboutSourceCode() })
+	return Catalog.Say("aboutSourceCode", nil)
 }
 
 // AboutSourceCode says "Source code"
@@ -20334,7 +20334,7 @@ func (msgs Messages) AboutSourceCode() string {
 //
 // Button label to view third-party software license notices.
 func AboutThirdPartyNotices() string {
-	return i18n.Say(func(l string) string { return In(l).AboutThirdPartyNotices() })
+	return Catalog.Say("aboutThirdPartyNotices", nil)
 }
 
 // AboutThirdPartyNotices says "Third-party notices"
@@ -20350,7 +20350,7 @@ func (msgs Messages) AboutThirdPartyNotices() string {
 //
 // Display name for the default library when libraryId is empty or a UUID.
 func DefaultLibraryName() string {
-	return i18n.Say(func(l string) string { return In(l).DefaultLibraryName() })
+	return Catalog.Say("defaultLibraryName", nil)
 }
 
 // DefaultLibraryName says "Default Library"
@@ -20366,7 +20366,7 @@ func (msgs Messages) DefaultLibraryName() string {
 //
 // Accessible name of the status-bar menu that switches the active library.
 func LibSwitchAria() string {
-	return i18n.Say(func(l string) string { return In(l).LibSwitchAria() })
+	return Catalog.Say("libSwitchAria", nil)
 }
 
 // LibSwitchAria says "Switch library"
@@ -20382,7 +20382,7 @@ func (msgs Messages) LibSwitchAria() string {
 //
 // Last item of the library switcher menu; opens Settings, General section.
 func LibSwitchSettings() string {
-	return i18n.Say(func(l string) string { return In(l).LibSwitchSettings() })
+	return Catalog.Say("libSwitchSettings", nil)
 }
 
 // LibSwitchSettings says "Library settings…"
@@ -20399,7 +20399,7 @@ func (msgs Messages) LibSwitchSettings() string {
 // Short secondary line of a library the app could not open; the technical
 // cause is only in the tooltip.
 func LibSwitchUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).LibSwitchUnavailable() })
+	return Catalog.Say("libSwitchUnavailable", nil)
 }
 
 // LibSwitchUnavailable says "Unavailable"
@@ -20416,7 +20416,7 @@ func (msgs Messages) LibSwitchUnavailable() string {
 //
 // Section title for managing bound libraries in Settings -> Storage.
 func LibManageSectionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageSectionTitle() })
+	return Catalog.Say("libManageSectionTitle", nil)
 }
 
 // LibManageSectionTitle says "Libraries"
@@ -20432,7 +20432,7 @@ func (msgs Messages) LibManageSectionTitle() string {
 //
 // Subtitle for the Libraries management section in Settings.
 func LibManageSectionDesc() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageSectionDesc() })
+	return Catalog.Say("libManageSectionDesc", nil)
 }
 
 // LibManageSectionDesc says "Switch, rename, or remove libraries bound on this device."
@@ -20448,7 +20448,7 @@ func (msgs Messages) LibManageSectionDesc() string {
 //
 // Badge marking the active library in the Libraries management list.
 func LibManageCurrentBadge() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageCurrentBadge() })
+	return Catalog.Say("libManageCurrentBadge", nil)
 }
 
 // LibManageCurrentBadge says "Current"
@@ -20464,7 +20464,7 @@ func (msgs Messages) LibManageCurrentBadge() string {
 //
 // Button label to switch to another bound library.
 func LibManageSwitchBtn() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageSwitchBtn() })
+	return Catalog.Say("libManageSwitchBtn", nil)
 }
 
 // LibManageSwitchBtn says "Switch"
@@ -20480,7 +20480,7 @@ func (msgs Messages) LibManageSwitchBtn() string {
 //
 // Button label to rename a bound library.
 func LibManageRenameBtn() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageRenameBtn() })
+	return Catalog.Say("libManageRenameBtn", nil)
 }
 
 // LibManageRenameBtn says "Rename"
@@ -20496,7 +20496,7 @@ func (msgs Messages) LibManageRenameBtn() string {
 //
 // Button label to delete a bound library.
 func LibManageDeleteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageDeleteBtn() })
+	return Catalog.Say("libManageDeleteBtn", nil)
 }
 
 // LibManageDeleteBtn says "Delete"
@@ -20512,7 +20512,7 @@ func (msgs Messages) LibManageDeleteBtn() string {
 //
 // Tooltip shown when delete is disabled because only one library exists.
 func LibManageCannotDeleteLastTitle() string {
-	return i18n.Say(func(l string) string { return In(l).LibManageCannotDeleteLastTitle() })
+	return Catalog.Say("libManageCannotDeleteLastTitle", nil)
 }
 
 // LibManageCannotDeleteLastTitle says "At least one library must remain on this device."
@@ -20528,7 +20528,7 @@ func (msgs Messages) LibManageCannotDeleteLastTitle() string {
 //
 // Title of the dialog to rename a bound library.
 func LibRenameDialogTitle() string {
-	return i18n.Say(func(l string) string { return In(l).LibRenameDialogTitle() })
+	return Catalog.Say("libRenameDialogTitle", nil)
 }
 
 // LibRenameDialogTitle says "Rename library"
@@ -20544,7 +20544,7 @@ func (msgs Messages) LibRenameDialogTitle() string {
 //
 // Input label for the new library name.
 func LibRenameNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).LibRenameNameLabel() })
+	return Catalog.Say("libRenameNameLabel", nil)
 }
 
 // LibRenameNameLabel says "Library name"
@@ -20560,7 +20560,7 @@ func (msgs Messages) LibRenameNameLabel() string {
 //
 // Placeholder text for the new library name input.
 func LibRenameNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).LibRenameNamePlaceholder() })
+	return Catalog.Say("libRenameNamePlaceholder", nil)
 }
 
 // LibRenameNamePlaceholder says "Enter a unique library name"
@@ -20576,7 +20576,7 @@ func (msgs Messages) LibRenameNamePlaceholder() string {
 //
 // Toast shown after renaming a library.
 func LibRenameSuccessToast(name string) string {
-	return i18n.Say(func(l string) string { return In(l).LibRenameSuccessToast(name) })
+	return Catalog.Say("libRenameSuccessToast", map[string]any{"name": name})
 }
 
 // LibRenameSuccessToast says "Library renamed to {name}."
@@ -20592,7 +20592,7 @@ func (msgs Messages) LibRenameSuccessToast(name string) string {
 //
 // Title of the confirmation dialog to delete a library.
 func LibDeleteDialogTitle() string {
-	return i18n.Say(func(l string) string { return In(l).LibDeleteDialogTitle() })
+	return Catalog.Say("libDeleteDialogTitle", nil)
 }
 
 // LibDeleteDialogTitle says "Delete library"
@@ -20608,7 +20608,7 @@ func (msgs Messages) LibDeleteDialogTitle() string {
 //
 // Explanation of default unbind behavior in the delete library dialog.
 func LibDeleteUnbindDesc(name string) string {
-	return i18n.Say(func(l string) string { return In(l).LibDeleteUnbindDesc(name) })
+	return Catalog.Say("libDeleteUnbindDesc", map[string]any{"name": name})
 }
 
 // LibDeleteUnbindDesc says "Remove “{name}” from Armari. Your database and PDF files will stay on disk unless you choose to delete local file…"
@@ -20625,7 +20625,7 @@ func (msgs Messages) LibDeleteUnbindDesc(name string) string {
 // Toggle label to also delete the library's SQLite database and attachment
 // folder from disk.
 func LibDeletePurgeToggle() string {
-	return i18n.Say(func(l string) string { return In(l).LibDeletePurgeToggle() })
+	return Catalog.Say("libDeletePurgeToggle", nil)
 }
 
 // LibDeletePurgeToggle says "Also permanently delete local database and PDF files"
@@ -20642,7 +20642,7 @@ func (msgs Messages) LibDeletePurgeToggle() string {
 //
 // Danger warning shown when permanent local file deletion is toggled on.
 func LibDeletePurgeWarning(path string) string {
-	return i18n.Say(func(l string) string { return In(l).LibDeletePurgeWarning(path) })
+	return Catalog.Say("libDeletePurgeWarning", map[string]any{"path": path})
 }
 
 // LibDeletePurgeWarning says "This permanently deletes the SQLite database and attachment folder ({path}) and cannot be undone."
@@ -20658,7 +20658,7 @@ func (msgs Messages) LibDeletePurgeWarning(path string) string {
 //
 // Toast shown after unbinding a library.
 func LibDeleteSuccessToast(name string) string {
-	return i18n.Say(func(l string) string { return In(l).LibDeleteSuccessToast(name) })
+	return Catalog.Say("libDeleteSuccessToast", map[string]any{"name": name})
 }
 
 // LibDeleteSuccessToast says "Library “{name}” removed."
@@ -20674,7 +20674,7 @@ func (msgs Messages) LibDeleteSuccessToast(name string) string {
 //
 // Toast shown after deleting a library together with its local files.
 func LibDeletePurgedSuccessToast(name string) string {
-	return i18n.Say(func(l string) string { return In(l).LibDeletePurgedSuccessToast(name) })
+	return Catalog.Say("libDeletePurgedSuccessToast", map[string]any{"name": name})
 }
 
 // LibDeletePurgedSuccessToast says "Library “{name}” and its local files were deleted."
@@ -20690,7 +20690,7 @@ func (msgs Messages) LibDeletePurgedSuccessToast(name string) string {
 //
 // Muted fallback shown when a paper has no listed authors.
 func DetailNoAuthors() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNoAuthors() })
+	return Catalog.Say("detailNoAuthors", nil)
 }
 
 // DetailNoAuthors says "No authors"
@@ -20706,7 +20706,7 @@ func (msgs Messages) DetailNoAuthors() string {
 //
 // Concise search field placeholder in topbar.
 func TopbarSearchPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).TopbarSearchPlaceholder() })
+	return Catalog.Say("topbarSearchPlaceholder", nil)
 }
 
 // TopbarSearchPlaceholder says "Search…"
@@ -20722,7 +20722,7 @@ func (msgs Messages) TopbarSearchPlaceholder() string {
 //
 // Concise status bar background job progress.
 func StatusProcessingShort(done int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).StatusProcessingShort(done, total) })
+	return Catalog.Say("statusProcessingShort", map[string]any{"done": done, "total": total})
 }
 
 // StatusProcessingShort says "Processing {done, number} / {total, number}"
@@ -20738,7 +20738,7 @@ func (msgs Messages) StatusProcessingShort(done int, total int) string {
 //
 // Accessible label for toolbar overflow menu button.
 func ToolbarMoreActions() string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarMoreActions() })
+	return Catalog.Say("toolbarMoreActions", nil)
 }
 
 // ToolbarMoreActions says "More actions"
@@ -20754,7 +20754,7 @@ func (msgs Messages) ToolbarMoreActions() string {
 //
 // Toggle button to expand remaining authors in detail header.
 func AuthorsShowMore(count int) string {
-	return i18n.Say(func(l string) string { return In(l).AuthorsShowMore(count) })
+	return Catalog.Say("authorsShowMore", map[string]any{"count": count})
 }
 
 // AuthorsShowMore says "+{count, number} more"
@@ -20770,7 +20770,7 @@ func (msgs Messages) AuthorsShowMore(count int) string {
 //
 // Toggle button to collapse authors list in detail header.
 func AuthorsShowLess() string {
-	return i18n.Say(func(l string) string { return In(l).AuthorsShowLess() })
+	return Catalog.Say("authorsShowLess", nil)
 }
 
 // AuthorsShowLess says "Show fewer"
@@ -20786,7 +20786,7 @@ func (msgs Messages) AuthorsShowLess() string {
 //
 // Helper button to convert ALL-CAPS paper titles to sentence case.
 func TitleSentenceCaseBtn() string {
-	return i18n.Say(func(l string) string { return In(l).TitleSentenceCaseBtn() })
+	return Catalog.Say("titleSentenceCaseBtn", nil)
 }
 
 // TitleSentenceCaseBtn says "Sentence case"
@@ -20802,7 +20802,7 @@ func (msgs Messages) TitleSentenceCaseBtn() string {
 //
 // Empty state title when a bucket, folder, or tag has zero items.
 func EmptyBucketTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyBucketTitle() })
+	return Catalog.Say("emptyBucketTitle", nil)
 }
 
 // EmptyBucketTitle says "No papers here yet"
@@ -20818,7 +20818,7 @@ func (msgs Messages) EmptyBucketTitle() string {
 //
 // Empty state description when a bucket, folder, or tag has zero items.
 func EmptyBucketDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyBucketDesc() })
+	return Catalog.Say("emptyBucketDesc", nil)
 }
 
 // EmptyBucketDesc says "Add papers to this collection or tag them to see them here."
@@ -20834,7 +20834,7 @@ func (msgs Messages) EmptyBucketDesc() string {
 //
 // Empty state copy for the trashdesc library view.
 func EmptyTrashDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyTrashDesc() })
+	return Catalog.Say("emptyTrashDesc", nil)
 }
 
 // EmptyTrashDesc says "Deleted papers wait here until you empty the trash."
@@ -20850,7 +20850,7 @@ func (msgs Messages) EmptyTrashDesc() string {
 //
 // Empty state copy for the trashtitle library view.
 func EmptyTrashTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyTrashTitle() })
+	return Catalog.Say("emptyTrashTitle", nil)
 }
 
 // EmptyTrashTitle says "Trash is empty"
@@ -20866,7 +20866,7 @@ func (msgs Messages) EmptyTrashTitle() string {
 //
 // Empty state copy for the reviewdesc library view.
 func EmptyReviewDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyReviewDesc() })
+	return Catalog.Say("emptyReviewDesc", nil)
 }
 
 // EmptyReviewDesc says "Papers with uncertain metadata land here."
@@ -20882,7 +20882,7 @@ func (msgs Messages) EmptyReviewDesc() string {
 //
 // Empty state copy for the reviewtitle library view.
 func EmptyReviewTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyReviewTitle() })
+	return Catalog.Say("emptyReviewTitle", nil)
 }
 
 // EmptyReviewTitle says "Nothing needs review"
@@ -20898,7 +20898,7 @@ func (msgs Messages) EmptyReviewTitle() string {
 //
 // Empty state copy for the unreaddesc library view.
 func EmptyUnreadDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyUnreadDesc() })
+	return Catalog.Say("emptyUnreadDesc", nil)
 }
 
 // EmptyUnreadDesc says "Every paper has been read or is being read."
@@ -20914,7 +20914,7 @@ func (msgs Messages) EmptyUnreadDesc() string {
 //
 // Empty state copy for the unreadtitle library view.
 func EmptyUnreadTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyUnreadTitle() })
+	return Catalog.Say("emptyUnreadTitle", nil)
 }
 
 // EmptyUnreadTitle says "You're all caught up"
@@ -20930,7 +20930,7 @@ func (msgs Messages) EmptyUnreadTitle() string {
 //
 // Empty state copy for the mcpsetup library view.
 func EmptyMcpSetup() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyMcpSetup() })
+	return Catalog.Say("emptyMcpSetup", nil)
 }
 
 // EmptyMcpSetup says "Set up MCP…"
@@ -20946,7 +20946,7 @@ func (msgs Messages) EmptyMcpSetup() string {
 //
 // Empty state copy for the mcpdesc library view.
 func EmptyMcpDesc() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyMcpDesc() })
+	return Catalog.Say("emptyMcpDesc", nil)
 }
 
 // EmptyMcpDesc says "Papers added through an MCP client (such as Claude or Cursor) appear here."
@@ -20962,7 +20962,7 @@ func (msgs Messages) EmptyMcpDesc() string {
 //
 // Empty state copy for the mcptitle library view.
 func EmptyMcpTitle() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyMcpTitle() })
+	return Catalog.Say("emptyMcpTitle", nil)
 }
 
 // EmptyMcpTitle says "No papers added via MCP yet"
@@ -20979,7 +20979,7 @@ func (msgs Messages) EmptyMcpTitle() string {
 // Notice shown in web sessions when an administration section is managed on
 // the desktop host.
 func LocalOnlyWebNotice() string {
-	return i18n.Say(func(l string) string { return In(l).LocalOnlyWebNotice() })
+	return Catalog.Say("localOnlyWebNotice", nil)
 }
 
 // LocalOnlyWebNotice says "Managed on the host desktop app"
@@ -20996,7 +20996,7 @@ func (msgs Messages) LocalOnlyWebNotice() string {
 //
 // Display label for LLM service kind.
 func ServiceKindLlm() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceKindLlm() })
+	return Catalog.Say("serviceKindLlm", nil)
 }
 
 // ServiceKindLlm says "LLM"
@@ -21012,7 +21012,7 @@ func (msgs Messages) ServiceKindLlm() string {
 //
 // Display label for embedding service kind.
 func ServiceKindEmbedding() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceKindEmbedding() })
+	return Catalog.Say("serviceKindEmbedding", nil)
 }
 
 // ServiceKindEmbedding says "Embedding"
@@ -21028,7 +21028,7 @@ func (msgs Messages) ServiceKindEmbedding() string {
 //
 // Display label for layout parser service kind.
 func ServiceKindParser() string {
-	return i18n.Say(func(l string) string { return In(l).ServiceKindParser() })
+	return Catalog.Say("serviceKindParser", nil)
 }
 
 // ServiceKindParser says "Layout Parser"
@@ -21044,7 +21044,7 @@ func (msgs Messages) ServiceKindParser() string {
 //
 // Display label for identify background job.
 func JobKindIdentify() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindIdentify() })
+	return Catalog.Say("jobKindIdentify", nil)
 }
 
 // JobKindIdentify says "Identify Metadata"
@@ -21060,7 +21060,7 @@ func (msgs Messages) JobKindIdentify() string {
 //
 // Display label for metadata enrichment background job.
 func JobKindScrape() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindScrape() })
+	return Catalog.Say("jobKindScrape", nil)
 }
 
 // JobKindScrape says "Enrich Metadata"
@@ -21076,7 +21076,7 @@ func (msgs Messages) JobKindScrape() string {
 //
 // Display label for the retraction check background job.
 func JobKindRetraction() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindRetraction() })
+	return Catalog.Say("jobKindRetraction", nil)
 }
 
 // JobKindRetraction says "Check Retractions"
@@ -21092,7 +21092,7 @@ func (msgs Messages) JobKindRetraction() string {
 //
 // Display label for PDF download background job.
 func JobKindDownloadPdf() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindDownloadPdf() })
+	return Catalog.Say("jobKindDownloadPdf", nil)
 }
 
 // JobKindDownloadPdf says "Download PDF"
@@ -21108,7 +21108,7 @@ func (msgs Messages) JobKindDownloadPdf() string {
 //
 // Display label for PDF parsing background job.
 func JobKindParse() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindParse() })
+	return Catalog.Say("jobKindParse", nil)
 }
 
 // JobKindParse says "Parse Document"
@@ -21124,7 +21124,7 @@ func (msgs Messages) JobKindParse() string {
 //
 // Display label for text chunking background job.
 func JobKindChunk() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindChunk() })
+	return Catalog.Say("jobKindChunk", nil)
 }
 
 // JobKindChunk says "Index Passages"
@@ -21140,7 +21140,7 @@ func (msgs Messages) JobKindChunk() string {
 //
 // Display label for vector embedding background job.
 func JobKindEmbed() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindEmbed() })
+	return Catalog.Say("jobKindEmbed", nil)
 }
 
 // JobKindEmbed says "Generate Embeddings"
@@ -21156,7 +21156,7 @@ func (msgs Messages) JobKindEmbed() string {
 //
 // Display label for structured card extraction background job.
 func JobKindExtract() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindExtract() })
+	return Catalog.Say("jobKindExtract", nil)
 }
 
 // JobKindExtract says "Extract Paper Card"
@@ -21172,7 +21172,7 @@ func (msgs Messages) JobKindExtract() string {
 //
 // Display label for citation graph expansion background job.
 func JobKindGraph() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindGraph() })
+	return Catalog.Say("jobKindGraph", nil)
 }
 
 // JobKindGraph says "Expand Citation Graph"
@@ -21188,7 +21188,7 @@ func (msgs Messages) JobKindGraph() string {
 //
 // Display label for subscription refresh background job.
 func JobKindSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindSubscription() })
+	return Catalog.Say("jobKindSubscription", nil)
 }
 
 // JobKindSubscription says "Refresh Subscription"
@@ -21204,7 +21204,7 @@ func (msgs Messages) JobKindSubscription() string {
 //
 // Display label for index/file maintenance background job.
 func JobKindMaintenance() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindMaintenance() })
+	return Catalog.Say("jobKindMaintenance", nil)
 }
 
 // JobKindMaintenance says "Library Maintenance"
@@ -21220,7 +21220,7 @@ func (msgs Messages) JobKindMaintenance() string {
 //
 // Contextual inline notice explaining RSS/Atom outbound domain approval.
 func SubscriptionsFeedApprovalHint() string {
-	return i18n.Say(func(l string) string { return In(l).SubscriptionsFeedApprovalHint() })
+	return Catalog.Say("subscriptionsFeedApprovalHint", nil)
 }
 
 // SubscriptionsFeedApprovalHint says "RSS/Atom feeds connect directly to custom hosts and require one-time domain approval."
@@ -21234,7 +21234,7 @@ func (msgs Messages) SubscriptionsFeedApprovalHint() string {
 // SettingsConfiguredServicesTitle says "Configured Endpoints"
 // in the language the app shows.
 func SettingsConfiguredServicesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsConfiguredServicesTitle() })
+	return Catalog.Say("settingsConfiguredServicesTitle", nil)
 }
 
 // SettingsConfiguredServicesTitle says "Configured Endpoints"
@@ -21246,7 +21246,7 @@ func (msgs Messages) SettingsConfiguredServicesTitle() string {
 // SettingsValueNotSet says "Not set"
 // in the language the app shows.
 func SettingsValueNotSet() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsValueNotSet() })
+	return Catalog.Say("settingsValueNotSet", nil)
 }
 
 // SettingsValueNotSet says "Not set"
@@ -21258,7 +21258,7 @@ func (msgs Messages) SettingsValueNotSet() string {
 // SettingsConfigPathHostManaged says "Managed on the host desktop app"
 // in the language the app shows.
 func SettingsConfigPathHostManaged() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsConfigPathHostManaged() })
+	return Catalog.Say("settingsConfigPathHostManaged", nil)
 }
 
 // SettingsConfigPathHostManaged says "Managed on the host desktop app"
@@ -21270,7 +21270,7 @@ func (msgs Messages) SettingsConfigPathHostManaged() string {
 // McpStatusReady says "MCP ready"
 // in the language the app shows.
 func McpStatusReady() string {
-	return i18n.Say(func(l string) string { return In(l).McpStatusReady() })
+	return Catalog.Say("mcpStatusReady", nil)
 }
 
 // McpStatusReady says "MCP ready"
@@ -21282,7 +21282,7 @@ func (msgs Messages) McpStatusReady() string {
 // McpToolAddFeedEntry says "Import Feed Entry"
 // in the language the app shows.
 func McpToolAddFeedEntry() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolAddFeedEntry() })
+	return Catalog.Say("mcpTool_add_feed_entry", nil)
 }
 
 // McpToolAddFeedEntry says "Import Feed Entry"
@@ -21294,7 +21294,7 @@ func (msgs Messages) McpToolAddFeedEntry() string {
 // McpToolAddToCollection says "Add to Folder"
 // in the language the app shows.
 func McpToolAddToCollection() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolAddToCollection() })
+	return Catalog.Say("mcpTool_add_to_collection", nil)
 }
 
 // McpToolAddToCollection says "Add to Folder"
@@ -21306,7 +21306,7 @@ func (msgs Messages) McpToolAddToCollection() string {
 // McpToolApplyMetadataPatch says "Apply Metadata Update"
 // in the language the app shows.
 func McpToolApplyMetadataPatch() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolApplyMetadataPatch() })
+	return Catalog.Say("mcpTool_apply_metadata_patch", nil)
 }
 
 // McpToolApplyMetadataPatch says "Apply Metadata Update"
@@ -21318,7 +21318,7 @@ func (msgs Messages) McpToolApplyMetadataPatch() string {
 // McpToolApplyTags says "Update Paper Tags"
 // in the language the app shows.
 func McpToolApplyTags() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolApplyTags() })
+	return Catalog.Say("mcpTool_apply_tags", nil)
 }
 
 // McpToolApplyTags says "Update Paper Tags"
@@ -21330,7 +21330,7 @@ func (msgs Messages) McpToolApplyTags() string {
 // McpToolCancelJob says "Cancel Background Job"
 // in the language the app shows.
 func McpToolCancelJob() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolCancelJob() })
+	return Catalog.Say("mcpTool_cancel_job", nil)
 }
 
 // McpToolCancelJob says "Cancel Background Job"
@@ -21342,7 +21342,7 @@ func (msgs Messages) McpToolCancelJob() string {
 // McpToolCheckCitations says "Verify Citation Keys"
 // in the language the app shows.
 func McpToolCheckCitations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolCheckCitations() })
+	return Catalog.Say("mcpTool_check_citations", nil)
 }
 
 // McpToolCheckCitations says "Verify Citation Keys"
@@ -21354,7 +21354,7 @@ func (msgs Messages) McpToolCheckCitations() string {
 // McpToolCreateNote says "Create Note"
 // in the language the app shows.
 func McpToolCreateNote() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolCreateNote() })
+	return Catalog.Say("mcpTool_create_note", nil)
 }
 
 // McpToolCreateNote says "Create Note"
@@ -21366,7 +21366,7 @@ func (msgs Messages) McpToolCreateNote() string {
 // McpToolCreateSubscription says "Create Subscription"
 // in the language the app shows.
 func McpToolCreateSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolCreateSubscription() })
+	return Catalog.Say("mcpTool_create_subscription", nil)
 }
 
 // McpToolCreateSubscription says "Create Subscription"
@@ -21378,7 +21378,7 @@ func (msgs Messages) McpToolCreateSubscription() string {
 // McpToolDeleteSubscription says "Delete Subscription"
 // in the language the app shows.
 func McpToolDeleteSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolDeleteSubscription() })
+	return Catalog.Say("mcpTool_delete_subscription", nil)
 }
 
 // McpToolDeleteSubscription says "Delete Subscription"
@@ -21390,7 +21390,7 @@ func (msgs Messages) McpToolDeleteSubscription() string {
 // McpToolExpandGraph says "Expand Citation Graph"
 // in the language the app shows.
 func McpToolExpandGraph() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolExpandGraph() })
+	return Catalog.Say("mcpTool_expand_graph", nil)
 }
 
 // McpToolExpandGraph says "Expand Citation Graph"
@@ -21402,7 +21402,7 @@ func (msgs Messages) McpToolExpandGraph() string {
 // McpToolExportCitations says "Export Bibliography"
 // in the language the app shows.
 func McpToolExportCitations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolExportCitations() })
+	return Catalog.Say("mcpTool_export_citations", nil)
 }
 
 // McpToolExportCitations says "Export Bibliography"
@@ -21414,7 +21414,7 @@ func (msgs Messages) McpToolExportCitations() string {
 // McpToolExportExtraction says "Export Extraction Card"
 // in the language the app shows.
 func McpToolExportExtraction() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolExportExtraction() })
+	return Catalog.Say("mcpTool_export_extraction", nil)
 }
 
 // McpToolExportExtraction says "Export Extraction Card"
@@ -21426,7 +21426,7 @@ func (msgs Messages) McpToolExportExtraction() string {
 // McpToolExtractPaper says "Run Structured Extraction"
 // in the language the app shows.
 func McpToolExtractPaper() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolExtractPaper() })
+	return Catalog.Say("mcpTool_extract_paper", nil)
 }
 
 // McpToolExtractPaper says "Run Structured Extraction"
@@ -21438,7 +21438,7 @@ func (msgs Messages) McpToolExtractPaper() string {
 // McpToolFindGraphPaths says "Find Citation Paths"
 // in the language the app shows.
 func McpToolFindGraphPaths() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolFindGraphPaths() })
+	return Catalog.Say("mcpTool_find_graph_paths", nil)
 }
 
 // McpToolFindGraphPaths says "Find Citation Paths"
@@ -21450,7 +21450,7 @@ func (msgs Messages) McpToolFindGraphPaths() string {
 // McpToolFindRelated says "Find Related Papers"
 // in the language the app shows.
 func McpToolFindRelated() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolFindRelated() })
+	return Catalog.Say("mcpTool_find_related", nil)
 }
 
 // McpToolFindRelated says "Find Related Papers"
@@ -21462,7 +21462,7 @@ func (msgs Messages) McpToolFindRelated() string {
 // McpToolFormatCitations says "Format Citations (CSL)"
 // in the language the app shows.
 func McpToolFormatCitations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolFormatCitations() })
+	return Catalog.Say("mcpTool_format_citations", nil)
 }
 
 // McpToolFormatCitations says "Format Citations (CSL)"
@@ -21474,7 +21474,7 @@ func (msgs Messages) McpToolFormatCitations() string {
 // McpToolGetAppInfo says "Read App & Workspace Info"
 // in the language the app shows.
 func McpToolGetAppInfo() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetAppInfo() })
+	return Catalog.Say("mcpTool_get_app_info", nil)
 }
 
 // McpToolGetAppInfo says "Read App & Workspace Info"
@@ -21486,7 +21486,7 @@ func (msgs Messages) McpToolGetAppInfo() string {
 // McpToolGetComparison says "Compare Paper Extractions"
 // in the language the app shows.
 func McpToolGetComparison() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetComparison() })
+	return Catalog.Say("mcpTool_get_comparison", nil)
 }
 
 // McpToolGetComparison says "Compare Paper Extractions"
@@ -21498,7 +21498,7 @@ func (msgs Messages) McpToolGetComparison() string {
 // McpToolGetExtraction says "Read Extraction Card"
 // in the language the app shows.
 func McpToolGetExtraction() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetExtraction() })
+	return Catalog.Say("mcpTool_get_extraction", nil)
 }
 
 // McpToolGetExtraction says "Read Extraction Card"
@@ -21510,7 +21510,7 @@ func (msgs Messages) McpToolGetExtraction() string {
 // McpToolGetGraph says "Read Citation Subgraph"
 // in the language the app shows.
 func McpToolGetGraph() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetGraph() })
+	return Catalog.Say("mcpTool_get_graph", nil)
 }
 
 // McpToolGetGraph says "Read Citation Subgraph"
@@ -21522,7 +21522,7 @@ func (msgs Messages) McpToolGetGraph() string {
 // McpToolGetGraphContext says "Read Citation Contexts"
 // in the language the app shows.
 func McpToolGetGraphContext() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetGraphContext() })
+	return Catalog.Say("mcpTool_get_graph_context", nil)
 }
 
 // McpToolGetGraphContext says "Read Citation Contexts"
@@ -21534,7 +21534,7 @@ func (msgs Messages) McpToolGetGraphContext() string {
 // McpToolGetJob says "Read Job Status"
 // in the language the app shows.
 func McpToolGetJob() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetJob() })
+	return Catalog.Say("mcpTool_get_job", nil)
 }
 
 // McpToolGetJob says "Read Job Status"
@@ -21546,7 +21546,7 @@ func (msgs Messages) McpToolGetJob() string {
 // McpToolGetPaper says "Read Paper Details"
 // in the language the app shows.
 func McpToolGetPaper() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetPaper() })
+	return Catalog.Say("mcpTool_get_paper", nil)
 }
 
 // McpToolGetPaper says "Read Paper Details"
@@ -21558,7 +21558,7 @@ func (msgs Messages) McpToolGetPaper() string {
 // McpToolGetPaperOutline says "Read Paper Outline & Tables"
 // in the language the app shows.
 func McpToolGetPaperOutline() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetPaperOutline() })
+	return Catalog.Say("mcpTool_get_paper_outline", nil)
 }
 
 // McpToolGetPaperOutline says "Read Paper Outline & Tables"
@@ -21570,7 +21570,7 @@ func (msgs Messages) McpToolGetPaperOutline() string {
 // McpToolGetPrivacy says "Read Privacy Policy"
 // in the language the app shows.
 func McpToolGetPrivacy() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetPrivacy() })
+	return Catalog.Say("mcpTool_get_privacy", nil)
 }
 
 // McpToolGetPrivacy says "Read Privacy Policy"
@@ -21582,7 +21582,7 @@ func (msgs Messages) McpToolGetPrivacy() string {
 // McpToolGetSubscription says "Read Subscription Details"
 // in the language the app shows.
 func McpToolGetSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolGetSubscription() })
+	return Catalog.Say("mcpTool_get_subscription", nil)
 }
 
 // McpToolGetSubscription says "Read Subscription Details"
@@ -21594,7 +21594,7 @@ func (msgs Messages) McpToolGetSubscription() string {
 // McpToolImportFile says "Import Local PDF"
 // in the language the app shows.
 func McpToolImportFile() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolImportFile() })
+	return Catalog.Say("mcpTool_import_file", nil)
 }
 
 // McpToolImportFile says "Import Local PDF"
@@ -21606,7 +21606,7 @@ func (msgs Messages) McpToolImportFile() string {
 // McpToolImportIdentifier says "Import by DOI or arXiv"
 // in the language the app shows.
 func McpToolImportIdentifier() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolImportIdentifier() })
+	return Catalog.Say("mcpTool_import_identifier", nil)
 }
 
 // McpToolImportIdentifier says "Import by DOI or arXiv"
@@ -21618,7 +21618,7 @@ func (msgs Messages) McpToolImportIdentifier() string {
 // McpToolListAnnotations says "List PDF Annotations"
 // in the language the app shows.
 func McpToolListAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListAnnotations() })
+	return Catalog.Say("mcpTool_list_annotations", nil)
 }
 
 // McpToolListAnnotations says "List PDF Annotations"
@@ -21630,7 +21630,7 @@ func (msgs Messages) McpToolListAnnotations() string {
 // McpToolListCitationStyles says "List Citation Styles"
 // in the language the app shows.
 func McpToolListCitationStyles() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListCitationStyles() })
+	return Catalog.Say("mcpTool_list_citation_styles", nil)
 }
 
 // McpToolListCitationStyles says "List Citation Styles"
@@ -21642,7 +21642,7 @@ func (msgs Messages) McpToolListCitationStyles() string {
 // McpToolListCollections says "List Folders"
 // in the language the app shows.
 func McpToolListCollections() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListCollections() })
+	return Catalog.Say("mcpTool_list_collections", nil)
 }
 
 // McpToolListCollections says "List Folders"
@@ -21654,7 +21654,7 @@ func (msgs Messages) McpToolListCollections() string {
 // McpToolListDiscoverSources says "List Discovery Sources"
 // in the language the app shows.
 func McpToolListDiscoverSources() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListDiscoverSources() })
+	return Catalog.Say("mcpTool_list_discover_sources", nil)
 }
 
 // McpToolListDiscoverSources says "List Discovery Sources"
@@ -21666,7 +21666,7 @@ func (msgs Messages) McpToolListDiscoverSources() string {
 // McpToolListExtractionSchemas says "List Extraction Schemas"
 // in the language the app shows.
 func McpToolListExtractionSchemas() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListExtractionSchemas() })
+	return Catalog.Say("mcpTool_list_extraction_schemas", nil)
 }
 
 // McpToolListExtractionSchemas says "List Extraction Schemas"
@@ -21678,7 +21678,7 @@ func (msgs Messages) McpToolListExtractionSchemas() string {
 // McpToolListFeed says "List Feed Entries"
 // in the language the app shows.
 func McpToolListFeed() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListFeed() })
+	return Catalog.Say("mcpTool_list_feed", nil)
 }
 
 // McpToolListFeed says "List Feed Entries"
@@ -21690,7 +21690,7 @@ func (msgs Messages) McpToolListFeed() string {
 // McpToolListGraphNeighbors says "List Citation Neighbors"
 // in the language the app shows.
 func McpToolListGraphNeighbors() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListGraphNeighbors() })
+	return Catalog.Say("mcpTool_list_graph_neighbors", nil)
 }
 
 // McpToolListGraphNeighbors says "List Citation Neighbors"
@@ -21702,7 +21702,7 @@ func (msgs Messages) McpToolListGraphNeighbors() string {
 // McpToolListJobs says "List Background Jobs"
 // in the language the app shows.
 func McpToolListJobs() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListJobs() })
+	return Catalog.Say("mcpTool_list_jobs", nil)
 }
 
 // McpToolListJobs says "List Background Jobs"
@@ -21714,7 +21714,7 @@ func (msgs Messages) McpToolListJobs() string {
 // McpToolListNotes says "List Paper Notes"
 // in the language the app shows.
 func McpToolListNotes() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListNotes() })
+	return Catalog.Say("mcpTool_list_notes", nil)
 }
 
 // McpToolListNotes says "List Paper Notes"
@@ -21726,7 +21726,7 @@ func (msgs Messages) McpToolListNotes() string {
 // McpToolListPapers says "List Library Papers"
 // in the language the app shows.
 func McpToolListPapers() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListPapers() })
+	return Catalog.Say("mcpTool_list_papers", nil)
 }
 
 // McpToolListPapers says "List Library Papers"
@@ -21738,7 +21738,7 @@ func (msgs Messages) McpToolListPapers() string {
 // McpToolListReferences says "List Parsed References"
 // in the language the app shows.
 func McpToolListReferences() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListReferences() })
+	return Catalog.Say("mcpTool_list_references", nil)
 }
 
 // McpToolListReferences says "List Parsed References"
@@ -21750,7 +21750,7 @@ func (msgs Messages) McpToolListReferences() string {
 // McpToolListScrapeSources says "List Metadata Sources"
 // in the language the app shows.
 func McpToolListScrapeSources() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListScrapeSources() })
+	return Catalog.Say("mcpTool_list_scrape_sources", nil)
 }
 
 // McpToolListScrapeSources says "List Metadata Sources"
@@ -21762,7 +21762,7 @@ func (msgs Messages) McpToolListScrapeSources() string {
 // McpToolListServices says "List Parser & AI Services"
 // in the language the app shows.
 func McpToolListServices() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListServices() })
+	return Catalog.Say("mcpTool_list_services", nil)
 }
 
 // McpToolListServices says "List Parser & AI Services"
@@ -21774,7 +21774,7 @@ func (msgs Messages) McpToolListServices() string {
 // McpToolListSubscriptions says "List Subscriptions"
 // in the language the app shows.
 func McpToolListSubscriptions() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListSubscriptions() })
+	return Catalog.Say("mcpTool_list_subscriptions", nil)
 }
 
 // McpToolListSubscriptions says "List Subscriptions"
@@ -21786,7 +21786,7 @@ func (msgs Messages) McpToolListSubscriptions() string {
 // McpToolListTags says "List Tags"
 // in the language the app shows.
 func McpToolListTags() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolListTags() })
+	return Catalog.Say("mcpTool_list_tags", nil)
 }
 
 // McpToolListTags says "List Tags"
@@ -21798,7 +21798,7 @@ func (msgs Messages) McpToolListTags() string {
 // McpToolProbeServices says "Probe Service Endpoints"
 // in the language the app shows.
 func McpToolProbeServices() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolProbeServices() })
+	return Catalog.Say("mcpTool_probe_services", nil)
 }
 
 // McpToolProbeServices says "Probe Service Endpoints"
@@ -21810,7 +21810,7 @@ func (msgs Messages) McpToolProbeServices() string {
 // McpToolReadPaper says "Read Paper Sections & Pages"
 // in the language the app shows.
 func McpToolReadPaper() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolReadPaper() })
+	return Catalog.Say("mcpTool_read_paper", nil)
 }
 
 // McpToolReadPaper says "Read Paper Sections & Pages"
@@ -21822,7 +21822,7 @@ func (msgs Messages) McpToolReadPaper() string {
 // McpToolRebuildIndex says "Rebuild Search Index"
 // in the language the app shows.
 func McpToolRebuildIndex() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRebuildIndex() })
+	return Catalog.Say("mcpTool_rebuild_index", nil)
 }
 
 // McpToolRebuildIndex says "Rebuild Search Index"
@@ -21834,7 +21834,7 @@ func (msgs Messages) McpToolRebuildIndex() string {
 // McpToolRefreshSubscription says "Refresh Subscriptions"
 // in the language the app shows.
 func McpToolRefreshSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRefreshSubscription() })
+	return Catalog.Say("mcpTool_refresh_subscription", nil)
 }
 
 // McpToolRefreshSubscription says "Refresh Subscriptions"
@@ -21846,7 +21846,7 @@ func (msgs Messages) McpToolRefreshSubscription() string {
 // McpToolRegenerateCitationKey says "Regenerate Citation Key"
 // in the language the app shows.
 func McpToolRegenerateCitationKey() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRegenerateCitationKey() })
+	return Catalog.Say("mcpTool_regenerate_citation_key", nil)
 }
 
 // McpToolRegenerateCitationKey says "Regenerate Citation Key"
@@ -21858,7 +21858,7 @@ func (msgs Messages) McpToolRegenerateCitationKey() string {
 // McpToolRemoveFromCollection says "Remove from Folder"
 // in the language the app shows.
 func McpToolRemoveFromCollection() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRemoveFromCollection() })
+	return Catalog.Say("mcpTool_remove_from_collection", nil)
 }
 
 // McpToolRemoveFromCollection says "Remove from Folder"
@@ -21870,7 +21870,7 @@ func (msgs Messages) McpToolRemoveFromCollection() string {
 // McpToolRenderPaperPage says "Render PDF Page Image"
 // in the language the app shows.
 func McpToolRenderPaperPage() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRenderPaperPage() })
+	return Catalog.Say("mcpTool_render_paper_page", nil)
 }
 
 // McpToolRenderPaperPage says "Render PDF Page Image"
@@ -21882,7 +21882,7 @@ func (msgs Messages) McpToolRenderPaperPage() string {
 // McpToolRetryJob says "Retry Failed Job"
 // in the language the app shows.
 func McpToolRetryJob() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRetryJob() })
+	return Catalog.Say("mcpTool_retry_job", nil)
 }
 
 // McpToolRetryJob says "Retry Failed Job"
@@ -21894,7 +21894,7 @@ func (msgs Messages) McpToolRetryJob() string {
 // McpToolRunScrape says "Refresh Paper Metadata"
 // in the language the app shows.
 func McpToolRunScrape() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolRunScrape() })
+	return Catalog.Say("mcpTool_run_scrape", nil)
 }
 
 // McpToolRunScrape says "Refresh Paper Metadata"
@@ -21906,7 +21906,7 @@ func (msgs Messages) McpToolRunScrape() string {
 // McpToolScrapeSite says "Scrape Webpage Metadata"
 // in the language the app shows.
 func McpToolScrapeSite() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolScrapeSite() })
+	return Catalog.Say("mcpTool_scrape_site", nil)
 }
 
 // McpToolScrapeSite says "Scrape Webpage Metadata"
@@ -21918,7 +21918,7 @@ func (msgs Messages) McpToolScrapeSite() string {
 // McpToolSearchDiscover says "Search Online Databases"
 // in the language the app shows.
 func McpToolSearchDiscover() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolSearchDiscover() })
+	return Catalog.Say("mcpTool_search_discover", nil)
 }
 
 // McpToolSearchDiscover says "Search Online Databases"
@@ -21930,7 +21930,7 @@ func (msgs Messages) McpToolSearchDiscover() string {
 // McpToolSearchInPaper says "Search Inside Papers"
 // in the language the app shows.
 func McpToolSearchInPaper() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolSearchInPaper() })
+	return Catalog.Say("mcpTool_search_in_paper", nil)
 }
 
 // McpToolSearchInPaper says "Search Inside Papers"
@@ -21942,7 +21942,7 @@ func (msgs Messages) McpToolSearchInPaper() string {
 // McpToolSearchPapers says "Search Library Papers"
 // in the language the app shows.
 func McpToolSearchPapers() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolSearchPapers() })
+	return Catalog.Say("mcpTool_search_papers", nil)
 }
 
 // McpToolSearchPapers says "Search Library Papers"
@@ -21954,7 +21954,7 @@ func (msgs Messages) McpToolSearchPapers() string {
 // McpToolSearchScrapeMetadata says "Search Metadata Candidates"
 // in the language the app shows.
 func McpToolSearchScrapeMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolSearchScrapeMetadata() })
+	return Catalog.Say("mcpTool_search_scrape_metadata", nil)
 }
 
 // McpToolSearchScrapeMetadata says "Search Metadata Candidates"
@@ -21966,7 +21966,7 @@ func (msgs Messages) McpToolSearchScrapeMetadata() string {
 // McpToolUpdateFeed says "Mark Feed Read/Unread"
 // in the language the app shows.
 func McpToolUpdateFeed() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolUpdateFeed() })
+	return Catalog.Say("mcpTool_update_feed", nil)
 }
 
 // McpToolUpdateFeed says "Mark Feed Read/Unread"
@@ -21978,7 +21978,7 @@ func (msgs Messages) McpToolUpdateFeed() string {
 // McpToolUpdateSubscription says "Update Subscription"
 // in the language the app shows.
 func McpToolUpdateSubscription() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolUpdateSubscription() })
+	return Catalog.Say("mcpTool_update_subscription", nil)
 }
 
 // McpToolUpdateSubscription says "Update Subscription"
@@ -21990,7 +21990,7 @@ func (msgs Messages) McpToolUpdateSubscription() string {
 // McpToolWaitJob says "Await Job Completion"
 // in the language the app shows.
 func McpToolWaitJob() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolWaitJob() })
+	return Catalog.Say("mcpTool_wait_job", nil)
 }
 
 // McpToolWaitJob says "Await Job Completion"
@@ -22002,7 +22002,7 @@ func (msgs Messages) McpToolWaitJob() string {
 // DetailAnnotationsEmpty says "No PDF annotations on this paper yet."
 // in the language the app shows.
 func DetailAnnotationsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAnnotationsEmpty() })
+	return Catalog.Say("detailAnnotationsEmpty", nil)
 }
 
 // DetailAnnotationsEmpty says "No PDF annotations on this paper yet."
@@ -22014,7 +22014,7 @@ func (msgs Messages) DetailAnnotationsEmpty() string {
 // DetailReferencesEmpty says "No parsed bibliography entries or related papers yet."
 // in the language the app shows.
 func DetailReferencesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).DetailReferencesEmpty() })
+	return Catalog.Say("detailReferencesEmpty", nil)
 }
 
 // DetailReferencesEmpty says "No parsed bibliography entries or related papers yet."
@@ -22026,7 +22026,7 @@ func (msgs Messages) DetailReferencesEmpty() string {
 // DetailParsedRefsHeading says "Parsed Bibliography"
 // in the language the app shows.
 func DetailParsedRefsHeading() string {
-	return i18n.Say(func(l string) string { return In(l).DetailParsedRefsHeading() })
+	return Catalog.Say("detailParsedRefsHeading", nil)
 }
 
 // DetailParsedRefsHeading says "Parsed Bibliography"
@@ -22038,7 +22038,7 @@ func (msgs Messages) DetailParsedRefsHeading() string {
 // DetailRelatedHeading says "Related Papers"
 // in the language the app shows.
 func DetailRelatedHeading() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRelatedHeading() })
+	return Catalog.Say("detailRelatedHeading", nil)
 }
 
 // DetailRelatedHeading says "Related Papers"
@@ -22050,7 +22050,7 @@ func (msgs Messages) DetailRelatedHeading() string {
 // SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take…"
 // in the language the app shows.
 func SettingsRebuildDerivedConfirmDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRebuildDerivedConfirmDesc() })
+	return Catalog.Say("settingsRebuildDerivedConfirmDesc", nil)
 }
 
 // SettingsRebuildDerivedConfirmDesc says "Re-parse and regenerate document outlines, full-text indexes, and embeddings across the entire library. This may take…"
@@ -22062,7 +22062,7 @@ func (msgs Messages) SettingsRebuildDerivedConfirmDesc() string {
 // JobsConfigureServiceBtn says "Configure"
 // in the language the app shows.
 func JobsConfigureServiceBtn() string {
-	return i18n.Say(func(l string) string { return In(l).JobsConfigureServiceBtn() })
+	return Catalog.Say("jobsConfigureServiceBtn", nil)
 }
 
 // JobsConfigureServiceBtn says "Configure"
@@ -22074,7 +22074,7 @@ func (msgs Messages) JobsConfigureServiceBtn() string {
 // GraphNoCachedEdgesHint says "No cached citation edges yet — enable unmatched references or expand online."
 // in the language the app shows.
 func GraphNoCachedEdgesHint() string {
-	return i18n.Say(func(l string) string { return In(l).GraphNoCachedEdgesHint() })
+	return Catalog.Say("graphNoCachedEdgesHint", nil)
 }
 
 // GraphNoCachedEdgesHint says "No cached citation edges yet — enable unmatched references or expand online."
@@ -22088,7 +22088,7 @@ func (msgs Messages) GraphNoCachedEdgesHint() string {
 //
 // Section title for reranking model settings.
 func SettingsRerankTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRerankTitle() })
+	return Catalog.Say("settingsRerankTitle", nil)
 }
 
 // SettingsRerankTitle says "Reranking Service"
@@ -22104,7 +22104,7 @@ func (msgs Messages) SettingsRerankTitle() string {
 //
 // Label for OpenAI-compatible provider preset selector.
 func SettingsPreset() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPreset() })
+	return Catalog.Say("settingsPreset", nil)
 }
 
 // SettingsPreset says "Preset"
@@ -22120,7 +22120,7 @@ func (msgs Messages) SettingsPreset() string {
 //
 // Label for OpenAI API mode selector (Chat Completions vs Responses).
 func SettingsApiMode() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApiMode() })
+	return Catalog.Say("settingsApiMode", nil)
 }
 
 // SettingsApiMode says "API Mode"
@@ -22136,7 +22136,7 @@ func (msgs Messages) SettingsApiMode() string {
 //
 // Option label for OpenAI Chat Completions API.
 func SettingsApiModeChat() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApiModeChat() })
+	return Catalog.Say("settingsApiModeChat", nil)
 }
 
 // SettingsApiModeChat says "Chat Completions"
@@ -22152,7 +22152,7 @@ func (msgs Messages) SettingsApiModeChat() string {
 //
 // Option label for OpenAI Responses API.
 func SettingsApiModeResponses() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsApiModeResponses() })
+	return Catalog.Say("settingsApiModeResponses", nil)
 }
 
 // SettingsApiModeResponses says "Responses API"
@@ -22168,7 +22168,7 @@ func (msgs Messages) SettingsApiModeResponses() string {
 //
 // Label for reranking top-N candidate count setting.
 func SettingsTopN() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTopN() })
+	return Catalog.Say("settingsTopN", nil)
 }
 
 // SettingsTopN says "Top N"
@@ -22184,7 +22184,7 @@ func (msgs Messages) SettingsTopN() string {
 //
 // Option label when an AI provider is disabled.
 func SettingsProviderNone() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderNone() })
+	return Catalog.Say("settingsProviderNone", nil)
 }
 
 // SettingsProviderNone says "Disabled"
@@ -22201,7 +22201,7 @@ func (msgs Messages) SettingsProviderNone() string {
 // Option label for the local in-process built-in embedding or reranking
 // model.
 func SettingsProviderBuiltin() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderBuiltin() })
+	return Catalog.Say("settingsProviderBuiltin", nil)
 }
 
 // SettingsProviderBuiltin says "Built-in (Local)"
@@ -22218,7 +22218,7 @@ func (msgs Messages) SettingsProviderBuiltin() string {
 //
 // Provider option label for local Ollama.
 func SettingsProviderOllama() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderOllama() })
+	return Catalog.Say("settingsProviderOllama", nil)
 }
 
 // SettingsProviderOllama says "Ollama (Local)"
@@ -22234,7 +22234,7 @@ func (msgs Messages) SettingsProviderOllama() string {
 //
 // Provider option label for OpenAI.
 func SettingsProviderOpenai() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderOpenai() })
+	return Catalog.Say("settingsProviderOpenai", nil)
 }
 
 // SettingsProviderOpenai says "OpenAI"
@@ -22250,7 +22250,7 @@ func (msgs Messages) SettingsProviderOpenai() string {
 //
 // Provider option label for Anthropic.
 func SettingsProviderAnthropic() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderAnthropic() })
+	return Catalog.Say("settingsProviderAnthropic", nil)
 }
 
 // SettingsProviderAnthropic says "Anthropic"
@@ -22266,7 +22266,7 @@ func (msgs Messages) SettingsProviderAnthropic() string {
 //
 // Provider option label for Google Gemini.
 func SettingsProviderGemini() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderGemini() })
+	return Catalog.Say("settingsProviderGemini", nil)
 }
 
 // SettingsProviderGemini says "Google Gemini"
@@ -22282,7 +22282,7 @@ func (msgs Messages) SettingsProviderGemini() string {
 //
 // Provider option label for OpenAI-compatible endpoints and presets.
 func SettingsProviderOpenaiCompatible() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderOpenaiCompatible() })
+	return Catalog.Say("settingsProviderOpenaiCompatible", nil)
 }
 
 // SettingsProviderOpenaiCompatible says "OpenAI-compatible"
@@ -22298,7 +22298,7 @@ func (msgs Messages) SettingsProviderOpenaiCompatible() string {
 //
 // Provider option label for Jina AI embeddings and reranking.
 func SettingsProviderJina() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderJina() })
+	return Catalog.Say("settingsProviderJina", nil)
 }
 
 // SettingsProviderJina says "Jina AI"
@@ -22314,7 +22314,7 @@ func (msgs Messages) SettingsProviderJina() string {
 //
 // Provider option label for Voyage AI embeddings and reranking.
 func SettingsProviderVoyage() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderVoyage() })
+	return Catalog.Say("settingsProviderVoyage", nil)
 }
 
 // SettingsProviderVoyage says "Voyage AI"
@@ -22330,7 +22330,7 @@ func (msgs Messages) SettingsProviderVoyage() string {
 //
 // Provider option label for Cohere reranking.
 func SettingsProviderCohere() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderCohere() })
+	return Catalog.Say("settingsProviderCohere", nil)
 }
 
 // SettingsProviderCohere says "Cohere"
@@ -22346,7 +22346,7 @@ func (msgs Messages) SettingsProviderCohere() string {
 //
 // Provider option label for custom rerank-compatible endpoints.
 func SettingsProviderRerankCompatible() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsProviderRerankCompatible() })
+	return Catalog.Say("settingsProviderRerankCompatible", nil)
 }
 
 // SettingsProviderRerankCompatible says "Rerank-compatible"
@@ -22362,7 +22362,7 @@ func (msgs Messages) SettingsProviderRerankCompatible() string {
 //
 // Preset option label for a custom OpenAI-compatible endpoint.
 func SettingsPresetCustom() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetCustom() })
+	return Catalog.Say("settingsPresetCustom", nil)
 }
 
 // SettingsPresetCustom says "Custom endpoint"
@@ -22378,7 +22378,7 @@ func (msgs Messages) SettingsPresetCustom() string {
 //
 // Preset option label for DeepSeek.
 func SettingsPresetDeepseek() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetDeepseek() })
+	return Catalog.Say("settingsPresetDeepseek", nil)
 }
 
 // SettingsPresetDeepseek says "DeepSeek"
@@ -22394,7 +22394,7 @@ func (msgs Messages) SettingsPresetDeepseek() string {
 //
 // Preset option label for Alibaba Cloud DashScope (Qwen).
 func SettingsPresetDashscope() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetDashscope() })
+	return Catalog.Say("settingsPresetDashscope", nil)
 }
 
 // SettingsPresetDashscope says "DashScope (Qwen)"
@@ -22410,7 +22410,7 @@ func (msgs Messages) SettingsPresetDashscope() string {
 //
 // Preset option label for Alibaba Cloud DashScope International.
 func SettingsPresetDashscopeIntl() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetDashscopeIntl() })
+	return Catalog.Say("settingsPresetDashscopeIntl", nil)
 }
 
 // SettingsPresetDashscopeIntl says "DashScope International (Qwen)"
@@ -22426,7 +22426,7 @@ func (msgs Messages) SettingsPresetDashscopeIntl() string {
 //
 // Preset option label for Moonshot AI (Kimi).
 func SettingsPresetMoonshot() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetMoonshot() })
+	return Catalog.Say("settingsPresetMoonshot", nil)
 }
 
 // SettingsPresetMoonshot says "Moonshot (Kimi)"
@@ -22442,7 +22442,7 @@ func (msgs Messages) SettingsPresetMoonshot() string {
 //
 // Preset option label for Moonshot AI Global.
 func SettingsPresetMoonshotGlobal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetMoonshotGlobal() })
+	return Catalog.Say("settingsPresetMoonshotGlobal", nil)
 }
 
 // SettingsPresetMoonshotGlobal says "Moonshot Global (Kimi)"
@@ -22458,7 +22458,7 @@ func (msgs Messages) SettingsPresetMoonshotGlobal() string {
 //
 // Preset option label for Zhipu AI (BigModel/GLM).
 func SettingsPresetZhipu() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetZhipu() })
+	return Catalog.Say("settingsPresetZhipu", nil)
 }
 
 // SettingsPresetZhipu says "Zhipu AI (GLM)"
@@ -22474,7 +22474,7 @@ func (msgs Messages) SettingsPresetZhipu() string {
 //
 // Preset option label for SiliconFlow.
 func SettingsPresetSiliconflow() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetSiliconflow() })
+	return Catalog.Say("settingsPresetSiliconflow", nil)
 }
 
 // SettingsPresetSiliconflow says "SiliconFlow"
@@ -22490,7 +22490,7 @@ func (msgs Messages) SettingsPresetSiliconflow() string {
 //
 // Preset option label for SiliconFlow Global.
 func SettingsPresetSiliconflowGlobal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetSiliconflowGlobal() })
+	return Catalog.Say("settingsPresetSiliconflowGlobal", nil)
 }
 
 // SettingsPresetSiliconflowGlobal says "SiliconFlow Global"
@@ -22506,7 +22506,7 @@ func (msgs Messages) SettingsPresetSiliconflowGlobal() string {
 //
 // Preset option label for OpenRouter.
 func SettingsPresetOpenrouter() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetOpenrouter() })
+	return Catalog.Say("settingsPresetOpenrouter", nil)
 }
 
 // SettingsPresetOpenrouter says "OpenRouter"
@@ -22522,7 +22522,7 @@ func (msgs Messages) SettingsPresetOpenrouter() string {
 //
 // Preset option label for OpenCode Go.
 func SettingsPresetOpencodego() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetOpencodego() })
+	return Catalog.Say("settingsPresetOpencodego", nil)
 }
 
 // SettingsPresetOpencodego says "OpenCode Go"
@@ -22538,7 +22538,7 @@ func (msgs Messages) SettingsPresetOpencodego() string {
 //
 // Preset option label for local vLLM.
 func SettingsPresetVllm() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetVllm() })
+	return Catalog.Say("settingsPresetVllm", nil)
 }
 
 // SettingsPresetVllm says "vLLM (Local)"
@@ -22554,7 +22554,7 @@ func (msgs Messages) SettingsPresetVllm() string {
 //
 // Preset option label for local LM Studio.
 func SettingsPresetLmstudio() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetLmstudio() })
+	return Catalog.Say("settingsPresetLmstudio", nil)
 }
 
 // SettingsPresetLmstudio says "LM Studio (Local)"
@@ -22570,7 +22570,7 @@ func (msgs Messages) SettingsPresetLmstudio() string {
 //
 // Preset option label for local llama.cpp server.
 func SettingsPresetLlamacpp() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPresetLlamacpp() })
+	return Catalog.Say("settingsPresetLlamacpp", nil)
 }
 
 // SettingsPresetLlamacpp says "llama.cpp (Local)"
@@ -22587,7 +22587,7 @@ func (msgs Messages) SettingsPresetLlamacpp() string {
 // Status label when the configured built-in embedding model weights have
 // not been downloaded yet.
 func SearchModelNotInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).SearchModelNotInstalled() })
+	return Catalog.Say("searchModelNotInstalled", nil)
 }
 
 // SearchModelNotInstalled says "Built-in embedding model not downloaded yet"
@@ -22605,7 +22605,7 @@ func (msgs Messages) SearchModelNotInstalled() string {
 // Status label when the built-in embedding model weights failed SHA-256
 // verification.
 func SearchModelVerifyFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SearchModelVerifyFailed() })
+	return Catalog.Say("searchModelVerifyFailed", nil)
 }
 
 // SearchModelVerifyFailed says "Built-in embedding model failed integrity check"
@@ -22623,7 +22623,7 @@ func (msgs Messages) SearchModelVerifyFailed() string {
 // Progress label shown while building embeddings for a newly selected
 // model.
 func SearchIndexingProgress(pct int) string {
-	return i18n.Say(func(l string) string { return In(l).SearchIndexingProgress(pct) })
+	return Catalog.Say("searchIndexingProgress", map[string]any{"pct": pct})
 }
 
 // SearchIndexingProgress says "Indexing embeddings ({pct, number, ::group-off}%)"
@@ -22641,7 +22641,7 @@ func (msgs Messages) SearchIndexingProgress(pct int) string {
 // Badge label when semantic retrieval was explicitly disabled for the
 // query.
 func SearchSemanticDisabled() string {
-	return i18n.Say(func(l string) string { return In(l).SearchSemanticDisabled() })
+	return Catalog.Say("searchSemanticDisabled", nil)
 }
 
 // SearchSemanticDisabled says "Semantic search disabled; showing keyword results"
@@ -22659,7 +22659,7 @@ func (msgs Messages) SearchSemanticDisabled() string {
 // Badge label when cross-encoder reranking failed and fell back to hybrid
 // RRF ranking.
 func SearchRerankDegraded() string {
-	return i18n.Say(func(l string) string { return In(l).SearchRerankDegraded() })
+	return Catalog.Say("searchRerankDegraded", nil)
 }
 
 // SearchRerankDegraded says "Reranker unavailable; showing hybrid ranking"
@@ -22677,7 +22677,7 @@ func (msgs Messages) SearchRerankDegraded() string {
 // Degraded reason when related-paper search runs on a source paper without
 // embeddings.
 func SearchSourceUnindexed() string {
-	return i18n.Say(func(l string) string { return In(l).SearchSourceUnindexed() })
+	return Catalog.Say("searchSourceUnindexed", nil)
 }
 
 // SearchSourceUnindexed says "Source paper has no vector index yet"
@@ -22695,7 +22695,7 @@ func (msgs Messages) SearchSourceUnindexed() string {
 // Error label when an unsupported or invalid built-in model ID/profile is
 // configured.
 func ModelErrorUnsupported() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorUnsupported() })
+	return Catalog.Say("modelErrorUnsupported", nil)
 }
 
 // ModelErrorUnsupported says "Unsupported or invalid model configuration"
@@ -22713,7 +22713,7 @@ func (msgs Messages) ModelErrorUnsupported() string {
 // Error label when model weights cannot be downloaded under current
 // transport settings.
 func ModelErrorDownloadUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorDownloadUnavailable() })
+	return Catalog.Say("modelErrorDownloadUnavailable", nil)
 }
 
 // ModelErrorDownloadUnavailable says "Model download is unavailable"
@@ -22730,7 +22730,7 @@ func (msgs Messages) ModelErrorDownloadUnavailable() string {
 //
 // Error label when the remote model distribution server fails or times out.
 func ModelErrorProviderUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorProviderUnavailable() })
+	return Catalog.Say("modelErrorProviderUnavailable", nil)
 }
 
 // ModelErrorProviderUnavailable says "Model server is temporarily unreachable"
@@ -22747,7 +22747,7 @@ func (msgs Messages) ModelErrorProviderUnavailable() string {
 // Error label when a model download or verification operation was canceled
 // or interrupted.
 func ModelErrorInterrupted() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorInterrupted() })
+	return Catalog.Say("modelErrorInterrupted", nil)
 }
 
 // ModelErrorInterrupted says "Model download was interrupted"
@@ -22765,7 +22765,7 @@ func (msgs Messages) ModelErrorInterrupted() string {
 // Error label when reading, locking, or writing local model store files
 // fails.
 func ModelErrorStorageFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorStorageFailed() })
+	return Catalog.Say("modelErrorStorageFailed", nil)
 }
 
 // ModelErrorStorageFailed says "Local model store operation failed"
@@ -22783,7 +22783,7 @@ func (msgs Messages) ModelErrorStorageFailed() string {
 // Error label when an in-flight embedding job was interrupted by a built-in
 // model reload.
 func ModelErrorReloadInterrupted() string {
-	return i18n.Say(func(l string) string { return In(l).ModelErrorReloadInterrupted() })
+	return Catalog.Say("modelErrorReloadInterrupted", nil)
 }
 
 // ModelErrorReloadInterrupted says "Built-in embedding model was reloaded; retry the job"
@@ -22801,7 +22801,7 @@ func (msgs Messages) ModelErrorReloadInterrupted() string {
 // Skip reason when an external network job is skipped because the paper is
 // marked private.
 func JobSkipPrivatePaper() string {
-	return i18n.Say(func(l string) string { return In(l).JobSkipPrivatePaper() })
+	return Catalog.Say("jobSkipPrivatePaper", nil)
 }
 
 // JobSkipPrivatePaper says "Skipped outbound request for private paper"
@@ -22819,7 +22819,7 @@ func (msgs Messages) JobSkipPrivatePaper() string {
 // Skip/defer reason when background jobs are paused during a backup
 // operation.
 func JobPausedDuringBackup() string {
-	return i18n.Say(func(l string) string { return In(l).JobPausedDuringBackup() })
+	return Catalog.Say("jobPausedDuringBackup", nil)
 }
 
 // JobPausedDuringBackup says "Paused during backup"
@@ -22837,7 +22837,7 @@ func (msgs Messages) JobPausedDuringBackup() string {
 // Job message when OpenAlex's daily request budget is used up; the job is
 // deferred and retried automatically after the reset time.
 func JobQuotaDailyBudget(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).JobQuotaDailyBudget(time_) })
+	return Catalog.Say("jobQuotaDailyBudget", map[string]any{"time": time_})
 }
 
 // JobQuotaDailyBudget says "OpenAlex daily request budget used up. The job will retry after the reset at {time}; add an API key for a larger budget."
@@ -22855,7 +22855,7 @@ func (msgs Messages) JobQuotaDailyBudget(time_ string) string {
 // Job message when a cloud parser (PaddleOCR AI Studio, MinerU) has used up
 // its daily page quota; the job is retried automatically after the reset.
 func JobQuotaParserDaily() string {
-	return i18n.Say(func(l string) string { return In(l).JobQuotaParserDaily() })
+	return Catalog.Say("jobQuotaParserDaily", nil)
 }
 
 // JobQuotaParserDaily says "Daily parsing quota used up. The job will retry after the reset."
@@ -22873,7 +22873,7 @@ func (msgs Messages) JobQuotaParserDaily() string {
 // Probe error label when a configured service endpoint URL cannot be
 // parsed.
 func ProbeInvalidEndpointUrl() string {
-	return i18n.Say(func(l string) string { return In(l).ProbeInvalidEndpointUrl() })
+	return Catalog.Say("probeInvalidEndpointUrl", nil)
 }
 
 // ProbeInvalidEndpointUrl says "Invalid endpoint URL"
@@ -22890,7 +22890,7 @@ func (msgs Messages) ProbeInvalidEndpointUrl() string {
 //
 // Menu item to open the Zotero library import dialog.
 func MenuImportZotero() string {
-	return i18n.Say(func(l string) string { return In(l).MenuImportZotero() })
+	return Catalog.Say("menuImportZotero", nil)
 }
 
 // MenuImportZotero says "Import from Zotero…"
@@ -22907,7 +22907,7 @@ func (msgs Messages) MenuImportZotero() string {
 // Native file dialog title for selecting a Zotero SQLite database or CSV
 // export.
 func DialogPickZoteroTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickZoteroTitle() })
+	return Catalog.Say("dialogPickZoteroTitle", nil)
 }
 
 // DialogPickZoteroTitle says "Choose Zotero Database or CSV"
@@ -22924,7 +22924,7 @@ func (msgs Messages) DialogPickZoteroTitle() string {
 //
 // Native file dialog filter label for Zotero SQLite and CSV files.
 func DialogFilterZotero() string {
-	return i18n.Say(func(l string) string { return In(l).DialogFilterZotero() })
+	return Catalog.Say("dialogFilterZotero", nil)
 }
 
 // DialogFilterZotero says "Zotero Database or CSV"
@@ -22940,7 +22940,7 @@ func (msgs Messages) DialogFilterZotero() string {
 //
 // Native save dialog title when exporting an annotated PDF copy.
 func DialogSaveAnnotatedPdfTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogSaveAnnotatedPdfTitle() })
+	return Catalog.Say("dialogSaveAnnotatedPdfTitle", nil)
 }
 
 // DialogSaveAnnotatedPdfTitle says "Export Annotated PDF"
@@ -22957,7 +22957,7 @@ func (msgs Messages) DialogSaveAnnotatedPdfTitle() string {
 // Tab label in the Import dialog for standard PDF, identifier, and
 // bibliography import.
 func ImportTabStandard() string {
-	return i18n.Say(func(l string) string { return In(l).ImportTabStandard() })
+	return Catalog.Say("importTabStandard", nil)
 }
 
 // ImportTabStandard says "Files & Identifiers"
@@ -22974,7 +22974,7 @@ func (msgs Messages) ImportTabStandard() string {
 //
 // Tab label in the Import dialog for migrating from Zotero 7 SQLite or CSV.
 func ImportTabZotero() string {
-	return i18n.Say(func(l string) string { return In(l).ImportTabZotero() })
+	return Catalog.Say("importTabZotero", nil)
 }
 
 // ImportTabZotero says "Import from Zotero"
@@ -22990,7 +22990,7 @@ func (msgs Messages) ImportTabZotero() string {
 //
 // Field label for the Zotero source file path.
 func ZoteroSourceLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSourceLabel() })
+	return Catalog.Say("zoteroSourceLabel", nil)
 }
 
 // ZoteroSourceLabel says "Zotero database or CSV file"
@@ -23006,7 +23006,7 @@ func (msgs Messages) ZoteroSourceLabel() string {
 //
 // Input placeholder for Zotero source file path.
 func ZoteroSourcePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSourcePlaceholder() })
+	return Catalog.Say("zoteroSourcePlaceholder", nil)
 }
 
 // ZoteroSourcePlaceholder says "Path to zotero.sqlite or exported .csv…"
@@ -23022,7 +23022,7 @@ func (msgs Messages) ZoteroSourcePlaceholder() string {
 //
 // Button label to open the native file picker for Zotero source.
 func ZoteroBrowseBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroBrowseBtn() })
+	return Catalog.Say("zoteroBrowseBtn", nil)
 }
 
 // ZoteroBrowseBtn says "Browse…"
@@ -23038,7 +23038,7 @@ func (msgs Messages) ZoteroBrowseBtn() string {
 //
 // Optional field label for overriding Zotero's storage directory.
 func ZoteroDataDirLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroDataDirLabel() })
+	return Catalog.Say("zoteroDataDirLabel", nil)
 }
 
 // ZoteroDataDirLabel says "Zotero data folder (optional)"
@@ -23054,7 +23054,7 @@ func (msgs Messages) ZoteroDataDirLabel() string {
 //
 // Placeholder for optional Zotero data folder override.
 func ZoteroDataDirPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroDataDirPlaceholder() })
+	return Catalog.Say("zoteroDataDirPlaceholder", nil)
 }
 
 // ZoteroDataDirPlaceholder says "Auto-detected from zotero.sqlite directory"
@@ -23070,7 +23070,7 @@ func (msgs Messages) ZoteroDataDirPlaceholder() string {
 //
 // Helper note explaining read-only snapshot safety for Zotero migration.
 func ZoteroSourceHint() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSourceHint() })
+	return Catalog.Say("zoteroSourceHint", nil)
 }
 
 // ZoteroSourceHint says "Reads a read-only snapshot of zotero.sqlite — your original Zotero database is never modified."
@@ -23087,7 +23087,7 @@ func (msgs Messages) ZoteroSourceHint() string {
 // Notice shown when remote web clients cannot access local filesystem paths
 // for Zotero import.
 func ZoteroWebUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroWebUnavailable() })
+	return Catalog.Say("zoteroWebUnavailable", nil)
 }
 
 // ZoteroWebUnavailable says "Zotero database migration reads local files and requires the desktop app or local server."
@@ -23104,7 +23104,7 @@ func (msgs Messages) ZoteroWebUnavailable() string {
 //
 // Label for duplicate handling policy during Zotero import.
 func ZoteroConflictLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroConflictLabel() })
+	return Catalog.Say("zoteroConflictLabel", nil)
 }
 
 // ZoteroConflictLabel says "Duplicates"
@@ -23120,7 +23120,7 @@ func (msgs Messages) ZoteroConflictLabel() string {
 //
 // Option to skip duplicate Zotero entries.
 func ZoteroConflictSkip() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroConflictSkip() })
+	return Catalog.Say("zoteroConflictSkip", nil)
 }
 
 // ZoteroConflictSkip says "Skip duplicates"
@@ -23137,7 +23137,7 @@ func (msgs Messages) ZoteroConflictSkip() string {
 // Option to keep both existing and imported Zotero entries as suspected
 // duplicates.
 func ZoteroConflictKeepBoth() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroConflictKeepBoth() })
+	return Catalog.Say("zoteroConflictKeepBoth", nil)
 }
 
 // ZoteroConflictKeepBoth says "Keep both"
@@ -23154,7 +23154,7 @@ func (msgs Messages) ZoteroConflictKeepBoth() string {
 //
 // Toggle to import Zotero 7 native PDF annotations.
 func ZoteroIncludeAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroIncludeAnnotations() })
+	return Catalog.Say("zoteroIncludeAnnotations", nil)
 }
 
 // ZoteroIncludeAnnotations says "Import Zotero 7 PDF annotations"
@@ -23170,7 +23170,7 @@ func (msgs Messages) ZoteroIncludeAnnotations() string {
 //
 // Toggle to import Zotero rich-text notes converted to Markdown.
 func ZoteroIncludeNotes() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroIncludeNotes() })
+	return Catalog.Say("zoteroIncludeNotes", nil)
 }
 
 // ZoteroIncludeNotes says "Import Zotero notes"
@@ -23186,7 +23186,7 @@ func (msgs Messages) ZoteroIncludeNotes() string {
 //
 // Toggle to include Zotero group libraries.
 func ZoteroIncludeGroups() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroIncludeGroups() })
+	return Catalog.Say("zoteroIncludeGroups", nil)
 }
 
 // ZoteroIncludeGroups says "Include group libraries"
@@ -23202,7 +23202,7 @@ func (msgs Messages) ZoteroIncludeGroups() string {
 //
 // Toggle to mark all imported Zotero papers as private.
 func ZoteroMarkPrivate() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroMarkPrivate() })
+	return Catalog.Say("zoteroMarkPrivate", nil)
 }
 
 // ZoteroMarkPrivate says "Mark imported papers private"
@@ -23218,7 +23218,7 @@ func (msgs Messages) ZoteroMarkPrivate() string {
 //
 // Primary button to run a dry-run Zotero import preview.
 func ZoteroPreviewBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPreviewBtn() })
+	return Catalog.Say("zoteroPreviewBtn", nil)
 }
 
 // ZoteroPreviewBtn says "Preview Import"
@@ -23234,7 +23234,7 @@ func (msgs Messages) ZoteroPreviewBtn() string {
 //
 // Button label while scanning Zotero source for preview.
 func ZoteroPreviewingBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPreviewingBtn() })
+	return Catalog.Say("zoteroPreviewingBtn", nil)
 }
 
 // ZoteroPreviewingBtn says "Scanning…"
@@ -23250,7 +23250,7 @@ func (msgs Messages) ZoteroPreviewingBtn() string {
 //
 // Primary button to commit a previewed Zotero import.
 func ZoteroStartImportBtn(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStartImportBtn(count) })
+	return Catalog.Say("zoteroStartImportBtn", map[string]any{"count": count})
 }
 
 // ZoteroStartImportBtn says "{count, plural, one {Import # Paper} other {Import # Papers}}"
@@ -23266,7 +23266,7 @@ func (msgs Messages) ZoteroStartImportBtn(count int) string {
 //
 // Button label while Zotero import is running.
 func ZoteroImportingBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroImportingBtn() })
+	return Catalog.Say("zoteroImportingBtn", nil)
 }
 
 // ZoteroImportingBtn says "Importing…"
@@ -23282,7 +23282,7 @@ func (msgs Messages) ZoteroImportingBtn() string {
 //
 // Button label to cancel a running Zotero import job.
 func ZoteroCancelImportBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroCancelImportBtn() })
+	return Catalog.Say("zoteroCancelImportBtn", nil)
 }
 
 // ZoteroCancelImportBtn says "Cancel Import"
@@ -23298,7 +23298,7 @@ func (msgs Messages) ZoteroCancelImportBtn() string {
 //
 // Secondary button to return from Zotero preview to source selection.
 func ZoteroBackToOptionsBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroBackToOptionsBtn() })
+	return Catalog.Say("zoteroBackToOptionsBtn", nil)
 }
 
 // ZoteroBackToOptionsBtn says "Change Source"
@@ -23314,7 +23314,7 @@ func (msgs Messages) ZoteroBackToOptionsBtn() string {
 //
 // Button label to close the Zotero import dialog after completion.
 func ZoteroDoneBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroDoneBtn() })
+	return Catalog.Say("zoteroDoneBtn", nil)
 }
 
 // ZoteroDoneBtn says "Done"
@@ -23330,7 +23330,7 @@ func (msgs Messages) ZoteroDoneBtn() string {
 //
 // Summary metric label for total Zotero items found.
 func ZoteroSummaryTotal() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryTotal() })
+	return Catalog.Say("zoteroSummaryTotal", nil)
 }
 
 // ZoteroSummaryTotal says "Total"
@@ -23346,7 +23346,7 @@ func (msgs Messages) ZoteroSummaryTotal() string {
 //
 // Summary metric label for Zotero items scheduled to be imported.
 func ZoteroSummaryToImport() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryToImport() })
+	return Catalog.Say("zoteroSummaryToImport", nil)
 }
 
 // ZoteroSummaryToImport says "To import"
@@ -23362,7 +23362,7 @@ func (msgs Messages) ZoteroSummaryToImport() string {
 //
 // Summary metric label for Zotero items successfully imported.
 func ZoteroSummaryImported() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryImported() })
+	return Catalog.Say("zoteroSummaryImported", nil)
 }
 
 // ZoteroSummaryImported says "Imported"
@@ -23378,7 +23378,7 @@ func (msgs Messages) ZoteroSummaryImported() string {
 //
 // Summary metric label for conflicting Zotero items.
 func ZoteroSummaryConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryConflicts() })
+	return Catalog.Say("zoteroSummaryConflicts", nil)
 }
 
 // ZoteroSummaryConflicts says "Conflicts"
@@ -23394,7 +23394,7 @@ func (msgs Messages) ZoteroSummaryConflicts() string {
 //
 // Summary metric label for skipped Zotero items.
 func ZoteroSummarySkipped() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummarySkipped() })
+	return Catalog.Say("zoteroSummarySkipped", nil)
 }
 
 // ZoteroSummarySkipped says "Skipped"
@@ -23410,7 +23410,7 @@ func (msgs Messages) ZoteroSummarySkipped() string {
 //
 // Summary metric label for failed Zotero items.
 func ZoteroSummaryFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryFailed() })
+	return Catalog.Say("zoteroSummaryFailed", nil)
 }
 
 // ZoteroSummaryFailed says "Failed"
@@ -23426,7 +23426,7 @@ func (msgs Messages) ZoteroSummaryFailed() string {
 //
 // Summary metric label for Zotero collections.
 func ZoteroSummaryCollections() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryCollections() })
+	return Catalog.Say("zoteroSummaryCollections", nil)
 }
 
 // ZoteroSummaryCollections says "Folders"
@@ -23442,7 +23442,7 @@ func (msgs Messages) ZoteroSummaryCollections() string {
 //
 // Summary metric label for Zotero tags.
 func ZoteroSummaryTags() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryTags() })
+	return Catalog.Say("zoteroSummaryTags", nil)
 }
 
 // ZoteroSummaryTags says "Tags"
@@ -23458,7 +23458,7 @@ func (msgs Messages) ZoteroSummaryTags() string {
 //
 // Summary metric label for Zotero attachments.
 func ZoteroSummaryAttachments() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryAttachments() })
+	return Catalog.Say("zoteroSummaryAttachments", nil)
 }
 
 // ZoteroSummaryAttachments says "Attachments"
@@ -23474,7 +23474,7 @@ func (msgs Messages) ZoteroSummaryAttachments() string {
 //
 // Summary metric label for Zotero PDF annotations.
 func ZoteroSummaryAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryAnnotations() })
+	return Catalog.Say("zoteroSummaryAnnotations", nil)
 }
 
 // ZoteroSummaryAnnotations says "Annotations"
@@ -23490,7 +23490,7 @@ func (msgs Messages) ZoteroSummaryAnnotations() string {
 //
 // Summary metric label for Zotero notes.
 func ZoteroSummaryNotes() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroSummaryNotes() })
+	return Catalog.Say("zoteroSummaryNotes", nil)
 }
 
 // ZoteroSummaryNotes says "Notes"
@@ -23506,7 +23506,7 @@ func (msgs Messages) ZoteroSummaryNotes() string {
 //
 // Column heading for paper title in Zotero preview table.
 func ZoteroColTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroColTitle() })
+	return Catalog.Say("zoteroColTitle", nil)
 }
 
 // ZoteroColTitle says "Title"
@@ -23522,7 +23522,7 @@ func (msgs Messages) ZoteroColTitle() string {
 //
 // Column heading for collections and tags in Zotero preview table.
 func ZoteroColMeta() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroColMeta() })
+	return Catalog.Say("zoteroColMeta", nil)
 }
 
 // ZoteroColMeta says "Folders & Tags"
@@ -23539,7 +23539,7 @@ func (msgs Messages) ZoteroColMeta() string {
 // Column heading for attachment/note/annotation counts in Zotero preview
 // table.
 func ZoteroColContent() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroColContent() })
+	return Catalog.Say("zoteroColContent", nil)
 }
 
 // ZoteroColContent says "Files"
@@ -23556,7 +23556,7 @@ func (msgs Messages) ZoteroColContent() string {
 //
 // Column heading for status badge in Zotero preview table.
 func ZoteroColStatus() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroColStatus() })
+	return Catalog.Say("zoteroColStatus", nil)
 }
 
 // ZoteroColStatus says "Status"
@@ -23572,7 +23572,7 @@ func (msgs Messages) ZoteroColStatus() string {
 //
 // Status badge for a Zotero item ready to import.
 func ZoteroStatusImport() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusImport() })
+	return Catalog.Say("zoteroStatusImport", nil)
 }
 
 // ZoteroStatusImport says "Import"
@@ -23588,7 +23588,7 @@ func (msgs Messages) ZoteroStatusImport() string {
 //
 // Status badge for a Zotero item conflicting with an existing paper.
 func ZoteroStatusConflict() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusConflict() })
+	return Catalog.Say("zoteroStatusConflict", nil)
 }
 
 // ZoteroStatusConflict says "Conflict"
@@ -23604,7 +23604,7 @@ func (msgs Messages) ZoteroStatusConflict() string {
 //
 // Status badge for a Zotero item that will be skipped.
 func ZoteroStatusSkip() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusSkip() })
+	return Catalog.Say("zoteroStatusSkip", nil)
 }
 
 // ZoteroStatusSkip says "Skip"
@@ -23620,7 +23620,7 @@ func (msgs Messages) ZoteroStatusSkip() string {
 //
 // Status badge for a committed Zotero item.
 func ZoteroStatusImported() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusImported() })
+	return Catalog.Say("zoteroStatusImported", nil)
 }
 
 // ZoteroStatusImported says "Imported"
@@ -23636,7 +23636,7 @@ func (msgs Messages) ZoteroStatusImported() string {
 //
 // Status badge for a skipped Zotero item after commit.
 func ZoteroStatusSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusSkipped() })
+	return Catalog.Say("zoteroStatusSkipped", nil)
 }
 
 // ZoteroStatusSkipped says "Skipped"
@@ -23652,7 +23652,7 @@ func (msgs Messages) ZoteroStatusSkipped() string {
 //
 // Status badge for a failed Zotero item.
 func ZoteroStatusFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroStatusFailed() })
+	return Catalog.Say("zoteroStatusFailed", nil)
 }
 
 // ZoteroStatusFailed says "Failed"
@@ -23668,7 +23668,7 @@ func (msgs Messages) ZoteroStatusFailed() string {
 //
 // Conflict reason when DOI matches an existing paper.
 func ZoteroReasonDuplicateDoi() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateDoi() })
+	return Catalog.Say("zoteroReasonDuplicateDoi", nil)
 }
 
 // ZoteroReasonDuplicateDoi says "Matching DOI"
@@ -23684,7 +23684,7 @@ func (msgs Messages) ZoteroReasonDuplicateDoi() string {
 //
 // Conflict reason when arXiv ID matches an existing paper.
 func ZoteroReasonDuplicateArxiv() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateArxiv() })
+	return Catalog.Say("zoteroReasonDuplicateArxiv", nil)
 }
 
 // ZoteroReasonDuplicateArxiv says "Matching arXiv ID"
@@ -23700,7 +23700,7 @@ func (msgs Messages) ZoteroReasonDuplicateArxiv() string {
 //
 // Conflict reason when attachment SHA-256 matches an existing paper.
 func ZoteroReasonDuplicateSha256() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateSha256() })
+	return Catalog.Say("zoteroReasonDuplicateSha256", nil)
 }
 
 // ZoteroReasonDuplicateSha256 says "Identical PDF file"
@@ -23716,7 +23716,7 @@ func (msgs Messages) ZoteroReasonDuplicateSha256() string {
 //
 // Conflict reason when title and year match an existing paper.
 func ZoteroReasonDuplicateTitleYear() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateTitleYear() })
+	return Catalog.Say("zoteroReasonDuplicateTitleYear", nil)
 }
 
 // ZoteroReasonDuplicateTitleYear says "Matching title & year"
@@ -23732,7 +23732,7 @@ func (msgs Messages) ZoteroReasonDuplicateTitleYear() string {
 //
 // Skip reason when Zotero entry has no title, identifiers, or attachments.
 func ZoteroReasonEmptyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonEmptyTitle() })
+	return Catalog.Say("zoteroReasonEmptyTitle", nil)
 }
 
 // ZoteroReasonEmptyTitle says "Empty entry"
@@ -23748,7 +23748,7 @@ func (msgs Messages) ZoteroReasonEmptyTitle() string {
 //
 // Progress phase label while parsing Zotero source.
 func ZoteroPhaseParsing() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPhaseParsing() })
+	return Catalog.Say("zoteroPhaseParsing", nil)
 }
 
 // ZoteroPhaseParsing says "Reading Zotero database…"
@@ -23764,7 +23764,7 @@ func (msgs Messages) ZoteroPhaseParsing() string {
 //
 // Progress phase label while creating Zotero collections and tags.
 func ZoteroPhaseCollections() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPhaseCollections() })
+	return Catalog.Say("zoteroPhaseCollections", nil)
 }
 
 // ZoteroPhaseCollections says "Creating folders and tags…"
@@ -23780,7 +23780,7 @@ func (msgs Messages) ZoteroPhaseCollections() string {
 //
 // Progress phase label while importing Zotero items.
 func ZoteroPhaseItems(current int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPhaseItems(current, total) })
+	return Catalog.Say("zoteroPhaseItems", map[string]any{"current": current, "total": total})
 }
 
 // ZoteroPhaseItems says "Importing papers ({current, number, ::group-off} / {total, number, ::group-off})…"
@@ -23796,7 +23796,7 @@ func (msgs Messages) ZoteroPhaseItems(current int, total int) string {
 //
 // Progress phase label while finalizing Zotero import.
 func ZoteroPhaseFinalizing() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPhaseFinalizing() })
+	return Catalog.Say("zoteroPhaseFinalizing", nil)
 }
 
 // ZoteroPhaseFinalizing says "Finalizing import…"
@@ -23812,7 +23812,7 @@ func (msgs Messages) ZoteroPhaseFinalizing() string {
 //
 // Result banner heading when Zotero import succeeds.
 func ZoteroResultComplete() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroResultComplete() })
+	return Catalog.Say("zoteroResultComplete", nil)
 }
 
 // ZoteroResultComplete says "Zotero import completed"
@@ -23828,7 +23828,7 @@ func (msgs Messages) ZoteroResultComplete() string {
 //
 // Result banner heading when Zotero import was canceled.
 func ZoteroResultCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroResultCanceled() })
+	return Catalog.Say("zoteroResultCanceled", nil)
 }
 
 // ZoteroResultCanceled says "Zotero import canceled"
@@ -23844,7 +23844,7 @@ func (msgs Messages) ZoteroResultCanceled() string {
 //
 // Result banner heading when Zotero import failed.
 func ZoteroResultFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroResultFailed() })
+	return Catalog.Say("zoteroResultFailed", nil)
 }
 
 // ZoteroResultFailed says "Zotero import failed"
@@ -23860,7 +23860,7 @@ func (msgs Messages) ZoteroResultFailed() string {
 //
 // Heading for non-fatal Zotero import warnings.
 func ZoteroWarningsHeading(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroWarningsHeading(count) })
+	return Catalog.Say("zoteroWarningsHeading", map[string]any{"count": count})
 }
 
 // ZoteroWarningsHeading says "Warnings ({count, number, ::group-off})"
@@ -23876,7 +23876,7 @@ func (msgs Messages) ZoteroWarningsHeading(count int) string {
 //
 // Heading for Zotero import errors.
 func ZoteroErrorsHeading(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroErrorsHeading(count) })
+	return Catalog.Say("zoteroErrorsHeading", map[string]any{"count": count})
 }
 
 // ZoteroErrorsHeading says "Errors ({count, number, ::group-off})"
@@ -23892,7 +23892,7 @@ func (msgs Messages) ZoteroErrorsHeading(count int) string {
 //
 // Note shown when preview table is truncated.
 func ZoteroPreviewTruncatedNote(shown int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroPreviewTruncatedNote(shown, total) })
+	return Catalog.Say("zoteroPreviewTruncatedNote", map[string]any{"shown": shown, "total": total})
 }
 
 // ZoteroPreviewTruncatedNote says "Showing first {shown, number, ::group-off} of {total, number, ::group-off} items."
@@ -23908,7 +23908,7 @@ func (msgs Messages) ZoteroPreviewTruncatedNote(shown int, total int) string {
 //
 // Warning note when some Zotero attachment files are missing on disk.
 func ZoteroMissingAttachmentsNote(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroMissingAttachmentsNote(count) })
+	return Catalog.Say("zoteroMissingAttachmentsNote", map[string]any{"count": count})
 }
 
 // ZoteroMissingAttachmentsNote says "{count, plural, one {# attachment file was not found on disk and will be kept as missing for relinking.} other {# att…"
@@ -23924,7 +23924,7 @@ func (msgs Messages) ZoteroMissingAttachmentsNote(count int) string {
 //
 // Aria label and tooltip for Reader toolbar annotation import/export menu.
 func ReaderAnnotationsIOMenu() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderAnnotationsIOMenu() })
+	return Catalog.Say("readerAnnotationsIOMenu", nil)
 }
 
 // ReaderAnnotationsIOMenu says "Import / Export Annotations"
@@ -23941,7 +23941,7 @@ func (msgs Messages) ReaderAnnotationsIOMenu() string {
 // Reader toolbar action to extract embedded annotations from the current
 // PDF.
 func ReaderImportPdfAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderImportPdfAnnotations() })
+	return Catalog.Say("readerImportPdfAnnotations", nil)
 }
 
 // ReaderImportPdfAnnotations says "Import Annotations from PDF"
@@ -23959,7 +23959,7 @@ func (msgs Messages) ReaderImportPdfAnnotations() string {
 // Reader toolbar action to save a new PDF copy containing Armari
 // annotations.
 func ReaderExportPdfAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfAnnotations() })
+	return Catalog.Say("readerExportPdfAnnotations", nil)
 }
 
 // ReaderExportPdfAnnotations says "Export Annotated PDF…"
@@ -23976,7 +23976,7 @@ func (msgs Messages) ReaderExportPdfAnnotations() string {
 //
 // Toast message after importing embedded annotations from a PDF.
 func ReaderImportPdfSuccess(imported int, duplicates int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderImportPdfSuccess(imported, duplicates) })
+	return Catalog.Say("readerImportPdfSuccess", map[string]any{"imported": imported, "duplicates": duplicates})
 }
 
 // ReaderImportPdfSuccess says "{imported, plural, one {Imported # annotation from PDF} other {Imported # annotations from PDF}} ({duplicates, plural…"
@@ -23992,7 +23992,7 @@ func (msgs Messages) ReaderImportPdfSuccess(imported int, duplicates int) string
 //
 // Toast message when no embedded annotations exist in the PDF.
 func ReaderImportPdfNoneFound() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderImportPdfNoneFound() })
+	return Catalog.Say("readerImportPdfNoneFound", nil)
 }
 
 // ReaderImportPdfNoneFound says "No embedded annotations found in this PDF"
@@ -24008,7 +24008,7 @@ func (msgs Messages) ReaderImportPdfNoneFound() string {
 //
 // Toast message when all embedded annotations are already present.
 func ReaderImportPdfAllDuplicates(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderImportPdfAllDuplicates(count) })
+	return Catalog.Say("readerImportPdfAllDuplicates", map[string]any{"count": count})
 }
 
 // ReaderImportPdfAllDuplicates says "{count, plural, one {The embedded PDF annotation is already in your library} other {All # embedded PDF annotations ar…"
@@ -24024,7 +24024,7 @@ func (msgs Messages) ReaderImportPdfAllDuplicates(count int) string {
 //
 // Toast message after exporting an annotated PDF copy.
 func ReaderExportPdfSuccess(filename string) string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfSuccess(filename) })
+	return Catalog.Say("readerExportPdfSuccess", map[string]any{"filename": filename})
 }
 
 // ReaderExportPdfSuccess says "Exported annotated PDF copy: {filename}"
@@ -24041,7 +24041,7 @@ func (msgs Messages) ReaderExportPdfSuccess(filename string) string {
 // Confirmation dialog title when PDF annotation export target already
 // exists.
 func ReaderExportPdfConfirmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfConfirmTitle() })
+	return Catalog.Say("readerExportPdfConfirmTitle", nil)
 }
 
 // ReaderExportPdfConfirmTitle says "Overwrite Existing File?"
@@ -24059,7 +24059,7 @@ func (msgs Messages) ReaderExportPdfConfirmTitle() string {
 // Confirmation warning when user chooses to overwrite the original source
 // PDF.
 func ReaderExportPdfConfirmSourceBody() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfConfirmSourceBody() })
+	return Catalog.Say("readerExportPdfConfirmSourceBody", nil)
 }
 
 // ReaderExportPdfConfirmSourceBody says "The selected path points to the original PDF in your library. Exporting here will replace the original file."
@@ -24077,7 +24077,7 @@ func (msgs Messages) ReaderExportPdfConfirmSourceBody() string {
 // Confirmation warning when user chooses an already-existing destination
 // PDF.
 func ReaderExportPdfConfirmExistingBody() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfConfirmExistingBody() })
+	return Catalog.Say("readerExportPdfConfirmExistingBody", nil)
 }
 
 // ReaderExportPdfConfirmExistingBody says "A file already exists at this location. Do you want to overwrite it?"
@@ -24094,7 +24094,7 @@ func (msgs Messages) ReaderExportPdfConfirmExistingBody() string {
 //
 // Confirm button label to overwrite an existing PDF file during export.
 func ReaderExportPdfConfirmOverwriteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderExportPdfConfirmOverwriteBtn() })
+	return Catalog.Say("readerExportPdfConfirmOverwriteBtn", nil)
 }
 
 // ReaderExportPdfConfirmOverwriteBtn says "Overwrite File"
@@ -24110,7 +24110,7 @@ func (msgs Messages) ReaderExportPdfConfirmOverwriteBtn() string {
 //
 // Job kind label for Zotero library migration jobs.
 func JobKindImportZotero() string {
-	return i18n.Say(func(l string) string { return In(l).JobKindImportZotero() })
+	return Catalog.Say("jobKindImportZotero", nil)
 }
 
 // JobKindImportZotero says "Zotero Import"
@@ -24126,7 +24126,7 @@ func (msgs Messages) JobKindImportZotero() string {
 //
 // Localized MCP tool label for import_zotero.
 func McpToolImportZotero() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolImportZotero() })
+	return Catalog.Say("mcpTool_import_zotero", nil)
 }
 
 // McpToolImportZotero says "Import from Zotero"
@@ -24142,7 +24142,7 @@ func (msgs Messages) McpToolImportZotero() string {
 //
 // Localized MCP tool label for import_pdf_annotations.
 func McpToolImportPdfAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolImportPdfAnnotations() })
+	return Catalog.Say("mcpTool_import_pdf_annotations", nil)
 }
 
 // McpToolImportPdfAnnotations says "Import PDF Annotations"
@@ -24158,7 +24158,7 @@ func (msgs Messages) McpToolImportPdfAnnotations() string {
 //
 // Localized MCP tool label for export_pdf_annotations.
 func McpToolExportPdfAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).McpToolExportPdfAnnotations() })
+	return Catalog.Say("mcpTool_export_pdf_annotations", nil)
 }
 
 // McpToolExportPdfAnnotations says "Export Annotated PDF"
@@ -24174,7 +24174,7 @@ func (msgs Messages) McpToolExportPdfAnnotations() string {
 //
 // Button label to re-run Zotero preview when source changed (plan_changed).
 func ZoteroRerunPreviewBtn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroRerunPreviewBtn() })
+	return Catalog.Say("zoteroRerunPreviewBtn", nil)
 }
 
 // ZoteroRerunPreviewBtn says "Re-run Preview"
@@ -24190,7 +24190,7 @@ func (msgs Messages) ZoteroRerunPreviewBtn() string {
 //
 // Conflict reason when zotero_key matches an existing paper.
 func ZoteroReasonDuplicateZoteroKey() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateZoteroKey() })
+	return Catalog.Say("zoteroReasonDuplicateZoteroKey", nil)
 }
 
 // ZoteroReasonDuplicateZoteroKey says "Already imported from Zotero"
@@ -24206,7 +24206,7 @@ func (msgs Messages) ZoteroReasonDuplicateZoteroKey() string {
 //
 // Conflict reason when ISBN matches an existing paper.
 func ZoteroReasonDuplicateIsbn() string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroReasonDuplicateIsbn() })
+	return Catalog.Say("zoteroReasonDuplicateIsbn", nil)
 }
 
 // ZoteroReasonDuplicateIsbn says "Matching ISBN"
@@ -24222,7 +24222,7 @@ func (msgs Messages) ZoteroReasonDuplicateIsbn() string {
 //
 // Attachment file count in Zotero preview table.
 func ZoteroFilesCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroFilesCount(count) })
+	return Catalog.Say("zoteroFilesCount", map[string]any{"count": count})
 }
 
 // ZoteroFilesCount says "{count, plural, one {# file} other {# files}}"
@@ -24238,7 +24238,7 @@ func (msgs Messages) ZoteroFilesCount(count int) string {
 //
 // Missing attachment count in Zotero preview table.
 func ZoteroMissingCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroMissingCount(count) })
+	return Catalog.Say("zoteroMissingCount", map[string]any{"count": count})
 }
 
 // ZoteroMissingCount says "{count, plural, one {# missing} other {# missing}}"
@@ -24254,7 +24254,7 @@ func (msgs Messages) ZoteroMissingCount(count int) string {
 //
 // Note count in Zotero preview table.
 func ZoteroNotesCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroNotesCount(count) })
+	return Catalog.Say("zoteroNotesCount", map[string]any{"count": count})
 }
 
 // ZoteroNotesCount says "{count, plural, one {# note} other {# notes}}"
@@ -24270,7 +24270,7 @@ func (msgs Messages) ZoteroNotesCount(count int) string {
 //
 // Annotation count in Zotero preview table.
 func ZoteroAnnotationsCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ZoteroAnnotationsCount(count) })
+	return Catalog.Say("zoteroAnnotationsCount", map[string]any{"count": count})
 }
 
 // ZoteroAnnotationsCount says "{count, plural, one {# annotation} other {# annotations}}"
@@ -24286,7 +24286,7 @@ func (msgs Messages) ZoteroAnnotationsCount(count int) string {
 //
 // Action button to relink a missing attachment to a local file.
 func DetailRelinkAttachment() string {
-	return i18n.Say(func(l string) string { return In(l).DetailRelinkAttachment() })
+	return Catalog.Say("detailRelinkAttachment", nil)
 }
 
 // DetailRelinkAttachment says "Relink…"
@@ -24302,7 +24302,7 @@ func (msgs Messages) DetailRelinkAttachment() string {
 //
 // Toast message after relinking a missing attachment.
 func DetailAttachmentRelinked() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentRelinked() })
+	return Catalog.Say("detailAttachmentRelinked", nil)
 }
 
 // DetailAttachmentRelinked says "Attachment relinked"
@@ -24318,7 +24318,7 @@ func (msgs Messages) DetailAttachmentRelinked() string {
 //
 // Heading for built-in local embedding profile selector in Settings.
 func SettingsEmbedProfilesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfilesTitle() })
+	return Catalog.Say("settingsEmbedProfilesTitle", nil)
 }
 
 // SettingsEmbedProfilesTitle says "Built-in Embedding Profiles"
@@ -24334,7 +24334,7 @@ func (msgs Messages) SettingsEmbedProfilesTitle() string {
 //
 // Subtitle explaining built-in embedding profiles.
 func SettingsEmbedProfilesSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfilesSub() })
+	return Catalog.Say("settingsEmbedProfilesSub", nil)
 }
 
 // SettingsEmbedProfilesSub says "Choose a local built-in embedding model. Weights run offline after download and verification."
@@ -24350,7 +24350,7 @@ func (msgs Messages) SettingsEmbedProfilesSub() string {
 //
 // Label for the fast built-in embedding profile.
 func SettingsEmbedProfileFast() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileFast() })
+	return Catalog.Say("settingsEmbedProfileFast", nil)
 }
 
 // SettingsEmbedProfileFast says "Fast"
@@ -24366,7 +24366,7 @@ func (msgs Messages) SettingsEmbedProfileFast() string {
 //
 // Description for the fast built-in embedding profile.
 func SettingsEmbedProfileFastDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileFastDesc() })
+	return Catalog.Say("settingsEmbedProfileFastDesc", nil)
 }
 
 // SettingsEmbedProfileFastDesc says "Static 256d multilingual vectors (potion-multilingual-128M). Minimal memory, instant load."
@@ -24382,7 +24382,7 @@ func (msgs Messages) SettingsEmbedProfileFastDesc() string {
 //
 // Label for the quality built-in embedding profile.
 func SettingsEmbedProfileQuality() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileQuality() })
+	return Catalog.Say("settingsEmbedProfileQuality", nil)
 }
 
 // SettingsEmbedProfileQuality says "Quality"
@@ -24398,7 +24398,7 @@ func (msgs Messages) SettingsEmbedProfileQuality() string {
 //
 // Description for the quality built-in embedding profile.
 func SettingsEmbedProfileQualityDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileQualityDesc() })
+	return Catalog.Say("settingsEmbedProfileQualityDesc", nil)
 }
 
 // SettingsEmbedProfileQualityDesc says "Dense 384d transformer (multilingual-e5-small). Balanced semantic accuracy."
@@ -24414,7 +24414,7 @@ func (msgs Messages) SettingsEmbedProfileQualityDesc() string {
 //
 // Label for the max built-in embedding profile.
 func SettingsEmbedProfileMax() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileMax() })
+	return Catalog.Say("settingsEmbedProfileMax", nil)
 }
 
 // SettingsEmbedProfileMax says "Max"
@@ -24430,7 +24430,7 @@ func (msgs Messages) SettingsEmbedProfileMax() string {
 //
 // Description for the max built-in embedding profile.
 func SettingsEmbedProfileMaxDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileMaxDesc() })
+	return Catalog.Say("settingsEmbedProfileMaxDesc", nil)
 }
 
 // SettingsEmbedProfileMaxDesc says "High-accuracy 1024d transformer (bge-m3, 8192 tokens). Requires more memory and disk space."
@@ -24446,7 +24446,7 @@ func (msgs Messages) SettingsEmbedProfileMaxDesc() string {
 //
 // Badge label for the currently selected embedding profile.
 func SettingsEmbedProfileActive() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileActive() })
+	return Catalog.Say("settingsEmbedProfileActive", nil)
 }
 
 // SettingsEmbedProfileActive says "Active"
@@ -24462,7 +24462,7 @@ func (msgs Messages) SettingsEmbedProfileActive() string {
 //
 // Button label to switch to a built-in embedding profile.
 func SettingsEmbedProfileUse() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedProfileUse() })
+	return Catalog.Say("settingsEmbedProfileUse", nil)
 }
 
 // SettingsEmbedProfileUse says "Use Profile"
@@ -24478,7 +24478,7 @@ func (msgs Messages) SettingsEmbedProfileUse() string {
 //
 // Notice shown when a non-builtin embedding provider is configured.
 func SettingsEmbedRemoteNotice(provider string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmbedRemoteNotice(provider) })
+	return Catalog.Say("settingsEmbedRemoteNotice", map[string]any{"provider": provider})
 }
 
 // SettingsEmbedRemoteNotice says "External embedding provider active ({provider}). Selecting a built-in profile switches back to local inference."
@@ -24494,7 +24494,7 @@ func (msgs Messages) SettingsEmbedRemoteNotice(provider string) string {
 //
 // Status badge for a locally installed and verified model.
 func SettingsModelInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelInstalled() })
+	return Catalog.Say("settingsModelInstalled", nil)
 }
 
 // SettingsModelInstalled says "Installed & verified"
@@ -24510,7 +24510,7 @@ func (msgs Messages) SettingsModelInstalled() string {
 //
 // Status badge for a model not yet downloaded locally.
 func SettingsModelNotInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelNotInstalled() })
+	return Catalog.Say("settingsModelNotInstalled", nil)
 }
 
 // SettingsModelNotInstalled says "Not installed"
@@ -24526,7 +24526,7 @@ func (msgs Messages) SettingsModelNotInstalled() string {
 //
 // Status badge when local model checksum verification fails.
 func SettingsModelVerifyFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelVerifyFailed() })
+	return Catalog.Say("settingsModelVerifyFailed", nil)
 }
 
 // SettingsModelVerifyFailed says "Verification failed"
@@ -24542,7 +24542,7 @@ func (msgs Messages) SettingsModelVerifyFailed() string {
 //
 // Progress label during model weight download.
 func SettingsModelDownloading(pct int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelDownloading(pct) })
+	return Catalog.Say("settingsModelDownloading", map[string]any{"pct": pct})
 }
 
 // SettingsModelDownloading says "Downloading ({pct, number, ::group-off}%)"
@@ -24558,7 +24558,7 @@ func (msgs Messages) SettingsModelDownloading(pct int) string {
 //
 // Progress label while verifying downloaded model files.
 func SettingsModelVerifying() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelVerifying() })
+	return Catalog.Say("settingsModelVerifying", nil)
 }
 
 // SettingsModelVerifying says "Verifying checksums…"
@@ -24574,7 +24574,7 @@ func (msgs Messages) SettingsModelVerifying() string {
 //
 // Progress label while checking existing model cache files.
 func SettingsModelChecking() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelChecking() })
+	return Catalog.Say("settingsModelChecking", nil)
 }
 
 // SettingsModelChecking says "Checking files…"
@@ -24590,7 +24590,7 @@ func (msgs Messages) SettingsModelChecking() string {
 //
 // Status label when a model download is canceled by the user.
 func SettingsModelCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelCanceled() })
+	return Catalog.Say("settingsModelCanceled", nil)
 }
 
 // SettingsModelCanceled says "Download canceled"
@@ -24606,7 +24606,7 @@ func (msgs Messages) SettingsModelCanceled() string {
 //
 // Button label to request downloading a built-in model.
 func SettingsModelDownloadBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelDownloadBtn() })
+	return Catalog.Say("settingsModelDownloadBtn", nil)
 }
 
 // SettingsModelDownloadBtn says "Download"
@@ -24622,7 +24622,7 @@ func (msgs Messages) SettingsModelDownloadBtn() string {
 //
 // Button label to cancel an in-progress model download.
 func SettingsModelCancelDownloadBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelCancelDownloadBtn() })
+	return Catalog.Say("settingsModelCancelDownloadBtn", nil)
 }
 
 // SettingsModelCancelDownloadBtn says "Cancel"
@@ -24638,7 +24638,7 @@ func (msgs Messages) SettingsModelCancelDownloadBtn() string {
 //
 // Button label to verify local model checksums.
 func SettingsModelVerifyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelVerifyBtn() })
+	return Catalog.Say("settingsModelVerifyBtn", nil)
 }
 
 // SettingsModelVerifyBtn says "Verify"
@@ -24654,7 +24654,7 @@ func (msgs Messages) SettingsModelVerifyBtn() string {
 //
 // Toast shown when model verification succeeds.
 func SettingsModelVerifyOkToast(verified int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelVerifyOkToast(verified, total) })
+	return Catalog.Say("settingsModelVerifyOkToast", map[string]any{"verified": verified, "total": total})
 }
 
 // SettingsModelVerifyOkToast says "Model integrity verified ({verified, number, ::group-off}/{total, number, ::group-off} files)"
@@ -24670,7 +24670,7 @@ func (msgs Messages) SettingsModelVerifyOkToast(verified int, total int) string 
 //
 // Toast shown when model verification fails.
 func SettingsModelVerifyFailToast() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelVerifyFailToast() })
+	return Catalog.Say("settingsModelVerifyFailToast", nil)
 }
 
 // SettingsModelVerifyFailToast says "Model verification failed"
@@ -24686,7 +24686,7 @@ func (msgs Messages) SettingsModelVerifyFailToast() string {
 //
 // Title of the explicit download consent dialog.
 func SettingsModelConsentTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelConsentTitle() })
+	return Catalog.Say("settingsModelConsentTitle", nil)
 }
 
 // SettingsModelConsentTitle says "Confirm Model Download"
@@ -24702,7 +24702,7 @@ func (msgs Messages) SettingsModelConsentTitle() string {
 //
 // Consent dialog explanation for downloading a pinned built-in model.
 func SettingsModelConsentDesc(model string, size string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelConsentDesc(model, size) })
+	return Catalog.Say("settingsModelConsentDesc", map[string]any{"model": model, "size": size})
 }
 
 // SettingsModelConsentDesc says "Downloading {model} ({size}) connects to huggingface.co over HTTPS and verifies pinned SHA-256 checksums before insta…"
@@ -24719,7 +24719,7 @@ func (msgs Messages) SettingsModelConsentDesc(model string, size string) string 
 // Message inside download consent dialog when network privacy mode blocks
 // downloads.
 func SettingsModelConsentPrivacyBlocked(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelConsentPrivacyBlocked(mode) })
+	return Catalog.Say("settingsModelConsentPrivacyBlocked", map[string]any{"mode": mode})
 }
 
 // SettingsModelConsentPrivacyBlocked says "Outbound downloads are blocked in {mode} mode. Switch to an online mode in Outbound & Privacy first."
@@ -24737,7 +24737,7 @@ func (msgs Messages) SettingsModelConsentPrivacyBlocked(mode string) string {
 // Message inside download consent dialog when the embedding data flow
 // switch is off.
 func SettingsModelConsentFeatureBlocked() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelConsentFeatureBlocked() })
+	return Catalog.Say("settingsModelConsentFeatureBlocked", nil)
 }
 
 // SettingsModelConsentFeatureBlocked says "Embedding downloads are disabled in Outbound & Privacy settings."
@@ -24754,7 +24754,7 @@ func (msgs Messages) SettingsModelConsentFeatureBlocked() string {
 //
 // Primary confirm button in the model download consent dialog.
 func SettingsModelConsentApproveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelConsentApproveBtn() })
+	return Catalog.Say("settingsModelConsentApproveBtn", nil)
 }
 
 // SettingsModelConsentApproveBtn says "Allow & Download"
@@ -24770,7 +24770,7 @@ func (msgs Messages) SettingsModelConsentApproveBtn() string {
 //
 // Title for the built-in reranker toggle row.
 func SettingsRerankToggleTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRerankToggleTitle() })
+	return Catalog.Say("settingsRerankToggleTitle", nil)
 }
 
 // SettingsRerankToggleTitle says "Cross-encoder reranking"
@@ -24786,7 +24786,7 @@ func (msgs Messages) SettingsRerankToggleTitle() string {
 //
 // Description for the built-in reranker toggle row.
 func SettingsRerankToggleDesc(model string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRerankToggleDesc(model) })
+	return Catalog.Say("settingsRerankToggleDesc", map[string]any{"model": model})
 }
 
 // SettingsRerankToggleDesc says "Re-score top search passages locally with {model} for higher precision"
@@ -24803,7 +24803,7 @@ func (msgs Messages) SettingsRerankToggleDesc(model string) string {
 // Banner title prompting background re-indexing after switching embedding
 // profiles.
 func SettingsReindexPromptTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReindexPromptTitle() })
+	return Catalog.Say("settingsReindexPromptTitle", nil)
 }
 
 // SettingsReindexPromptTitle says "Background Re-index Ready"
@@ -24821,7 +24821,7 @@ func (msgs Messages) SettingsReindexPromptTitle() string {
 // Explanation of graceful reload re-indexing after embedding profile
 // change.
 func SettingsReindexPromptDesc(model string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReindexPromptDesc(model) })
+	return Catalog.Say("settingsReindexPromptDesc", map[string]any{"model": model})
 }
 
 // SettingsReindexPromptDesc says "Profile set to {model}. Existing vectors continue serving search until background indexing completes."
@@ -24838,7 +24838,7 @@ func (msgs Messages) SettingsReindexPromptDesc(model string) string {
 //
 // Live progress description for background embedding re-indexing.
 func SettingsReindexProgressDesc(model string, pct int, done int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReindexProgressDesc(model, pct, done, total) })
+	return Catalog.Say("settingsReindexProgressDesc", map[string]any{"model": model, "pct": pct, "done": done, "total": total})
 }
 
 // SettingsReindexProgressDesc says "Indexing library for {model}: {pct, number, ::group-off}% ({done, number, ::group-off} / {total, number, ::group-off}…"
@@ -24854,7 +24854,7 @@ func (msgs Messages) SettingsReindexProgressDesc(model string, pct int, done int
 //
 // Button label to trigger non-blocking background re-indexing.
 func SettingsReindexNowBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReindexNowBtn() })
+	return Catalog.Say("settingsReindexNowBtn", nil)
 }
 
 // SettingsReindexNowBtn says "Re-index in Background"
@@ -24870,7 +24870,7 @@ func (msgs Messages) SettingsReindexNowBtn() string {
 //
 // Toast confirming background re-indexing was scheduled.
 func SettingsReindexStartedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReindexStartedToast() })
+	return Catalog.Say("settingsReindexStartedToast", nil)
 }
 
 // SettingsReindexStartedToast says "Background re-indexing started"
@@ -24886,7 +24886,7 @@ func (msgs Messages) SettingsReindexStartedToast() string {
 //
 // Heading for editable LLM provider configuration card.
 func SettingsLlmConfigTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmConfigTitle() })
+	return Catalog.Say("settingsLlmConfigTitle", nil)
 }
 
 // SettingsLlmConfigTitle says "LLM Configuration"
@@ -24902,7 +24902,7 @@ func (msgs Messages) SettingsLlmConfigTitle() string {
 //
 // Subtitle for editable LLM provider configuration card.
 func SettingsLlmConfigSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmConfigSub() })
+	return Catalog.Say("settingsLlmConfigSub", nil)
 }
 
 // SettingsLlmConfigSub says "Configure the provider and model used for structured paper card extraction."
@@ -24918,7 +24918,7 @@ func (msgs Messages) SettingsLlmConfigSub() string {
 //
 // Placeholder text for LLM model input.
 func SettingsLlmModelPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmModelPlaceholder() })
+	return Catalog.Say("settingsLlmModelPlaceholder", nil)
 }
 
 // SettingsLlmModelPlaceholder says "Model ID (e.g. gpt-4o-mini, claude-sonnet-4-5)"
@@ -24934,7 +24934,7 @@ func (msgs Messages) SettingsLlmModelPlaceholder() string {
 //
 // Field label for LLM base URL.
 func SettingsLlmBaseUrlLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmBaseUrlLabel() })
+	return Catalog.Say("settingsLlmBaseUrlLabel", nil)
 }
 
 // SettingsLlmBaseUrlLabel says "Base URL"
@@ -24950,7 +24950,7 @@ func (msgs Messages) SettingsLlmBaseUrlLabel() string {
 //
 // Field label for LLM API key stored write-only in Secrets.
 func SettingsLlmApiKeyLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmApiKeyLabel() })
+	return Catalog.Say("settingsLlmApiKeyLabel", nil)
 }
 
 // SettingsLlmApiKeyLabel says "API Key (write-only Secrets store)"
@@ -24966,7 +24966,7 @@ func (msgs Messages) SettingsLlmApiKeyLabel() string {
 //
 // Helper note indicating API key is optional for local Ollama/vLLM/etc.
 func SettingsLlmApiKeyOptionalNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmApiKeyOptionalNote() })
+	return Catalog.Say("settingsLlmApiKeyOptionalNote", nil)
 }
 
 // SettingsLlmApiKeyOptionalNote says "Optional for local loopback endpoints"
@@ -24982,7 +24982,7 @@ func (msgs Messages) SettingsLlmApiKeyOptionalNote() string {
 //
 // Primary save button for LLM configuration.
 func SettingsLlmSaveKeyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmSaveKeyBtn() })
+	return Catalog.Say("settingsLlmSaveKeyBtn", nil)
 }
 
 // SettingsLlmSaveKeyBtn says "Save Configuration"
@@ -24998,7 +24998,7 @@ func (msgs Messages) SettingsLlmSaveKeyBtn() string {
 //
 // Button label to delete the stored API key from Secrets.
 func SettingsLlmClearKeyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmClearKeyBtn() })
+	return Catalog.Say("settingsLlmClearKeyBtn", nil)
 }
 
 // SettingsLlmClearKeyBtn says "Clear Key"
@@ -25014,7 +25014,7 @@ func (msgs Messages) SettingsLlmClearKeyBtn() string {
 //
 // Button label to test LLM endpoint connectivity.
 func SettingsLlmTestBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTestBtn() })
+	return Catalog.Say("settingsLlmTestBtn", nil)
 }
 
 // SettingsLlmTestBtn says "Test Connection"
@@ -25030,7 +25030,7 @@ func (msgs Messages) SettingsLlmTestBtn() string {
 //
 // Button label while LLM connection test is running.
 func SettingsLlmTestingBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTestingBtn() })
+	return Catalog.Say("settingsLlmTestingBtn", nil)
 }
 
 // SettingsLlmTestingBtn says "Testing…"
@@ -25046,7 +25046,7 @@ func (msgs Messages) SettingsLlmTestingBtn() string {
 //
 // Success message after testing LLM connection.
 func SettingsLlmTestOk(ms int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTestOk(ms) })
+	return Catalog.Say("settingsLlmTestOk", map[string]any{"ms": ms})
 }
 
 // SettingsLlmTestOk says "Connected ({ms, number, ::group-off} ms)"
@@ -25062,7 +25062,7 @@ func (msgs Messages) SettingsLlmTestOk(ms int) string {
 //
 // Error message after testing LLM connection.
 func SettingsLlmTestFail(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTestFail(reason) })
+	return Catalog.Say("settingsLlmTestFail", map[string]any{"reason": reason})
 }
 
 // SettingsLlmTestFail says "Connection failed: {reason}"
@@ -25078,7 +25078,7 @@ func (msgs Messages) SettingsLlmTestFail(reason string) string {
 //
 // Privacy notice when LLM base URL is local loopback.
 func SettingsLlmPrivacyLoopback() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmPrivacyLoopback() })
+	return Catalog.Say("settingsLlmPrivacyLoopback", nil)
 }
 
 // SettingsLlmPrivacyLoopback says "Local loopback endpoint — permitted even in Offline mode."
@@ -25095,7 +25095,7 @@ func (msgs Messages) SettingsLlmPrivacyLoopback() string {
 // Privacy notice when current network mode blocks non-loopback LLM
 // requests.
 func SettingsLlmPrivacyBlockedMode(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmPrivacyBlockedMode(mode) })
+	return Catalog.Say("settingsLlmPrivacyBlockedMode", map[string]any{"mode": mode})
 }
 
 // SettingsLlmPrivacyBlockedMode says "Outbound LLM requests are blocked in {mode} mode."
@@ -25112,7 +25112,7 @@ func (msgs Messages) SettingsLlmPrivacyBlockedMode(mode string) string {
 //
 // Privacy notice when the extract privacy toggle is disabled.
 func SettingsLlmPrivacyExtractDisabled() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmPrivacyExtractDisabled() })
+	return Catalog.Say("settingsLlmPrivacyExtractDisabled", nil)
 }
 
 // SettingsLlmPrivacyExtractDisabled says "Structured extraction outbound flow is disabled in Outbound & Privacy."
@@ -25128,7 +25128,7 @@ func (msgs Messages) SettingsLlmPrivacyExtractDisabled() string {
 //
 // Privacy notice when a non-loopback LLM endpoint lacks outbound approval.
 func SettingsLlmPrivacyApprovalNeeded() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmPrivacyApprovalNeeded() })
+	return Catalog.Say("settingsLlmPrivacyApprovalNeeded", nil)
 }
 
 // SettingsLlmPrivacyApprovalNeeded says "Non-loopback host requires outbound approval before sending paper text. Private papers remain excluded."
@@ -25145,7 +25145,7 @@ func (msgs Messages) SettingsLlmPrivacyApprovalNeeded() string {
 // Privacy notice when a non-loopback LLM endpoint has active outbound
 // approval.
 func SettingsLlmPrivacyApproved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmPrivacyApproved() })
+	return Catalog.Say("settingsLlmPrivacyApproved", nil)
 }
 
 // SettingsLlmPrivacyApproved says "Outbound host approved (private papers remain excluded)."
@@ -25162,7 +25162,7 @@ func (msgs Messages) SettingsLlmPrivacyApproved() string {
 //
 // Button label to grant outbound approval for the configured LLM host.
 func SettingsLlmApproveHostBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmApproveHostBtn() })
+	return Catalog.Say("settingsLlmApproveHostBtn", nil)
 }
 
 // SettingsLlmApproveHostBtn says "Approve Host"
@@ -25178,7 +25178,7 @@ func (msgs Messages) SettingsLlmApproveHostBtn() string {
 //
 // Button label linking to Outbound & Privacy settings.
 func SettingsLlmOpenPrivacyBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmOpenPrivacyBtn() })
+	return Catalog.Say("settingsLlmOpenPrivacyBtn", nil)
 }
 
 // SettingsLlmOpenPrivacyBtn says "Privacy Settings"
@@ -25194,7 +25194,7 @@ func (msgs Messages) SettingsLlmOpenPrivacyBtn() string {
 //
 // Validation error when a non-loopback URL uses plain http.
 func SettingsLlmHttpsRequired() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmHttpsRequired() })
+	return Catalog.Say("settingsLlmHttpsRequired", nil)
 }
 
 // SettingsLlmHttpsRequired says "Non-loopback endpoints must use https://."
@@ -25210,7 +25210,7 @@ func (msgs Messages) SettingsLlmHttpsRequired() string {
 //
 // Error shown when a cloud LLM provider has no stored API key.
 func SettingsLlmMissingKeyErr() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmMissingKeyErr() })
+	return Catalog.Say("settingsLlmMissingKeyErr", nil)
 }
 
 // SettingsLlmMissingKeyErr says "API key is not configured in the Secrets store."
@@ -25226,7 +25226,7 @@ func (msgs Messages) SettingsLlmMissingKeyErr() string {
 //
 // Toast shown after saving LLM provider settings.
 func SettingsLlmSavedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmSavedToast() })
+	return Catalog.Say("settingsLlmSavedToast", nil)
 }
 
 // SettingsLlmSavedToast says "LLM configuration saved"
@@ -25243,7 +25243,7 @@ func (msgs Messages) SettingsLlmSavedToast() string {
 // Badge when configured built-in model weights are not yet downloaded
 // locally.
 func SettingsModelDownloadRequiredBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelDownloadRequiredBadge() })
+	return Catalog.Say("settingsModelDownloadRequiredBadge", nil)
 }
 
 // SettingsModelDownloadRequiredBadge says "Download required"
@@ -25260,7 +25260,7 @@ func (msgs Messages) SettingsModelDownloadRequiredBadge() string {
 //
 // Warning banner when active built-in model weights are missing.
 func SettingsModelMissingWarning(model string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsModelMissingWarning(model) })
+	return Catalog.Say("settingsModelMissingWarning", map[string]any{"model": model})
 }
 
 // SettingsModelMissingWarning says "Model {model} is not installed locally. Download it with consent or switch to an installed model."
@@ -25276,7 +25276,7 @@ func (msgs Messages) SettingsModelMissingWarning(model string) string {
 //
 // Hint when API key draft has unsaved changes.
 func SettingsLlmTestSaveFirstHint() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmTestSaveFirstHint() })
+	return Catalog.Say("settingsLlmTestSaveFirstHint", nil)
 }
 
 // SettingsLlmTestSaveFirstHint says "Save configuration to apply the new API key before testing."
@@ -25292,7 +25292,7 @@ func (msgs Messages) SettingsLlmTestSaveFirstHint() string {
 //
 // Validation error when saving an active LLM provider with empty model ID.
 func SettingsLlmModelRequiredErr() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLlmModelRequiredErr() })
+	return Catalog.Say("settingsLlmModelRequiredErr", nil)
 }
 
 // SettingsLlmModelRequiredErr says "Enter a model ID before saving."
@@ -25308,7 +25308,7 @@ func (msgs Messages) SettingsLlmModelRequiredErr() string {
 //
 // Settings navigation item for remote synchronization.
 func SettingsNavSync() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNavSync() })
+	return Catalog.Say("settingsNavSync", nil)
 }
 
 // SettingsNavSync says "Sync"
@@ -25324,7 +25324,7 @@ func (msgs Messages) SettingsNavSync() string {
 //
 // Subtitle for the Sync settings page.
 func SyncSectionSub() string {
-	return i18n.Say(func(l string) string { return In(l).SyncSectionSub() })
+	return Catalog.Say("syncSectionSub", nil)
 }
 
 // SyncSectionSub says "Sync user library metadata and PDFs across devices via Git (+ LFS), Hugging Face, or WebDAV."
@@ -25340,7 +25340,7 @@ func (msgs Messages) SyncSectionSub() string {
 //
 // Heading for the sync status overview card.
 func SyncStatusTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusTitle() })
+	return Catalog.Say("syncStatusTitle", nil)
 }
 
 // SyncStatusTitle says "Sync Status"
@@ -25356,7 +25356,7 @@ func (msgs Messages) SyncStatusTitle() string {
 //
 // Heading for configured sync remotes.
 func SyncRemotesTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotesTitle() })
+	return Catalog.Say("syncRemotesTitle", nil)
 }
 
 // SyncRemotesTitle says "Remotes"
@@ -25372,7 +25372,7 @@ func (msgs Messages) SyncRemotesTitle() string {
 //
 // Subtitle for configured sync remotes.
 func SyncRemotesSub() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotesSub() })
+	return Catalog.Say("syncRemotesSub", nil)
 }
 
 // SyncRemotesSub says "Configure remote repositories. Access tokens are stored only in the platform secret store."
@@ -25388,7 +25388,7 @@ func (msgs Messages) SyncRemotesSub() string {
 //
 // Heading for the add sync remote form.
 func SyncAddRemoteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAddRemoteTitle() })
+	return Catalog.Say("syncAddRemoteTitle", nil)
 }
 
 // SyncAddRemoteTitle says "Add Remote"
@@ -25404,7 +25404,7 @@ func (msgs Messages) SyncAddRemoteTitle() string {
 //
 // Heading for unresolved sync conflicts.
 func SyncConflictsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictsTitle() })
+	return Catalog.Say("syncConflictsTitle", nil)
 }
 
 // SyncConflictsTitle says "Sync Conflicts"
@@ -25420,7 +25420,7 @@ func (msgs Messages) SyncConflictsTitle() string {
 //
 // Subtitle for sync conflicts list.
 func SyncConflictsSub() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictsSub() })
+	return Catalog.Say("syncConflictsSub", nil)
 }
 
 // SyncConflictsSub says "Conflicts are resolved automatically using the latest update; review and restore any discarded value below."
@@ -25436,7 +25436,7 @@ func (msgs Messages) SyncConflictsSub() string {
 //
 // Label for last sync timestamp.
 func SyncLastSyncLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncLastSyncLabel() })
+	return Catalog.Say("syncLastSyncLabel", nil)
 }
 
 // SyncLastSyncLabel says "Last synced"
@@ -25452,7 +25452,7 @@ func (msgs Messages) SyncLastSyncLabel() string {
 //
 // Shown when no remote has synced yet.
 func SyncNeverSynced() string {
-	return i18n.Say(func(l string) string { return In(l).SyncNeverSynced() })
+	return Catalog.Say("syncNeverSynced", nil)
 }
 
 // SyncNeverSynced says "Never synced"
@@ -25468,7 +25468,7 @@ func (msgs Messages) SyncNeverSynced() string {
 //
 // Status badge when a sync job is running.
 func SyncInProgressLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncInProgressLabel() })
+	return Catalog.Say("syncInProgressLabel", nil)
 }
 
 // SyncInProgressLabel says "Sync in progress"
@@ -25484,7 +25484,7 @@ func (msgs Messages) SyncInProgressLabel() string {
 //
 // Status badge when a sync job is queued.
 func SyncQueuedLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncQueuedLabel() })
+	return Catalog.Say("syncQueuedLabel", nil)
 }
 
 // SyncQueuedLabel says "Sync queued"
@@ -25500,7 +25500,7 @@ func (msgs Messages) SyncQueuedLabel() string {
 //
 // Progress counter for an active sync job.
 func SyncProgressSummary(current int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).SyncProgressSummary(current, total) })
+	return Catalog.Say("syncProgressSummary", map[string]any{"current": current, "total": total})
 }
 
 // SyncProgressSummary says "{current, number, ::group-off} / {total, number, ::group-off}"
@@ -25516,7 +25516,7 @@ func (msgs Messages) SyncProgressSummary(current int, total int) string {
 //
 // Status bar label showing relative last sync time.
 func SyncStatusBarSynced(when string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusBarSynced(when) })
+	return Catalog.Say("syncStatusBarSynced", map[string]any{"when": when})
 }
 
 // SyncStatusBarSynced says "Synced {when}"
@@ -25532,7 +25532,7 @@ func (msgs Messages) SyncStatusBarSynced(when string) string {
 //
 // Status bar label while sync is active.
 func SyncStatusBarSyncing() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusBarSyncing() })
+	return Catalog.Say("syncStatusBarSyncing", nil)
 }
 
 // SyncStatusBarSyncing says "Syncing…"
@@ -25548,7 +25548,7 @@ func (msgs Messages) SyncStatusBarSyncing() string {
 //
 // Status bar label for unresolved sync conflicts.
 func SyncStatusBarConflicts(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusBarConflicts(count) })
+	return Catalog.Say("syncStatusBarConflicts", map[string]any{"count": count})
 }
 
 // SyncStatusBarConflicts says "{count, plural, one {# sync conflict} other {# sync conflicts}}"
@@ -25564,7 +25564,7 @@ func (msgs Messages) SyncStatusBarConflicts(count int) string {
 //
 // Status bar warning when Git or Git LFS is unavailable.
 func SyncStatusBarToolsMissing() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusBarToolsMissing() })
+	return Catalog.Say("syncStatusBarToolsMissing", nil)
 }
 
 // SyncStatusBarToolsMissing says "Sync: Git missing"
@@ -25580,7 +25580,7 @@ func (msgs Messages) SyncStatusBarToolsMissing() string {
 //
 // Default compact status bar label for Sync.
 func SyncStatusBarReady() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStatusBarReady() })
+	return Catalog.Say("syncStatusBarReady", nil)
 }
 
 // SyncStatusBarReady says "Sync"
@@ -25596,7 +25596,7 @@ func (msgs Messages) SyncStatusBarReady() string {
 //
 // Label for unresolved conflict count.
 func SyncUnresolvedConflictsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncUnresolvedConflictsLabel() })
+	return Catalog.Say("syncUnresolvedConflictsLabel", nil)
 }
 
 // SyncUnresolvedConflictsLabel says "Unresolved conflicts"
@@ -25612,7 +25612,7 @@ func (msgs Messages) SyncUnresolvedConflictsLabel() string {
 //
 // Label for Git and Git LFS availability row.
 func SyncToolsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolsLabel() })
+	return Catalog.Say("syncToolsLabel", nil)
 }
 
 // SyncToolsLabel says "Git & Git LFS"
@@ -25628,7 +25628,7 @@ func (msgs Messages) SyncToolsLabel() string {
 //
 // Label for git binary.
 func SyncToolGitLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolGitLabel() })
+	return Catalog.Say("syncToolGitLabel", nil)
 }
 
 // SyncToolGitLabel says "Git"
@@ -25644,7 +25644,7 @@ func (msgs Messages) SyncToolGitLabel() string {
 //
 // Label for git-lfs binary.
 func SyncToolLfsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolLfsLabel() })
+	return Catalog.Say("syncToolLfsLabel", nil)
 }
 
 // SyncToolLfsLabel says "Git LFS"
@@ -25660,7 +25660,7 @@ func (msgs Messages) SyncToolLfsLabel() string {
 //
 // Badge when binary is available.
 func SyncToolAvailable() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolAvailable() })
+	return Catalog.Say("syncToolAvailable", nil)
 }
 
 // SyncToolAvailable says "Available"
@@ -25676,7 +25676,7 @@ func (msgs Messages) SyncToolAvailable() string {
 //
 // Badge when binary is not found.
 func SyncToolMissing() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolMissing() })
+	return Catalog.Say("syncToolMissing", nil)
 }
 
 // SyncToolMissing says "Missing"
@@ -25692,7 +25692,7 @@ func (msgs Messages) SyncToolMissing() string {
 //
 // Warning shown when git or git-lfs is missing.
 func SyncToolsMissingWarning() string {
-	return i18n.Say(func(l string) string { return In(l).SyncToolsMissingWarning() })
+	return Catalog.Say("syncToolsMissingWarning", nil)
 }
 
 // SyncToolsMissingWarning says "Git and Git LFS are required for Git and Hugging Face remotes. Install them or use a WebDAV remote."
@@ -25708,7 +25708,7 @@ func (msgs Messages) SyncToolsMissingWarning() string {
 //
 // Label for synced storage footprint.
 func SyncStorageLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStorageLabel() })
+	return Catalog.Say("syncStorageLabel", nil)
 }
 
 // SyncStorageLabel says "Synced footprint"
@@ -25724,7 +25724,7 @@ func (msgs Messages) SyncStorageLabel() string {
 //
 // Summary of synced storage bytes, papers, and files.
 func SyncStorageSummary(bytes string, papers int, files int) string {
-	return i18n.Say(func(l string) string { return In(l).SyncStorageSummary(bytes, papers, files) })
+	return Catalog.Say("syncStorageSummary", map[string]any{"bytes": bytes, "papers": papers, "files": files})
 }
 
 // SyncStorageSummary says "{bytes} · {papers, number, ::group-off} papers · {files, number, ::group-off} files"
@@ -25740,7 +25740,7 @@ func (msgs Messages) SyncStorageSummary(bytes string, papers int, files int) str
 //
 // Hugging Face private dataset storage usage hint.
 func SyncStorageHfQuota(used string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncStorageHfQuota(used) })
+	return Catalog.Say("syncStorageHfQuota", map[string]any{"used": used})
 }
 
 // SyncStorageHfQuota says "{used} / 100 GB free private quota"
@@ -25756,7 +25756,7 @@ func (msgs Messages) SyncStorageHfQuota(used string) string {
 //
 // Warning when library approaches 100k synced files guideline.
 func SyncStorageNearLimit() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStorageNearLimit() })
+	return Catalog.Say("syncStorageNearLimit", nil)
 }
 
 // SyncStorageNearLimit says "Approaching 100,000 files; consider archiving or splitting your library."
@@ -25772,7 +25772,7 @@ func (msgs Messages) SyncStorageNearLimit() string {
 //
 // Button to trigger manual sync.
 func SyncNowBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncNowBtn() })
+	return Catalog.Say("syncNowBtn", nil)
 }
 
 // SyncNowBtn says "Sync Now"
@@ -25788,7 +25788,7 @@ func (msgs Messages) SyncNowBtn() string {
 //
 // Button label while sync is running.
 func SyncSyncingBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncSyncingBtn() })
+	return Catalog.Say("syncSyncingBtn", nil)
 }
 
 // SyncSyncingBtn says "Syncing…"
@@ -25804,7 +25804,7 @@ func (msgs Messages) SyncSyncingBtn() string {
 //
 // Button to refresh sync status and tool probe.
 func SyncRefreshBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRefreshBtn() })
+	return Catalog.Say("syncRefreshBtn", nil)
 }
 
 // SyncRefreshBtn says "Refresh"
@@ -25820,7 +25820,7 @@ func (msgs Messages) SyncRefreshBtn() string {
 //
 // Notice when privacy mode blocks online sync.
 func SyncPrivacyOfflineNotice(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPrivacyOfflineNotice(mode) })
+	return Catalog.Say("syncPrivacyOfflineNotice", map[string]any{"mode": mode})
 }
 
 // SyncPrivacyOfflineNotice says "Network mode is \"{mode}\". Online remotes require an online mode and host approval (local file:// Git repos work offli…"
@@ -25836,7 +25836,7 @@ func (msgs Messages) SyncPrivacyOfflineNotice(mode string) string {
 //
 // Job error when the network mode blocks an http(s) sync remote.
 func JobSyncBlockedByMode(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).JobSyncBlockedByMode(mode) })
+	return Catalog.Say("jobSyncBlockedByMode", map[string]any{"mode": mode})
 }
 
 // JobSyncBlockedByMode says "Sync failed: network mode is \"{mode}\", which blocks http(s) remotes. Switch to identifiers_only or identifiers_and_ti…"
@@ -25852,7 +25852,7 @@ func (msgs Messages) JobSyncBlockedByMode(mode string) string {
 //
 // Job error when the WebDAV base folder is missing on the server.
 func JobSyncBaseFolderMissing(folder string) string {
-	return i18n.Say(func(l string) string { return In(l).JobSyncBaseFolderMissing(folder) })
+	return Catalog.Say("jobSyncBaseFolderMissing", map[string]any{"folder": folder})
 }
 
 // JobSyncBaseFolderMissing says "The sync folder \"{folder}\" does not exist on the WebDAV server. Create it there or change the remote URL."
@@ -25868,7 +25868,7 @@ func (msgs Messages) JobSyncBaseFolderMissing(folder string) string {
 //
 // Job error when the sync server's TLS certificate cannot be verified.
 func JobSyncCertUntrusted(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).JobSyncCertUntrusted(reason) })
+	return Catalog.Say("jobSyncCertUntrusted", map[string]any{"reason": reason})
 }
 
 // JobSyncCertUntrusted says "Sync failed: the server's TLS certificate cannot be verified ({reason}). Check the remote URL, or trust the server's …"
@@ -25884,7 +25884,7 @@ func (msgs Messages) JobSyncCertUntrusted(reason string) string {
 //
 // Empty state title when no remotes exist.
 func SyncRemotesEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotesEmpty() })
+	return Catalog.Say("syncRemotesEmpty", nil)
 }
 
 // SyncRemotesEmpty says "No sync remotes configured"
@@ -25900,7 +25900,7 @@ func (msgs Messages) SyncRemotesEmpty() string {
 //
 // Empty state description when no remotes exist.
 func SyncRemotesEmptyDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotesEmptyDesc() })
+	return Catalog.Say("syncRemotesEmptyDesc", nil)
 }
 
 // SyncRemotesEmptyDesc says "Add a Git, Hugging Face, or WebDAV remote below to sync your library across devices."
@@ -25916,7 +25916,7 @@ func (msgs Messages) SyncRemotesEmptyDesc() string {
 //
 // Label for remote backend selector.
 func SyncKindLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncKindLabel() })
+	return Catalog.Say("syncKindLabel", nil)
 }
 
 // SyncKindLabel says "Remote type"
@@ -25932,7 +25932,7 @@ func (msgs Messages) SyncKindLabel() string {
 //
 // Git remote type option.
 func SyncKindGit() string {
-	return i18n.Say(func(l string) string { return In(l).SyncKindGit() })
+	return Catalog.Say("syncKindGit", nil)
 }
 
 // SyncKindGit says "Git"
@@ -25948,7 +25948,7 @@ func (msgs Messages) SyncKindGit() string {
 //
 // Hugging Face dataset remote type option.
 func SyncKindHuggingFace() string {
-	return i18n.Say(func(l string) string { return In(l).SyncKindHuggingFace() })
+	return Catalog.Say("syncKindHuggingFace", nil)
 }
 
 // SyncKindHuggingFace says "Hugging Face"
@@ -25964,7 +25964,7 @@ func (msgs Messages) SyncKindHuggingFace() string {
 //
 // WebDAV remote type option.
 func SyncKindWebdav() string {
-	return i18n.Say(func(l string) string { return In(l).SyncKindWebdav() })
+	return Catalog.Say("syncKindWebdav", nil)
 }
 
 // SyncKindWebdav says "WebDAV"
@@ -25980,7 +25980,7 @@ func (msgs Messages) SyncKindWebdav() string {
 //
 // Label for remote HTTPS URL field.
 func SyncUrlLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncUrlLabel() })
+	return Catalog.Say("syncUrlLabel", nil)
 }
 
 // SyncUrlLabel says "Remote URL"
@@ -25996,7 +25996,7 @@ func (msgs Messages) SyncUrlLabel() string {
 //
 // Placeholder for Git remote URL.
 func SyncUrlPlaceholderGit() string {
-	return i18n.Say(func(l string) string { return In(l).SyncUrlPlaceholderGit() })
+	return Catalog.Say("syncUrlPlaceholderGit", nil)
 }
 
 // SyncUrlPlaceholderGit says "https://github.com/user/armari-library.git"
@@ -26012,7 +26012,7 @@ func (msgs Messages) SyncUrlPlaceholderGit() string {
 //
 // Placeholder for WebDAV remote URL.
 func SyncUrlPlaceholderWebdav() string {
-	return i18n.Say(func(l string) string { return In(l).SyncUrlPlaceholderWebdav() })
+	return Catalog.Say("syncUrlPlaceholderWebdav", nil)
 }
 
 // SyncUrlPlaceholderWebdav says "https://dav.example.com/armari"
@@ -26028,7 +26028,7 @@ func (msgs Messages) SyncUrlPlaceholderWebdav() string {
 //
 // Label for Hugging Face namespace.
 func SyncHfUserLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncHfUserLabel() })
+	return Catalog.Say("syncHfUserLabel", nil)
 }
 
 // SyncHfUserLabel says "Hugging Face user or org"
@@ -26044,7 +26044,7 @@ func (msgs Messages) SyncHfUserLabel() string {
 //
 // Placeholder for Hugging Face username.
 func SyncHfUserPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SyncHfUserPlaceholder() })
+	return Catalog.Say("syncHfUserPlaceholder", nil)
 }
 
 // SyncHfUserPlaceholder says "username"
@@ -26060,7 +26060,7 @@ func (msgs Messages) SyncHfUserPlaceholder() string {
 //
 // Label for Hugging Face dataset repo name.
 func SyncHfRepoLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncHfRepoLabel() })
+	return Catalog.Say("syncHfRepoLabel", nil)
 }
 
 // SyncHfRepoLabel says "Dataset repository"
@@ -26076,7 +26076,7 @@ func (msgs Messages) SyncHfRepoLabel() string {
 //
 // Placeholder for Hugging Face dataset repo.
 func SyncHfRepoPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SyncHfRepoPlaceholder() })
+	return Catalog.Say("syncHfRepoPlaceholder", nil)
 }
 
 // SyncHfRepoPlaceholder says "armari-library"
@@ -26092,7 +26092,7 @@ func (msgs Messages) SyncHfRepoPlaceholder() string {
 //
 // Label for Git branch name.
 func SyncBranchLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncBranchLabel() })
+	return Catalog.Say("syncBranchLabel", nil)
 }
 
 // SyncBranchLabel says "Branch"
@@ -26108,7 +26108,7 @@ func (msgs Messages) SyncBranchLabel() string {
 //
 // Label for optional HTTP/Git username.
 func SyncUsernameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncUsernameLabel() })
+	return Catalog.Say("syncUsernameLabel", nil)
 }
 
 // SyncUsernameLabel says "Username (optional)"
@@ -26124,7 +26124,7 @@ func (msgs Messages) SyncUsernameLabel() string {
 //
 // Label for optional Git committer name.
 func SyncCommitterNameLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncCommitterNameLabel() })
+	return Catalog.Say("syncCommitterNameLabel", nil)
 }
 
 // SyncCommitterNameLabel says "Committer name (optional)"
@@ -26140,7 +26140,7 @@ func (msgs Messages) SyncCommitterNameLabel() string {
 //
 // Label for optional Git committer email.
 func SyncCommitterEmailLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncCommitterEmailLabel() })
+	return Catalog.Say("syncCommitterEmailLabel", nil)
 }
 
 // SyncCommitterEmailLabel says "Committer email (optional)"
@@ -26156,7 +26156,7 @@ func (msgs Messages) SyncCommitterEmailLabel() string {
 //
 // Label for write-only access token field.
 func SyncTokenLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenLabel() })
+	return Catalog.Say("syncTokenLabel", nil)
 }
 
 // SyncTokenLabel says "Access token (secret store only)"
@@ -26172,7 +26172,7 @@ func (msgs Messages) SyncTokenLabel() string {
 //
 // Placeholder when entering a new sync token.
 func SyncTokenPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenPlaceholder() })
+	return Catalog.Say("syncTokenPlaceholder", nil)
 }
 
 // SyncTokenPlaceholder says "Enter access token"
@@ -26188,7 +26188,7 @@ func (msgs Messages) SyncTokenPlaceholder() string {
 //
 // Placeholder when replacing an existing sync token.
 func SyncTokenPlaceholderReplace() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenPlaceholderReplace() })
+	return Catalog.Say("syncTokenPlaceholderReplace", nil)
 }
 
 // SyncTokenPlaceholderReplace says "Enter new token to replace"
@@ -26204,7 +26204,7 @@ func (msgs Messages) SyncTokenPlaceholderReplace() string {
 //
 // Badge when remote token is configured in secret store.
 func SyncTokenStatusConfigured() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenStatusConfigured() })
+	return Catalog.Say("syncTokenStatusConfigured", nil)
 }
 
 // SyncTokenStatusConfigured says "Token saved"
@@ -26220,7 +26220,7 @@ func (msgs Messages) SyncTokenStatusConfigured() string {
 //
 // Badge when no remote token is stored.
 func SyncTokenStatusAbsent() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenStatusAbsent() })
+	return Catalog.Say("syncTokenStatusAbsent", nil)
 }
 
 // SyncTokenStatusAbsent says "No token"
@@ -26236,7 +26236,7 @@ func (msgs Messages) SyncTokenStatusAbsent() string {
 //
 // Badge when secret store is locked.
 func SyncTokenStatusLocked() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenStatusLocked() })
+	return Catalog.Say("syncTokenStatusLocked", nil)
 }
 
 // SyncTokenStatusLocked says "Secret store locked"
@@ -26252,7 +26252,7 @@ func (msgs Messages) SyncTokenStatusLocked() string {
 //
 // Badge when secret store is unavailable.
 func SyncTokenStatusUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenStatusUnavailable() })
+	return Catalog.Say("syncTokenStatusUnavailable", nil)
 }
 
 // SyncTokenStatusUnavailable says "Secret store unavailable"
@@ -26268,7 +26268,7 @@ func (msgs Messages) SyncTokenStatusUnavailable() string {
 //
 // Button to save a new remote access token.
 func SyncTokenSaveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenSaveBtn() })
+	return Catalog.Say("syncTokenSaveBtn", nil)
 }
 
 // SyncTokenSaveBtn says "Save token"
@@ -26284,7 +26284,7 @@ func (msgs Messages) SyncTokenSaveBtn() string {
 //
 // Button to remove stored remote access token.
 func SyncTokenClearBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenClearBtn() })
+	return Catalog.Say("syncTokenClearBtn", nil)
 }
 
 // SyncTokenClearBtn says "Clear token"
@@ -26300,7 +26300,7 @@ func (msgs Messages) SyncTokenClearBtn() string {
 //
 // Button to submit new sync remote.
 func SyncAddRemoteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAddRemoteBtn() })
+	return Catalog.Say("syncAddRemoteBtn", nil)
 }
 
 // SyncAddRemoteBtn says "Add Remote"
@@ -26316,7 +26316,7 @@ func (msgs Messages) SyncAddRemoteBtn() string {
 //
 // Button to remove a sync remote.
 func SyncRemoveRemoteBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoveRemoteBtn() })
+	return Catalog.Say("syncRemoveRemoteBtn", nil)
 }
 
 // SyncRemoveRemoteBtn says "Remove"
@@ -26332,7 +26332,7 @@ func (msgs Messages) SyncRemoveRemoteBtn() string {
 //
 // Confirmation dialog title for removing a sync remote.
 func SyncRemoveRemoteConfirmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoveRemoteConfirmTitle() })
+	return Catalog.Say("syncRemoveRemoteConfirmTitle", nil)
 }
 
 // SyncRemoveRemoteConfirmTitle says "Remove sync remote?"
@@ -26348,7 +26348,7 @@ func (msgs Messages) SyncRemoveRemoteConfirmTitle() string {
 //
 // Confirmation dialog body for removing a sync remote.
 func SyncRemoveRemoteConfirmDesc(target string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoveRemoteConfirmDesc(target) })
+	return Catalog.Say("syncRemoveRemoteConfirmDesc", map[string]any{"target": target})
 }
 
 // SyncRemoveRemoteConfirmDesc says "Removes {target} from this device and deletes its stored token. Remote files and your local library are kept."
@@ -26364,7 +26364,7 @@ func (msgs Messages) SyncRemoveRemoteConfirmDesc(target string) string {
 //
 // Toggle label to enable or disable a sync remote.
 func SyncEnabledToggle() string {
-	return i18n.Say(func(l string) string { return In(l).SyncEnabledToggle() })
+	return Catalog.Say("syncEnabledToggle", nil)
 }
 
 // SyncEnabledToggle says "Enabled"
@@ -26380,7 +26380,7 @@ func (msgs Messages) SyncEnabledToggle() string {
 //
 // Label for PDF download mode setting.
 func SyncPdfModeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncPdfModeLabel() })
+	return Catalog.Say("syncPdfModeLabel", nil)
 }
 
 // SyncPdfModeLabel says "PDF download mode"
@@ -26396,7 +26396,7 @@ func (msgs Messages) SyncPdfModeLabel() string {
 //
 // Option to download all PDFs automatically.
 func SyncPdfModeAll() string {
-	return i18n.Say(func(l string) string { return In(l).SyncPdfModeAll() })
+	return Catalog.Say("syncPdfModeAll", nil)
 }
 
 // SyncPdfModeAll says "Download all PDFs"
@@ -26412,7 +26412,7 @@ func (msgs Messages) SyncPdfModeAll() string {
 //
 // Option to sync metadata only and fetch PDFs on demand.
 func SyncPdfModeOnDemand() string {
-	return i18n.Say(func(l string) string { return In(l).SyncPdfModeOnDemand() })
+	return Catalog.Say("syncPdfModeOnDemand", nil)
 }
 
 // SyncPdfModeOnDemand says "Metadata only (download on demand)"
@@ -26428,7 +26428,7 @@ func (msgs Messages) SyncPdfModeOnDemand() string {
 //
 // Toggle label to include private papers in sync.
 func SyncIncludePrivateLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncIncludePrivateLabel() })
+	return Catalog.Say("syncIncludePrivateLabel", nil)
 }
 
 // SyncIncludePrivateLabel says "Include private items"
@@ -26444,7 +26444,7 @@ func (msgs Messages) SyncIncludePrivateLabel() string {
 //
 // Description for include private items toggle.
 func SyncIncludePrivateDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SyncIncludePrivateDesc() })
+	return Catalog.Say("syncIncludePrivateDesc", nil)
 }
 
 // SyncIncludePrivateDesc says "Off by default. When enabled, papers marked private are synced to this remote."
@@ -26460,7 +26460,7 @@ func (msgs Messages) SyncIncludePrivateDesc() string {
 //
 // Toggle label to convert linked attachments to managed on sync.
 func SyncConvertLinkedLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConvertLinkedLabel() })
+	return Catalog.Say("syncConvertLinkedLabel", nil)
 }
 
 // SyncConvertLinkedLabel says "Convert linked files to managed"
@@ -26476,7 +26476,7 @@ func (msgs Messages) SyncConvertLinkedLabel() string {
 //
 // Description for convert linked files toggle.
 func SyncConvertLinkedDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConvertLinkedDesc() })
+	return Catalog.Say("syncConvertLinkedDesc", nil)
 }
 
 // SyncConvertLinkedDesc says "Copy linked attachments into the managed library directory during sync."
@@ -26492,7 +26492,7 @@ func (msgs Messages) SyncConvertLinkedDesc() string {
 //
 // Label for automatic background sync interval.
 func SyncAutoIntervalLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoIntervalLabel() })
+	return Catalog.Say("syncAutoIntervalLabel", nil)
 }
 
 // SyncAutoIntervalLabel says "Auto-sync interval"
@@ -26508,7 +26508,7 @@ func (msgs Messages) SyncAutoIntervalLabel() string {
 //
 // Option to disable automatic sync.
 func SyncAutoIntervalManual() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoIntervalManual() })
+	return Catalog.Say("syncAutoIntervalManual", nil)
 }
 
 // SyncAutoIntervalManual says "Off (manual only)"
@@ -26524,7 +26524,7 @@ func (msgs Messages) SyncAutoIntervalManual() string {
 //
 // 15-minute auto-sync interval option.
 func SyncAutoInterval15m() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoInterval15m() })
+	return Catalog.Say("syncAutoInterval15m", nil)
 }
 
 // SyncAutoInterval15m says "Every 15 minutes"
@@ -26540,7 +26540,7 @@ func (msgs Messages) SyncAutoInterval15m() string {
 //
 // 30-minute auto-sync interval option.
 func SyncAutoInterval30m() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoInterval30m() })
+	return Catalog.Say("syncAutoInterval30m", nil)
 }
 
 // SyncAutoInterval30m says "Every 30 minutes"
@@ -26556,7 +26556,7 @@ func (msgs Messages) SyncAutoInterval30m() string {
 //
 // 60-minute auto-sync interval option.
 func SyncAutoInterval60m() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoInterval60m() })
+	return Catalog.Say("syncAutoInterval60m", nil)
 }
 
 // SyncAutoInterval60m says "Every hour"
@@ -26572,7 +26572,7 @@ func (msgs Messages) SyncAutoInterval60m() string {
 //
 // 6-hour auto-sync interval option.
 func SyncAutoInterval6h() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAutoInterval6h() })
+	return Catalog.Say("syncAutoInterval6h", nil)
 }
 
 // SyncAutoInterval6h says "Every 6 hours"
@@ -26588,7 +26588,7 @@ func (msgs Messages) SyncAutoInterval6h() string {
 //
 // Button to check repository public/private visibility.
 func SyncCheckVisibilityBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncCheckVisibilityBtn() })
+	return Catalog.Say("syncCheckVisibilityBtn", nil)
 }
 
 // SyncCheckVisibilityBtn says "Check Visibility"
@@ -26604,7 +26604,7 @@ func (msgs Messages) SyncCheckVisibilityBtn() string {
 //
 // Button label while checking repository visibility.
 func SyncCheckingVisibilityBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncCheckingVisibilityBtn() })
+	return Catalog.Say("syncCheckingVisibilityBtn", nil)
 }
 
 // SyncCheckingVisibilityBtn says "Checking…"
@@ -26620,7 +26620,7 @@ func (msgs Messages) SyncCheckingVisibilityBtn() string {
 //
 // Badge for private repository visibility.
 func SyncVisibilityPrivate() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityPrivate() })
+	return Catalog.Say("syncVisibilityPrivate", nil)
 }
 
 // SyncVisibilityPrivate says "Private"
@@ -26636,7 +26636,7 @@ func (msgs Messages) SyncVisibilityPrivate() string {
 //
 // Badge for public repository visibility.
 func SyncVisibilityPublic() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityPublic() })
+	return Catalog.Say("syncVisibilityPublic", nil)
 }
 
 // SyncVisibilityPublic says "Public"
@@ -26652,7 +26652,7 @@ func (msgs Messages) SyncVisibilityPublic() string {
 //
 // Badge when repository visibility cannot be checked.
 func SyncVisibilityUnknown() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityUnknown() })
+	return Catalog.Say("syncVisibilityUnknown", nil)
 }
 
 // SyncVisibilityUnknown says "Visibility unknown"
@@ -26668,7 +26668,7 @@ func (msgs Messages) SyncVisibilityUnknown() string {
 //
 // Warning for public Git/HF repository.
 func SyncVisibilityPublicWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityPublicWarn() })
+	return Catalog.Say("syncVisibilityPublicWarn", nil)
 }
 
 // SyncVisibilityPublicWarn says "This repository is public. Pushing PDFs is blocked to protect copyrighted files. Switch it to private, or enable meta…"
@@ -26684,7 +26684,7 @@ func (msgs Messages) SyncVisibilityPublicWarn() string {
 //
 // Toggle allowing metadata-only sync to a public repository.
 func SyncAllowPublicMetaOnly() string {
-	return i18n.Say(func(l string) string { return In(l).SyncAllowPublicMetaOnly() })
+	return Catalog.Say("syncAllowPublicMetaOnly", nil)
 }
 
 // SyncAllowPublicMetaOnly says "Allow metadata-only sync to public repo"
@@ -26700,7 +26700,7 @@ func (msgs Messages) SyncAllowPublicMetaOnly() string {
 //
 // Warning when repository visibility is unknown.
 func SyncVisibilityUnknownWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityUnknownWarn() })
+	return Catalog.Say("syncVisibilityUnknownWarn", nil)
 }
 
 // SyncVisibilityUnknownWarn says "Repository visibility could not be verified automatically. Confirm this repository is not public before syncing."
@@ -26716,7 +26716,7 @@ func (msgs Messages) SyncVisibilityUnknownWarn() string {
 //
 // Toggle confirming an unknown/self-hosted repository is private.
 func SyncConfirmNotPublic() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConfirmNotPublic() })
+	return Catalog.Say("syncConfirmNotPublic", nil)
 }
 
 // SyncConfirmNotPublic says "Confirm this repository is not public"
@@ -26732,7 +26732,7 @@ func (msgs Messages) SyncConfirmNotPublic() string {
 //
 // Warning explaining WebDAV has no history.
 func SyncWebdavNoHistoryWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncWebdavNoHistoryWarn() })
+	return Catalog.Say("syncWebdavNoHistoryWarn", nil)
 }
 
 // SyncWebdavNoHistoryWarn says "WebDAV has no version history and cannot roll back mistakes remotely. Enable regular local backups as well."
@@ -26748,7 +26748,7 @@ func (msgs Messages) SyncWebdavNoHistoryWarn() string {
 //
 // Warning when remote host lacks device outbound approval.
 func SyncApprovalRequiredWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncApprovalRequiredWarn() })
+	return Catalog.Say("syncApprovalRequiredWarn", nil)
 }
 
 // SyncApprovalRequiredWarn says "Outbound sync to this host requires device approval before connecting."
@@ -26764,7 +26764,7 @@ func (msgs Messages) SyncApprovalRequiredWarn() string {
 //
 // Button to grant device outbound approval for sync remote host.
 func SyncApproveOriginBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncApproveOriginBtn() })
+	return Catalog.Say("syncApproveOriginBtn", nil)
 }
 
 // SyncApproveOriginBtn says "Approve Host"
@@ -26780,7 +26780,7 @@ func (msgs Messages) SyncApproveOriginBtn() string {
 //
 // Badge when remote host has outbound sync approval.
 func SyncApprovalApprovedBadge() string {
-	return i18n.Say(func(l string) string { return In(l).SyncApprovalApprovedBadge() })
+	return Catalog.Say("syncApprovalApprovedBadge", nil)
 }
 
 // SyncApprovalApprovedBadge says "Host approved"
@@ -26796,7 +26796,7 @@ func (msgs Messages) SyncApprovalApprovedBadge() string {
 //
 // Empty state message when there are no sync conflicts.
 func SyncConflictsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictsEmpty() })
+	return Catalog.Say("syncConflictsEmpty", nil)
 }
 
 // SyncConflictsEmpty says "No unresolved sync conflicts."
@@ -26812,7 +26812,7 @@ func (msgs Messages) SyncConflictsEmpty() string {
 //
 // Label showing conflicted field name.
 func SyncConflictFieldLabel(field string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictFieldLabel(field) })
+	return Catalog.Say("syncConflictFieldLabel", map[string]any{"field": field})
 }
 
 // SyncConflictFieldLabel says "Field: {field}"
@@ -26828,7 +26828,7 @@ func (msgs Messages) SyncConflictFieldLabel(field string) string {
 //
 // Label showing which device produced the discarded value.
 func SyncConflictFromDevice(device string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictFromDevice(device) })
+	return Catalog.Say("syncConflictFromDevice", map[string]any{"device": device})
 }
 
 // SyncConflictFromDevice says "From {device}"
@@ -26844,7 +26844,7 @@ func (msgs Messages) SyncConflictFromDevice(device string) string {
 //
 // Label for the currently winning value in a conflict.
 func SyncConflictKeptLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictKeptLabel() })
+	return Catalog.Say("syncConflictKeptLabel", nil)
 }
 
 // SyncConflictKeptLabel says "Kept (current)"
@@ -26860,7 +26860,7 @@ func (msgs Messages) SyncConflictKeptLabel() string {
 //
 // Label for the discarded value in a conflict.
 func SyncConflictDiscardedLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictDiscardedLabel() })
+	return Catalog.Say("syncConflictDiscardedLabel", nil)
 }
 
 // SyncConflictDiscardedLabel says "Discarded"
@@ -26876,7 +26876,7 @@ func (msgs Messages) SyncConflictDiscardedLabel() string {
 //
 // Button to resolve conflict by keeping current value.
 func SyncConflictKeepBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictKeepBtn() })
+	return Catalog.Say("syncConflictKeepBtn", nil)
 }
 
 // SyncConflictKeepBtn says "Keep Current"
@@ -26892,7 +26892,7 @@ func (msgs Messages) SyncConflictKeepBtn() string {
 //
 // Button to resolve conflict by restoring discarded value.
 func SyncConflictRestoreBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictRestoreBtn() })
+	return Catalog.Say("syncConflictRestoreBtn", nil)
 }
 
 // SyncConflictRestoreBtn says "Restore Discarded"
@@ -26908,7 +26908,7 @@ func (msgs Messages) SyncConflictRestoreBtn() string {
 //
 // Toast after resolving a sync conflict.
 func SyncConflictResolvedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictResolvedToast() })
+	return Catalog.Say("syncConflictResolvedToast", nil)
 }
 
 // SyncConflictResolvedToast says "Sync conflict resolved"
@@ -26924,7 +26924,7 @@ func (msgs Messages) SyncConflictResolvedToast() string {
 //
 // Accessible label for cloud icon button on remote attachments.
 func SyncRemotePdfDownloadAria() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotePdfDownloadAria() })
+	return Catalog.Say("syncRemotePdfDownloadAria", nil)
 }
 
 // SyncRemotePdfDownloadAria says "Download remote PDF"
@@ -26940,7 +26940,7 @@ func (msgs Messages) SyncRemotePdfDownloadAria() string {
 //
 // Accessible label while downloading a remote attachment.
 func SyncRemotePdfDownloadingAria() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotePdfDownloadingAria() })
+	return Catalog.Say("syncRemotePdfDownloadingAria", nil)
 }
 
 // SyncRemotePdfDownloadingAria says "Downloading remote PDF…"
@@ -26956,7 +26956,7 @@ func (msgs Messages) SyncRemotePdfDownloadingAria() string {
 //
 // Toast after successfully downloading a remote attachment.
 func SyncRemotePdfDownloadedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemotePdfDownloadedToast() })
+	return Catalog.Say("syncRemotePdfDownloadedToast", nil)
 }
 
 // SyncRemotePdfDownloadedToast says "Downloaded remote PDF"
@@ -26972,7 +26972,7 @@ func (msgs Messages) SyncRemotePdfDownloadedToast() string {
 //
 // Toast when a sync job is queued.
 func SyncStartedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncStartedToast() })
+	return Catalog.Say("syncStartedToast", nil)
 }
 
 // SyncStartedToast says "Sync started"
@@ -26988,7 +26988,7 @@ func (msgs Messages) SyncStartedToast() string {
 //
 // Toast when a sync job completes.
 func SyncCompletedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncCompletedToast() })
+	return Catalog.Say("syncCompletedToast", nil)
 }
 
 // SyncCompletedToast says "Sync completed"
@@ -27004,7 +27004,7 @@ func (msgs Messages) SyncCompletedToast() string {
 //
 // Toast after adding a sync remote.
 func SyncRemoteAddedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoteAddedToast() })
+	return Catalog.Say("syncRemoteAddedToast", nil)
 }
 
 // SyncRemoteAddedToast says "Sync remote added"
@@ -27020,7 +27020,7 @@ func (msgs Messages) SyncRemoteAddedToast() string {
 //
 // Toast after updating a sync remote.
 func SyncRemoteUpdatedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoteUpdatedToast() })
+	return Catalog.Say("syncRemoteUpdatedToast", nil)
 }
 
 // SyncRemoteUpdatedToast says "Sync remote updated"
@@ -27036,7 +27036,7 @@ func (msgs Messages) SyncRemoteUpdatedToast() string {
 //
 // Toast after removing a sync remote.
 func SyncRemoteRemovedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncRemoteRemovedToast() })
+	return Catalog.Say("syncRemoteRemovedToast", nil)
 }
 
 // SyncRemoteRemovedToast says "Sync remote removed"
@@ -27052,7 +27052,7 @@ func (msgs Messages) SyncRemoteRemovedToast() string {
 //
 // Toast after saving a remote token.
 func SyncTokenUpdatedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenUpdatedToast() })
+	return Catalog.Say("syncTokenUpdatedToast", nil)
 }
 
 // SyncTokenUpdatedToast says "Sync token updated"
@@ -27068,7 +27068,7 @@ func (msgs Messages) SyncTokenUpdatedToast() string {
 //
 // Toast after clearing a remote token.
 func SyncTokenClearedToast() string {
-	return i18n.Say(func(l string) string { return In(l).SyncTokenClearedToast() })
+	return Catalog.Say("syncTokenClearedToast", nil)
 }
 
 // SyncTokenClearedToast says "Sync token cleared"
@@ -27085,7 +27085,7 @@ func (msgs Messages) SyncTokenClearedToast() string {
 // Badge when Git or Hugging Face repository visibility has not been checked
 // yet.
 func SyncVisibilityUnchecked() string {
-	return i18n.Say(func(l string) string { return In(l).SyncVisibilityUnchecked() })
+	return Catalog.Say("syncVisibilityUnchecked", nil)
 }
 
 // SyncVisibilityUnchecked says "Not checked"
@@ -27102,7 +27102,7 @@ func (msgs Messages) SyncVisibilityUnchecked() string {
 //
 // Button to load the next page of unresolved sync conflicts.
 func SyncConflictsLoadMoreBtn(shown int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).SyncConflictsLoadMoreBtn(shown, total) })
+	return Catalog.Say("syncConflictsLoadMoreBtn", map[string]any{"shown": shown, "total": total})
 }
 
 // SyncConflictsLoadMoreBtn says "Load more ({shown, number, ::group-off} / {total, number, ::group-off})"
@@ -27118,7 +27118,7 @@ func (msgs Messages) SyncConflictsLoadMoreBtn(shown int, total int) string {
 //
 // Local MCP policy section copy: Title.
 func SettingsMcpPolicyTitle(libId string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyTitle(libId) })
+	return Catalog.Say("settingsMcpPolicyTitle", map[string]any{"libId": libId})
 }
 
 // SettingsMcpPolicyTitle says "Local MCP access · {libId}"
@@ -27134,7 +27134,7 @@ func (msgs Messages) SettingsMcpPolicyTitle(libId string) string {
 //
 // Local MCP policy section copy: Subtitle.
 func SettingsMcpPolicySubtitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicySubtitle() })
+	return Catalog.Say("settingsMcpPolicySubtitle", nil)
 }
 
 // SettingsMcpPolicySubtitle says "Applies only to local MCP clients (stdio and local HTTP) of this library on this device. Remote access is separate an…"
@@ -27150,7 +27150,7 @@ func (msgs Messages) SettingsMcpPolicySubtitle() string {
 //
 // Local MCP policy section copy: WriteTitle.
 func SettingsMcpPolicyWriteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyWriteTitle() })
+	return Catalog.Say("settingsMcpPolicyWriteTitle", nil)
 }
 
 // SettingsMcpPolicyWriteTitle says "Allow write tools"
@@ -27166,7 +27166,7 @@ func (msgs Messages) SettingsMcpPolicyWriteTitle() string {
 //
 // Local MCP policy section copy: WriteDesc.
 func SettingsMcpPolicyWriteDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyWriteDesc() })
+	return Catalog.Say("settingsMcpPolicyWriteDesc", nil)
 }
 
 // SettingsMcpPolicyWriteDesc says "Lets local MCP clients import, edit, tag and run network-backed tools in this library. Off by default."
@@ -27182,7 +27182,7 @@ func (msgs Messages) SettingsMcpPolicyWriteDesc() string {
 //
 // Local MCP policy section copy: PrivateTitle.
 func SettingsMcpPolicyPrivateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyPrivateTitle() })
+	return Catalog.Say("settingsMcpPolicyPrivateTitle", nil)
 }
 
 // SettingsMcpPolicyPrivateTitle says "Show private items to local MCP"
@@ -27198,7 +27198,7 @@ func (msgs Messages) SettingsMcpPolicyPrivateTitle() string {
 //
 // Local MCP policy section copy: PrivateDesc.
 func SettingsMcpPolicyPrivateDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyPrivateDesc() })
+	return Catalog.Say("settingsMcpPolicyPrivateDesc", nil)
 }
 
 // SettingsMcpPolicyPrivateDesc says "Off by default: private items are hidden from search, lists, counts and relations."
@@ -27214,7 +27214,7 @@ func (msgs Messages) SettingsMcpPolicyPrivateDesc() string {
 //
 // Local MCP policy section copy: PrivateWarn.
 func SettingsMcpPolicyPrivateWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyPrivateWarn() })
+	return Catalog.Say("settingsMcpPolicyPrivateWarn", nil)
 }
 
 // SettingsMcpPolicyPrivateWarn says "Warning: every local MCP client of this library can now read private items, and the client may forward what it reads …"
@@ -27230,7 +27230,7 @@ func (msgs Messages) SettingsMcpPolicyPrivateWarn() string {
 //
 // Local MCP policy section copy: DirsTitle.
 func SettingsMcpPolicyDirsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirsTitle() })
+	return Catalog.Say("settingsMcpPolicyDirsTitle", nil)
 }
 
 // SettingsMcpPolicyDirsTitle says "Allowed import directories"
@@ -27246,7 +27246,7 @@ func (msgs Messages) SettingsMcpPolicyDirsTitle() string {
 //
 // Local MCP policy section copy: DirsDesc.
 func SettingsMcpPolicyDirsDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirsDesc() })
+	return Catalog.Say("settingsMcpPolicyDirsDesc", nil)
 }
 
 // SettingsMcpPolicyDirsDesc says "Local MCP clients can import files only from these folders (checked after resolving symlinks)."
@@ -27262,7 +27262,7 @@ func (msgs Messages) SettingsMcpPolicyDirsDesc() string {
 //
 // Local MCP policy section copy: DirsEmpty.
 func SettingsMcpPolicyDirsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirsEmpty() })
+	return Catalog.Say("settingsMcpPolicyDirsEmpty", nil)
 }
 
 // SettingsMcpPolicyDirsEmpty says "No directories: local MCP file imports are blocked."
@@ -27278,7 +27278,7 @@ func (msgs Messages) SettingsMcpPolicyDirsEmpty() string {
 //
 // Local MCP policy section copy: AddFolder.
 func SettingsMcpPolicyAddFolder() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyAddFolder() })
+	return Catalog.Say("settingsMcpPolicyAddFolder", nil)
 }
 
 // SettingsMcpPolicyAddFolder says "Add folder…"
@@ -27294,7 +27294,7 @@ func (msgs Messages) SettingsMcpPolicyAddFolder() string {
 //
 // Local MCP policy section copy: DirPlaceholder.
 func SettingsMcpPolicyDirPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirPlaceholder() })
+	return Catalog.Say("settingsMcpPolicyDirPlaceholder", nil)
 }
 
 // SettingsMcpPolicyDirPlaceholder says "/absolute/path/to/folder"
@@ -27310,7 +27310,7 @@ func (msgs Messages) SettingsMcpPolicyDirPlaceholder() string {
 //
 // Local MCP policy section copy: DirAdd.
 func SettingsMcpPolicyDirAdd() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirAdd() })
+	return Catalog.Say("settingsMcpPolicyDirAdd", nil)
 }
 
 // SettingsMcpPolicyDirAdd says "Add"
@@ -27326,7 +27326,7 @@ func (msgs Messages) SettingsMcpPolicyDirAdd() string {
 //
 // Local MCP policy section copy: DirRemove.
 func SettingsMcpPolicyDirRemove(dir string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyDirRemove(dir) })
+	return Catalog.Say("settingsMcpPolicyDirRemove", map[string]any{"dir": dir})
 }
 
 // SettingsMcpPolicyDirRemove says "Remove {dir}"
@@ -27342,7 +27342,7 @@ func (msgs Messages) SettingsMcpPolicyDirRemove(dir string) string {
 //
 // Local MCP policy section copy: Invalid.
 func SettingsMcpPolicyInvalid() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyInvalid() })
+	return Catalog.Say("settingsMcpPolicyInvalid", nil)
 }
 
 // SettingsMcpPolicyInvalid says "The stored policy for this library cannot be read. Local MCP access is restricted (no writes, no imports, private ite…"
@@ -27358,7 +27358,7 @@ func (msgs Messages) SettingsMcpPolicyInvalid() string {
 //
 // Local MCP policy section copy: LoadFailed.
 func SettingsMcpPolicyLoadFailed(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyLoadFailed(reason) })
+	return Catalog.Say("settingsMcpPolicyLoadFailed", map[string]any{"reason": reason})
 }
 
 // SettingsMcpPolicyLoadFailed says "Could not load the local MCP policy: {reason}"
@@ -27374,7 +27374,7 @@ func (msgs Messages) SettingsMcpPolicyLoadFailed(reason string) string {
 //
 // Local MCP policy section copy: ToolsNote.
 func SettingsMcpPolicyToolsNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyToolsNote() })
+	return Catalog.Say("settingsMcpPolicyToolsNote", nil)
 }
 
 // SettingsMcpPolicyToolsNote says "Tool switches below are device-wide. Write and network tools reach local MCP clients only when both the library write…"
@@ -27390,7 +27390,7 @@ func (msgs Messages) SettingsMcpPolicyToolsNote() string {
 //
 // Local MCP policy section copy: FolderPickerTitle.
 func SettingsMcpPolicyFolderPickerTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMcpPolicyFolderPickerTitle() })
+	return Catalog.Say("settingsMcpPolicyFolderPickerTitle", nil)
 }
 
 // SettingsMcpPolicyFolderPickerTitle says "Choose a folder local MCP may import from"
@@ -27406,7 +27406,7 @@ func (msgs Messages) SettingsMcpPolicyFolderPickerTitle() string {
 //
 // Title of the confirmation dialog before deleting a reader annotation.
 func AnnotationDeleteConfirmTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationDeleteConfirmTitle() })
+	return Catalog.Say("annotationDeleteConfirmTitle", nil)
 }
 
 // AnnotationDeleteConfirmTitle says "Delete Annotation"
@@ -27422,7 +27422,7 @@ func (msgs Messages) AnnotationDeleteConfirmTitle() string {
 //
 // Body of the confirmation dialog before deleting a reader annotation.
 func AnnotationDeleteConfirmBody() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationDeleteConfirmBody() })
+	return Catalog.Say("annotationDeleteConfirmBody", nil)
 }
 
 // AnnotationDeleteConfirmBody says "Delete this annotation? This cannot be undone."
@@ -27438,7 +27438,7 @@ func (msgs Messages) AnnotationDeleteConfirmBody() string {
 //
 // Note in the Expand Online dialog: private papers are never sent.
 func GraphExpandPrivateNote() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandPrivateNote() })
+	return Catalog.Say("graphExpandPrivateNote", nil)
 }
 
 // GraphExpandPrivateNote says "Private papers are never sent to external services; only non-private papers' identifiers leave this device."
@@ -27455,7 +27455,7 @@ func (msgs Messages) GraphExpandPrivateNote() string {
 // Shown when the graph seed paper is private: why Expand Online is
 // disabled.
 func GraphExpandPrivateSeedWarn() string {
-	return i18n.Say(func(l string) string { return In(l).GraphExpandPrivateSeedWarn() })
+	return Catalog.Say("graphExpandPrivateSeedWarn", nil)
 }
 
 // GraphExpandPrivateSeedWarn says "This paper is private, so it cannot be expanded online. Make it non-private to use Expand Online."
@@ -27473,7 +27473,7 @@ func (msgs Messages) GraphExpandPrivateSeedWarn() string {
 // Primary action of the Card tab when no LLM provider is configured; opens
 // Settings > Parsers & Services.
 func CardConfigureLlm() string {
-	return i18n.Say(func(l string) string { return In(l).CardConfigureLlm() })
+	return Catalog.Say("cardConfigureLlm", nil)
 }
 
 // CardConfigureLlm says "Configure LLM provider"
@@ -27491,7 +27491,7 @@ func (msgs Messages) CardConfigureLlm() string {
 // Paper count in the list header of a folder that has subfolders: counts
 // include papers in the subfolders.
 func ToolbarResultCountSubfolders(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ToolbarResultCountSubfolders(n) })
+	return Catalog.Say("toolbarResultCountSubfolders", map[string]any{"n": n})
 }
 
 // ToolbarResultCountSubfolders says "{n, plural, one {# paper incl. subfolders} other {# papers incl. subfolders}}"
@@ -27509,7 +27509,7 @@ func (msgs Messages) ToolbarResultCountSubfolders(n int) string {
 // Tooltip and accessible label of the sidebar folder badge: it counts only
 // papers filed directly in the folder, not its subfolders.
 func FolderDirectCountLabel(n int) string {
-	return i18n.Say(func(l string) string { return In(l).FolderDirectCountLabel(n) })
+	return Catalog.Say("folderDirectCountLabel", map[string]any{"n": n})
 }
 
 // FolderDirectCountLabel says "{n, plural, one {# paper directly in this folder} other {# papers directly in this folder}}"
@@ -27526,7 +27526,7 @@ func (msgs Messages) FolderDirectCountLabel(n int) string {
 //
 // Settings row title for the reader paper color.
 func SettingsReaderPaperTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReaderPaperTitle() })
+	return Catalog.Say("settingsReaderPaperTitle", nil)
 }
 
 // SettingsReaderPaperTitle says "Reader paper"
@@ -27542,7 +27542,7 @@ func (msgs Messages) SettingsReaderPaperTitle() string {
 //
 // Description of the reader paper color setting.
 func SettingsReaderPaperDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsReaderPaperDesc() })
+	return Catalog.Say("settingsReaderPaperDesc", nil)
 }
 
 // SettingsReaderPaperDesc says "Page color inside the reader. The paper stays white in dark mode so figures keep their colors; warm dark is easier on…"
@@ -27559,7 +27559,7 @@ func (msgs Messages) SettingsReaderPaperDesc() string {
 // Note shown above the per-feature network switches while the privacy mode
 // is offline or no-upstream (internet-only switches are paused).
 func SettingsOutboundFlowsSuspended() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOutboundFlowsSuspended() })
+	return Catalog.Say("settingsOutboundFlowsSuspended", nil)
 }
 
 // SettingsOutboundFlowsSuspended says "Offline and no-upstream modes make no internet requests, so the metadata, PDF download and update switches are paused…"
@@ -27577,7 +27577,7 @@ func (msgs Messages) SettingsOutboundFlowsSuspended() string {
 // Accessible name of the copy button next to the DOI / arXiv id in the
 // detail pane.
 func DetailCopyIdAria() string {
-	return i18n.Say(func(l string) string { return In(l).DetailCopyIdAria() })
+	return Catalog.Say("detailCopyIdAria", nil)
 }
 
 // DetailCopyIdAria says "Copy identifier"
@@ -27595,7 +27595,7 @@ func (msgs Messages) DetailCopyIdAria() string {
 // Tooltip of the disabled Batch Extract button when no LLM provider is
 // configured.
 func CardBatchNeedsLlmHint() string {
-	return i18n.Say(func(l string) string { return In(l).CardBatchNeedsLlmHint() })
+	return Catalog.Say("cardBatchNeedsLlmHint", nil)
 }
 
 // CardBatchNeedsLlmHint says "Configure an LLM provider in Settings to enable batch extraction."
@@ -27612,7 +27612,7 @@ func (msgs Messages) CardBatchNeedsLlmHint() string {
 //
 // Section title for the MinerU document parser settings.
 func SettingsMineruTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTitle() })
+	return Catalog.Say("settingsMineruTitle", nil)
 }
 
 // SettingsMineruTitle says "MinerU"
@@ -27628,7 +27628,7 @@ func (msgs Messages) SettingsMineruTitle() string {
 //
 // Subtitle of the MinerU settings section.
 func SettingsMineruSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruSub() })
+	return Catalog.Say("settingsMineruSub", nil)
 }
 
 // SettingsMineruSub says "Layout parsing with sections, tables, formulas and positions. Run it yourself or use the MinerU cloud."
@@ -27644,7 +27644,7 @@ func (msgs Messages) SettingsMineruSub() string {
 //
 // Toggle label that enables the MinerU parser.
 func SettingsMineruEnabledLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruEnabledLabel() })
+	return Catalog.Say("settingsMineruEnabledLabel", nil)
 }
 
 // SettingsMineruEnabledLabel says "Use MinerU"
@@ -27660,7 +27660,7 @@ func (msgs Messages) SettingsMineruEnabledLabel() string {
 //
 // Label of the MinerU local/cloud switch.
 func SettingsMineruModeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModeLabel() })
+	return Catalog.Say("settingsMineruModeLabel", nil)
 }
 
 // SettingsMineruModeLabel says "Where MinerU runs"
@@ -27676,7 +27676,7 @@ func (msgs Messages) SettingsMineruModeLabel() string {
 //
 // Option: MinerU runs on the user's own machine or server.
 func SettingsMineruModeLocal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModeLocal() })
+	return Catalog.Say("settingsMineruModeLocal", nil)
 }
 
 // SettingsMineruModeLocal says "A service I run"
@@ -27692,7 +27692,7 @@ func (msgs Messages) SettingsMineruModeLocal() string {
 //
 // Option: MinerU runs in the MinerU cloud.
 func SettingsMineruModeCloud() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModeCloud() })
+	return Catalog.Say("settingsMineruModeCloud", nil)
 }
 
 // SettingsMineruModeCloud says "MinerU cloud (mineru.net)"
@@ -27708,7 +27708,7 @@ func (msgs Messages) SettingsMineruModeCloud() string {
 //
 // Label of the local MinerU service address.
 func SettingsMineruLocalUrlLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruLocalUrlLabel() })
+	return Catalog.Say("settingsMineruLocalUrlLabel", nil)
 }
 
 // SettingsMineruLocalUrlLabel says "Service address"
@@ -27724,7 +27724,7 @@ func (msgs Messages) SettingsMineruLocalUrlLabel() string {
 //
 // Hint under the local MinerU address.
 func SettingsMineruLocalNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruLocalNote() })
+	return Catalog.Say("settingsMineruLocalNote", nil)
 }
 
 // SettingsMineruLocalNote says "Change the address in config.toml (services.mineru.url). A service on this machine needs no approval."
@@ -27740,7 +27740,7 @@ func (msgs Messages) SettingsMineruLocalNote() string {
 //
 // Label of the MinerU cloud model select.
 func SettingsMineruModelLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModelLabel() })
+	return Catalog.Say("settingsMineruModelLabel", nil)
 }
 
 // SettingsMineruModelLabel says "Cloud model"
@@ -27756,7 +27756,7 @@ func (msgs Messages) SettingsMineruModelLabel() string {
 //
 // Option: MinerU cloud vision-language model.
 func SettingsMineruModelVlm() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModelVlm() })
+	return Catalog.Say("settingsMineruModelVlm", nil)
 }
 
 // SettingsMineruModelVlm says "VLM (recommended)"
@@ -27772,7 +27772,7 @@ func (msgs Messages) SettingsMineruModelVlm() string {
 //
 // Option: MinerU cloud classic pipeline model.
 func SettingsMineruModelPipeline() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModelPipeline() })
+	return Catalog.Say("settingsMineruModelPipeline", nil)
 }
 
 // SettingsMineruModelPipeline says "Pipeline (faster, lighter)"
@@ -27788,7 +27788,7 @@ func (msgs Messages) SettingsMineruModelPipeline() string {
 //
 // Label of the MinerU cloud token field.
 func SettingsMineruTokenLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenLabel() })
+	return Catalog.Say("settingsMineruTokenLabel", nil)
 }
 
 // SettingsMineruTokenLabel says "API token"
@@ -27804,7 +27804,7 @@ func (msgs Messages) SettingsMineruTokenLabel() string {
 //
 // Placeholder of the MinerU cloud token field.
 func SettingsMineruTokenPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenPlaceholder() })
+	return Catalog.Say("settingsMineruTokenPlaceholder", nil)
 }
 
 // SettingsMineruTokenPlaceholder says "Paste your MinerU token"
@@ -27820,7 +27820,7 @@ func (msgs Messages) SettingsMineruTokenPlaceholder() string {
 //
 // Badge shown when a MinerU token is stored. The value is never shown.
 func SettingsMineruTokenSet() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenSet() })
+	return Catalog.Say("settingsMineruTokenSet", nil)
 }
 
 // SettingsMineruTokenSet says "Token set"
@@ -27836,7 +27836,7 @@ func (msgs Messages) SettingsMineruTokenSet() string {
 //
 // Button that stores the MinerU token.
 func SettingsMineruTokenSave() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenSave() })
+	return Catalog.Say("settingsMineruTokenSave", nil)
 }
 
 // SettingsMineruTokenSave says "Save token"
@@ -27852,7 +27852,7 @@ func (msgs Messages) SettingsMineruTokenSave() string {
 //
 // Button that deletes the stored MinerU token.
 func SettingsMineruTokenClear() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenClear() })
+	return Catalog.Say("settingsMineruTokenClear", nil)
 }
 
 // SettingsMineruTokenClear says "Remove token"
@@ -27868,7 +27868,7 @@ func (msgs Messages) SettingsMineruTokenClear() string {
 //
 // Link to the MinerU console page where a token is created.
 func SettingsMineruTokenHelp() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruTokenHelp() })
+	return Catalog.Say("settingsMineruTokenHelp", nil)
 }
 
 // SettingsMineruTokenHelp says "Create a token on mineru.net"
@@ -27884,7 +27884,7 @@ func (msgs Messages) SettingsMineruTokenHelp() string {
 //
 // Privacy warning for the MinerU cloud mode.
 func SettingsMineruCloudWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruCloudWarn() })
+	return Catalog.Say("settingsMineruCloudWarn", nil)
 }
 
 // SettingsMineruCloudWarn says "Every PDF is uploaded in full to mineru.net, a third-party cloud service. MinerU handles it under its own policy, out…"
@@ -27900,7 +27900,7 @@ func (msgs Messages) SettingsMineruCloudWarn() string {
 //
 // Quota note for the MinerU cloud mode.
 func SettingsMineruQuotaNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruQuotaNote() })
+	return Catalog.Say("settingsMineruQuotaNote", nil)
 }
 
 // SettingsMineruQuotaNote says "The cloud takes files up to 200 MB and 200 pages. About 1,000 pages a day are parsed at normal speed; after that, par…"
@@ -27916,7 +27916,7 @@ func (msgs Messages) SettingsMineruQuotaNote() string {
 //
 // Notice that the MinerU cloud origin has no approval.
 func SettingsMineruApprovalNeeded() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruApprovalNeeded() })
+	return Catalog.Say("settingsMineruApprovalNeeded", nil)
 }
 
 // SettingsMineruApprovalNeeded says "Not approved yet: armari will not send any PDF to mineru.net."
@@ -27932,7 +27932,7 @@ func (msgs Messages) SettingsMineruApprovalNeeded() string {
 //
 // Button that approves sending whole PDFs to the MinerU cloud.
 func SettingsMineruApproveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruApproveBtn() })
+	return Catalog.Say("settingsMineruApproveBtn", nil)
 }
 
 // SettingsMineruApproveBtn says "Approve sending whole PDFs to mineru.net"
@@ -27948,7 +27948,7 @@ func (msgs Messages) SettingsMineruApproveBtn() string {
 //
 // Notice that the MinerU cloud origin is approved.
 func SettingsMineruApproved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruApproved() })
+	return Catalog.Say("settingsMineruApproved", nil)
 }
 
 // SettingsMineruApproved says "Approved: whole PDFs of non-private papers may be sent to mineru.net."
@@ -27964,7 +27964,7 @@ func (msgs Messages) SettingsMineruApproved() string {
 //
 // Button that revokes the MinerU cloud approval.
 func SettingsMineruRevokeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruRevokeBtn() })
+	return Catalog.Say("settingsMineruRevokeBtn", nil)
 }
 
 // SettingsMineruRevokeBtn says "Revoke approval"
@@ -27981,7 +27981,7 @@ func (msgs Messages) SettingsMineruRevokeBtn() string {
 // Notice that the network mode blocks the MinerU cloud. {mode} is the
 // network mode name.
 func SettingsMineruModeBlocked(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsMineruModeBlocked(mode) })
+	return Catalog.Say("settingsMineruModeBlocked", map[string]any{"mode": mode})
 }
 
 // SettingsMineruModeBlocked says "Nothing is sent to mineru.net in {mode} mode."
@@ -27998,7 +27998,7 @@ func (msgs Messages) SettingsMineruModeBlocked(mode string) string {
 //
 // Section title for the PaddleOCR document parser settings.
 func SettingsPaddleocrTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTitle() })
+	return Catalog.Say("settingsPaddleocrTitle", nil)
 }
 
 // SettingsPaddleocrTitle says "PaddleOCR"
@@ -28014,7 +28014,7 @@ func (msgs Messages) SettingsPaddleocrTitle() string {
 //
 // Subtitle of the PaddleOCR settings section.
 func SettingsPaddleocrSub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrSub() })
+	return Catalog.Say("settingsPaddleocrSub", nil)
 }
 
 // SettingsPaddleocrSub says "Layout parsing with PaddleOCR-VL or PP-StructureV3: sections, tables, LaTeX formulas, figures and positions. Run it y…"
@@ -28030,7 +28030,7 @@ func (msgs Messages) SettingsPaddleocrSub() string {
 //
 // Toggle label that enables the PaddleOCR parser.
 func SettingsPaddleocrEnabledLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrEnabledLabel() })
+	return Catalog.Say("settingsPaddleocrEnabledLabel", nil)
 }
 
 // SettingsPaddleocrEnabledLabel says "Use PaddleOCR"
@@ -28046,7 +28046,7 @@ func (msgs Messages) SettingsPaddleocrEnabledLabel() string {
 //
 // Label of the PaddleOCR local/cloud switch.
 func SettingsPaddleocrModeLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModeLabel() })
+	return Catalog.Say("settingsPaddleocrModeLabel", nil)
 }
 
 // SettingsPaddleocrModeLabel says "Where PaddleOCR runs"
@@ -28062,7 +28062,7 @@ func (msgs Messages) SettingsPaddleocrModeLabel() string {
 //
 // Option: PaddleOCR runs as a PaddleX serving instance the user operates.
 func SettingsPaddleocrModeLocal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModeLocal() })
+	return Catalog.Say("settingsPaddleocrModeLocal", nil)
 }
 
 // SettingsPaddleocrModeLocal says "A service I run (PaddleX serving)"
@@ -28078,7 +28078,7 @@ func (msgs Messages) SettingsPaddleocrModeLocal() string {
 //
 // Option: PaddleOCR runs on Baidu AI Studio.
 func SettingsPaddleocrModeCloud() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModeCloud() })
+	return Catalog.Say("settingsPaddleocrModeCloud", nil)
 }
 
 // SettingsPaddleocrModeCloud says "Baidu AI Studio (cloud)"
@@ -28094,7 +28094,7 @@ func (msgs Messages) SettingsPaddleocrModeCloud() string {
 //
 // Label of the local PaddleOCR service address.
 func SettingsPaddleocrLocalUrlLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrLocalUrlLabel() })
+	return Catalog.Say("settingsPaddleocrLocalUrlLabel", nil)
 }
 
 // SettingsPaddleocrLocalUrlLabel says "Service address"
@@ -28110,7 +28110,7 @@ func (msgs Messages) SettingsPaddleocrLocalUrlLabel() string {
 //
 // Hint under the local PaddleOCR address.
 func SettingsPaddleocrLocalNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrLocalNote() })
+	return Catalog.Say("settingsPaddleocrLocalNote", nil)
 }
 
 // SettingsPaddleocrLocalNote says "Change the address in config.toml (services.paddleocr.url). A service on this machine needs no approval; one on anoth…"
@@ -28126,7 +28126,7 @@ func (msgs Messages) SettingsPaddleocrLocalNote() string {
 //
 // Label of the PaddleOCR cloud model select.
 func SettingsPaddleocrModelLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModelLabel() })
+	return Catalog.Say("settingsPaddleocrModelLabel", nil)
 }
 
 // SettingsPaddleocrModelLabel says "Cloud model"
@@ -28142,7 +28142,7 @@ func (msgs Messages) SettingsPaddleocrModelLabel() string {
 //
 // Option: PaddleOCR-VL cloud model.
 func SettingsPaddleocrModelVl() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModelVl() })
+	return Catalog.Say("settingsPaddleocrModelVl", nil)
 }
 
 // SettingsPaddleocrModelVl says "PaddleOCR-VL 1.5 (recommended)"
@@ -28158,7 +28158,7 @@ func (msgs Messages) SettingsPaddleocrModelVl() string {
 //
 // Option: PP-StructureV3 cloud model.
 func SettingsPaddleocrModelV3() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModelV3() })
+	return Catalog.Say("settingsPaddleocrModelV3", nil)
 }
 
 // SettingsPaddleocrModelV3 says "PP-StructureV3 (faster, lighter)"
@@ -28174,7 +28174,7 @@ func (msgs Messages) SettingsPaddleocrModelV3() string {
 //
 // Label of the AI Studio access token field.
 func SettingsPaddleocrTokenLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenLabel() })
+	return Catalog.Say("settingsPaddleocrTokenLabel", nil)
 }
 
 // SettingsPaddleocrTokenLabel says "Access token"
@@ -28190,7 +28190,7 @@ func (msgs Messages) SettingsPaddleocrTokenLabel() string {
 //
 // Placeholder of the AI Studio access token field.
 func SettingsPaddleocrTokenPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenPlaceholder() })
+	return Catalog.Say("settingsPaddleocrTokenPlaceholder", nil)
 }
 
 // SettingsPaddleocrTokenPlaceholder says "Paste your AI Studio token"
@@ -28206,7 +28206,7 @@ func (msgs Messages) SettingsPaddleocrTokenPlaceholder() string {
 //
 // Badge shown when an AI Studio token is stored. The value is never shown.
 func SettingsPaddleocrTokenSet() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenSet() })
+	return Catalog.Say("settingsPaddleocrTokenSet", nil)
 }
 
 // SettingsPaddleocrTokenSet says "Token set"
@@ -28222,7 +28222,7 @@ func (msgs Messages) SettingsPaddleocrTokenSet() string {
 //
 // Button that stores the AI Studio token.
 func SettingsPaddleocrTokenSave() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenSave() })
+	return Catalog.Say("settingsPaddleocrTokenSave", nil)
 }
 
 // SettingsPaddleocrTokenSave says "Save token"
@@ -28238,7 +28238,7 @@ func (msgs Messages) SettingsPaddleocrTokenSave() string {
 //
 // Button that deletes the stored AI Studio token.
 func SettingsPaddleocrTokenClear() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenClear() })
+	return Catalog.Say("settingsPaddleocrTokenClear", nil)
 }
 
 // SettingsPaddleocrTokenClear says "Remove token"
@@ -28254,7 +28254,7 @@ func (msgs Messages) SettingsPaddleocrTokenClear() string {
 //
 // Link to the AI Studio page where an access token is created.
 func SettingsPaddleocrTokenHelp() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrTokenHelp() })
+	return Catalog.Say("settingsPaddleocrTokenHelp", nil)
 }
 
 // SettingsPaddleocrTokenHelp says "Create a token on Baidu AI Studio"
@@ -28270,7 +28270,7 @@ func (msgs Messages) SettingsPaddleocrTokenHelp() string {
 //
 // Privacy warning for the PaddleOCR cloud mode.
 func SettingsPaddleocrCloudWarn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrCloudWarn() })
+	return Catalog.Say("settingsPaddleocrCloudWarn", nil)
 }
 
 // SettingsPaddleocrCloudWarn says "Every PDF is uploaded in full to Baidu AI Studio (aistudio.baidu.com), a third-party cloud service. It handles the fi…"
@@ -28286,7 +28286,7 @@ func (msgs Messages) SettingsPaddleocrCloudWarn() string {
 //
 // Quota note for the PaddleOCR cloud mode.
 func SettingsPaddleocrQuotaNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrQuotaNote() })
+	return Catalog.Say("settingsPaddleocrQuotaNote", nil)
 }
 
 // SettingsPaddleocrQuotaNote says "The cloud takes files up to 50 MB and 1,000 pages. The free quota is about 3,000 pages per model per day; when it is …"
@@ -28302,7 +28302,7 @@ func (msgs Messages) SettingsPaddleocrQuotaNote() string {
 //
 // Notice that the PaddleOCR cloud origin is not approved yet.
 func SettingsPaddleocrApprovalNeeded() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrApprovalNeeded() })
+	return Catalog.Say("settingsPaddleocrApprovalNeeded", nil)
 }
 
 // SettingsPaddleocrApprovalNeeded says "Not approved yet: armari will not send any PDF to Baidu AI Studio."
@@ -28318,7 +28318,7 @@ func (msgs Messages) SettingsPaddleocrApprovalNeeded() string {
 //
 // Button that approves sending whole PDFs to Baidu AI Studio.
 func SettingsPaddleocrApproveBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrApproveBtn() })
+	return Catalog.Say("settingsPaddleocrApproveBtn", nil)
 }
 
 // SettingsPaddleocrApproveBtn says "Approve sending whole PDFs to Baidu AI Studio"
@@ -28334,7 +28334,7 @@ func (msgs Messages) SettingsPaddleocrApproveBtn() string {
 //
 // Notice that the PaddleOCR cloud origin is approved.
 func SettingsPaddleocrApproved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrApproved() })
+	return Catalog.Say("settingsPaddleocrApproved", nil)
 }
 
 // SettingsPaddleocrApproved says "Approved: whole PDFs of non-private papers may be sent to Baidu AI Studio."
@@ -28350,7 +28350,7 @@ func (msgs Messages) SettingsPaddleocrApproved() string {
 //
 // Button that revokes the PaddleOCR cloud approval.
 func SettingsPaddleocrRevokeBtn() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrRevokeBtn() })
+	return Catalog.Say("settingsPaddleocrRevokeBtn", nil)
 }
 
 // SettingsPaddleocrRevokeBtn says "Revoke approval"
@@ -28367,7 +28367,7 @@ func (msgs Messages) SettingsPaddleocrRevokeBtn() string {
 // Notice that the network mode blocks the PaddleOCR cloud. {mode} is the
 // network mode name.
 func SettingsPaddleocrModeBlocked(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrModeBlocked(mode) })
+	return Catalog.Say("settingsPaddleocrModeBlocked", map[string]any{"mode": mode})
 }
 
 // SettingsPaddleocrModeBlocked says "Nothing is sent to Baidu AI Studio in {mode} mode."
@@ -28384,7 +28384,7 @@ func (msgs Messages) SettingsPaddleocrModeBlocked(mode string) string {
 //
 // Toggle label: PaddleOCR reads charts into data.
 func SettingsPaddleocrChartLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrChartLabel() })
+	return Catalog.Say("settingsPaddleocrChartLabel", nil)
 }
 
 // SettingsPaddleocrChartLabel says "Read charts into data"
@@ -28400,7 +28400,7 @@ func (msgs Messages) SettingsPaddleocrChartLabel() string {
 //
 // Hint under the chart recognition toggle.
 func SettingsPaddleocrChartNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrChartNote() })
+	return Catalog.Say("settingsPaddleocrChartNote", nil)
 }
 
 // SettingsPaddleocrChartNote says "Slower. Chart blocks then carry their data table."
@@ -28416,7 +28416,7 @@ func (msgs Messages) SettingsPaddleocrChartNote() string {
 //
 // Toggle label: PaddleOCR joins tables that continue across pages.
 func SettingsPaddleocrRestructureLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrRestructureLabel() })
+	return Catalog.Say("settingsPaddleocrRestructureLabel", nil)
 }
 
 // SettingsPaddleocrRestructureLabel says "Join split tables"
@@ -28432,7 +28432,7 @@ func (msgs Messages) SettingsPaddleocrRestructureLabel() string {
 //
 // Hint under the restructure pages toggle.
 func SettingsPaddleocrRestructureNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPaddleocrRestructureNote() })
+	return Catalog.Say("settingsPaddleocrRestructureNote", nil)
 }
 
 // SettingsPaddleocrRestructureNote says "PaddleOCR-VL only. Joins tables that continue across pages. Heading levels always come from the numbering (2.1, 2.1.1)."
@@ -28448,7 +28448,7 @@ func (msgs Messages) SettingsPaddleocrRestructureNote() string {
 //
 // Label of the row that lists what a parser service provides.
 func SettingsParserProvidesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserProvidesLabel() })
+	return Catalog.Say("settingsParserProvidesLabel", nil)
 }
 
 // SettingsParserProvidesLabel says "Provides"
@@ -28464,7 +28464,7 @@ func (msgs Messages) SettingsParserProvidesLabel() string {
 //
 // Shown when the capabilities of a parser service are not known yet.
 func SettingsParserProvidesNone() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserProvidesNone() })
+	return Catalog.Say("settingsParserProvidesNone", nil)
 }
 
 // SettingsParserProvidesNone says "Not probed yet. Enable the service and press Probe Services."
@@ -28481,7 +28481,7 @@ func (msgs Messages) SettingsParserProvidesNone() string {
 // Shown instead of the capabilities when the last probe of a parser service
 // you run did not get an answer.
 func SettingsParserProvidesUnreachable() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserProvidesUnreachable() })
+	return Catalog.Say("settingsParserProvidesUnreachable", nil)
 }
 
 // SettingsParserProvidesUnreachable says "The service did not answer. Check the address and that it is running."
@@ -28498,7 +28498,7 @@ func (msgs Messages) SettingsParserProvidesUnreachable() string {
 //
 // Label of the engine behind a parser service.
 func SettingsParserEngineLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserEngineLabel() })
+	return Catalog.Say("settingsParserEngineLabel", nil)
 }
 
 // SettingsParserEngineLabel says "Engine"
@@ -28514,7 +28514,7 @@ func (msgs Messages) SettingsParserEngineLabel() string {
 //
 // Label of the position precision of a parser.
 func SettingsParserCoordsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCoordsLabel() })
+	return Catalog.Say("settingsParserCoordsLabel", nil)
 }
 
 // SettingsParserCoordsLabel says "Positions"
@@ -28530,7 +28530,7 @@ func (msgs Messages) SettingsParserCoordsLabel() string {
 //
 // No positions.
 func SettingsParserCoordsNone() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCoordsNone() })
+	return Catalog.Say("settingsParserCoordsNone", nil)
 }
 
 // SettingsParserCoordsNone says "none"
@@ -28546,7 +28546,7 @@ func (msgs Messages) SettingsParserCoordsNone() string {
 //
 // Positions per layout block.
 func SettingsParserCoordsBlock() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCoordsBlock() })
+	return Catalog.Say("settingsParserCoordsBlock", nil)
 }
 
 // SettingsParserCoordsBlock says "per block"
@@ -28562,7 +28562,7 @@ func (msgs Messages) SettingsParserCoordsBlock() string {
 //
 // Positions per sentence or line.
 func SettingsParserCoordsSentence() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCoordsSentence() })
+	return Catalog.Say("settingsParserCoordsSentence", nil)
 }
 
 // SettingsParserCoordsSentence says "per sentence"
@@ -28578,7 +28578,7 @@ func (msgs Messages) SettingsParserCoordsSentence() string {
 //
 // Note that the capabilities were read from the service itself.
 func SettingsParserCapsSourceProbe() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapsSourceProbe() })
+	return Catalog.Say("settingsParserCapsSourceProbe", nil)
 }
 
 // SettingsParserCapsSourceProbe says "Read from the service."
@@ -28594,7 +28594,7 @@ func (msgs Messages) SettingsParserCapsSourceProbe() string {
 //
 // Note that the capabilities come from armari's knowledge of the engine.
 func SettingsParserCapsSourceStatic() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapsSourceStatic() })
+	return Catalog.Say("settingsParserCapsSourceStatic", nil)
 }
 
 // SettingsParserCapsSourceStatic says "From armari's knowledge of this engine; the service did not say."
@@ -28610,7 +28610,7 @@ func (msgs Messages) SettingsParserCapsSourceStatic() string {
 //
 // Name of a feature a parser service provides: Bibliographic metadata.
 func SettingsParserCapMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapMetadata() })
+	return Catalog.Say("settingsParserCapMetadata", nil)
 }
 
 // SettingsParserCapMetadata says "Bibliographic metadata"
@@ -28626,7 +28626,7 @@ func (msgs Messages) SettingsParserCapMetadata() string {
 //
 // Name of a feature a parser service provides: Authors.
 func SettingsParserCapAuthors() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapAuthors() })
+	return Catalog.Say("settingsParserCapAuthors", nil)
 }
 
 // SettingsParserCapAuthors says "Authors"
@@ -28642,7 +28642,7 @@ func (msgs Messages) SettingsParserCapAuthors() string {
 //
 // Name of a feature a parser service provides: Abstract.
 func SettingsParserCapAbstract() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapAbstract() })
+	return Catalog.Say("settingsParserCapAbstract", nil)
 }
 
 // SettingsParserCapAbstract says "Abstract"
@@ -28658,7 +28658,7 @@ func (msgs Messages) SettingsParserCapAbstract() string {
 //
 // Name of a feature a parser service provides: Parsed references.
 func SettingsParserCapReferences() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapReferences() })
+	return Catalog.Say("settingsParserCapReferences", nil)
 }
 
 // SettingsParserCapReferences says "Parsed references"
@@ -28674,7 +28674,7 @@ func (msgs Messages) SettingsParserCapReferences() string {
 //
 // Name of a feature a parser service provides: Reference strings.
 func SettingsParserCapReferencesRaw() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapReferencesRaw() })
+	return Catalog.Say("settingsParserCapReferencesRaw", nil)
 }
 
 // SettingsParserCapReferencesRaw says "Reference strings"
@@ -28690,7 +28690,7 @@ func (msgs Messages) SettingsParserCapReferencesRaw() string {
 //
 // Name of a feature a parser service provides: Sections.
 func SettingsParserCapSections() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapSections() })
+	return Catalog.Say("settingsParserCapSections", nil)
 }
 
 // SettingsParserCapSections says "Sections"
@@ -28706,7 +28706,7 @@ func (msgs Messages) SettingsParserCapSections() string {
 //
 // Name of a feature a parser service provides: Tables.
 func SettingsParserCapTables() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapTables() })
+	return Catalog.Say("settingsParserCapTables", nil)
 }
 
 // SettingsParserCapTables says "Tables"
@@ -28722,7 +28722,7 @@ func (msgs Messages) SettingsParserCapTables() string {
 //
 // Name of a feature a parser service provides: Formulas (LaTeX).
 func SettingsParserCapFormulasLatex() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapFormulasLatex() })
+	return Catalog.Say("settingsParserCapFormulasLatex", nil)
 }
 
 // SettingsParserCapFormulasLatex says "Formulas (LaTeX)"
@@ -28738,7 +28738,7 @@ func (msgs Messages) SettingsParserCapFormulasLatex() string {
 //
 // Name of a feature a parser service provides: Formulas.
 func SettingsParserCapFormulas() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapFormulas() })
+	return Catalog.Say("settingsParserCapFormulas", nil)
 }
 
 // SettingsParserCapFormulas says "Formulas"
@@ -28754,7 +28754,7 @@ func (msgs Messages) SettingsParserCapFormulas() string {
 //
 // Name of a feature a parser service provides: Figures.
 func SettingsParserCapFigures() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapFigures() })
+	return Catalog.Say("settingsParserCapFigures", nil)
 }
 
 // SettingsParserCapFigures says "Figures"
@@ -28770,7 +28770,7 @@ func (msgs Messages) SettingsParserCapFigures() string {
 //
 // Name of a feature a parser service provides: Code.
 func SettingsParserCapCode() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapCode() })
+	return Catalog.Say("settingsParserCapCode", nil)
 }
 
 // SettingsParserCapCode says "Code"
@@ -28786,7 +28786,7 @@ func (msgs Messages) SettingsParserCapCode() string {
 //
 // Name of a feature a parser service provides: Charts.
 func SettingsParserCapCharts() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapCharts() })
+	return Catalog.Say("settingsParserCapCharts", nil)
 }
 
 // SettingsParserCapCharts says "Charts"
@@ -28802,7 +28802,7 @@ func (msgs Messages) SettingsParserCapCharts() string {
 //
 // Name of a feature a parser service provides: Footnotes.
 func SettingsParserCapFootnotes() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapFootnotes() })
+	return Catalog.Say("settingsParserCapFootnotes", nil)
 }
 
 // SettingsParserCapFootnotes says "Footnotes"
@@ -28818,7 +28818,7 @@ func (msgs Messages) SettingsParserCapFootnotes() string {
 //
 // Name of a feature a parser service provides: OCR for scans.
 func SettingsParserCapOcr() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParserCapOcr() })
+	return Catalog.Say("settingsParserCapOcr", nil)
 }
 
 // SettingsParserCapOcr says "OCR for scans"
@@ -28834,7 +28834,7 @@ func (msgs Messages) SettingsParserCapOcr() string {
 //
 // Title of the parse concurrency settings.
 func SettingsParseConcurrencyTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyTitle() })
+	return Catalog.Say("settingsParseConcurrencyTitle", nil)
 }
 
 // SettingsParseConcurrencyTitle says "Parsing speed"
@@ -28850,7 +28850,7 @@ func (msgs Messages) SettingsParseConcurrencyTitle() string {
 //
 // Subtitle of the parse concurrency settings.
 func SettingsParseConcurrencySub() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencySub() })
+	return Catalog.Say("settingsParseConcurrencySub", nil)
 }
 
 // SettingsParseConcurrencySub says "How many PDFs are parsed at the same time. A change applies after you restart armari."
@@ -28866,7 +28866,7 @@ func (msgs Messages) SettingsParseConcurrencySub() string {
 //
 // Label of the local parse concurrency select.
 func SettingsParseConcurrencyLocal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyLocal() })
+	return Catalog.Say("settingsParseConcurrencyLocal", nil)
 }
 
 // SettingsParseConcurrencyLocal says "Parsers on this machine"
@@ -28882,7 +28882,7 @@ func (msgs Messages) SettingsParseConcurrencyLocal() string {
 //
 // Hint under the local parse concurrency select.
 func SettingsParseConcurrencyLocalNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyLocalNote() })
+	return Catalog.Say("settingsParseConcurrencyLocalNote", nil)
 }
 
 // SettingsParseConcurrencyLocalNote says "Built-in text extraction and parser services on this machine. They use the CPU, so keep this small."
@@ -28898,7 +28898,7 @@ func (msgs Messages) SettingsParseConcurrencyLocalNote() string {
 //
 // Label of the remote parse concurrency select.
 func SettingsParseConcurrencyRemote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyRemote() })
+	return Catalog.Say("settingsParseConcurrencyRemote", nil)
 }
 
 // SettingsParseConcurrencyRemote says "Cloud and remote parsers"
@@ -28914,7 +28914,7 @@ func (msgs Messages) SettingsParseConcurrencyRemote() string {
 //
 // Hint under the remote parse concurrency select.
 func SettingsParseConcurrencyRemoteNote() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyRemoteNote() })
+	return Catalog.Say("settingsParseConcurrencyRemoteNote", nil)
 }
 
 // SettingsParseConcurrencyRemoteNote says "Cloud parsers and parser services on another machine. They wait on the network, so more at once is fine."
@@ -28930,7 +28930,7 @@ func (msgs Messages) SettingsParseConcurrencyRemoteNote() string {
 //
 // Notice that the parse concurrency change needs a restart.
 func SettingsParseConcurrencyRestart() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsParseConcurrencyRestart() })
+	return Catalog.Say("settingsParseConcurrencyRestart", nil)
 }
 
 // SettingsParseConcurrencyRestart says "Restart armari to apply the new parsing speed."
@@ -28946,7 +28946,7 @@ func (msgs Messages) SettingsParseConcurrencyRestart() string {
 //
 // Native folder dialog title for choosing where a full backup is written.
 func DialogPickBackupDestTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickBackupDestTitle() })
+	return Catalog.Say("dialogPickBackupDestTitle", nil)
 }
 
 // DialogPickBackupDestTitle says "Choose Where to Save the Backup"
@@ -28962,7 +28962,7 @@ func (msgs Messages) DialogPickBackupDestTitle() string {
 //
 // Native folder dialog title for choosing the backup folder to restore.
 func DialogPickRestoreSrcTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickRestoreSrcTitle() })
+	return Catalog.Say("dialogPickRestoreSrcTitle", nil)
 }
 
 // DialogPickRestoreSrcTitle says "Choose the Backup Folder to Restore"
@@ -28979,7 +28979,7 @@ func (msgs Messages) DialogPickRestoreSrcTitle() string {
 // Native folder dialog title for choosing where the restored library is
 // created.
 func DialogPickRestoreDestTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DialogPickRestoreDestTitle() })
+	return Catalog.Say("dialogPickRestoreDestTitle", nil)
 }
 
 // DialogPickRestoreDestTitle says "Choose Where to Create the Restored Library"
@@ -28996,7 +28996,7 @@ func (msgs Messages) DialogPickRestoreDestTitle() string {
 //
 // Description of the full backup row in Settings.
 func SettingsBackupDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupDesc() })
+	return Catalog.Say("settingsBackupDesc", nil)
 }
 
 // SettingsBackupDesc says "Copies the database and managed attachments into a new folder and checks every file against its checksum. Device keys…"
@@ -29012,7 +29012,7 @@ func (msgs Messages) SettingsBackupDesc() string {
 //
 // Result line shown after a verified full backup.
 func SettingsBackupDone(dir string, verified int, files int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupDone(dir, verified, files) })
+	return Catalog.Say("settingsBackupDone", map[string]any{"dir": dir, "verified": verified, "files": files})
 }
 
 // SettingsBackupDone says "Backup saved to {dir} ({verified, number} of {files, number} files verified)."
@@ -29029,7 +29029,7 @@ func (msgs Messages) SettingsBackupDone(dir string, verified int, files int) str
 // Notice under the backup row when some managed files were missing or
 // changed and were only reported, not copied.
 func SettingsBackupWarnings(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsBackupWarnings(count) })
+	return Catalog.Say("settingsBackupWarnings", map[string]any{"count": count})
 }
 
 // SettingsBackupWarnings says "{count, plural, one {# file was} other {# files were}} missing or changed on disk and listed in the backup report. Ev…"
@@ -29046,7 +29046,7 @@ func (msgs Messages) SettingsBackupWarnings(count int) string {
 //
 // Description of the restore-from-backup row in Settings.
 func SettingsRestoreDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRestoreDesc() })
+	return Catalog.Say("settingsRestoreDesc", nil)
 }
 
 // SettingsRestoreDesc says "Creates a new library folder from a backup. Your current library is not changed."
@@ -29062,7 +29062,7 @@ func (msgs Messages) SettingsRestoreDesc() string {
 //
 // Confirmation text before restoring a backup into a new library folder.
 func SettingsRestoreConfirmDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRestoreConfirmDesc() })
+	return Catalog.Say("settingsRestoreConfirmDesc", nil)
 }
 
 // SettingsRestoreConfirmDesc says "Restore reads a backup folder, checks its schema fingerprint and every file checksum, and writes the result into a ne…"
@@ -29078,7 +29078,7 @@ func (msgs Messages) SettingsRestoreConfirmDesc() string {
 //
 // Settings heading for the citation key template.
 func SettingsCitationTemplateTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCitationTemplateTitle() })
+	return Catalog.Say("settingsCitationTemplateTitle", nil)
 }
 
 // SettingsCitationTemplateTitle says "Citation Key Template"
@@ -29095,7 +29095,7 @@ func (msgs Messages) SettingsCitationTemplateTitle() string {
 // Help text for the citation key template; placeholders are named without
 // braces.
 func SettingsCitationTemplateDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCitationTemplateDesc() })
+	return Catalog.Say("settingsCitationTemplateDesc", nil)
 }
 
 // SettingsCitationTemplateDesc says "Used for newly generated keys. Put the placeholders author, first_author, year, title and first_word in curly braces.…"
@@ -29112,7 +29112,7 @@ func (msgs Messages) SettingsCitationTemplateDesc() string {
 //
 // Button that saves the citation key template.
 func SettingsCitationTemplateSave() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCitationTemplateSave() })
+	return Catalog.Say("settingsCitationTemplateSave", nil)
 }
 
 // SettingsCitationTemplateSave says "Save Template"
@@ -29128,7 +29128,7 @@ func (msgs Messages) SettingsCitationTemplateSave() string {
 //
 // Toast after the citation key template is saved.
 func SettingsCitationTemplateSaved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCitationTemplateSaved() })
+	return Catalog.Say("settingsCitationTemplateSaved", nil)
 }
 
 // SettingsCitationTemplateSaved says "Citation key template saved"
@@ -29144,7 +29144,7 @@ func (msgs Messages) SettingsCitationTemplateSaved() string {
 //
 // Button to open an attachment with the system default application.
 func DetailAttachmentOpen() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentOpen() })
+	return Catalog.Say("detailAttachmentOpen", nil)
 }
 
 // DetailAttachmentOpen says "Open"
@@ -29160,7 +29160,7 @@ func (msgs Messages) DetailAttachmentOpen() string {
 //
 // Accessible label of the overflow menu button on an attachment row.
 func DetailAttachmentMoreAria() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentMoreAria() })
+	return Catalog.Say("detailAttachmentMoreAria", nil)
 }
 
 // DetailAttachmentMoreAria says "More attachment actions"
@@ -29176,7 +29176,7 @@ func (msgs Messages) DetailAttachmentMoreAria() string {
 //
 // Button shown when the file on disk changed: re-process the new file.
 func DetailAttachmentUseNewFile() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentUseNewFile() })
+	return Catalog.Say("detailAttachmentUseNewFile", nil)
 }
 
 // DetailAttachmentUseNewFile says "Use the new file"
@@ -29192,7 +29192,7 @@ func (msgs Messages) DetailAttachmentUseNewFile() string {
 //
 // Hint under a changed attachment (spec 5.4).
 func DetailAttachmentChangedHint() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentChangedHint() })
+	return Catalog.Say("detailAttachmentChangedHint", nil)
 }
 
 // DetailAttachmentChangedHint says "The file on disk was replaced. Parsed text and highlights still describe the old version."
@@ -29209,7 +29209,7 @@ func (msgs Messages) DetailAttachmentChangedHint() string {
 // Toast after the user chose to re-process the new file of a changed
 // attachment.
 func DetailAttachmentUseNewDone() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentUseNewDone() })
+	return Catalog.Say("detailAttachmentUseNewDone", nil)
 }
 
 // DetailAttachmentUseNewDone says "New file accepted; re-processing it"
@@ -29226,7 +29226,7 @@ func (msgs Messages) DetailAttachmentUseNewDone() string {
 //
 // Menu item: rename a managed attachment file by the filename template.
 func DetailAttachmentRename() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentRename() })
+	return Catalog.Say("detailAttachmentRename", nil)
 }
 
 // DetailAttachmentRename says "Rename by template"
@@ -29242,7 +29242,7 @@ func (msgs Messages) DetailAttachmentRename() string {
 //
 // Toast with the resulting file name after renaming by template.
 func DetailAttachmentRenamed(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentRenamed(name) })
+	return Catalog.Say("detailAttachmentRenamed", map[string]any{"name": name})
 }
 
 // DetailAttachmentRenamed says "Renamed to {name}"
@@ -29258,7 +29258,7 @@ func (msgs Messages) DetailAttachmentRenamed(name string) string {
 //
 // Toast when the file name already matches the template.
 func DetailAttachmentRenameUnchanged() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentRenameUnchanged() })
+	return Catalog.Say("detailAttachmentRenameUnchanged", nil)
 }
 
 // DetailAttachmentRenameUnchanged says "The file name already matches the template"
@@ -29274,7 +29274,7 @@ func (msgs Messages) DetailAttachmentRenameUnchanged() string {
 //
 // Menu item: copy a linked file into the library (make it managed).
 func DetailAttachmentConvert() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentConvert() })
+	return Catalog.Say("detailAttachmentConvert", nil)
 }
 
 // DetailAttachmentConvert says "Copy into library"
@@ -29290,7 +29290,7 @@ func (msgs Messages) DetailAttachmentConvert() string {
 //
 // Toast after converting a linked attachment to managed.
 func DetailAttachmentConverted() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentConverted() })
+	return Catalog.Say("detailAttachmentConverted", nil)
 }
 
 // DetailAttachmentConverted says "The file is now stored in the library"
@@ -29306,7 +29306,7 @@ func (msgs Messages) DetailAttachmentConverted() string {
 //
 // Menu item: re-verify the attachment file on disk.
 func DetailAttachmentCheck() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentCheck() })
+	return Catalog.Say("detailAttachmentCheck", nil)
 }
 
 // DetailAttachmentCheck says "Verify file"
@@ -29322,7 +29322,7 @@ func (msgs Messages) DetailAttachmentCheck() string {
 //
 // Toast after verifying an attachment; {name} is the localized file state.
 func DetailAttachmentChecked(name string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentChecked(name) })
+	return Catalog.Say("detailAttachmentChecked", map[string]any{"name": name})
 }
 
 // DetailAttachmentChecked says "File checked: {name}"
@@ -29338,7 +29338,7 @@ func (msgs Messages) DetailAttachmentChecked(name string) string {
 //
 // Menu item: delete an attachment.
 func DetailAttachmentDelete() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentDelete() })
+	return Catalog.Say("detailAttachmentDelete", nil)
 }
 
 // DetailAttachmentDelete says "Delete attachment…"
@@ -29354,7 +29354,7 @@ func (msgs Messages) DetailAttachmentDelete() string {
 //
 // Title of the delete-attachment confirmation.
 func DetailAttachmentDeleteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentDeleteTitle() })
+	return Catalog.Say("detailAttachmentDeleteTitle", nil)
 }
 
 // DetailAttachmentDeleteTitle says "Delete this attachment?"
@@ -29371,7 +29371,7 @@ func (msgs Messages) DetailAttachmentDeleteTitle() string {
 // Confirmation body for a managed attachment: its copy in the library is
 // deleted.
 func DetailAttachmentDeleteManagedBody() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentDeleteManagedBody() })
+	return Catalog.Say("detailAttachmentDeleteManagedBody", nil)
 }
 
 // DetailAttachmentDeleteManagedBody says "The attachment, its parsed text and its indexed passages are removed, and the copy stored in the library is deleted. …"
@@ -29389,7 +29389,7 @@ func (msgs Messages) DetailAttachmentDeleteManagedBody() string {
 // Confirmation body for a linked attachment: the original file stays on
 // disk.
 func DetailAttachmentDeleteLinkedBody() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentDeleteLinkedBody() })
+	return Catalog.Say("detailAttachmentDeleteLinkedBody", nil)
 }
 
 // DetailAttachmentDeleteLinkedBody says "The attachment, its parsed text and its indexed passages are removed from the library. The original file on disk is n…"
@@ -29406,7 +29406,7 @@ func (msgs Messages) DetailAttachmentDeleteLinkedBody() string {
 //
 // Toast after deleting an attachment.
 func DetailAttachmentDeleted() string {
-	return i18n.Say(func(l string) string { return In(l).DetailAttachmentDeleted() })
+	return Catalog.Say("detailAttachmentDeleted", nil)
 }
 
 // DetailAttachmentDeleted says "Attachment deleted"
@@ -29422,7 +29422,7 @@ func (msgs Messages) DetailAttachmentDeleted() string {
 //
 // Indicator title for a PDF without a text layer (spec 8.3).
 func DetailNeedsOcrTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrTitle() })
+	return Catalog.Say("detailNeedsOcrTitle", nil)
 }
 
 // DetailNeedsOcrTitle says "Scanned PDF — text not searchable"
@@ -29438,7 +29438,7 @@ func (msgs Messages) DetailNeedsOcrTitle() string {
 //
 // Hint under the needs-OCR indicator.
 func DetailNeedsOcrHint() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrHint() })
+	return Catalog.Say("detailNeedsOcrHint", nil)
 }
 
 // DetailNeedsOcrHint says "This file has no text layer, so full-text search skips it. Set up an OCR or layout parser in Settings → Parsers & E…"
@@ -29454,7 +29454,7 @@ func (msgs Messages) DetailNeedsOcrHint() string {
 //
 // Button opening Settings → Parsers from the needs-OCR indicator.
 func DetailNeedsOcrAction() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrAction() })
+	return Catalog.Say("detailNeedsOcrAction", nil)
 }
 
 // DetailNeedsOcrAction says "Open parser settings"
@@ -29470,7 +29470,7 @@ func (msgs Messages) DetailNeedsOcrAction() string {
 //
 // Hint under the needs-OCR indicator when a layout parser can OCR this PDF.
 func DetailNeedsOcrParseHint(service string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrParseHint(service) })
+	return Catalog.Say("detailNeedsOcrParseHint", map[string]any{"service": service})
 }
 
 // DetailNeedsOcrParseHint says "{service} can read this scan and make its text searchable."
@@ -29487,7 +29487,7 @@ func (msgs Messages) DetailNeedsOcrParseHint(service string) string {
 // Note that the PDF is sent to a service on another machine; sending was
 // already approved.
 func DetailNeedsOcrRemoteNote(service string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrRemoteNote(service) })
+	return Catalog.Say("detailNeedsOcrRemoteNote", map[string]any{"service": service})
 }
 
 // DetailNeedsOcrRemoteNote says "The PDF is sent to {service} (approved in Settings → Privacy)."
@@ -29504,7 +29504,7 @@ func (msgs Messages) DetailNeedsOcrRemoteNote(service string) string {
 //
 // Button: re-parse this one PDF with the layout service.
 func DetailNeedsOcrParseAction(service string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrParseAction(service) })
+	return Catalog.Say("detailNeedsOcrParseAction", map[string]any{"service": service})
 }
 
 // DetailNeedsOcrParseAction says "Parse with {service}"
@@ -29520,7 +29520,7 @@ func (msgs Messages) DetailNeedsOcrParseAction(service string) string {
 //
 // Disabled button label while the layout parse job is queued or running.
 func DetailNeedsOcrParsing(service string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrParsing(service) })
+	return Catalog.Say("detailNeedsOcrParsing", map[string]any{"service": service})
 }
 
 // DetailNeedsOcrParsing says "Parsing with {service}…"
@@ -29536,7 +29536,7 @@ func (msgs Messages) DetailNeedsOcrParsing(service string) string {
 //
 // Toast after the layout parse job was queued.
 func DetailNeedsOcrQueued(service string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrQueued(service) })
+	return Catalog.Say("detailNeedsOcrQueued", map[string]any{"service": service})
 }
 
 // DetailNeedsOcrQueued says "Queued for parsing with {service}"
@@ -29553,7 +29553,7 @@ func (msgs Messages) DetailNeedsOcrQueued(service string) string {
 // Hint when a layout parser is set up but sending this PDF to it is not
 // approved.
 func DetailNeedsOcrDenied() string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrDenied() })
+	return Catalog.Say("detailNeedsOcrDenied", nil)
 }
 
 // DetailNeedsOcrDenied says "A layout parser is set up, but sending this PDF to it is not approved. Review it in Settings → Parsers & Embeddings."
@@ -29570,7 +29570,7 @@ func (msgs Messages) DetailNeedsOcrDenied() string {
 //
 // Hint when the layout parse job ended without text.
 func DetailNeedsOcrFailed(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).DetailNeedsOcrFailed(reason) })
+	return Catalog.Say("detailNeedsOcrFailed", map[string]any{"reason": reason})
 }
 
 // DetailNeedsOcrFailed says "Parsing did not finish: {reason}"
@@ -29586,7 +29586,7 @@ func (msgs Messages) DetailNeedsOcrFailed(reason string) string {
 //
 // Table column header for the metadata status (draft, needs review, ok).
 func TableColMetadataStatus() string {
-	return i18n.Say(func(l string) string { return In(l).TableColMetadataStatus() })
+	return Catalog.Say("tableColMetadataStatus", nil)
 }
 
 // TableColMetadataStatus says "Metadata"
@@ -29602,7 +29602,7 @@ func (msgs Messages) TableColMetadataStatus() string {
 //
 // Error shown in the reader when a paper has no PDF attachment to open.
 func ReaderNoPdfAttachment() string {
-	return i18n.Say(func(l string) string { return In(l).ReaderNoPdfAttachment() })
+	return Catalog.Say("readerNoPdfAttachment", nil)
 }
 
 // ReaderNoPdfAttachment says "No PDF attachment found"
@@ -29618,7 +29618,7 @@ func (msgs Messages) ReaderNoPdfAttachment() string {
 //
 // Paper type option label for method papers.
 func CardPaperTypeMethod() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeMethod() })
+	return Catalog.Say("cardPaperTypeMethod", nil)
 }
 
 // CardPaperTypeMethod says "Method"
@@ -29634,7 +29634,7 @@ func (msgs Messages) CardPaperTypeMethod() string {
 //
 // Paper type option label for empirical papers.
 func CardPaperTypeEmpirical() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeEmpirical() })
+	return Catalog.Say("cardPaperTypeEmpirical", nil)
 }
 
 // CardPaperTypeEmpirical says "Empirical"
@@ -29650,7 +29650,7 @@ func (msgs Messages) CardPaperTypeEmpirical() string {
 //
 // Paper type option label for survey papers.
 func CardPaperTypeSurvey() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeSurvey() })
+	return Catalog.Say("cardPaperTypeSurvey", nil)
 }
 
 // CardPaperTypeSurvey says "Survey"
@@ -29666,7 +29666,7 @@ func (msgs Messages) CardPaperTypeSurvey() string {
 //
 // Paper type option label for benchmark papers.
 func CardPaperTypeBenchmark() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeBenchmark() })
+	return Catalog.Say("cardPaperTypeBenchmark", nil)
 }
 
 // CardPaperTypeBenchmark says "Benchmark"
@@ -29682,7 +29682,7 @@ func (msgs Messages) CardPaperTypeBenchmark() string {
 //
 // Paper type option label for theory papers.
 func CardPaperTypeTheory() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeTheory() })
+	return Catalog.Say("cardPaperTypeTheory", nil)
 }
 
 // CardPaperTypeTheory says "Theory"
@@ -29698,7 +29698,7 @@ func (msgs Messages) CardPaperTypeTheory() string {
 //
 // Paper type option label for system papers.
 func CardPaperTypeSystem() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeSystem() })
+	return Catalog.Say("cardPaperTypeSystem", nil)
 }
 
 // CardPaperTypeSystem says "System"
@@ -29714,7 +29714,7 @@ func (msgs Messages) CardPaperTypeSystem() string {
 //
 // Paper type option label for position papers.
 func CardPaperTypePosition() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypePosition() })
+	return Catalog.Say("cardPaperTypePosition", nil)
 }
 
 // CardPaperTypePosition says "Position"
@@ -29730,7 +29730,7 @@ func (msgs Messages) CardPaperTypePosition() string {
 //
 // Paper type option label for other papers.
 func CardPaperTypeOther() string {
-	return i18n.Say(func(l string) string { return In(l).CardPaperTypeOther() })
+	return Catalog.Say("cardPaperTypeOther", nil)
 }
 
 // CardPaperTypeOther says "Other"
@@ -29746,7 +29746,7 @@ func (msgs Messages) CardPaperTypeOther() string {
 //
 // Dataset role label for training datasets.
 func CardDatasetRoleTrain() string {
-	return i18n.Say(func(l string) string { return In(l).CardDatasetRoleTrain() })
+	return Catalog.Say("cardDatasetRoleTrain", nil)
 }
 
 // CardDatasetRoleTrain says "Train"
@@ -29762,7 +29762,7 @@ func (msgs Messages) CardDatasetRoleTrain() string {
 //
 // Dataset role label for evaluation datasets.
 func CardDatasetRoleEval() string {
-	return i18n.Say(func(l string) string { return In(l).CardDatasetRoleEval() })
+	return Catalog.Say("cardDatasetRoleEval", nil)
 }
 
 // CardDatasetRoleEval says "Evaluation"
@@ -29778,7 +29778,7 @@ func (msgs Messages) CardDatasetRoleEval() string {
 //
 // Dataset role label for datasets used in both training and evaluation.
 func CardDatasetRoleBoth() string {
-	return i18n.Say(func(l string) string { return In(l).CardDatasetRoleBoth() })
+	return Catalog.Say("cardDatasetRoleBoth", nil)
 }
 
 // CardDatasetRoleBoth says "Train & Eval"
@@ -29795,7 +29795,7 @@ func (msgs Messages) CardDatasetRoleBoth() string {
 // Warning toast shown when switching libraries is blocked because unsaved
 // or failed note drafts remain.
 func LibrarySwitchBlockedUnsavedNotesToast() string {
-	return i18n.Say(func(l string) string { return In(l).LibrarySwitchBlockedUnsavedNotesToast() })
+	return Catalog.Say("librarySwitchBlockedUnsavedNotesToast", nil)
 }
 
 // LibrarySwitchBlockedUnsavedNotesToast says "Resolve or save unsaved note drafts before switching libraries"
@@ -29813,7 +29813,7 @@ func (msgs Messages) LibrarySwitchBlockedUnsavedNotesToast() string {
 // Toggle label for enabling or disabling per-library semantic vector
 // indexing and search.
 func SettingsLibrarySemanticTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLibrarySemanticTitle() })
+	return Catalog.Say("settingsLibrarySemanticTitle", nil)
 }
 
 // SettingsLibrarySemanticTitle says "Semantic Vector Index (This Library)"
@@ -29830,7 +29830,7 @@ func (msgs Messages) SettingsLibrarySemanticTitle() string {
 //
 // Description for the per-library semantic vector indexing toggle.
 func SettingsLibrarySemanticDesc() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLibrarySemanticDesc() })
+	return Catalog.Say("settingsLibrarySemanticDesc", nil)
 }
 
 // SettingsLibrarySemanticDesc says "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Tu…"

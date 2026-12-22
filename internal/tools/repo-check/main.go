@@ -52,12 +52,26 @@ var strayFileAllowlist = map[string]allowlistEntry{}
 // ".bak" and "~" from editors.
 var strayFileSuffixes = []string{"-E", "-e", ".orig", ".rej", ".bak", "~"}
 
-// isStrayFile reports whether rel looks like a tool backup file.
+// sensitiveFileNames are local credential/config files that must never be
+// committed or left unignored in the repo.
+var sensitiveFileNames = map[string]bool{
+	".codex":    true,
+	"auth.json": true,
+}
+
+// isStrayFile reports whether rel looks like a tool backup file, a stray
+// shell-flag leftover (leading "-"), or a sensitive credential file.
 func isStrayFile(rel string) bool {
 	if _, ok := strayFileAllowlist[rel]; ok {
 		return false
 	}
 	base := filepath.Base(rel)
+	if strings.HasPrefix(base, "-") && len(base) > 1 {
+		return true
+	}
+	if sensitiveFileNames[base] {
+		return true
+	}
 	for _, suf := range strayFileSuffixes {
 		if strings.HasSuffix(base, suf) && len(base) > len(suf) {
 			return true
@@ -124,6 +138,9 @@ func run(rootDir, ratchetPath string) error {
 
 	violations := checkRepo(rootDir, tracked, untracked, cfg)
 	violations = append(violations, checkLocalesDir(filepath.Join(rootDir, "locales"))...)
+	violations = append(violations, checkMyGoVersions(rootDir)...)
+	violations = append(violations, checkMacOSMinVersion(rootDir)...)
+	violations = append(violations, checkWorkflowActionPins(rootDir)...)
 	sort.Strings(violations)
 	if len(violations) > 0 {
 		return fmt.Errorf("failed with %d violation(s):\n  - %s", len(violations), strings.Join(violations, "\n  - "))

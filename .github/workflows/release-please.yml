@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -24,15 +25,25 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
         run: |
           if [ -z "$GH_PAT" ]; then
-            echo "::notice::GH_PAT is not set; falling back to GITHUB_TOKEN. Release PRs will still be maintained, but tags created with GITHUB_TOKEN will not automatically trigger Release — add a GH_PAT repository secret (contents:write, pull-requests:write) or trigger Release via workflow_dispatch with the tag."
+            echo "::notice::GH_PAT is not set; falling back to GITHUB_TOKEN. Release PRs will still be maintained, and if a tag is created this workflow will dispatch release.yml."
           fi
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+      - name: Dispatch Release workflow when GH_PAT is absent
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+        run: |
+          if [ -z "$GH_PAT" ]; then
+            gh workflow run release.yml -f tag="$TAG_NAME"
+          fi
       - name: Summarize release creation
         if: steps.release.outputs.release_created == 'true'
         env:

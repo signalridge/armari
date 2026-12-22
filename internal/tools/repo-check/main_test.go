@@ -137,3 +137,64 @@ func TestCheckLocalesDir_KeyCompletenessAndDuplicates(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckRepo_StrayDashAndCredentialFiles(t *testing.T) {
+	root := t.TempDir()
+	writeTempFile(t, root, "-name", []byte{})
+	writeTempFile(t, root, ".codex", []byte("{}"))
+	writeTempFile(t, root, "nested/auth.json", []byte("{}"))
+	writeTempFile(t, root, "README.md", []byte("# ok\n"))
+
+	cfg := ratchetConfig{Limit: 1500, Ratchet: map[string]int{}}
+	v := checkRepo(root, []string{"README.md"}, []string{"-name", ".codex", "nested/auth.json"}, cfg)
+	if len(v) != 3 {
+		t.Fatalf("expected 3 stray violations, got %v", v)
+	}
+}
+
+func TestCheckMyGoVersions(t *testing.T) {
+	root := t.TempDir()
+	writeTempFile(t, root, "go.mod", []byte("module example.com/app\n\nrequire github.com/egoist/mygo v1.0.0-beta.14\n"))
+	writeTempFile(t, root, "package.json", []byte(`{"dependencies":{"mygo-runtime":"1.0.0-beta.14"},"devDependencies":{"mygo-cli":"1.0.0-beta.14"}}`))
+	if v := checkMyGoVersions(root); len(v) != 0 {
+		t.Fatalf("expected matching mygo versions, got %v", v)
+	}
+
+	writeTempFile(t, root, "package.json", []byte(`{"dependencies":{"mygo-runtime":"1.0.0-beta.12"},"devDependencies":{"mygo-cli":"1.0.0-beta.10"}}`))
+	v := checkMyGoVersions(root)
+	if len(v) != 2 {
+		t.Fatalf("expected 2 mygo version mismatch violations, got %v", v)
+	}
+}
+
+func TestCheckMacOSMinVersion(t *testing.T) {
+	root := t.TempDir()
+	writeTempFile(t, root, "packaging/homebrew/armari.rb.tmpl", []byte("cask \"armari\" do\n  depends_on macos: \">= :ventura\"\nend\n"))
+	writeTempFile(t, root, "mygo.config.ts", []byte("export default {\n  macos: {\n    minimumSystemVersion: \"13.0\",\n  },\n};\n"))
+	if v := checkMacOSMinVersion(root); len(v) != 0 {
+		t.Fatalf("expected valid macOS minimum, got %v", v)
+	}
+
+	writeTempFile(t, root, "packaging/homebrew/armari.rb.tmpl", []byte("cask \"armari\" do\n  depends_on macos: \">= :monterey\"\nend\n"))
+	writeTempFile(t, root, "mygo.config.ts", []byte("export default {\n  macos: {\n    minimumSystemVersion: \"12.0\",\n  },\n};\n"))
+	v := checkMacOSMinVersion(root)
+	if len(v) != 3 {
+		t.Fatalf("expected 3 macOS minimum violations, got %v", v)
+	}
+}
+
+func TestCheckWorkflowActionPins(t *testing.T) {
+	root := t.TempDir()
+	validSHA := strings.Repeat("a", 40)
+	shortSHA := strings.Repeat("a", 39)
+	writeTempFile(t, root, ".github/workflows/ok.yml", []byte("steps:\n  - uses: actions/checkout@"+validSHA+" # v7.0.1\n  - uses: ./.github/actions/local\n"))
+	if v := checkWorkflowActionPins(root); len(v) != 0 {
+		t.Fatalf("expected valid workflow pins, got %v", v)
+	}
+
+	writeTempFile(t, root, ".github/workflows/bad.yml", []byte("steps:\n  - uses: actions/checkout@v7.0.1\n  - uses: amannn/action-semantic-pull-request@"+shortSHA+" # v6\n"))
+	v := checkWorkflowActionPins(root)
+	if len(v) != 2 {
+		t.Fatalf("expected 2 pin-format violations, got %v", v)
+	}
+}

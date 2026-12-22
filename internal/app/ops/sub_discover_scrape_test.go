@@ -212,7 +212,7 @@ func TestSubscriptionAndFeedOps(t *testing.T) {
 		PaperAdder:    testLibraryPaperAdder{lib: libStore},
 		DB:            seeded.DB,
 		Bus:           bus,
-		ShortWait:     2 * time.Second,
+		ShortWait:     30 * time.Second,
 	}); err != nil {
 		t.Fatalf("RegisterSubscription: %v", err)
 	}

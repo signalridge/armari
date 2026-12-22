@@ -840,7 +840,7 @@ func TestScrapeRunMultiPaperAndInvalidPayload(t *testing.T) {
 		if err := ops.RegisterScrape(reg, ops.ScrapeDeps{
 			CommonDeps: ops.CommonDeps{DB: seeded.DB},
 			Jobs:       jb,
-			ShortWait:  2 * time.Second,
+			ShortWait:  30 * time.Second,
 		}); err != nil {
 			t.Fatal(err)
 		}

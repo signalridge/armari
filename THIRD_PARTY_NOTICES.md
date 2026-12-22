@@ -464,7 +464,7 @@ warranty, and with no claim as to its suitability for any purpose.
 |---|---|---|---|---|
 | `github.com/dustin/go-humanize` | `v1.1.0` | indirect | MIT | [`LICENSE`](#notice-a973b4498c13eb74) |
 | `github.com/ebitengine/purego` | `v0.11.3` | direct | Apache-2.0 | [`LICENSE`](#notice-b40930bbcf80744c) |
-| `github.com/egoist/mygo` | `v1.0.0-beta.12` | direct | MIT | [`LICENSE`](#notice-f0b56f4ab53beb6e) |
+| `github.com/egoist/mygo` | `v1.0.0-beta.14` | direct | MIT | [`LICENSE`](#notice-f0b56f4ab53beb6e) |
 | `github.com/eliben/go-sentencepiece` | `v0.7.0` | indirect | Apache-2.0 | [`LICENSE`](#notice-c71d239df91726fc) |
 | `github.com/fsnotify/fsnotify` | `v1.10.1` | direct | BSD-3-Clause | [`LICENSE`](#notice-2dfbe6d2b5eb18b5) |
 | `github.com/fxamacker/cbor/v2` | `v2.10.0` | direct | MIT | [`LICENSE`](#notice-78cad457d5ea7318) |
@@ -774,7 +774,7 @@ SOFTWARE.
 
 <a id="notice-f0b56f4ab53beb6e"></a>
 
-#### `github.com/egoist/mygo` (v1.0.0-beta.12) — `LICENSE`
+#### `github.com/egoist/mygo` (v1.0.0-beta.14) — `LICENSE`
 
 ```text
 MIT License
@@ -6605,8 +6605,8 @@ SOFTWARE.
 | `fdir` | `6.5.0` | transitive | MIT | [`LICENSE`](#notice-npm-9a39f2aadab11a36) |
 | `lightningcss` | `1.33.0` | transitive | MPL-2.0 | [`LICENSE`](#notice-npm-5eba353fe5076ac3) |
 | `lit-html` | `3.3.3` | direct | BSD-3-Clause | [`LICENSE`](#notice-npm-2b66f9390afde29e) |
-| `mygo-cli` | `1.0.0-beta.10` | dev | MIT | [`LICENSE`](#notice-npm-f0b56f4ab53beb6e) |
-| `mygo-runtime` | `1.0.0-beta.12` | direct | MIT | [`LICENSE`](#notice-npm-f0b56f4ab53beb6e) |
+| `mygo-cli` | `1.0.0-beta.14` | dev | MIT | [`LICENSE`](#notice-npm-f0b56f4ab53beb6e) |
+| `mygo-runtime` | `1.0.0-beta.14` | direct | MIT | [`LICENSE`](#notice-npm-f0b56f4ab53beb6e) |
 | `nanoid` | `3.3.20` | transitive | MIT | [`LICENSE`](#notice-npm-da4db1480d9beea3) |
 | `picocolors` | `1.1.1` | transitive | ISC | [`LICENSE`](#notice-npm-6582629e29794668) |
 | `picomatch` | `4.0.7` | transitive | MIT | [`LICENSE`](#notice-npm-d0cd141b0c322fde) |
@@ -6622,12 +6622,12 @@ SOFTWARE.
 
 | Package | Version | Target (`os` / `cpu`) | Parent Package License |
 |---|---|---|---|
-| `@egoist/mygo-cli-darwin-arm64` | `1.0.0-beta.10` | `darwin/arm64` | MIT (via `mygo-cli`) |
-| `@egoist/mygo-cli-darwin-x64` | `1.0.0-beta.10` | `darwin/x64` | MIT (via `mygo-cli`) |
-| `@egoist/mygo-cli-linux-arm64` | `1.0.0-beta.10` | `linux/arm64` | MIT (via `mygo-cli`) |
-| `@egoist/mygo-cli-linux-x64` | `1.0.0-beta.10` | `linux/x64` | MIT (via `mygo-cli`) |
-| `@egoist/mygo-cli-win32-arm64` | `1.0.0-beta.10` | `win32/arm64` | MIT (via `mygo-cli`) |
-| `@egoist/mygo-cli-win32-x64` | `1.0.0-beta.10` | `win32/x64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-darwin-arm64` | `1.0.0-beta.14` | `darwin/arm64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-darwin-x64` | `1.0.0-beta.14` | `darwin/x64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-linux-arm64` | `1.0.0-beta.14` | `linux/arm64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-linux-x64` | `1.0.0-beta.14` | `linux/x64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-win32-arm64` | `1.0.0-beta.14` | `win32/arm64` | MIT (via `mygo-cli`) |
+| `@egoist/mygo-cli-win32-x64` | `1.0.0-beta.14` | `win32/x64` | MIT (via `mygo-cli`) |
 | `@rolldown/binding-android-arm-eabi` | `1.4.0` | `android/arm` | MIT (via `rolldown`) |
 | `@rolldown/binding-android-arm64` | `1.4.0` | `android/arm64` | MIT (via `rolldown`) |
 | `@rolldown/binding-darwin-arm64` | `1.4.0` | `darwin/arm64` | MIT (via `rolldown`) |
@@ -7655,7 +7655,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 <a id="notice-npm-f0b56f4ab53beb6e"></a>
 
-#### `mygo-cli` (1.0.0-beta.10), `mygo-runtime` (1.0.0-beta.12) — `LICENSE`
+#### `mygo-cli` (1.0.0-beta.14), `mygo-runtime` (1.0.0-beta.14) — `LICENSE`
 
 ```text
 MIT License

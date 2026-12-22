@@ -14,7 +14,7 @@ on:
         type: string
 permissions: {}
 concurrency:
-  group: release-${{ inputs.tag || github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 env:
   CGO_ENABLED: "0"
@@ -60,10 +60,12 @@ jobs:
             version="0.0.0-dryrun.${SHA::7}"
           fi
           case "$version" in *-*) pre=true ;; *) pre=false ;; esac
-          echo "tag_name=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag_name=$tag"
+            echo "version=$version"
+            echo "prerelease=$pre"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.version.outputs.tag_name || github.sha }}
@@ -73,6 +75,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - name: Install system CJK fallback fonts for reader tests
@@ -99,6 +103,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - name: Build tarballs and SHA256SUMS
@@ -113,6 +119,15 @@ jobs:
           output-file: build/release/armari-${{ needs.verify.outputs.version }}.spdx.json
           upload-artifact: false
           upload-release-assets: false
+      - name: Include source SBOM in SHA256SUMS
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          (
+            cd build/release
+            sha256sum "armari-${VERSION}.spdx.json" >> SHA256SUMS
+            LC_ALL=C sort -k2 -o SHA256SUMS SHA256SUMS
+          )
       - name: Attest build provenance of the tarballs
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -149,6 +164,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       # mygo compiles darwin/amd64 on the arm64 runner (pure Go, no cgo) and
@@ -210,6 +227,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - name: Install NSIS for Windows installer
@@ -228,11 +247,7 @@ jobs:
           set -euo pipefail
           DIST=internal/transport/httpapi/webui/dist
           trap 'find "$DIST" -mindepth 1 ! -name .placeholder -delete' EXIT
-          bunx vite build --base=/ui/ --outDir "$DIST" --emptyOutDir=false
-          for f in "$DIST"/assets/pdfium-*.wasm; do
-            [ -f "$f" ] && rm -f "$f" && : > "$f.shared"
-          done
-          find "$DIST" -type f ! -name .placeholder ! -name '*.gz' ! -name '*.shared' -exec gzip -9 -n {} +
+          ./scripts/build-webui-embed.sh "$DIST"
           GOOS=windows GOARCH="$ARCH" go build -trimpath -buildvcs=false \
             -ldflags="-s -w -X main.appVersion=${VERSION}" \
             -o "build/windows-${ARCH}/armari-cli.exe" .
@@ -427,12 +442,13 @@ jobs:
           fi
 
   homebrew:
-    name: Update Homebrew tap (best effort)
+    name: Update Homebrew tap
     if: needs.verify.outputs.publish == 'true' && needs.verify.outputs.prerelease == 'false'
     needs: [verify, release]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true # a tap problem never fails the release
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     permissions:
       contents: read
     steps:
@@ -454,26 +470,30 @@ jobs:
           ./scripts/release/gen-cask.sh "$VERSION" "$(sha arm64)" "$(sha amd64)" out/Casks/armari.rb
           cat out/Casks/armari.rb
       - name: Push cask to signalridge/homebrew-tap
+        id: publish
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN || secrets.GH_PAT }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
+          set -euo pipefail
           if [ -z "$TAP_TOKEN" ]; then
             echo "::notice::Neither HOMEBREW_TAP_TOKEN nor GH_PAT is set; skipping the tap push. The rendered cask is attached as the homebrew-cask artifact."
+            echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "::add-mask::$TAP_TOKEN"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TAP_TOKEN" | base64 -w0)"
           echo "::add-mask::${auth#AUTHORIZATION: basic }"
           if ! git -c http.extraheader="$auth" clone --depth 1 https://github.com/signalridge/homebrew-tap.git tap; then
-            echo "::warning::could not clone signalridge/homebrew-tap; cask not pushed"
-            exit 0
+            echo "::error::could not clone signalridge/homebrew-tap"
+            exit 1
           fi
           mkdir -p tap/Casks
           cp out/Casks/armari.rb tap/Casks/armari.rb
           cd tap
           if git diff --quiet -- Casks/armari.rb && [ -z "$(git ls-files --others --exclude-standard Casks/armari.rb)" ]; then
             echo "::notice::cask already up to date"
+            echo "published=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -481,8 +501,10 @@ jobs:
           git add Casks/armari.rb
           git commit -m "armari $VERSION"
           if ! git -c http.extraheader="$auth" push origin HEAD; then
-            echo "::warning::push to signalridge/homebrew-tap failed; cask not updated"
+            echo "::error::push to signalridge/homebrew-tap failed"
+            exit 1
           fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -491,12 +513,13 @@ jobs:
           path: out/Casks/armari.rb
 
   windows-packages:
-    name: Update Scoop bucket & render WinGet manifests (best effort)
+    name: Update Scoop bucket & render WinGet manifests
     if: needs.verify.outputs.publish == 'true' && needs.verify.outputs.prerelease == 'false'
     needs: [verify, release]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true # package-manager push never fails the release
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     permissions:
       contents: read
     steps:
@@ -527,25 +550,29 @@ jobs:
           cat out/scoop/armari-app.json
           cat out/scoop/armari.json
       - name: Push manifests to signalridge/scoop-bucket
+        id: publish
         env:
           BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN || secrets.HOMEBREW_TAP_TOKEN || secrets.GH_PAT }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
+          set -euo pipefail
           if [ -z "$BUCKET_TOKEN" ]; then
             echo "::notice::Neither SCOOP_BUCKET_TOKEN, HOMEBREW_TAP_TOKEN, nor GH_PAT is set; skipping scoop-bucket push. Rendered manifests are attached as artifacts."
+            echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "::add-mask::$BUCKET_TOKEN"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BUCKET_TOKEN" | base64 -w0)"
           echo "::add-mask::${auth#AUTHORIZATION: basic }"
           if ! git -c http.extraheader="$auth" clone --depth 1 https://github.com/signalridge/scoop-bucket.git bucket; then
-            echo "::warning::could not clone signalridge/scoop-bucket; manifests not pushed"
-            exit 0
+            echo "::error::could not clone signalridge/scoop-bucket"
+            exit 1
           fi
           cp out/scoop/armari-app.json out/scoop/armari.json bucket/
           cd bucket
           if git diff --quiet -- armari-app.json armari.json && [ -z "$(git ls-files --others --exclude-standard armari-app.json armari.json)" ]; then
             echo "::notice::scoop-bucket already up to date"
+            echo "published=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -553,8 +580,10 @@ jobs:
           git add armari-app.json armari.json
           git commit -m "armari $VERSION"
           if ! git -c http.extraheader="$auth" push origin HEAD; then
-            echo "::warning::push to signalridge/scoop-bucket failed; manifests not updated"
+            echo "::error::push to signalridge/scoop-bucket failed"
+            exit 1
           fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -567,3 +596,98 @@ jobs:
           name: winget-manifests
           if-no-files-found: ignore
           path: out/winget/**
+
+  verify-homebrew:
+    name: Verify Homebrew cask
+    if: needs.verify.outputs.publish == 'true' && needs.verify.outputs.prerelease == 'false' && needs.homebrew.outputs.published == 'true'
+    needs: [verify, homebrew]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Install and verify armari via Homebrew
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          brew tap signalridge/tap
+          brew install --cask signalridge/tap/armari
+          got="$(armari --version | head -n 1)"
+          if [ "$got" != "armari $VERSION" ]; then
+            echo "::error::expected 'armari $VERSION', got '$got'"
+            exit 1
+          fi
+
+  verify-scoop:
+    name: Verify Scoop package
+    if: needs.verify.outputs.publish == 'true' && needs.verify.outputs.prerelease == 'false' && needs.windows-packages.outputs.published == 'true'
+    needs: [verify, windows-packages]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Install and verify armari from Scoop bucket
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP ('armari-scoop-' + [Guid]::NewGuid().ToString('N'))
+          $engine = Join-Path $root 'engine'
+          $env:SCOOP = $root
+          $env:SCOOP_GLOBAL = Join-Path $root 'global'
+          $env:SCOOP_CACHE = Join-Path $root 'cache'
+          $env:SCOOP_HOME = $engine
+          $env:XDG_CONFIG_HOME = Join-Path $root 'config'
+          try {
+            New-Item -ItemType Directory -Force @(
+              $root
+              (Join-Path $env:SCOOP 'shims')
+              (Join-Path $env:SCOOP 'buckets')
+              $env:SCOOP_GLOBAL
+              $env:SCOOP_CACHE
+              $env:XDG_CONFIG_HOME
+            ) | Out-Null
+            git init --quiet $engine
+            git -C $engine remote add origin https://github.com/ScoopInstaller/Scoop.git
+            git -C $engine fetch --quiet --depth=1 origin b588a06e41d920d2123ec70aee682bae14935939
+            git -C $engine checkout --quiet --detach FETCH_HEAD
+            $scoop = Join-Path $engine 'bin/scoop.ps1'
+            & $scoop bucket add armari-ci https://github.com/signalridge/scoop-bucket.git
+            if ($LASTEXITCODE -ne 0) { throw 'scoop bucket add failed' }
+            & $scoop install armari-ci/armari
+            if ($LASTEXITCODE -ne 0) { throw 'scoop install failed' }
+            $binary = Join-Path $env:SCOOP 'apps/armari/current/armari.exe'
+            $out = (& $binary --version | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) { throw 'installed armari --version failed' }
+            $firstLine = ($out -split "`r?`n")[0].Trim()
+            if ($firstLine -ne "armari $env:VERSION") {
+              throw "Installed Scoop version differs: expected 'armari $env:VERSION', got '$firstLine'"
+            }
+          } finally {
+            Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+  verify-container:
+    name: Verify container image
+    if: needs.verify.outputs.publish == 'true'
+    needs: [verify, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Verify published GHCR image
+        env:
+          IMAGE_REF: ${{ env.IMAGE }}:${{ needs.verify.outputs.version }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          got="$(docker run --rm "$IMAGE_REF" --version | head -n 1)"
+          if [ "$got" != "armari $VERSION" ]; then
+            echo "::error::expected 'armari $VERSION', got '$got'"
+            exit 1
+          fi

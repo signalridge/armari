@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -27,7 +28,23 @@ import (
 	"github.com/signalridge/armari/internal/transport/serve"
 )
 
-var appVersion = "0.1.0"
+var appVersion = "0.0.0-dev"
+
+func resolveAppVersion(injected string, readBuildInfo func() (*debug.BuildInfo, bool)) string {
+	v := strings.TrimSpace(injected)
+	if v != "" && v != "0.0.0-dev" {
+		return v
+	}
+	if readBuildInfo != nil {
+		if info, ok := readBuildInfo(); ok && info != nil {
+			mv := strings.TrimSpace(info.Main.Version)
+			if mv != "" && mv != "(devel)" {
+				return strings.TrimPrefix(mv, "v")
+			}
+		}
+	}
+	return "0.0.0-dev"
+}
 
 //go:embed THIRD_PARTY_NOTICES.md
 var embeddedThirdPartyNotices string
@@ -35,16 +52,17 @@ var embeddedThirdPartyNotices string
 func main() {
 	procguard.ExitWithParent()
 	pdftext.MaybeRunWorker()
+	ver := resolveAppVersion(appVersion, debug.ReadBuildInfo)
 
 	args := os.Args[1:]
 	if hasHealthcheckSubcommand(args) {
 		os.Exit(cli.RunHealthcheck(context.Background(), cli.Options{
-			Version: appVersion,
+			Version: ver,
 		}, args))
 	}
 	if len(args) == 0 {
 		if isHeadlessNoDisplay() {
-			os.Exit(runCLI([]string{"--help"}))
+			os.Exit(runCLI([]string{"--help"}, ver))
 		}
 		if err := desktop.Run(embeddedThirdPartyNotices); err != nil {
 			cli.PrintError(err)
@@ -61,7 +79,7 @@ func main() {
 		return
 	}
 
-	if code := runCLI(args); code != 0 {
+	if code := runCLI(args, ver); code != 0 {
 		os.Exit(code)
 	}
 }
@@ -109,7 +127,7 @@ func isBuiltinCLICommand(name string) bool {
 	return false
 }
 
-func runCLI(args []string) int {
+func runCLI(args []string, ver string) int {
 	reg, err := ops.ContractRegistry()
 	if err != nil {
 		cli.PrintError(err)
@@ -118,12 +136,12 @@ func runCLI(args []string) int {
 
 	return cli.Run(context.Background(), cli.Options{
 		Registry: reg,
-		Version:  appVersion,
+		Version:  ver,
 		ModelDownloadClient: func(ctx context.Context, flags *cli.GlobalFlags) (context.Context, *http.Client, error) {
-			return serve.BuildModelDownloadClient(ctx, flags.ConfigPath, flags.DataDir, flags.Library, appVersion)
+			return serve.BuildModelDownloadClient(ctx, flags.ConfigPath, flags.DataDir, flags.Library, ver)
 		},
 		ExtraCommands: func(root *cobra.Command, flags *cli.GlobalFlags) {
-			root.AddCommand(serve.NewCommand(reg, flags, appVersion, embeddedThirdPartyNotices))
+			root.AddCommand(serve.NewCommand(reg, flags, ver, embeddedThirdPartyNotices))
 		},
 	}, args)
 }

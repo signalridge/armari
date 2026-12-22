@@ -14,7 +14,8 @@ Read this before changing code in this repository. It applies to people and auto
 
 ```sh
 make check      # gofmt、三平台 go vet、go test ./...、前端类型检查与 bun test、绑定/契约/i18n/许可证与第三方声明检查
-make race       # 起了 goroutine 的包另外跑竞争检测
+make race       # 在 CI（Linux）上对全仓库跑竞争检测；本地仅针对改了 goroutine 的包运行 `CGO_ENABLED=1 go test -race ./internal/<pkg>`
+make regen      # 重新生成绑定、i18n、压缩静态资源与第三方声明
 make generate   # 校验生成文件与源码一致
 make release-check  # 发布前的完整许可证兼容性审计
 ```
@@ -33,9 +34,9 @@ make release-check  # 发布前的完整许可证兼容性审计
 
 ## 生成文件（不要手改）
 
-`src/mygo.ts`、`src/api/ops.gen.ts`、`src/api/actions.gen.ts`、`src/api/errs.gen.ts`、`locales/catalog_gen.go`、`src/locales.ts`、`contracts/ops.lock.json`、`THIRD_PARTY_NOTICES.md`。
+`src/mygo.ts`、`src/api/ops.gen.ts`、`src/api/actions.gen.ts`、`src/api/errs.gen.ts`、`locales/catalog_gen.go`、`src/locales.ts`、`contracts/ops.lock.json`、`internal/platform/pdfiumwasm/pdfium.wasm.gz`、`THIRD_PARTY_NOTICES.md`。
 
-分别用 `bunx mygo generate`、`go run ./internal/tools/armari-gen`、`go run ./internal/tools/gen-notices` 重新生成。
+分别用 `bunx mygo generate`、`go run ./internal/tools/armari-gen`、`go run ./internal/tools/gen-assets`、`go run ./internal/tools/gen-notices` 重新生成（或直接 `make regen`）。
 
 ## 代码风格
 
