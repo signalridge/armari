@@ -1158,4 +1158,31 @@ func TestHTTPAttachmentAuthorizedDownload(t *testing.T) {
 	if respDenied.StatusCode != http.StatusForbidden {
 		t.Fatalf("download without ScopeContent status = %d, want 403", respDenied.StatusCode)
 	}
+
+	// 6. Range GET returns 206 Partial Content and HEAD returns headers without re-hashing body.
+	reqRange, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/v1/attachments/att-ok/download", nil)
+	reqRange.Header.Set("Authorization", "Bearer test-http-token")
+	reqRange.Header.Set("Range", "bytes=0-4")
+	respRange, err := http.DefaultClient.Do(reqRange)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rangeBuf bytes.Buffer
+	_, _ = rangeBuf.ReadFrom(respRange.Body)
+	_ = respRange.Body.Close()
+	if respRange.StatusCode != http.StatusPartialContent || !bytes.Equal(rangeBuf.Bytes(), pdfBytes[:5]) {
+		t.Fatalf("download range status=%d body=%q", respRange.StatusCode, rangeBuf.Bytes())
+	}
+
+	reqHead, _ := http.NewRequest(http.MethodHead, srv.URL+"/api/v1/attachments/att-ok/download", nil)
+	reqHead.Header.Set("Authorization", "Bearer test-http-token")
+	reqHead.Header.Set("Range", "bytes=0-4")
+	respHead, err := http.DefaultClient.Do(reqHead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = respHead.Body.Close()
+	if respHead.StatusCode != http.StatusPartialContent || respHead.Header.Get("Content-Length") != "5" {
+		t.Fatalf("download HEAD range status=%d len=%q", respHead.StatusCode, respHead.Header.Get("Content-Length"))
+	}
 }
