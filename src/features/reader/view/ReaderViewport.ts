@@ -7,7 +7,7 @@ import {
   viewportRectToPdf,
 } from "../engine";
 import type { PDFViewer } from "../engine/embedpdf";
-import type { Annotation, AnnotationType, NormalizedRect, SearchMatch } from "../engine/types";
+import type { Annotation, AnnotationType, NormalizedRect, PageLink, SearchMatch } from "../engine/types";
 import { useMessages } from "../../../i18n/i18n";
 import {
   annotationColorVar,
@@ -23,11 +23,14 @@ import {
   autoFitViewportIfNeeded,
   getActiveTab,
   getPageLabel,
+  loadPageLinks,
+  navigateWithHistory,
   persistReadingPosition,
   readerStore,
   recordPageDimensions,
   reportActionError,
   reportRenderError,
+  requestOpenExternalLink,
   setCurrentVisiblePage,
   setScale,
 } from "./readerState";
@@ -78,6 +81,7 @@ interface ViewportController {
   rafScroll: number | null;
   /** Page a programmatic jump is heading to; scroll-derived page updates are held until reached or the user takes over. */
   pendingTargetPage: number | null;
+  pendingTargetYPoints: number | null;
   pendingTargetTimer: ReturnType<typeof setTimeout> | null;
   resizeObserver: ResizeObserver | null;
   docKey: string;
@@ -229,6 +233,11 @@ function scheduleTextLayer(
     const frame = ctrl.rootEl.querySelector<HTMLElement>(
       `.reader-page-frame[data-page="${pageNumber}"]`,
     );
+    if (viewer.getPageLinks) {
+      void loadPageLinks(pageNumber - 1).then((links) => {
+        if (links.length > 0) latestViewportOnChanged?.();
+      });
+    }
     const textLayer = frame?.querySelector<HTMLElement>(".reader-text-layer");
     if (!textLayer) return;
     if (ctrl.renderedTextKey.get(pageNumber) === renderKey) return;
@@ -386,9 +395,28 @@ function syncVisibleWindow(ctrl: ViewportController): void {
   pumpRenderQueue(ctrl);
 }
 
+function releasePendingTarget(ctrl: ViewportController): void {
+  ctrl.pendingTargetPage = null;
+  ctrl.pendingTargetYPoints = null;
+  if (ctrl.pendingTargetTimer !== null) {
+    clearTimeout(ctrl.pendingTargetTimer);
+    ctrl.pendingTargetTimer = null;
+  }
+}
+
 /** Re-aligns the jump target to the viewport top when layout shifted it. */
 function realignPendingTarget(ctrl: ViewportController, frame: HTMLElement): void {
   if (typeof frame.getBoundingClientRect !== "function" || typeof frame.scrollIntoView !== "function") return;
+  if (ctrl.pendingTargetYPoints !== null) {
+    const vpRect = ctrl.rootEl.getBoundingClientRect();
+    const fRect = frame.getBoundingClientRect();
+    const desiredOffsetPx = Math.max(0, ctrl.pendingTargetYPoints * readerStore.get().scale - 24);
+    const targetTopInVp = fRect.top - vpRect.top + desiredOffsetPx;
+    if (Math.abs(targetTopInVp) > 2) {
+      ctrl.rootEl.scrollTop = Math.max(0, (ctrl.rootEl.scrollTop || 0) + targetTopInVp);
+    }
+    return;
+  }
   const drift = Math.abs(frame.getBoundingClientRect().top - ctrl.rootEl.getBoundingClientRect().top);
   if (drift > 2) frame.scrollIntoView({ block: "start", behavior: "auto" });
 }
@@ -621,6 +649,7 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       frameByPage: new Map(),
       rafScroll: null,
       pendingTargetPage: null,
+      pendingTargetYPoints: null,
       pendingTargetTimer: null,
       resizeObserver: null,
       docKey: renderKey,
@@ -837,8 +866,24 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     if (targetFrame) {
       ctrl.lastScrollSeq = state.scrollToPageSeq;
       ctrl.pendingTargetPage = state.currentPage;
+      const scrollTarget =
+        state.pendingScrollTarget &&
+        state.pendingScrollTarget.seq === state.scrollToPageSeq &&
+        state.pendingScrollTarget.page === state.currentPage
+          ? state.pendingScrollTarget
+          : null;
+      ctrl.pendingTargetYPoints = scrollTarget?.yPoints ?? null;
       const topBefore = el.scrollTop;
-      if (typeof targetFrame.scrollIntoView === "function") {
+      if (
+        ctrl.pendingTargetYPoints !== null &&
+        typeof el.getBoundingClientRect === "function" &&
+        typeof targetFrame.getBoundingClientRect === "function"
+      ) {
+        const vpRect = el.getBoundingClientRect();
+        const fRect = targetFrame.getBoundingClientRect();
+        const desiredOffsetPx = Math.max(0, ctrl.pendingTargetYPoints * state.scale - 24);
+        el.scrollTop = Math.max(0, (el.scrollTop || 0) + (fRect.top - vpRect.top) + desiredOffsetPx);
+      } else if (typeof targetFrame.scrollIntoView === "function") {
         targetFrame.scrollIntoView({ block: "start", behavior: "auto" });
       }
       // No movement (already there, or the page cannot reach the top at max scroll) means no
@@ -876,14 +921,6 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
 }
 
 const PENDING_TARGET_TIMEOUT_MS = 1000;
-
-function releasePendingTarget(ctrl: ViewportController): void {
-  ctrl.pendingTargetPage = null;
-  if (ctrl.pendingTargetTimer !== null) {
-    clearTimeout(ctrl.pendingTargetTimer);
-    ctrl.pendingTargetTimer = null;
-  }
-}
 
 function armPendingTargetTimer(ctrl: ViewportController): void {
   if (ctrl.pendingTargetTimer !== null) clearTimeout(ctrl.pendingTargetTimer);
@@ -1107,6 +1144,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
           const pageW = Math.max(120, Math.round(dims.width * scale));
           const pageH = Math.max(160, Math.round(dims.height * scale));
           const pageAnns = annsByPage.get(pageIndex) ?? [];
+          const pageLinks = state.activeTool === "select" ? (state.pageLinks[pageIndex] ?? []) : [];
           const pageMatches = matchesByPage.get(pageIndex) ?? [];
           const locatorRects =
             state.activeHighlight && state.activeHighlight.pageIndex === pageIndex
@@ -1130,11 +1168,12 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
             ? state.activeSearchMatchIndex
             : -1;
           const annsSig = pageAnns.map((a) => `${a.id}:${a.color}:${a.type}:${a.rects.length}`).join(",");
+          const linksSig = pageLinks.length > 0 ? String(pageLinks.length) : "";
           const matchesSig = pageMatches.length > 0 ? `${pageMatches.length}:${activeMatchOnPage}` : "";
           const locSig = locatorRects.length > 0 ? String(state.activeHighlight?.pulseKey ?? "") : "";
           const draftSig = activeDraft ? `${activeDraft.anchorX}:${activeDraft.anchorY}:${activeDraft.rects.length}` : "";
           const dragSig = dragRect ? dragRect.join(",") : "";
-          const pageKey = `${pageW}x${pageH}|${annsSig}|${selectedAnnId}|${matchesSig}|${locSig}|${draftSig}|${dragSig}`;
+          const pageKey = `${pageW}x${pageH}|${annsSig}|${linksSig}|${selectedAnnId}|${matchesSig}|${locSig}|${draftSig}|${dragSig}`;
 
           const cached = pageTemplateCache.get(pageNumber);
           if (cached && cached.key === pageKey) {
@@ -1355,6 +1394,41 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
               </div>
 
               <div class="reader-text-layer textLayer"></div>
+
+              ${pageLinks.length > 0
+                ? html`
+                    <div class="reader-link-layer">
+                      ${pageLinks.map((link: PageLink) => {
+                        const [lx1, ly1, lx2, ly2] = pdfRectToViewport(link.rect, scale);
+                        const label =
+                          link.kind === "external"
+                            ? link.url
+                            : m.readerLinkGoToPage(link.destPageIndex + 1);
+                        return html`
+                          <a
+                            class="reader-link-hit"
+                            draggable="false"
+                            href=${link.kind === "external" ? link.url : `#page-${link.destPageIndex + 1}`}
+                            aria-label=${label}
+                            title=${label}
+                            style=${`left:${lx1}px;top:${ly1}px;width:${Math.max(4, lx2 - lx1)}px;height:${Math.max(4, ly2 - ly1)}px;`}
+                            @click=${(ev: Event) => {
+                              ev.preventDefault();
+                              ev.stopPropagation();
+                              const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
+                              if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+                              if (link.kind === "external") {
+                                requestOpenExternalLink(link.url);
+                              } else {
+                                navigateWithHistory(link.destPageIndex + 1, link.destYPoints ?? null);
+                              }
+                            }}
+                          ></a>
+                        `;
+                      })}
+                    </div>
+                  `
+                : nothing}
 
               ${activeDraft
                 ? html`

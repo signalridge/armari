@@ -3,7 +3,7 @@ import { ref } from "lit-html/directives/ref.js";
 import type { OutlineNode } from "../engine/types";
 import { useMessages } from "../../../i18n/i18n";
 import { readerIcon } from "./icons";
-import { goToPage } from "./readerState";
+import { goToPage, navigateWithHistory } from "./readerState";
 
 const collapsedNodes = new Set<string>();
 const lastScrolledOutlineByRoot = new WeakMap<Element, string>();
@@ -111,7 +111,7 @@ function renderOutlineNodes(
             title=${titleText}
             @click=${() => {
               if (pageNumber !== null) {
-                goToPage(pageNumber, true);
+                navigateWithHistory(pageNumber);
               }
             }}
           >

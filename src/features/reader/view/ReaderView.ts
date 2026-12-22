@@ -30,8 +30,10 @@ import { renderReaderSidebar } from "./ReaderSidebar";
 import { renderReaderToolbar } from "./ReaderToolbar";
 import { renderReaderViewport, resetViewportInteractionState } from "./ReaderViewport";
 import {
+  cancelOpenExternalLink,
   clearSearch,
   closeTab,
+  confirmOpenExternalLink,
   dismissActionError,
   retryActiveDocument,
   dismissFontWarning,
@@ -41,6 +43,8 @@ import {
   fitPage,
   fitWidth,
   getActiveTab,
+  navigateBack,
+  navigateForward,
   nextPage,
   prevPage,
   rangeStatsStore,
@@ -205,11 +209,24 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
       return;
     }
 
+    if ((isMeta && ev.key === "[") || (ev.altKey && !isMeta && ev.key === "ArrowLeft")) {
+      ev.preventDefault();
+      navigateBack();
+      return;
+    }
+    if ((isMeta && ev.key === "]") || (ev.altKey && !isMeta && ev.key === "ArrowRight")) {
+      ev.preventDefault();
+      navigateForward();
+      return;
+    }
+
     if (isEditableTarget(ev.target)) return;
 
     if (ev.key === "Escape") {
-      if (exportModalOpen || activePopoverAnnotation || pendingExportOverwrite) return;
       const state = readerStore.get();
+      if (exportModalOpen || activePopoverAnnotation || pendingExportOverwrite || state.pendingExternalUrl) {
+        return;
+      }
       if (state.searchOpen) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -621,6 +638,39 @@ export function renderReaderViewShell(opts: ReaderViewOptions): TemplateResult {
                       pdfAnnotBusy = false;
                       opts.onChanged();
                     });
+                },
+              })}`,
+          })
+        : nothing}
+      ${state.pendingExternalUrl
+        ? dialog({
+            open: true,
+            size: "sm",
+            title: m.readerExternalLinkTitle(),
+            closeLabel: m.dismissBtn(),
+            onClose: () => {
+              cancelOpenExternalLink();
+              opts.onChanged();
+            },
+            content: html`<div class="dlg-stack">
+              <div class="dlg-note">${m.readerExternalLinkBody()}</div>
+              <div class="mono dlg-note reader-external-url">${state.pendingExternalUrl}</div>
+            </div>`,
+            footer: html`<span class="grow"></span>
+              ${button({
+                label: m.settingsCancel(),
+                variant: "secondary",
+                onClick: () => {
+                  cancelOpenExternalLink();
+                  opts.onChanged();
+                },
+              })}
+              ${button({
+                label: m.readerExternalLinkConfirmBtn(),
+                variant: "primary",
+                onClick: () => {
+                  confirmOpenExternalLink();
+                  opts.onChanged();
                 },
               })}`,
           })

@@ -10,11 +10,15 @@ import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import { SEMANTIC_HIGHLIGHTS, semanticColorLabel } from "./annotationsState";
 import { readerIcon } from "./icons";
 import {
+  canNavigateBack,
+  canNavigateForward,
   clearSearch,
   fitPage,
   fitWidth,
   getActiveTab,
   goToPage,
+  navigateBack,
+  navigateForward,
   nextPage,
   prevPage,
   readerStore,
@@ -224,6 +228,31 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
         title: m.readerToggleSidebar(),
         onClick: () => readerStore.update((s) => ({ ...s, sidebarOpen: !s.sidebarOpen })),
       })}
+
+      <div class="reader-history-nav" role="group" aria-label=${m.readerNavHistoryBack()}>
+        ${iconButton({
+          iconName: "chevron-left",
+          size: "sm",
+          disabled: !hasTab || !canNavigateBack(state),
+          ariaLabel: m.readerNavHistoryBack(),
+          title: `${m.readerNavHistoryBack()} (${typeof navigator !== "undefined" && /mac/i.test(navigator.platform) ? "⌘[" : "Alt+←"})`,
+          onClick: (ev) => {
+            dismissNativeTooltip(ev);
+            navigateBack();
+          },
+        })}
+        ${iconButton({
+          iconName: "chevron-right",
+          size: "sm",
+          disabled: !hasTab || !canNavigateForward(state),
+          ariaLabel: m.readerNavHistoryForward(),
+          title: `${m.readerNavHistoryForward()} (${typeof navigator !== "undefined" && /mac/i.test(navigator.platform) ? "⌘]" : "Alt+→"})`,
+          onClick: (ev) => {
+            dismissNativeTooltip(ev);
+            navigateForward();
+          },
+        })}
+      </div>
 
       <div class="reader-page-nav" role="group" aria-label=${m.readerPageNavAria()}>
         ${iconButton({

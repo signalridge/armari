@@ -1636,6 +1636,42 @@ export interface Messages {
    */
   readerNextPage(): string;
   /**
+   * Button label to navigate back to the previous reading position.
+   *
+   * `Back in Reading History`
+   */
+  readerNavHistoryBack(): string;
+  /**
+   * Button label to navigate forward in reading history.
+   *
+   * `Forward in Reading History`
+   */
+  readerNavHistoryForward(): string;
+  /**
+   * Accessible label and tooltip for internal PDF page link.
+   *
+   * `Jump to page {page, number}`
+   */
+  readerLinkGoToPage(page: number): string;
+  /**
+   * Confirmation dialog title when clicking an external URL inside a PDF.
+   *
+   * `Open external link?`
+   */
+  readerExternalLinkTitle(): string;
+  /**
+   * Confirmation dialog explanation for external PDF link.
+   *
+   * `This PDF link points to an external address outside Armari:`
+   */
+  readerExternalLinkBody(): string;
+  /**
+   * Primary confirm button to open external PDF URL.
+   *
+   * `Open Link`
+   */
+  readerExternalLinkConfirmBtn(): string;
+  /**
    * UI label for reader pageInputAria.
    *
    * `Page number`
@@ -11294,6 +11330,12 @@ const catalog = createCatalog<Messages>({
     "readerPageNavAria": [],
     "readerPrevPage": [],
     "readerNextPage": [],
+    "readerNavHistoryBack": [],
+    "readerNavHistoryForward": [],
+    "readerLinkGoToPage": ["page"],
+    "readerExternalLinkTitle": [],
+    "readerExternalLinkBody": [],
+    "readerExternalLinkConfirmBtn": [],
     "readerPageInputAria": [],
     "readerPageOf": ["total"],
     "readerZoomOut": [],
@@ -13155,6 +13197,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "Page navigation",
       "readerPrevPage": "Previous Page",
       "readerNextPage": "Next Page",
+      "readerNavHistoryBack": "Back in Reading History",
+      "readerNavHistoryForward": "Forward in Reading History",
+      "readerLinkGoToPage": "Jump to page {page, number}",
+      "readerExternalLinkTitle": "Open external link?",
+      "readerExternalLinkBody": "This PDF link points to an external address outside Armari:",
+      "readerExternalLinkConfirmBtn": "Open Link",
       "readerPageInputAria": "Page number",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "Zoom Out",
@@ -15015,6 +15063,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "Seitennavigation",
       "readerPrevPage": "Vorherige Seite",
       "readerNextPage": "Nächste Seite",
+      "readerNavHistoryBack": "Verlauf zurück",
+      "readerNavHistoryForward": "Verlauf vorwärts",
+      "readerLinkGoToPage": "Zu Seite {page, number} springen",
+      "readerExternalLinkTitle": "Externen Link öffnen?",
+      "readerExternalLinkBody": "Dieser PDF-Link verweist auf eine externe Adresse außerhalb von Armari:",
+      "readerExternalLinkConfirmBtn": "Link öffnen",
       "readerPageInputAria": "Seitenzahl",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "Verkleinern",
@@ -16875,6 +16929,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "ページ移動",
       "readerPrevPage": "前のページ",
       "readerNextPage": "次のページ",
+      "readerNavHistoryBack": "閲覧履歴で戻る",
+      "readerNavHistoryForward": "閲覧履歴で進む",
+      "readerLinkGoToPage": "ページ {page, number} へ移動",
+      "readerExternalLinkTitle": "外部リンクを開きますか？",
+      "readerExternalLinkBody": "この PDF 内のリンクは Armari の外部アドレスを開きます：",
+      "readerExternalLinkConfirmBtn": "リンクを開く",
       "readerPageInputAria": "ページ番号",
       "readerPageOf": "/ {total, number, ::group-off}",
       "readerZoomOut": "縮小",
@@ -18735,6 +18795,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "页面导航",
       "readerPrevPage": "上一页",
       "readerNextPage": "下一页",
+      "readerNavHistoryBack": "后退到上一阅读位置",
+      "readerNavHistoryForward": "前进到下一阅读位置",
+      "readerLinkGoToPage": "跳转到第 {page, number} 页",
+      "readerExternalLinkTitle": "打开外部链接？",
+      "readerExternalLinkBody": "此 PDF 链接将跳转到 Armari 外部网址：",
+      "readerExternalLinkConfirmBtn": "打开链接",
       "readerPageInputAria": "页码",
       "readerPageOf": "/ {total, number, ::group-off} 页",
       "readerZoomOut": "缩小",
@@ -20595,6 +20661,12 @@ const catalog = createCatalog<Messages>({
       "readerPageNavAria": "頁面導覽",
       "readerPrevPage": "上一頁",
       "readerNextPage": "下一頁",
+      "readerNavHistoryBack": "後退至上一閱讀位置",
+      "readerNavHistoryForward": "前進至下一閱讀位置",
+      "readerLinkGoToPage": "跳轉至第 {page, number} 頁",
+      "readerExternalLinkTitle": "開啟外部連結？",
+      "readerExternalLinkBody": "此 PDF 連結將開啟 Armari 外部網址：",
+      "readerExternalLinkConfirmBtn": "開啟連結",
       "readerPageInputAria": "頁碼",
       "readerPageOf": "/ {total, number, ::group-off} 頁",
       "readerZoomOut": "縮小",

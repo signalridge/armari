@@ -125,6 +125,7 @@
     --z-base: 0;
     --z-reader-overlay: 1;
     --z-reader-text: 2;
+    --z-reader-link: 3;
     --z-reader-pin: 4;
     --z-sticky: 10;
     --z-sash: 20;

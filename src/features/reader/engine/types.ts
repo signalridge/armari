@@ -79,6 +79,22 @@ export interface OutlineNode {
   items: OutlineNode[];
 }
 
+export type PageLink =
+  | {
+      id: string;
+      kind: "internal";
+      rect: NormalizedRect; // §5.6 PDF-point coordinates
+      destPageIndex: number; // 0-based
+      /** Vertical offset inside destination page in §5.6 PDF points, if specified. */
+      destYPoints?: number | null;
+    }
+  | {
+      id: string;
+      kind: "external";
+      rect: NormalizedRect; // §5.6 PDF-point coordinates
+      url: string;
+    };
+
 export interface PageTextItemBox {
   str: string;
   rect: NormalizedRect; // §5.6 PDF-point coordinates

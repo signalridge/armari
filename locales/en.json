@@ -1282,6 +1282,36 @@
   "@readerNextPage": {
     "description": "UI label for reader nextPage."
   },
+  "readerNavHistoryBack": "Back in Reading History",
+  "@readerNavHistoryBack": {
+    "description": "Button label to navigate back to the previous reading position."
+  },
+  "readerNavHistoryForward": "Forward in Reading History",
+  "@readerNavHistoryForward": {
+    "description": "Button label to navigate forward in reading history."
+  },
+  "readerLinkGoToPage": "Jump to page {page, number}",
+  "@readerLinkGoToPage": {
+    "description": "Accessible label and tooltip for internal PDF page link.",
+    "placeholders": {
+      "page": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "readerExternalLinkTitle": "Open external link?",
+  "@readerExternalLinkTitle": {
+    "description": "Confirmation dialog title when clicking an external URL inside a PDF."
+  },
+  "readerExternalLinkBody": "This PDF link points to an external address outside Armari:",
+  "@readerExternalLinkBody": {
+    "description": "Confirmation dialog explanation for external PDF link."
+  },
+  "readerExternalLinkConfirmBtn": "Open Link",
+  "@readerExternalLinkConfirmBtn": {
+    "description": "Primary confirm button to open external PDF URL."
+  },
   "readerPageInputAria": "Page number",
   "@readerPageInputAria": {
     "description": "UI label for reader pageInputAria."

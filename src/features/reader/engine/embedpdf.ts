@@ -16,6 +16,7 @@ import type {
   FontManifest,
   FontStatus,
   OutlineNode,
+  PageLink,
   PageTextContentData,
   SearchMatch,
 } from "./types";
@@ -133,6 +134,7 @@ export interface PDFViewer {
   getOutline(): Promise<OutlineNode[]>;
   getPageLabels(): Promise<(string | null)[]>;
   getPageTextData(pageIndex: number): Promise<PageTextContentData>;
+  getPageLinks?(pageIndex: number): Promise<PageLink[]>;
   searchDocument(
     query: string,
     caseSensitive?: boolean,
@@ -506,6 +508,8 @@ class EmbedPDFViewer implements PDFViewer {
 
   private readonly dimCache = new Map<number, { width: number; height: number }>();
   private readonly textCache = new Map<number, PageTextContentData>();
+  private readonly pageLinksCache = new Map<number, PageLink[]>();
+  private readonly pageLinksInFlight = new Map<number, Promise<PageLink[]>>();
   private readonly renderedCanvasCache = new Map<string, CachedBitmap>();
   private readonly canvasSeq = new WeakMap<HTMLCanvasElement, number>();
   private readonly textLayerSeq = new WeakMap<HTMLElement, number>();
@@ -944,6 +948,31 @@ class EmbedPDFViewer implements PDFViewer {
     return (res.labels as (string | null)[]) ?? [];
   }
 
+  async getPageLinks(pageIndex: number): Promise<PageLink[]> {
+    if (this.closed) return [];
+    const clamped = Math.max(0, Math.min(this._numPages - 1, Math.trunc(pageIndex)));
+    const cached = this.pageLinksCache.get(clamped);
+    if (cached) return cached;
+    const inflight = this.pageLinksInFlight.get(clamped);
+    if (inflight) return inflight;
+    const p = this.callDoc({
+      type: "getPageLinks",
+      pageIndex: clamped,
+    })
+      .then((res) => {
+        const links = (res.links as PageLink[]) ?? [];
+        if (!this.closed) {
+          this.pageLinksCache.set(clamped, links);
+        }
+        return links;
+      })
+      .finally(() => {
+        this.pageLinksInFlight.delete(clamped);
+      });
+    this.pageLinksInFlight.set(clamped, p);
+    return p;
+  }
+
   async getPageTextData(pageIndex: number): Promise<PageTextContentData> {
     if (this.closed) return { pageIndex, fullText: "", items: [] };
     const clamped = Math.max(0, Math.min(this._numPages - 1, Math.trunc(pageIndex)));
@@ -1006,6 +1035,8 @@ class EmbedPDFViewer implements PDFViewer {
     this.clearCache();
     this.dimCache.clear();
     this.textCache.clear();
+    this.pageLinksCache.clear();
+    this.pageLinksInFlight.clear();
     if (sharedWorker) {
       await callWorker({
         type: "closeDoc",

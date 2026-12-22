@@ -10,19 +10,24 @@ import type {
   FontManifest,
   NormalizedRect,
   OutlineNode,
+  PageLink,
   PageTextContentData,
   PageTextItemBox,
   SearchMatch,
 } from "./types";
 import { FallbackFontBridge, getHeapU8, readUtf16FromWasm, type FontFetcher } from "./embedpdf-fonts";
+import { sanitizeExternalLinkUrl } from "./url";
 
 const FPDF_ANNOT = 0x01;
 const FPDF_REVERSE_BYTE_ORDER = 0x10;
 /** `FPDF_ANNOT_LINK`: PDFium subtype of hyperlink annotations. */
 const FPDF_ANNOT_LINK = 2;
+const PDFACTION_GOTO = 1;
+const PDFACTION_URI = 3;
 const RENDER_FLAGS = FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER;
 const FPDF_BITMAP_BGRA = 4;
 const FPDF_MATCHCASE = 0x00000001;
+const UTF8_DECODER = new TextDecoder("utf-8", { fatal: false });
 
 const PDF_DATA_AVAIL = 1;
 const PDF_DATA_NOTAVAIL = 0;
@@ -51,6 +56,7 @@ export class EmbedPDFSession {
   private readonly mod: WrappedPdfiumModule;
   private readonly fontBridge: FallbackFontBridge;
   private readonly docs = new Map<number, OpenDocEntry>();
+  private readonly pageLinksCache = new Map<string, PageLink[]>();
 
   private constructor(mod: WrappedPdfiumModule) {
     this.mod = mod;
@@ -715,12 +721,234 @@ export class EmbedPDFSession {
     );
   }
 
+  private readUriFromAction(docPtr: number, actionPtr: number): string {
+    const byteLen = this.mod.FPDFAction_GetURIPath(docPtr, actionPtr, 0, 0);
+    if (byteLen <= 1) return "";
+    const bufPtr = this.mod.pdfium.wasmExports.malloc(byteLen);
+    if (!bufPtr) return "";
+    try {
+      const written = this.mod.FPDFAction_GetURIPath(docPtr, actionPtr, bufPtr, byteLen);
+      if (written <= 1) return "";
+      const slice = getHeapU8(this.mod).subarray(bufPtr, bufPtr + Math.max(0, written - 1));
+      return UTF8_DECODER.decode(slice).replace(/\0+$/g, "");
+    } finally {
+      this.mod.pdfium.wasmExports.free(bufPtr);
+    }
+  }
+
+  private readWebLinkUrl(webLinksPtr: number, linkIdx: number): string {
+    const charCount = this.mod.FPDFLink_GetURL(webLinksPtr, linkIdx, 0, 0);
+    if (charCount <= 1) return "";
+    const ptr = this.mod.pdfium.wasmExports.malloc(charCount * 2);
+    if (!ptr) return "";
+    try {
+      const written = this.mod.FPDFLink_GetURL(webLinksPtr, linkIdx, ptr, charCount);
+      if (written <= 1) return "";
+      return this.mod.pdfium.UTF16ToString(ptr);
+    } finally {
+      this.mod.pdfium.wasmExports.free(ptr);
+    }
+  }
+
+  private readDestYPoints(
+    entry: OpenDocEntry,
+    currentPagePtr: number,
+    currentPageIndex: number,
+    currentSize: { width: number; height: number },
+    destPtr: number,
+    destPageIndex: number,
+  ): number | null {
+    const ptr = this.mod.pdfium.wasmExports.malloc(24);
+    if (!ptr) return null;
+    try {
+      const ok = this.mod.FPDFDest_GetLocationInPage(
+        destPtr,
+        ptr,
+        ptr + 4,
+        ptr + 8,
+        ptr + 12,
+        ptr + 16,
+        ptr + 20,
+      );
+      const hasY = ok && this.mod.pdfium.getValue(ptr + 4, "i32") !== 0;
+      if (!hasY) return null;
+      const pdfY = this.mod.pdfium.getValue(ptr + 16, "float");
+      if (!Number.isFinite(pdfY)) return null;
+
+      if (destPageIndex === currentPageIndex) {
+        const [, yNorm] = this.pdfBoxToNormalizedRect(
+          currentPagePtr,
+          currentSize.width,
+          currentSize.height,
+          0,
+          pdfY,
+          0,
+          pdfY,
+        );
+        return Math.max(0, Math.min(currentSize.height, yNorm));
+      }
+
+      const targetSize = this.readPageSizePoints(entry, destPageIndex);
+      const targetPtr = this.mod.FPDF_LoadPage(entry.docPtr, destPageIndex);
+      if (!targetPtr) {
+        return Math.max(0, Math.min(targetSize.height, targetSize.height - pdfY));
+      }
+      try {
+        const [, yNorm] = this.pdfBoxToNormalizedRect(
+          targetPtr,
+          targetSize.width,
+          targetSize.height,
+          0,
+          pdfY,
+          0,
+          pdfY,
+        );
+        return Math.max(0, Math.min(targetSize.height, yNorm));
+      } finally {
+        this.mod.FPDF_ClosePage(targetPtr);
+      }
+    } finally {
+      this.mod.pdfium.wasmExports.free(ptr);
+    }
+  }
+
+  private extractPageLinksSync(
+    entry: OpenDocEntry,
+    pagePtr: number,
+    pageIndex: number,
+    size: { width: number; height: number },
+  ): PageLink[] {
+    const key = `${entry.docId}:${pageIndex}`;
+    const existing = this.pageLinksCache.get(key);
+    if (existing) return existing;
+
+    const links: PageLink[] = [];
+    let seq = 0;
+
+    // 1. Explicit /Link annotations (internal GoTo destinations & named dests, plus external URI actions).
+    const startPosPtr = this.mod.pdfium.wasmExports.malloc(4);
+    const linkAnnotPtr = this.mod.pdfium.wasmExports.malloc(4);
+    const rectPtr = this.mod.pdfium.wasmExports.malloc(16);
+    try {
+      this.mod.pdfium.setValue(startPosPtr, 0, "i32");
+      while (this.mod.FPDFLink_Enumerate(pagePtr, startPosPtr, linkAnnotPtr)) {
+        const annotPtr = this.mod.pdfium.getValue(linkAnnotPtr, "i32");
+        if (!annotPtr) continue;
+        if (!this.mod.FPDFLink_GetAnnotRect(annotPtr, rectPtr)) continue;
+
+        const left = this.mod.pdfium.getValue(rectPtr, "float");
+        const top = this.mod.pdfium.getValue(rectPtr + 4, "float");
+        const right = this.mod.pdfium.getValue(rectPtr + 8, "float");
+        const bottom = this.mod.pdfium.getValue(rectPtr + 12, "float");
+        const rect = this.pdfBoxToNormalizedRect(pagePtr, size.width, size.height, left, top, right, bottom);
+        if (rect[2] - rect[0] < 1 || rect[3] - rect[1] < 1) continue;
+
+        let destPtr = this.mod.FPDFLink_GetDest(entry.docPtr, annotPtr);
+        let actionType = 0;
+        const actionPtr = destPtr ? 0 : this.mod.FPDFLink_GetAction(annotPtr);
+        if (!destPtr && actionPtr) {
+          actionType = this.mod.FPDFAction_GetType(actionPtr);
+          if (actionType === PDFACTION_GOTO) {
+            destPtr = this.mod.FPDFAction_GetDest(entry.docPtr, actionPtr);
+          }
+        }
+
+        if (destPtr) {
+          const destPageIndex = this.mod.FPDFDest_GetDestPageIndex(entry.docPtr, destPtr);
+          if (destPageIndex >= 0 && destPageIndex < entry.numPages) {
+            const destYPoints = this.readDestYPoints(entry, pagePtr, pageIndex, size, destPtr, destPageIndex);
+            links.push({
+              id: `link-${pageIndex}-${seq++}`,
+              kind: "internal",
+              rect,
+              destPageIndex,
+              destYPoints,
+            });
+          }
+        } else if (actionPtr && actionType === PDFACTION_URI) {
+          const safeUrl = sanitizeExternalLinkUrl(this.readUriFromAction(entry.docPtr, actionPtr));
+          if (safeUrl) {
+            links.push({
+              id: `link-${pageIndex}-${seq++}`,
+              kind: "external",
+              rect,
+              url: safeUrl,
+            });
+          }
+        }
+      }
+    } finally {
+      this.mod.pdfium.wasmExports.free(rectPtr);
+      this.mod.pdfium.wasmExports.free(linkAnnotPtr);
+      this.mod.pdfium.wasmExports.free(startPosPtr);
+    }
+
+    // 2. Implicit plain-text web links detected by PDFium when no explicit annotation covers them.
+    const textPagePtr = this.mod.FPDFText_LoadPage(pagePtr);
+    if (textPagePtr) {
+      const dblPtr = this.mod.pdfium.wasmExports.malloc(32);
+      const webLinksPtr = this.mod.FPDFLink_LoadWebLinks(textPagePtr);
+      try {
+        if (webLinksPtr) {
+          const count = this.mod.FPDFLink_CountWebLinks(webLinksPtr);
+          for (let i = 0; i < count; i += 1) {
+            const safeUrl = sanitizeExternalLinkUrl(this.readWebLinkUrl(webLinksPtr, i));
+            if (!safeUrl) continue;
+            const rectCount = this.mod.FPDFLink_CountRects(webLinksPtr, i);
+            for (let rIdx = 0; rIdx < rectCount; rIdx += 1) {
+              if (!this.mod.FPDFLink_GetRect(webLinksPtr, i, rIdx, dblPtr, dblPtr + 8, dblPtr + 16, dblPtr + 24)) {
+                continue;
+              }
+              const left = this.mod.pdfium.getValue(dblPtr, "double");
+              const top = this.mod.pdfium.getValue(dblPtr + 8, "double");
+              const right = this.mod.pdfium.getValue(dblPtr + 16, "double");
+              const bottom = this.mod.pdfium.getValue(dblPtr + 24, "double");
+              const rect = this.pdfBoxToNormalizedRect(pagePtr, size.width, size.height, left, top, right, bottom);
+              if (rect[2] - rect[0] < 1 || rect[3] - rect[1] < 1) continue;
+              const overlapsExisting = links.some(
+                (existingLink) =>
+                  existingLink.kind === "external" &&
+                  existingLink.url === safeUrl &&
+                  Math.abs(existingLink.rect[0] - rect[0]) < 4 &&
+                  Math.abs(existingLink.rect[1] - rect[1]) < 4,
+              );
+              if (!overlapsExisting) {
+                links.push({
+                  id: `weblink-${pageIndex}-${seq++}`,
+                  kind: "external",
+                  rect,
+                  url: safeUrl,
+                });
+              }
+            }
+          }
+        }
+      } finally {
+        if (webLinksPtr) this.mod.FPDFLink_CloseWebLinks(webLinksPtr);
+        this.mod.pdfium.wasmExports.free(dblPtr);
+        this.mod.FPDFText_ClosePage(textPagePtr);
+      }
+    }
+
+    if (entry.pendingMissing.length === 0) {
+      this.pageLinksCache.set(key, links);
+    }
+    return links;
+  }
+
+  async getPageLinks(docId: number, pageIndex: number): Promise<PageLink[]> {
+    const cached = this.pageLinksCache.get(`${docId}:${pageIndex}`);
+    if (cached) return cached;
+    return this.enqueueDocOp(docId, async (entry) =>
+      this.withPage(entry, pageIndex, (pagePtr, size) =>
+        this.extractPageLinksSync(entry, pagePtr, pageIndex, size),
+      ),
+    );
+  }
+
   /**
-   * Removes hyperlink annotations from the in-memory page before it is drawn. LaTeX `hyperref` gives every
-   * citation and cross-reference a coloured /Border (red, green, cyan) that PDFium paints as boxes around the
-   * text. The reader has no link navigation to hover or click yet, so the boxes are pure noise; other
-   * annotations (highlights, notes, stamps) still render. The removal edits the open document's in-memory /Annots and lasts for the document's lifetime (nothing is
-   * saved to disk); once link navigation is added it must read links before this runs or stop calling it.
+   * Removes hyperlink annotations from the in-memory page before it is drawn so LaTeX hyperref's
+   * colored borders do not paint over text; link geometry is extracted into `pageLinksCache` first.
    */
   private dropLinkAnnotations(pagePtr: number): void {
     const count = this.mod.FPDFPage_GetAnnotCount(pagePtr);
@@ -756,6 +984,7 @@ export class EmbedPDFSession {
         }
         try {
           this.mod.FPDFBitmap_FillRect(bitmapPtr, 0, 0, w, h, 0xffffffff);
+          this.extractPageLinksSync(entry, pagePtr, pageIndex, size);
           this.dropLinkAnnotations(pagePtr);
           this.mod.FPDF_RenderPageBitmap(bitmapPtr, pagePtr, 0, 0, w, h, 0, RENDER_FLAGS);
           const bufPtr = this.mod.FPDFBitmap_GetBuffer(bitmapPtr);
@@ -1104,6 +1333,10 @@ export class EmbedPDFSession {
     if (!entry) return;
     entry.closed = true;
     this.docs.delete(docId);
+    const prefix = `${docId}:`;
+    for (const k of this.pageLinksCache.keys()) {
+      if (k.startsWith(prefix)) this.pageLinksCache.delete(k);
+    }
     freeDocEntry(this.mod, entry);
   }
 

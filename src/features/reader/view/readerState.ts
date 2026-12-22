@@ -7,6 +7,7 @@ import type {
   LocatorResolution,
   NormalizedRect,
   OutlineNode,
+  PageLink,
   PaperSurfaceMode,
   ReaderSidebarTab,
   ReaderTab,
@@ -19,7 +20,7 @@ import { createStore } from "../../../ui/store";
 import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import type { Locator } from "../../../api/locator";
 import { useMessages } from "../../../i18n/i18n";
-import { resolveHostPlatform } from "../engine/url";
+import { resolveHostPlatform, sanitizeExternalLinkUrl } from "../engine/url";
 import { listAnnotations, listNotes } from "./annotationsState";
 
 const POSITION_STORAGE_KEY = "armari.reader.positions.v1";
@@ -131,6 +132,11 @@ export const rangeStatsStore = createStore<RangeStats>({
 
 export type ReaderActionErrorKind = "annotation" | "render" | "crash";
 
+export interface ReaderNavEntry {
+  page: number;
+  yPoints?: number | null;
+}
+
 export interface ReaderState {
   tabs: ReaderTab[];
   activeTabId: string | null;
@@ -143,10 +149,15 @@ export interface ReaderState {
   numPages: number;
   currentPage: number;
   scrollToPageSeq: number;
+  pendingScrollTarget: { seq: number; page: number; yPoints: number | null } | null;
   pageLabels: (string | null)[];
   scale: number;
   zoomPreset: ZoomPreset;
   outline: OutlineNode[];
+  pageLinks: Record<number, PageLink[]>;
+  navBackStack: ReaderNavEntry[];
+  navForwardStack: ReaderNavEntry[];
+  pendingExternalUrl: string | null;
   defaultPageSize: { width: number; height: number };
   pageDimensions: Record<number, { width: number; height: number }>;
 
@@ -232,10 +243,15 @@ const initialReaderState = (): ReaderState => ({
   numPages: 0,
   currentPage: 1,
   scrollToPageSeq: 0,
+  pendingScrollTarget: null,
   pageLabels: [],
   scale: 1.25,
   zoomPreset: "custom",
   outline: [],
+  pageLinks: {},
+  navBackStack: [],
+  navForwardStack: [],
+  pendingExternalUrl: null,
   defaultPageSize: { ...DEFAULT_PAGE_SIZE },
   pageDimensions: {},
   fontStatus: DEFAULT_FONT_STATUS,
@@ -626,8 +642,13 @@ export async function closeActiveViewer(): Promise<void> {
     viewer: null,
     numPages: 0,
     currentPage: 1,
+    pendingScrollTarget: null,
     pageLabels: [],
     outline: [],
+    pageLinks: {},
+    navBackStack: [],
+    navForwardStack: [],
+    pendingExternalUrl: null,
     defaultPageSize: { ...DEFAULT_PAGE_SIZE },
     pageDimensions: {},
     searchMatches: [],
@@ -673,8 +694,13 @@ async function loadTab(tab: ReaderTab, initialLocator?: Locator): Promise<void> 
     viewer: null,
     numPages: 0,
     currentPage: 1,
+    pendingScrollTarget: null,
     pageLabels: [],
     outline: [],
+    pageLinks: {},
+    navBackStack: [],
+    navForwardStack: [],
+    pendingExternalUrl: null,
     defaultPageSize: { ...DEFAULT_PAGE_SIZE },
     pageDimensions: {},
     searchMatches: [],
@@ -818,11 +844,168 @@ export function goToPage(page: number, syncScroll = true): void {
     ...cur,
     currentPage: clamped,
     scrollToPageSeq: syncScroll ? cur.scrollToPageSeq + 1 : cur.scrollToPageSeq,
+    pendingScrollTarget: syncScroll ? null : cur.pendingScrollTarget,
     positionsByAttachment: nextMap,
   }));
   if (tab) {
     schedulePersistPositions(nextMap);
   }
+}
+
+const MAX_NAV_HISTORY = 50;
+const pageLinksInFlight = new Set<string>();
+
+function estimateCurrentPageYPoints(state: ReaderState): number | null {
+  if (typeof document === "undefined" || typeof document.querySelector !== "function") return null;
+  const vp = document.querySelector<HTMLElement>(".reader-viewport");
+  const frame = document.querySelector<HTMLElement>(`.reader-page-frame[data-page="${state.currentPage}"]`);
+  if (!vp || !frame || typeof vp.getBoundingClientRect !== "function" || typeof frame.getBoundingClientRect !== "function") {
+    return null;
+  }
+  const offsetPx = vp.getBoundingClientRect().top - frame.getBoundingClientRect().top;
+  return Math.max(0, Math.round(offsetPx / Math.max(0.1, state.scale)));
+}
+
+function jumpToEntryWithTarget(
+  entry: ReaderNavEntry,
+  nextBack: ReaderNavEntry[],
+  nextForward: ReaderNavEntry[],
+): void {
+  const s = readerStore.get();
+  if (s.numPages <= 0) return;
+  const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(entry.page) || 1));
+  const tab = getActiveTab();
+  const nextMap = tab
+    ? buildUpdatedPositions(s.positionsByAttachment, tab.attachmentId, clamped, s.scale, s.zoomPreset)
+    : s.positionsByAttachment;
+  const nextSeq = s.scrollToPageSeq + 1;
+  readerStore.update((cur) => ({
+    ...cur,
+    currentPage: clamped,
+    scrollToPageSeq: nextSeq,
+    pendingScrollTarget:
+      entry.yPoints !== undefined && entry.yPoints !== null
+        ? { seq: nextSeq, page: clamped, yPoints: entry.yPoints }
+        : null,
+    navBackStack: nextBack,
+    navForwardStack: nextForward,
+    positionsByAttachment: nextMap,
+  }));
+  if (tab) {
+    schedulePersistPositions(nextMap);
+  }
+}
+
+export function canNavigateBack(state: ReaderState = readerStore.get()): boolean {
+  return state.navBackStack.length > 0;
+}
+
+export function canNavigateForward(state: ReaderState = readerStore.get()): boolean {
+  return state.navForwardStack.length > 0;
+}
+
+export function navigateWithHistory(
+  targetPage: number,
+  yPoints?: number | null,
+  currentYPoints?: number | null,
+): void {
+  const s = readerStore.get();
+  if (s.numPages <= 0) return;
+  const clamped = Math.max(1, Math.min(s.numPages, Math.trunc(targetPage) || 1));
+  const curY = currentYPoints !== undefined ? currentYPoints : estimateCurrentPageYPoints(s);
+  const currentEntry: ReaderNavEntry = { page: s.currentPage, yPoints: curY };
+  const lastBack = s.navBackStack[s.navBackStack.length - 1];
+  const isSameAsPrev =
+    lastBack && lastBack.page === currentEntry.page && (lastBack.yPoints ?? null) === (currentEntry.yPoints ?? null);
+  const nextBack = isSameAsPrev
+    ? s.navBackStack
+    : [...s.navBackStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget({ page: clamped, yPoints }, nextBack, []);
+}
+
+export function navigateBack(): boolean {
+  const s = readerStore.get();
+  if (s.navBackStack.length === 0) return false;
+  const target = s.navBackStack[s.navBackStack.length - 1]!;
+  const currentEntry: ReaderNavEntry = {
+    page: s.currentPage,
+    yPoints: estimateCurrentPageYPoints(s),
+  };
+  const nextBack = s.navBackStack.slice(0, -1);
+  const nextForward = [...s.navForwardStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget(target, nextBack, nextForward);
+  return true;
+}
+
+export function navigateForward(): boolean {
+  const s = readerStore.get();
+  if (s.navForwardStack.length === 0) return false;
+  const target = s.navForwardStack[s.navForwardStack.length - 1]!;
+  const currentEntry: ReaderNavEntry = {
+    page: s.currentPage,
+    yPoints: estimateCurrentPageYPoints(s),
+  };
+  const nextForward = s.navForwardStack.slice(0, -1);
+  const nextBack = [...s.navBackStack.slice(-(MAX_NAV_HISTORY - 1)), currentEntry];
+  jumpToEntryWithTarget(target, nextBack, nextForward);
+  return true;
+}
+
+export async function loadPageLinks(pageIndex: number): Promise<PageLink[]> {
+  const s = readerStore.get();
+  const viewer = s.viewer;
+  const tabId = s.activeTabId;
+  if (!viewer?.getPageLinks || !tabId || pageIndex < 0 || pageIndex >= s.numPages) {
+    return [];
+  }
+  const cached = s.pageLinks[pageIndex];
+  if (cached) return cached;
+  const flightKey = `${tabId}:${pageIndex}`;
+  if (pageLinksInFlight.has(flightKey)) return [];
+  pageLinksInFlight.add(flightKey);
+  try {
+    const links = await viewer.getPageLinks(pageIndex);
+    const after = readerStore.get();
+    if (after.viewer !== viewer || after.activeTabId !== tabId) return [];
+    readerStore.update((cur) => ({
+      ...cur,
+      pageLinks: { ...cur.pageLinks, [pageIndex]: links },
+    }));
+    return links;
+  } catch {
+    return [];
+  } finally {
+    pageLinksInFlight.delete(flightKey);
+  }
+}
+
+export function requestOpenExternalLink(rawUrl: string): boolean {
+  const safe = sanitizeExternalLinkUrl(rawUrl);
+  if (!safe) return false;
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: safe }));
+  return true;
+}
+
+export function cancelOpenExternalLink(): void {
+  if (!readerStore.get().pendingExternalUrl) return;
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: null }));
+}
+
+export function confirmOpenExternalLink(
+  openFn: (url: string) => void = (u) => {
+    if (typeof window !== "undefined" && typeof window.open === "function") {
+      window.open(u, "_blank", "noopener,noreferrer");
+    }
+  },
+): string | null {
+  const url = readerStore.get().pendingExternalUrl;
+  if (!url) return null;
+  const safe = sanitizeExternalLinkUrl(url);
+  readerStore.update((s) => ({ ...s, pendingExternalUrl: null }));
+  if (safe) {
+    openFn(safe);
+  }
+  return safe;
 }
 
 export function setCurrentVisiblePage(page: number): void {

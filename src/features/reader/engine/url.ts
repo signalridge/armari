@@ -1,6 +1,21 @@
 import { isMyGo } from "mygo-runtime";
 import { detectPlatform, type UIPlatform } from "../../../ui/platform";
 
+/** Validates an external PDF URI, allowing only http(s) and mailto URLs. */
+export function sanitizeExternalLinkUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "mailto:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export const PDF_SCHEME = "armari-pdf";
 export const PDF_HOST = "localhost";
 export const WINDOWS_PDF_HOST = "armari-pdf.localhost";

@@ -43,6 +43,12 @@ type WorkerRequest =
     }
   | {
       id: number;
+      type: "getPageLinks";
+      docId: number;
+      pageIndex: number;
+    }
+  | {
+      id: number;
       type: "searchPage";
       docId: number;
       pageIndex: number;
@@ -234,6 +240,13 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
         const session = await getSession(lastWasmUrl);
         const data = await session.getPageTextData(req.docId, req.pageIndex);
         self.postMessage({ id: req.id, ok: true, data });
+        break;
+      }
+
+      case "getPageLinks": {
+        const session = await getSession(lastWasmUrl);
+        const links = await session.getPageLinks(req.docId, req.pageIndex);
+        self.postMessage({ id: req.id, ok: true, links });
         break;
       }
 

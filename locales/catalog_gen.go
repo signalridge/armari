@@ -4409,6 +4409,102 @@ func (msgs Messages) ReaderNextPage() string {
 	return Catalog.Format(msgs.locale, "readerNextPage", nil)
 }
 
+// ReaderNavHistoryBack says "Back in Reading History"
+// in the language the app shows.
+//
+// Button label to navigate back to the previous reading position.
+func ReaderNavHistoryBack() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryBack() })
+}
+
+// ReaderNavHistoryBack says "Back in Reading History"
+// in the language of msgs.
+//
+// Button label to navigate back to the previous reading position.
+func (msgs Messages) ReaderNavHistoryBack() string {
+	return Catalog.Format(msgs.locale, "readerNavHistoryBack", nil)
+}
+
+// ReaderNavHistoryForward says "Forward in Reading History"
+// in the language the app shows.
+//
+// Button label to navigate forward in reading history.
+func ReaderNavHistoryForward() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderNavHistoryForward() })
+}
+
+// ReaderNavHistoryForward says "Forward in Reading History"
+// in the language of msgs.
+//
+// Button label to navigate forward in reading history.
+func (msgs Messages) ReaderNavHistoryForward() string {
+	return Catalog.Format(msgs.locale, "readerNavHistoryForward", nil)
+}
+
+// ReaderLinkGoToPage says "Jump to page {page, number}"
+// in the language the app shows.
+//
+// Accessible label and tooltip for internal PDF page link.
+func ReaderLinkGoToPage(page int) string {
+	return i18n.Say(func(l string) string { return In(l).ReaderLinkGoToPage(page) })
+}
+
+// ReaderLinkGoToPage says "Jump to page {page, number}"
+// in the language of msgs.
+//
+// Accessible label and tooltip for internal PDF page link.
+func (msgs Messages) ReaderLinkGoToPage(page int) string {
+	return Catalog.Format(msgs.locale, "readerLinkGoToPage", map[string]any{"page": page})
+}
+
+// ReaderExternalLinkTitle says "Open external link?"
+// in the language the app shows.
+//
+// Confirmation dialog title when clicking an external URL inside a PDF.
+func ReaderExternalLinkTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkTitle() })
+}
+
+// ReaderExternalLinkTitle says "Open external link?"
+// in the language of msgs.
+//
+// Confirmation dialog title when clicking an external URL inside a PDF.
+func (msgs Messages) ReaderExternalLinkTitle() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkTitle", nil)
+}
+
+// ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
+// in the language the app shows.
+//
+// Confirmation dialog explanation for external PDF link.
+func ReaderExternalLinkBody() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkBody() })
+}
+
+// ReaderExternalLinkBody says "This PDF link points to an external address outside Armari:"
+// in the language of msgs.
+//
+// Confirmation dialog explanation for external PDF link.
+func (msgs Messages) ReaderExternalLinkBody() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkBody", nil)
+}
+
+// ReaderExternalLinkConfirmBtn says "Open Link"
+// in the language the app shows.
+//
+// Primary confirm button to open external PDF URL.
+func ReaderExternalLinkConfirmBtn() string {
+	return i18n.Say(func(l string) string { return In(l).ReaderExternalLinkConfirmBtn() })
+}
+
+// ReaderExternalLinkConfirmBtn says "Open Link"
+// in the language of msgs.
+//
+// Primary confirm button to open external PDF URL.
+func (msgs Messages) ReaderExternalLinkConfirmBtn() string {
+	return Catalog.Format(msgs.locale, "readerExternalLinkConfirmBtn", nil)
+}
+
 // ReaderPageInputAria says "Page number"
 // in the language the app shows.
 //
