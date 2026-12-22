@@ -22,6 +22,7 @@ import { formatDate } from "../../../ui/format";
 import { formatFileStateLabel, formatPaperStatusLabel, useMessages } from "../../../i18n/i18n";
 import { formatVenueBadge } from "../../../ui/venue";
 import { retractionBadge } from "./retractionNotice";
+import { isPickingPapers } from "./libraryLists";
 import { columnLabel, columnWidthStyle, handleRowSelectClick, renderRowCheckButton } from "./libraryRows";
 
 /** Table cell that shows a muted en dash (announced as "not set") instead of a blank gap. */
@@ -172,6 +173,7 @@ export function renderCompactTable(onRefresh?: () => void): TemplateResult {
 
   return html`<div
     class="table-wrap"
+    data-multi=${isPickingPapers() ? "true" : "false"}
     data-library-scroll
     tabindex="0"
     @scroll=${(e: Event) => {

@@ -697,14 +697,14 @@ func TestFixPipeline_I8_EmbeddingModelSwitchRecomputeAndDegradation(t *testing.T
 		return strings.Contains(curActive, "text-embedding-3-large"), nil
 	})
 
-	resAfter, err := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{Query: "delta", Limit: 10})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !resAfter.SemanticAvailable || len(resAfter.Hits) == 0 || resAfter.Hits[0].PaperID != p1.ID {
-		t.Fatalf("expected semantic search with new model B after switch; avail=%v reason=%q hits=%+v",
-			resAfter.SemanticAvailable, resAfter.DegradedReason, resAfter.Hits)
-	}
+	// The searcher follows the commit a moment later, so wait for it as well.
+	waitUntil(t, ctx, wake, "semantic search with new model B", func() (bool, error) {
+		res, err := c.SearcherInstance().SearchPapers(ctx, search.PaperSearchRequest{Query: "delta", Limit: 10})
+		if err != nil {
+			return false, err
+		}
+		return res.SemanticAvailable && len(res.Hits) > 0 && res.Hits[0].PaperID == p1.ID, nil
+	})
 }
 
 // I9: Unverified body/citation DOI and arXiv IDs must NOT enter formal paper fields

@@ -213,10 +213,15 @@
 
   .ui-field-value-line {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  /* An input keeps its usable width; its buttons move below it when both do not fit. */
+  .ui-field-value-line:has(.ui-field-value-main .ui-input) {
+    flex-wrap: wrap;
   }
 
   .ui-field-value-main {
@@ -328,17 +333,6 @@
   .ui-list-item:focus-visible {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-inset-offset);
-  }
-
-  .ui-list-item.is-selected::before {
-    content: "";
-    position: absolute;
-    inset-inline-start: 0;
-    top: var(--space-1);
-    bottom: var(--space-1);
-    width: 3px;
-    border-radius: var(--radius-pill);
-    background: var(--selected-bar);
   }
 
   .ui-list-item.is-disabled {
@@ -506,10 +500,6 @@
     width: 100%;
   }
 
-  .ui-nav-primary {
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--line-subtle);
-  }
 
   .ui-nav-heading {
     display: flex;
@@ -586,24 +576,13 @@
   }
 
   .ui-nav-item.is-active {
-    background: var(--bg-selected);
+    background: var(--bg-active);
     color: var(--ink-primary);
     font-weight: var(--weight-semibold);
   }
 
   .ui-nav-item.is-active:hover:not(:disabled) {
-    background: var(--bg-selected-strong);
-  }
-
-  .ui-nav-item.is-active::before {
-    content: "";
-    position: absolute;
-    inset-inline-start: 0;
-    top: var(--space-1-5);
-    bottom: var(--space-1-5);
-    width: 3px;
-    border-radius: var(--radius-pill);
-    background: var(--selected-bar);
+    background: var(--bg-active);
   }
 
   .ui-nav-item:disabled {
@@ -640,6 +619,15 @@
     border-radius: var(--radius-pill);
     background: var(--unread);
     flex: none;
+  }
+
+  /* Counts in navigation are plain figures: a pill on every row competes with the labels. */
+  .ui-nav-item .ui-count {
+    min-width: 0;
+    padding-inline: var(--space-0);
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: var(--weight-medium);
   }
 
   .ui-nav-trailing {

@@ -15,7 +15,8 @@ html[data-vibrancy="true"][data-platform="win"] .shell:not(.is-reader) {
   background: color-mix(in srgb, var(--bg-chrome) 88%, transparent);
 }
 
-/* ── Unified Cross-Platform Window Title Bar (single-header architecture) ── */
+/* ── Window title bar: one row, split into the headers of the columns below it. Each part takes the surface
+   and the divider of its column, so sidebar, list and detail read as three full-height columns. ── */
 .win-titlebar {
   height: var(--shell-header-h);
   min-height: var(--shell-header-h);
@@ -53,10 +54,16 @@ html[data-vibrancy="true"][data-platform="win"] .shell:not(.is-reader) {
 
 .win-titlebar[data-rail-docked="true"] > .win-titlebar-start {
   width: var(--rail-w);
+  border-inline-end: 1px solid var(--line-subtle);
 }
 
 .win-titlebar[data-settings-nav="true"] > .win-titlebar-start {
   width: var(--set-nav-w);
+  border-inline-end: 1px solid var(--line-subtle);
+}
+
+.win-titlebar[data-rail-docked="false"][data-settings-nav="false"] {
+  background: var(--bg-stage);
 }
 
 html[data-host="desktop"][data-platform="mac"] .win-titlebar-start {
@@ -68,47 +75,40 @@ html[data-host="desktop"][data-platform="mac"] .win-titlebar-start {
   min-width: 0;
   height: 100%;
   min-height: 0;
-  background: transparent;
+  background: var(--bg-stage);
   border-bottom: 0;
   padding-inline: var(--space-4);
   -webkit-app-region: drag;
 }
 
-.win-titlebar .ui-seg {
-  background: color-mix(in srgb, var(--bg-subtle) 85%, transparent);
-  border-color: var(--line-subtle);
-}
-
-.win-titlebar .ui-seg-item.is-active {
-  border-color: var(--line-strong);
-}
-
-html[data-appearance="dark"] .win-titlebar .ui-seg {
-  background: color-mix(in srgb, var(--bg-stage) 55%, transparent);
-  border-color: transparent;
-}
-
-html[data-appearance="dark"] .win-titlebar .ui-seg-item.is-active {
-  background: var(--bg-elevated);
-  border-color: var(--line-subtle);
-}
-
 .win-titlebar-end {
   flex: none;
   height: 100%;
-  width: calc(var(--mygo-titlebar-inset-right, 0px) + var(--space-2));
+  width: var(--mygo-titlebar-inset-right, 0px);
+  background: var(--bg-stage);
 }
 
 html[data-host="desktop"][data-platform="win"] .win-titlebar:not([data-inspector-docked="true"]) > .win-titlebar-end {
-  width: calc(var(--mygo-titlebar-inset-right, 138px) + var(--space-2));
+  width: var(--mygo-titlebar-inset-right, 138px);
 }
 
 html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspector-docked="true"]) > .win-titlebar-end {
-  width: calc(var(--mygo-titlebar-inset-right, 120px) + var(--space-2));
+  width: var(--mygo-titlebar-inset-right, 120px);
 }
 
 .win-titlebar[data-inspector-docked="true"] > .win-titlebar-end {
-  width: calc(var(--inspector-w) + var(--space-2));
+  width: var(--inspector-w);
+  padding-inline-end: var(--mygo-titlebar-inset-right, 0px);
+  background: var(--bg-inspector);
+  border-inline-start: 1px solid var(--line-subtle);
+}
+
+html[data-host="desktop"][data-platform="win"] .win-titlebar[data-inspector-docked="true"] > .win-titlebar-end {
+  padding-inline-end: var(--mygo-titlebar-inset-right, 138px);
+}
+
+html[data-host="desktop"][data-platform="linux"] .win-titlebar[data-inspector-docked="true"] > .win-titlebar-end {
+  padding-inline-end: var(--mygo-titlebar-inset-right, 120px);
 }
 
 .win-titlebar-search-compact {
@@ -138,33 +138,7 @@ html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspect
   color: var(--accent);
 }
 
-.rail-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-block-end: var(--space-2);
-}
-
-.rail-search .cmd-trigger {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: var(--control-sm);
-  background: color-mix(in srgb, var(--bg-stage) 82%, transparent);
-  border-color: var(--line-subtle);
-  border-radius: var(--radius-md);
-}
-
-.rail-search .cmd-trigger:hover {
-  background: var(--bg-stage);
-  border-color: var(--line-strong);
-}
-
-.rail-search .cmd-trigger.has-query {
-  background: var(--bg-stage);
-  border-color: var(--accent);
-}
-
-/* ── Inset Rounded Workspace Stage Frame (sits inside warm chrome outer shell) ── */
+/* ── Content columns to the right of the sidebar ── */
 .workspace-frame {
   flex: 1 1 0;
   min-width: 0;
@@ -172,13 +146,6 @@ html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspect
   display: flex;
   overflow: hidden;
   background: var(--bg-stage);
-  border: 1px solid var(--line-subtle);
-  border-radius: var(--radius-lg);
-  margin-inline-end: var(--space-2);
-}
-
-.workspace.is-rail-hidden > .workspace-frame {
-  margin-inline-start: var(--space-2);
 }
 
 .rail {
@@ -187,7 +154,7 @@ html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspect
   display: flex;
   flex-direction: column;
   background: transparent;
-  border-inline-end: 0;
+  border-inline-end: 1px solid var(--line-subtle);
   overflow: hidden;
   user-select: none;
 }
@@ -231,6 +198,11 @@ html[data-host="desktop"][data-platform="linux"] .win-titlebar:not([data-inspect
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.rail-primary-wrap[data-in-library="true"] .ui-nav-item.is-active,
+.rail-primary-wrap[data-in-library="true"] .ui-nav-item.is-active:hover {
+  background: transparent;
 }
 
 .rail-section {

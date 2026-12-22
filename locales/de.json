@@ -651,7 +651,7 @@
   "feedInLibraryPill": "In Bibliothek",
   "graphTitle": "Zitationsgraph",
   "discoverTitle": "Online entdecken",
-  "discoverPlaceholder": "Online-Quellen durchsuchen…",
+  "discoverPlaceholder": "Quellen durchsuchen…",
   "discoverSourcesLabel": "Quellen:",
   "discoverResultsCount": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}",
   "discoverViewInLibrary": "In Bibliothek anzeigen",
@@ -1874,6 +1874,6 @@
   "cardDatasetRoleEval": "Evaluation",
   "cardDatasetRoleBoth": "Training & Evaluation",
   "librarySwitchBlockedUnsavedNotesToast": "Bitte speichere oder verwerfe ungespeicherte Notizentwürfe vor dem Bibliothekswechsel",
-  "settingsLibrarySemanticTitle": "Semantischer Vektorindex (diese Bibliothek)",
+  "settingsLibrarySemanticTitle": "Semantischer Vektorindex",
   "settingsLibrarySemanticDesc": "Berechnet einen Vektor pro Paper (Titel, Abstract und Hauptüberschriften) für die hybride semantische Suche in dieser Bibliothek. Bei sehr großen Archiven deaktivieren, um rein schlagwortbasiert zu suchen."
 }

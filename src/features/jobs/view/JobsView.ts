@@ -104,6 +104,7 @@ export function renderJobsTopbar(): TemplateResult {
   return html`<header class="topbar">
     ${button({
       label: m.viewBackToLibrary(),
+      collapsible: true,
       size: "sm",
       variant: "ghost",
       iconName: "arrow-left",
@@ -114,6 +115,7 @@ export function renderJobsTopbar(): TemplateResult {
     ${st.stats.paused
       ? button({
           label: m.jobsResumeAll(),
+          collapsible: true,
           size: "sm",
           variant: "primary",
           iconName: "play",
@@ -122,6 +124,7 @@ export function renderJobsTopbar(): TemplateResult {
         })
       : button({
           label: m.jobsPauseAll(),
+          collapsible: true,
           size: "sm",
           variant: "secondary",
           iconName: "pause",
@@ -131,6 +134,7 @@ export function renderJobsTopbar(): TemplateResult {
     ${st.stats.failed > 0
       ? button({
           label: m.jobsRetryFailed(st.stats.failed),
+          collapsible: true,
           size: "sm",
           variant: "secondary",
           iconName: "rotate-ccw",
@@ -140,6 +144,7 @@ export function renderJobsTopbar(): TemplateResult {
       : nothing}
     ${button({
       label: m.settingsRebuildIndex(),
+      collapsible: true,
       size: "sm",
       variant: "secondary",
       iconName: "refresh-cw",

@@ -11108,7 +11108,7 @@ export interface Messages {
   /**
    * Toggle label for enabling or disabling per-library semantic vector indexing and search.
    *
-   * `Semantic Vector Index (This Library)`
+   * `Semantic Vector Index`
    */
   settingsLibrarySemanticTitle(): string;
   /**
@@ -14883,7 +14883,7 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "Evaluation",
       "cardDatasetRoleBoth": "Train & Eval",
       "librarySwitchBlockedUnsavedNotesToast": "Resolve or save unsaved note drafts before switching libraries",
-      "settingsLibrarySemanticTitle": "Semantic Vector Index (This Library)",
+      "settingsLibrarySemanticTitle": "Semantic Vector Index",
       "settingsLibrarySemanticDesc": "Compute one vector per paper (title, abstract, and top-level headings) for hybrid semantic search in this library. Turn off on very large archives to keep indexing strictly keyword-based.",
     },
     "de": {
@@ -15538,7 +15538,7 @@ const catalog = createCatalog<Messages>({
       "feedInLibraryPill": "In Bibliothek",
       "graphTitle": "Zitationsgraph",
       "discoverTitle": "Online entdecken",
-      "discoverPlaceholder": "Online-Quellen durchsuchen…",
+      "discoverPlaceholder": "Quellen durchsuchen…",
       "discoverSourcesLabel": "Quellen:",
       "discoverResultsCount": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}",
       "discoverViewInLibrary": "In Bibliothek anzeigen",
@@ -16761,7 +16761,7 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "Evaluation",
       "cardDatasetRoleBoth": "Training & Evaluation",
       "librarySwitchBlockedUnsavedNotesToast": "Bitte speichere oder verwerfe ungespeicherte Notizentwürfe vor dem Bibliothekswechsel",
-      "settingsLibrarySemanticTitle": "Semantischer Vektorindex (diese Bibliothek)",
+      "settingsLibrarySemanticTitle": "Semantischer Vektorindex",
       "settingsLibrarySemanticDesc": "Berechnet einen Vektor pro Paper (Titel, Abstract und Hauptüberschriften) für die hybride semantische Suche in dieser Bibliothek. Bei sehr großen Archiven deaktivieren, um rein schlagwortbasiert zu suchen.",
     },
     "ja": {
@@ -18639,7 +18639,7 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "評価",
       "cardDatasetRoleBoth": "学習・評価",
       "librarySwitchBlockedUnsavedNotesToast": "ライブラリを切り替える前に未保存のノート下書きを保存または対処してください",
-      "settingsLibrarySemanticTitle": "セマンティックベクトル検索（このライブラリ）",
+      "settingsLibrarySemanticTitle": "セマンティックベクトル検索",
       "settingsLibrarySemanticDesc": "このライブラリのハイブリッド検索用に、論文ごとに1つのベクトル（タイトル・要旨・最上位見出し）を計算します。大規模アーカイブではオフにしてキーワード検索のみにできます。",
     },
     "zh-Hans": {
@@ -20517,7 +20517,7 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "评估",
       "cardDatasetRoleBoth": "训练与评估",
       "librarySwitchBlockedUnsavedNotesToast": "切换文库前请先保存或处理未保存的笔记草稿",
-      "settingsLibrarySemanticTitle": "语义向量索引（当前文献库）",
+      "settingsLibrarySemanticTitle": "语义向量索引",
       "settingsLibrarySemanticDesc": "为当前文献库的每篇文献生成一条论文级向量（标题、摘要与一级标题），用于混合语义检索。超大型文献库可关闭以保持纯关键词检索。",
     },
     "zh-Hant": {
@@ -22395,7 +22395,7 @@ const catalog = createCatalog<Messages>({
       "cardDatasetRoleEval": "評估",
       "cardDatasetRoleBoth": "訓練與評估",
       "librarySwitchBlockedUnsavedNotesToast": "切換文獻庫前請先儲存或處理未儲存的筆記草稿",
-      "settingsLibrarySemanticTitle": "語意向量索引（目前文獻庫）",
+      "settingsLibrarySemanticTitle": "語意向量索引",
       "settingsLibrarySemanticDesc": "為目前文獻庫的每篇文獻產生一條論文級向量（標題、摘要與一級標題），用於混合語意檢索。超大型文獻庫可關閉以維持純關鍵字檢索。",
     },
   },

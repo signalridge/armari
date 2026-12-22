@@ -83,6 +83,19 @@
     white-space: nowrap;
   }
 
+  /* Narrow windows: the filter button is an icon; the popover names the paper and clears it. */
+  @media (max-width: 719px) {
+    .graph-scope {
+      flex: none;
+      min-width: 0;
+    }
+
+    .graph-scope-label,
+    .graph-scope > .graph-scope-clear {
+      display: none;
+    }
+  }
+
   .graph-scope-meta {
     flex: none;
     color: var(--ink-muted);
@@ -111,6 +124,10 @@
   .graph-expand-compact.ui-icon-btn:hover:not(:disabled) {
     background: var(--btn-primary-hover);
     color: var(--btn-primary-fg);
+  }
+
+  .graph-insp-facts {
+    margin-block-start: var(--space-2);
   }
 
   .graph-insp-actions {

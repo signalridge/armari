@@ -9,6 +9,7 @@ import {
   openReader,
   showToast,
 } from "../../../shell/app";
+import type { PaperGetOut } from "../../../api/ops.gen";
 import { openExportDialog } from "../../cite/state";
 import {
   buildAgentContextMarkdown,
@@ -49,87 +50,22 @@ export {
 
 let expandedAuthorsPaperId: string | null = null;
 
-export function renderDetailPane(): TemplateResult | typeof nothing {
-  const app = appStore.get();
-  const compact = isCompactDetailViewport(app.viewportWidth);
-  if (compact && !app.detailDrawerOpen) return nothing;
+/** The matched passage of the running search, if this paper has one. */
+function matchedSnippetOf(paperId: string) {
+  const lib = libraryStore.get();
+  return lib.query.trim() ? lib.searchHits.find((h) => h.paperId === paperId)?.snippets?.[0] : undefined;
+}
 
+/** Actions of the detail pane, shared by the docked header and the compact drawer header. */
+function detailActions(paper: PaperGetOut): { topActions: ToolbarActionItem[]; read: TemplateResult } {
+  const app = appStore.get();
   const lib = libraryStore.get();
   const { m } = useMessages();
-  const paper = lib.detailPaper;
-
-  if (!paper) {
-    const emptyInner =
-      lib.detailError && lib.selectedPaperId
-        ? html`<div class="insp-body">
-            <div class="daemon-strip">
-              ${icon("server-off", 14)}
-              <span class="grow ui-truncate ui-truncate-1" title=${lib.detailError}>${lib.detailError}</span>
-              ${button({
-                label: m.retryBtn(),
-                size: "sm",
-                variant: "secondary",
-                onClick: () => void loadPaperDetail(lib.selectedPaperId!),
-              })}
-            </div>
-          </div>`
-        : emptyState({
-            iconName: "file-text",
-            title: lib.detailLoading ? m.backendLoading() : m.detailEmpty(),
-            description: "",
-            compact: true,
-          });
-
-    if (compact) {
-      return drawer({
-        open: app.detailDrawerOpen,
-        side: "end",
-        size: "md",
-        title: m.detailAria(),
-        closeLabel: m.dismissBtn(),
-        className: "inspector is-drawer",
-        onClose: () => closeDetailDrawer(),
-        content: emptyInner,
-      });
-    }
-    return html`<aside class="inspector" aria-label=${m.detailAria()}>
-      <div class="insp-bar insp-bar-empty" aria-hidden="true"></div>
-      ${emptyInner}
-    </aside>`;
-  }
-
-  syncSideTabsCache(paper);
   const mainAtt = paper.attachments?.find((a) => a.role === "main");
-  const matchedPaperHit = lib.query.trim()
-    ? lib.searchHits.find((h) => h.paperId === paper.id)
-    : undefined;
-  const matchedSnippet = matchedPaperHit?.snippets?.[0];
+  const matchedSnippet = matchedSnippetOf(paper.id);
   const matchedLocator = matchedSnippet?.locator ?? null;
   const jumpAttId = matchedLocator?.attachmentId || mainAtt?.id;
   const jumpPage = matchedLocator?.page;
-
-  const creators = (paper.creators ?? []).map(formatCreatorName).filter(Boolean);
-  const authorsExpanded = expandedAuthorsPaperId === paper.id;
-  const shownCreators = authorsExpanded ? creators : creators.slice(0, 5);
-  const hiddenAuthorCount = Math.max(0, creators.length - 5);
-
-  const tabItems: Array<{ id: DetailTab; label: string; count?: number }> = [
-    { id: "info", label: m.detailTabInfo() },
-    {
-      id: "annotations",
-      label: m.detailTabAnnotations(),
-      count: sideCache.annotationsLoaded ? sideCache.annotations.length : undefined,
-    },
-    { id: "notes", label: m.detailTabNotes(), count: paper.notes?.length ?? 0 },
-    { id: "card", label: m.detailTabCard() },
-    {
-      id: "refs",
-      label: m.detailTabRefs(),
-      count:
-        lib.detailRelated.length +
-        (sideCache.referencesLoaded ? sideCache.references.length : 0),
-    },
-  ];
 
   const topActions: ToolbarActionItem[] = [
     {
@@ -190,7 +126,7 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
     },
   ];
 
-  const readCta = button({
+  const read = button({
     label: jumpPage ? m.openReaderJump(jumpPage) : m.detailRead(),
     variant: "primary",
     size: "sm",
@@ -199,6 +135,96 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
     onClick: () => openReader(paper.id, jumpAttId, jumpPage, matchedLocator),
   });
 
+  return { topActions, read };
+}
+
+/** Header of the docked detail column; it sits in the window title bar, above the pane it belongs to. */
+export function renderDetailBar(): TemplateResult | typeof nothing {
+  const paper = libraryStore.get().detailPaper;
+  if (!paper) return nothing;
+  const { m } = useMessages();
+  const { topActions, read } = detailActions(paper);
+  return toolbar({
+    ariaLabel: m.detailAria(),
+    overflowLabel: m.toolbarMoreActions(),
+    className: "insp-bar",
+    leading: read,
+    items: topActions,
+  });
+}
+
+export function renderDetailPane(): TemplateResult | typeof nothing {
+  const app = appStore.get();
+  const compact = isCompactDetailViewport(app.viewportWidth);
+  if (compact && !app.detailDrawerOpen) return nothing;
+
+  const lib = libraryStore.get();
+  const { m } = useMessages();
+  const paper = lib.detailPaper;
+
+  if (!paper) {
+    const emptyInner =
+      lib.detailError && lib.selectedPaperId
+        ? html`<div class="insp-body">
+            <div class="daemon-strip">
+              ${icon("server-off", 14)}
+              <span class="grow ui-truncate ui-truncate-1" title=${lib.detailError}>${lib.detailError}</span>
+              ${button({
+                label: m.retryBtn(),
+                size: "sm",
+                variant: "secondary",
+                onClick: () => void loadPaperDetail(lib.selectedPaperId!),
+              })}
+            </div>
+          </div>`
+        : emptyState({
+            iconName: "file-text",
+            title: lib.detailLoading ? m.backendLoading() : m.detailEmpty(),
+            description: "",
+            compact: true,
+          });
+
+    if (compact) {
+      return drawer({
+        open: app.detailDrawerOpen,
+        side: "end",
+        size: "md",
+        title: m.detailAria(),
+        closeLabel: m.dismissBtn(),
+        className: "inspector is-drawer",
+        onClose: () => closeDetailDrawer(),
+        content: emptyInner,
+      });
+    }
+    return html`<aside class="inspector" aria-label=${m.detailAria()}>
+      ${emptyInner}
+    </aside>`;
+  }
+
+  syncSideTabsCache(paper);
+  const creators = (paper.creators ?? []).map(formatCreatorName).filter(Boolean);
+  const authorsExpanded = expandedAuthorsPaperId === paper.id;
+  const shownCreators = authorsExpanded ? creators : creators.slice(0, 5);
+  const hiddenAuthorCount = Math.max(0, creators.length - 5);
+
+  const tabItems: Array<{ id: DetailTab; label: string; count?: number }> = [
+    { id: "info", label: m.detailTabInfo() },
+    {
+      id: "annotations",
+      label: m.detailTabAnnotations(),
+      count: sideCache.annotationsLoaded ? sideCache.annotations.length : undefined,
+    },
+    { id: "notes", label: m.detailTabNotes(), count: paper.notes?.length ?? 0 },
+    { id: "card", label: m.detailTabCard() },
+    {
+      id: "refs",
+      label: m.detailTabRefs(),
+      count:
+        lib.detailRelated.length +
+        (sideCache.referencesLoaded ? sideCache.references.length : 0),
+    },
+  ];
+
   const paneContent = html`
     <div class="insp-head">
       <h1 class="insp-title">${sanitizePaperText(paper.title)}</h1>
@@ -206,7 +232,7 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
         ${creators.length === 0
           ? html`<span class="muted">${m.detailNoAuthors()}</span>`
           : html`
-              <span>${shownCreators.join(", ")}</span>
+              ${shownCreators.join(", ")}
               ${hiddenAuthorCount > 0
                 ? button({
                     label: authorsExpanded
@@ -248,6 +274,7 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
   const citeKeyLabel = paper.citationKey || m.detailAria();
 
   if (compact) {
+    const { topActions, read } = detailActions(paper);
     return drawer({
       open: app.detailDrawerOpen,
       side: "end",
@@ -267,29 +294,12 @@ export function renderDetailPane(): TemplateResult | typeof nothing {
             onClick: () => act.onSelect(),
           }),
         )}
-        ${readCta}
+        ${read}
       `,
       onClose: () => closeDetailDrawer(),
       content: paneContent,
     });
   }
 
-  return html`<aside class="inspector" aria-label=${m.detailAria()}>
-    ${toolbar({
-      ariaLabel: m.detailAria(),
-      overflowLabel: m.toolbarMoreActions(),
-      bordered: true,
-      className: "insp-bar",
-      leading: paper.citationKey
-        ? html`<span
-            class="mono muted ui-truncate ui-truncate-1 insp-citekey"
-            title=${paper.citationKey}
-            data-allow-hash="true"
-          >${paper.citationKey}</span>`
-        : html`<span class="muted ui-truncate ui-truncate-1 insp-citekey">${m.detailAria()}</span>`,
-      items: topActions,
-      trailing: readCta,
-    })}
-    ${paneContent}
-  </aside>`;
+  return html`<aside class="inspector" aria-label=${m.detailAria()}>${paneContent}</aside>`;
 }

@@ -558,8 +558,9 @@ func TestPDFiumCallDeadlineStartsAfterSlotAcquire(t *testing.T) {
 	ext, err := NewPDFiumExtractorWithOptions(
 		ctx,
 		WithMaxWorkers(1),
-		WithCallTimeout(160*time.Millisecond),
-		WithWorkerCmdFactory(helperCmdFactory(t, "sleep-100ms", filepath.Join(t.TempDir(), "state"))),
+		// Fits one 500ms call with room to spare, but not two queued ones.
+		WithCallTimeout(900*time.Millisecond),
+		WithWorkerCmdFactory(helperCmdFactory(t, "sleep-500ms", filepath.Join(t.TempDir(), "state"))),
 	)
 	if err != nil {
 		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)

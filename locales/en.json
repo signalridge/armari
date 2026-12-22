@@ -8460,7 +8460,7 @@
   "@librarySwitchBlockedUnsavedNotesToast": {
     "description": "Warning toast shown when switching libraries is blocked because unsaved or failed note drafts remain."
   },
-  "settingsLibrarySemanticTitle": "Semantic Vector Index (This Library)",
+  "settingsLibrarySemanticTitle": "Semantic Vector Index",
   "@settingsLibrarySemanticTitle": {
     "description": "Toggle label for enabling or disabling per-library semantic vector indexing and search."
   },

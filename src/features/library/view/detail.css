@@ -51,33 +51,19 @@
   z-index: var(--z-sticky);
 }
 
-.insp-bar.ui-toolbar,
-.insp-bar.insp-bar-empty {
-  height: var(--pane-bar-h);
-  min-height: var(--pane-bar-h);
+.insp-bar.ui-toolbar {
+  height: 100%;
+  min-height: 0;
   padding-block: var(--space-0);
-  padding-inline: var(--space-3);
+  padding-inline: var(--section-padding-x) var(--space-3);
   gap: var(--space-2);
-  background: var(--bg-inspector);
-  border-bottom: 1px solid var(--line-subtle);
-  -webkit-app-region: no-drag;
-}
-
-.insp-bar.ui-toolbar .ui-toolbar-leading {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.insp-citekey {
-  max-width: 100%;
-  min-width: 0;
-  font-size: var(--text-xs);
+  background: transparent;
+  border-bottom: 0;
 }
 
 .insp-head {
-  padding: var(--space-3) var(--section-padding-x);
-  border-bottom: 1px solid var(--line-subtle);
+  padding: var(--space-2) var(--section-padding-x) var(--space-3);
+  border-bottom: 0;
   flex: none;
 }
 
@@ -97,20 +83,29 @@
   font-size: var(--text-xs);
   color: var(--ink-secondary);
   line-height: var(--leading-normal);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1-5);
   hyphens: none;
+}
+
+.insp-authors .ui-btn {
+  padding-inline: var(--space-1);
+  vertical-align: middle;
 }
 
 .insp-tabs.ui-tabs-underline {
   /* Tighter than the default tab gap: the German strip (Anmerkungen 3, Notizen 2, Referenzen) is wider than
      the 360px pane otherwise. */
-  gap: var(--space-1);
-  padding-inline: var(--space-2);
+  gap: var(--space-2);
+  padding-inline: calc(var(--section-padding-x) - var(--space-0-5));
   overflow: hidden;
   flex: none;
+}
+
+/* Plain figures: with pills, five German tabs and their counts do not fit the pane. */
+.insp-tabs .ui-count {
+  min-width: 0;
+  padding-inline: var(--space-0);
+  background: transparent;
+  color: var(--ink-muted);
 }
 
 .insp-tabs .ui-tab {
@@ -148,8 +143,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line-subtle);
 }
 
 .rating-stars {
@@ -177,9 +170,29 @@
   color: var(--warn);
 }
 
+/* The rows' own inset is pulled out, so labels sit on the title's left edge. */
 .insp-props {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line-subtle);
+  margin-inline: calc(var(--space-2) * -1);
+}
+
+/* Inline "add" fields read as part of the row; the frame appears on hover and focus. */
+.insp-props .ui-input:not(:hover, :focus) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.insp-props .insp-add {
+  margin-inline-start: calc(var(--space-2) * -1);
+  width: calc(100% + var(--space-2));
+}
+
+/* Names sit on the first line of their value, whether that is text or a taller control. */
+.insp-props .ui-field-row {
+  align-items: baseline;
+}
+
+.insp-props .insp-add .ui-input {
+  padding-inline: var(--space-2);
 }
 
 .insp-props .ui-tag {
@@ -250,12 +263,13 @@
 
 /* Secondary detail actions: columns are sized by the longest label (auto-fit, no fixed column count),
    so en/de/ja/zh all fall to one tidy column when narrow and add columns only when every label fits.
-   The destructive action always gets its own full-width row. */
+   The destructive action comes last and is marked by its colour. */
 .insp-quiet-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-10) * 4.5), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-10) * 3.75), 1fr));
   align-items: stretch;
   gap: var(--space-1);
+  margin-inline: calc(var(--space-1-5) * -1);
 }
 
 .insp-quiet-actions > .ui-btn {
@@ -264,9 +278,13 @@
 }
 
 .insp-quiet-actions > .ui-btn-danger {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-block-start: var(--space-1);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.insp-quiet-actions > .ui-btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
 }
 
 .warn-box {
@@ -409,10 +427,9 @@
 
 .agent-box {
   margin-top: auto;
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--agent-soft);
-  border: 1px solid color-mix(in srgb, var(--agent) 24%, transparent);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -423,7 +440,6 @@
 
 .agent-box.is-private {
   background: var(--bg-subtle);
-  border-color: var(--line-subtle);
   color: var(--ink-muted);
 }
 
@@ -532,12 +548,6 @@
 }
 
 @media (max-width: 480px) {
-  .insp-bar {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: var(--topbar-h);
-    padding: 6px 12px;
-  }
   .insp-head,
   .insp-body {
     padding-inline: 14px;

@@ -28,7 +28,7 @@ export interface SemanticHighlightSpec {
   paperBgVar: string;
   inkVar: string;
   lineVar: string;
-  lineStyle: "solid" | "dashed" | "wavy" | "dotted";
+  lineStyle: "solid" | "dashed" | "double" | "dotted";
   glyph: string;
 }
 
@@ -61,8 +61,8 @@ export const SEMANTIC_HIGHLIGHTS: readonly SemanticHighlightSpec[] = [
     paperBgVar: "var(--paper-hl-question)",
     inkVar: "var(--hl-question-ink)",
     lineVar: "var(--hl-question-line)",
-    lineStyle: "wavy",
-    glyph: "〰",
+    lineStyle: "double",
+    glyph: "═",
   },
   {
     id: "def",

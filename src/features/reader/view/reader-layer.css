@@ -166,7 +166,7 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
 .reader-history-nav {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
@@ -323,8 +323,8 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
   border-bottom-width: 3px;
 }
 
-.reader-semantic-line[data-line="wavy"],
-.reader-ann-line-glyph[data-line="wavy"] {
+.reader-semantic-line[data-line="dashed"],
+.reader-ann-line-glyph[data-line="dashed"] {
   border-bottom-style: dashed;
 }
 

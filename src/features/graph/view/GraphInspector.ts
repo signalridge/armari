@@ -132,7 +132,7 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
             <p class="insp-authors">
               ${nodeAuthors || html`<span class="muted">${m.detailNoAuthors()}</span>`}
             </p>
-            <div class="ws-inline">
+            <div class="ws-inline graph-insp-facts">
               ${node.inLibrary
                 ? badge({ label: m.feedInLibraryPill(), tone: "ok" })
                 : badge({ label: m.graphExternalCacheBadge() })}
@@ -209,6 +209,7 @@ export function renderGraphInspector(): TemplateResult | typeof nothing {
               <span class="ws-label">${m.graphSortLabel()}</span>
               ${select<GraphNeighborSort>({
                 size: "sm",
+                className: "is-quiet",
                 ariaLabel: m.graphSortLabel(),
                 value: st.neighbors.sort,
                 options: [

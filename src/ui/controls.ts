@@ -18,6 +18,8 @@ export interface ButtonProps {
   disabled?: boolean;
   selected?: boolean;
   dialogFocus?: boolean;
+  /** Header actions: show only the icon on narrow windows; the label stays as name and tooltip. */
+  collapsible?: boolean;
   type?: "button" | "submit";
   title?: string;
   ariaLabel?: string;
@@ -37,16 +39,17 @@ export function button(p: ButtonProps): TemplateResult {
   const size = p.size ?? "md";
   const selClass = p.selected ? "is-selected" : "";
   const loadClass = p.loading ? "is-loading" : "";
+  const collClass = p.collapsible ? "is-collapsible" : "";
   const isDisabled = Boolean(p.disabled || p.loading);
   const icSize: IconSize = size === "xs" || size === "sm" ? 12 : size === "lg" ? 16 : 14;
 
   return html`<button
     type=${p.type ?? "button"}
-    class="ui-btn ui-btn-${variant} ui-btn-${size} ${selClass} ${loadClass} ${p.className ?? ""}"
+    class="ui-btn ui-btn-${variant} ui-btn-${size} ${selClass} ${loadClass} ${collClass} ${p.className ?? ""}"
     ?disabled=${isDisabled}
     ?data-dialog-focus=${Boolean(p.dialogFocus)}
-    title=${p.title ?? nothing}
-    aria-label=${p.ariaLabel ?? nothing}
+    title=${p.title ?? (p.collapsible ? p.label : nothing)}
+    aria-label=${p.ariaLabel ?? (p.collapsible ? p.label : nothing)}
     aria-busy=${p.loading ? "true" : nothing}
     aria-pressed=${p.selected === undefined ? nothing : p.selected ? "true" : "false"}
     aria-expanded=${p.ariaExpanded === undefined ? nothing : p.ariaExpanded ? "true" : "false"}

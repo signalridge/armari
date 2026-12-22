@@ -274,7 +274,7 @@ describe("design-system CSS token guard & ratchet", () => {
       "PingFang TC",
       "Hiragino Sans",
       "hyphens: auto;",
-      "--row-list-comfort: 76px;",
+      "--row-list-comfort: 64px;",
       "--list-row-h-compact:",
       "--list-row-h-comfortable:",
       "--list-row-h-spacious:",

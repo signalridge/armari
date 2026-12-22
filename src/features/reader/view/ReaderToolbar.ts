@@ -203,16 +203,25 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
     <header class="reader-toolbar" role="toolbar" aria-label=${m.readerTitle()}>
       ${props.onBack
         ? html`
-            ${button({
-              label: m.readerBackLabel(),
-              iconName: "arrow-left",
-              variant: "ghost",
-              size: "sm",
-              className: "reader-back-btn",
-              ariaLabel: m.readerBackToLibrary(),
-              title: m.readerBackToLibrary(),
-              onClick: props.onBack,
-            })}
+            ${compactToolbar
+              ? iconButton({
+                  iconName: "arrow-left",
+                  size: "sm",
+                  className: "reader-back-btn",
+                  ariaLabel: m.readerBackToLibrary(),
+                  title: m.readerBackToLibrary(),
+                  onClick: props.onBack,
+                })
+              : button({
+                  label: m.readerBackLabel(),
+                  iconName: "arrow-left",
+                  variant: "ghost",
+                  size: "sm",
+                  className: "reader-back-btn",
+                  ariaLabel: m.readerBackToLibrary(),
+                  title: m.readerBackToLibrary(),
+                  onClick: props.onBack,
+                })}
             <span class="reader-toolbar-sep" aria-hidden="true"></span>
           `
         : nothing}

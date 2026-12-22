@@ -29999,7 +29999,7 @@ func (msgs Messages) LibrarySwitchBlockedUnsavedNotesToast() string {
 	return Catalog.Format(msgs.locale, "librarySwitchBlockedUnsavedNotesToast", nil)
 }
 
-// SettingsLibrarySemanticTitle says "Semantic Vector Index (This Library)"
+// SettingsLibrarySemanticTitle says "Semantic Vector Index"
 // in the language the app shows.
 //
 // Toggle label for enabling or disabling per-library semantic vector
@@ -30008,7 +30008,7 @@ func SettingsLibrarySemanticTitle() string {
 	return Catalog.Say("settingsLibrarySemanticTitle", nil)
 }
 
-// SettingsLibrarySemanticTitle says "Semantic Vector Index (This Library)"
+// SettingsLibrarySemanticTitle says "Semantic Vector Index"
 // in the language of msgs.
 //
 // Toggle label for enabling or disabling per-library semantic vector

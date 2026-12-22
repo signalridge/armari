@@ -1874,6 +1874,6 @@
   "cardDatasetRoleEval": "评估",
   "cardDatasetRoleBoth": "训练与评估",
   "librarySwitchBlockedUnsavedNotesToast": "切换文库前请先保存或处理未保存的笔记草稿",
-  "settingsLibrarySemanticTitle": "语义向量索引（当前文献库）",
+  "settingsLibrarySemanticTitle": "语义向量索引",
   "settingsLibrarySemanticDesc": "为当前文献库的每篇文献生成一条论文级向量（标题、摘要与一级标题），用于混合语义检索。超大型文献库可关闭以保持纯关键词检索。"
 }

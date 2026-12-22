@@ -1,5 +1,6 @@
 /** Public surface of the library feature. Other features and the shell import only from here. */
 export {
+  renderDetailBar,
   renderDetailPane,
   startPaperMetadataEdit,
 } from "./view/DetailPane";

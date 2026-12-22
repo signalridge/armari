@@ -52,6 +52,7 @@ export function renderDiscoverTopbar(): TemplateResult {
     ${st.loading
       ? button({
           label: m.discoverStopBtn(),
+          collapsible: true,
           size: "sm",
           variant: "secondary",
           iconName: "x",
@@ -59,6 +60,7 @@ export function renderDiscoverTopbar(): TemplateResult {
         })
       : button({
           label: m.discoverSearchBtn(),
+          collapsible: true,
           size: "sm",
           variant: "primary",
           iconName: "search",
@@ -68,6 +70,7 @@ export function renderDiscoverTopbar(): TemplateResult {
     ${canSearch
       ? button({
           label: m.discoverSaveAsSub(),
+          collapsible: true,
           size: "sm",
           variant: "secondary",
           iconName: "rss",

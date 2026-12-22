@@ -246,7 +246,8 @@ func TestRepro11_PruneOrphanedSchedJobs(t *testing.T) {
 	ctx := context.Background()
 	db := openTestDB(t)
 	s := newTestScheduler(t, db, func(c *Config) {
-		c.PruneInterval = 60 * time.Millisecond
+		// Slower than one prune takes on a loaded runner, or prune jobs pile up and starve the two jobs below.
+		c.PruneInterval = 500 * time.Millisecond
 	})
 	if err := Register(s, river.WorkFunc(func(ctx context.Context, j *river.Job[testJobArgs]) error {
 		return nil

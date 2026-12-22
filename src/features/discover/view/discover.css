@@ -4,7 +4,7 @@
   /* ── Discover Workspace (DV1: generous filter widths + >=24px source buttons) ── */
   .disc-topbar-search {
     flex: 1 1 calc(var(--space-10) * 5);
-    min-width: calc(var(--space-10) * 3 + var(--space-5));
+    min-width: calc(var(--space-10) * 4);
     max-width: calc(var(--space-10) * 11);
   }
 

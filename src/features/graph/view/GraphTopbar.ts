@@ -37,6 +37,8 @@ const END_LINUX_PX = 128;
 const END_MAC_PX = 8;
 const SEG_COMPACT_ROOM_PX = 585;
 const EXPAND_COMPACT_ROOM_PX = 440;
+/** Below this room the filter button drops its summary; the tooltip and popover still carry it. */
+const SCOPE_META_ROOM_PX = 720;
 
 function estimateGraphTopbarRoom(
   viewportWidth: number,
@@ -78,6 +80,7 @@ export function renderGraphTopbar(): TemplateResult {
   const room = estimateGraphTopbarRoom(app.viewportWidth, railDocked, !compact, app.platform);
   const segCompact = room < SEG_COMPACT_ROOM_PX;
   const expandCompact = room < EXPAND_COMPACT_ROOM_PX;
+  const showScopeMeta = room >= SCOPE_META_ROOM_PX;
 
   const seedOptions = [
     { value: "", label: m.graphAllLocalOption() },
@@ -142,7 +145,7 @@ export function renderGraphTopbar(): TemplateResult {
       >
         <span class="graph-scope-ic" aria-hidden="true">${icon("filter", 14)}</span>
         <span class="graph-scope-label">${scopeLabel}</span>
-        ${filterMeta.length > 0
+        ${showScopeMeta && filterMeta.length > 0
           ? html`<span class="graph-scope-meta">${filterMeta.join(" · ")}</span>`
           : nothing}
         <span class="graph-scope-caret" aria-hidden="true">${icon("chevron-down", 12)}</span>

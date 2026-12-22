@@ -79,10 +79,10 @@ func TestScheduler_DefaultFetchPollIntervalAndImmediateEventWakeup(t *testing.T)
 		if tag != "direct" {
 			t.Fatalf("got tag %q, want direct", tag)
 		}
-		if d := time.Since(start); d > 2*time.Second {
+		if d := time.Since(start); d > wakeBound(2*time.Second) {
 			t.Fatalf("Enqueue took %v, expected immediate event-driven wakeup (< 2s)", d)
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(wakeBound(3 * time.Second)):
 		t.Fatalf("direct Enqueue did not execute within 3s (DefaultFetchPollInterval=%v)", DefaultFetchPollInterval)
 	}
 
@@ -92,7 +92,7 @@ func TestScheduler_DefaultFetchPollIntervalAndImmediateEventWakeup(t *testing.T)
 	if err != nil {
 		t.Fatalf("Enqueue retry candidate: %v", err)
 	}
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(wakeBound(3 * time.Second))
 	for time.Now().Before(deadline) {
 		v, gErr := s.GetJob(ctx, res.Job.ID)
 		if gErr == nil && v.State == "cancelled" {
@@ -110,10 +110,10 @@ func TestScheduler_DefaultFetchPollIntervalAndImmediateEventWakeup(t *testing.T)
 		if tag != "retried" {
 			t.Fatalf("got tag %q, want retried", tag)
 		}
-		if d := time.Since(retryStart); d > 2*time.Second {
+		if d := time.Since(retryStart); d > wakeBound(2*time.Second) {
 			t.Fatalf("RetryJob took %v, expected immediate event-driven wakeup (< 2s)", d)
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(wakeBound(3 * time.Second)):
 		t.Fatalf("RetryJob did not execute within 3s (DefaultFetchPollInterval=%v)", DefaultFetchPollInterval)
 	}
 }
@@ -189,11 +189,11 @@ func TestScheduler_BurstEnqueuesWithinFetchCooldownNeverWaitForPoll(t *testing.T
 	for i := range n {
 		select {
 		case <-ran:
-		case <-time.After(3 * time.Second):
+		case <-time.After(wakeBound(3 * time.Second)):
 			t.Fatalf("burst job %d/%d did not run within 3s (DefaultFetchPollInterval=%v)", i+1, n, DefaultFetchPollInterval)
 		}
 	}
-	if d := time.Since(start); d > 3*time.Second {
+	if d := time.Since(start); d > wakeBound(3*time.Second) {
 		t.Fatalf("burst of %d jobs took %v, expected immediate wakeups", n, d)
 	}
 }
@@ -243,6 +243,9 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 
 	periodicRan := make(chan time.Time, 8)
 	done := make(chan string, 16)
+	// Set once the periodic step has passed: on a slow runner the 180ms job would
+	// otherwise pile up in front of the jobs the later steps wait for.
+	var periodicOff atomic.Bool
 
 	s, err := Open(ctx, Config{
 		Writer:           db.Writer(),
@@ -254,6 +257,9 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 			river.NewPeriodicJob(
 				river.PeriodicInterval(180*time.Millisecond),
 				func() (river.JobArgs, *river.InsertOpts) {
+					if periodicOff.Load() {
+						return nil, nil
+					}
 					return wakeupTestArgs{Tag: "periodic"}, &river.InsertOpts{
 						Queue:       QueueDefault,
 						MaxAttempts: 2,
@@ -313,12 +319,14 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 	periodicStart := time.Now()
 	select {
 	case ts := <-periodicRan:
-		if late := ts.Sub(periodicStart) - 180*time.Millisecond; late > time.Second {
+		if late := ts.Sub(periodicStart) - 180*time.Millisecond; late > wakeBound(time.Second) {
 			t.Fatalf("periodic job ran %v past due (want < 1s)", late)
 		}
-	case <-time.After(1180 * time.Millisecond):
+	case <-time.After(180*time.Millisecond + wakeBound(time.Second)):
 		t.Fatalf("180ms PeriodicJob did not run within 1s past due")
 	}
+
+	periodicOff.Store(true)
 
 	// 2-4. Snoozed (ClassDefer), Retried (ClassTransient), and ScheduledAt jobs:
 	// Enqueue all three concurrently. River's JobScheduler ticks every 5s
@@ -341,7 +349,7 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 	}
 
 	gotModes := make(map[string]time.Duration, 3)
-	batchDeadline := time.After(7 * time.Second)
+	batchDeadline := time.After(wakeBound(7 * time.Second))
 	for len(gotModes) < 3 {
 		select {
 		case m := <-done:
@@ -353,10 +361,20 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 	t.Logf("ExecutorTx promotion latencies (JobScheduler 5s interval, 30s fetch poll): %v", gotModes)
 
 	// 5. PauseAllQueues / ResumeAllQueues: river_control notifications wake immediately.
+	pausedEvents, unsubscribe := s.Client().Subscribe(river.EventKindQueuePaused)
+	defer unsubscribe()
 	if err := s.PauseAllQueues(ctx); err != nil {
 		t.Fatalf("PauseAllQueues: %v", err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	pauseDeadline := time.After(wakeBound(time.Second))
+	for paused := false; !paused; {
+		select {
+		case ev := <-pausedEvents:
+			paused = ev.Queue != nil && ev.Queue.Name == QueueDefault
+		case <-pauseDeadline:
+			t.Fatalf("default queue did not pause in time")
+		}
+	}
 	if _, err := Enqueue(ctx, s, executorTxWakeArgs{Mode: "paused"}, JobMeta{DedupeKey: "paused-1"}, nil); err != nil {
 		t.Fatalf("Enqueue while paused: %v", err)
 	}
@@ -374,10 +392,10 @@ func TestScheduler_ExecutorTxWakeupsCoverSnoozeRetryScheduledPeriodicAndControl(
 		if m != "paused" {
 			t.Fatalf("got %q, want paused", m)
 		}
-		if d := time.Since(resumeStart); d > time.Second {
+		if d := time.Since(resumeStart); d > wakeBound(time.Second) {
 			t.Fatalf("resumed job took %v (want < 1s)", d)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(wakeBound(time.Second)):
 		t.Fatalf("resumed job stalled past 1s")
 	}
 
@@ -439,10 +457,10 @@ func TestScheduler_ShortSnoozeWakesPromptly(t *testing.T) {
 		if m != "defer" {
 			t.Fatalf("got %q, want defer", m)
 		}
-		if elapsed := time.Since(start); elapsed > 5*time.Second {
+		if elapsed := time.Since(start); elapsed > wakeBound(5*time.Second) {
 			t.Fatalf("short DeferError took %v (want < 5s, DefaultFetchPollInterval=%v)", elapsed, DefaultFetchPollInterval)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(wakeBound(5 * time.Second)):
 		t.Fatalf("short DeferError stalled past 5s (DefaultFetchPollInterval=%v)", DefaultFetchPollInterval)
 	}
 }

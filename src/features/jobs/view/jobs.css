@@ -9,7 +9,7 @@
   }
 
   .job-summary-row.ui-list-item {
-    background: var(--bg-chrome);
+    background: var(--bg-stage);
   }
 
   .job-kind-title {
