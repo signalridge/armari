@@ -1235,4 +1235,16 @@ export function clearSearch(closeBar = false): void {
     searchMatches: [],
     activeSearchMatchIndex: -1,
   }));
+  if (closeBar && typeof document !== "undefined") {
+    const active = document.activeElement;
+    const wasInSearch =
+      !active ||
+      active === document.body ||
+      Boolean((active as Element | null)?.closest?.(".reader-search-bar"));
+    if (wasInSearch && typeof document.querySelector === "function") {
+      queueMicrotask(() => {
+        document.querySelector?.<HTMLElement>(".reader-viewport")?.focus?.();
+      });
+    }
+  }
 }

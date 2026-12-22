@@ -107,6 +107,40 @@ describe("SettingsLibrariesSection and library management", () => {
     expect(librariesStore.get().items.map((l) => l.id)).toEqual(["lib-b"]);
   });
 
+  test("rename library dialog puts initial focus on the name input rather than the close button", () => {
+    appStore.update((s) => ({ ...s, inMyGo: true, headless: false, libraryId: "lib-a" }));
+    librariesStore.update((s) => ({ ...s, loaded: true, items: [{ ...LIB_A }, { ...LIB_B }] }));
+    const firstHtml = renderTemplateToString(renderLibrariesSection() as never);
+    expect(firstHtml).not.toContain("Rename Library");
+    // Open the rename dialog by clicking the rename button handler in the template.
+    const findRenameHandler = (node: unknown): (() => void) | null => {
+      if (!node || typeof node !== "object") return null;
+      if (Array.isArray(node)) {
+        for (const n of node) {
+          const f = findRenameHandler(n);
+          if (f) return f;
+        }
+        return null;
+      }
+      const vals = (node as { values?: unknown[] }).values;
+      if (Array.isArray(vals)) {
+        for (const v of vals) {
+          if (typeof v === "function" && v.toString().includes("renameTargetId = lib.id")) {
+            return v as () => void;
+          }
+          const f = findRenameHandler(v);
+          if (f) return f;
+        }
+      }
+      return null;
+    };
+    const openRename = findRenameHandler(renderLibrariesSection());
+    expect(openRename).not.toBeNull();
+    openRename!();
+    const dlgHtml = renderTemplateToString(renderLibrariesSection() as never);
+    expect(dlgHtml).toContain("?data-dialog-focus=true");
+  });
+
   test("deleteLibrary aborts when beforeLibrarySwitch vetoes deleting active library", async () => {
     appStore.update((s) => ({ ...s, inMyGo: true, headless: false, libraryId: "lib-a" }));
     librariesStore.update((s) => ({ ...s, loaded: true, items: [{ ...LIB_A }, { ...LIB_B }] }));

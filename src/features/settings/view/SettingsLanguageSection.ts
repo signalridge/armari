@@ -143,6 +143,7 @@ export function renderLangAndShortcutsSection(actions: ActionDef[], onRefresh?: 
                         onKeyDown: (e: KeyboardEvent) => {
                           if (e.key === "Escape") {
                             e.preventDefault();
+                            e.stopPropagation();
                             editingActionId = null;
                             onRefresh?.();
                             return;

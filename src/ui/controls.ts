@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { AsyncDirective, directive, PartType, type ElementPart } from "lit-html/async-directive.js";
 import { icon, type IconName, type IconSize } from "./icons";
 import { isImeComposing } from "./keyboard";
-import { focusOverlayPanel } from "./overlay";
+import { focusOverlayPanel, hasActiveModalOverlay, pushPopoverOverlay } from "./overlay";
 import type { ControlSize } from "./select";
 
 export type ButtonVariant = "primary" | "secondary" | "agent" | "ghost" | "danger";
@@ -72,6 +72,7 @@ export interface IconButtonProps {
   iconSize?: IconSize;
   variant?: IconButtonVariant;
   active?: boolean;
+  ariaPressed?: boolean;
   loading?: boolean;
   disabled?: boolean;
   title?: string;
@@ -110,6 +111,7 @@ export function iconButton(p: IconButtonProps): TemplateResult {
     ?disabled=${isDisabled}
     title=${p.title ?? p.ariaLabel}
     aria-label=${p.ariaLabel}
+    aria-pressed=${p.ariaPressed === undefined ? nothing : p.ariaPressed ? "true" : "false"}
     aria-busy=${p.loading ? "true" : nothing}
     aria-haspopup=${p.ariaHasPopup ?? nothing}
     aria-expanded=${p.ariaExpanded === undefined ? nothing : p.ariaExpanded ? "true" : "false"}
@@ -491,6 +493,16 @@ class TopLayerPopoverDirective extends AsyncDirective {
 
   private attach(el: HTMLElement): void {
     if (typeof window === "undefined" || typeof document === "undefined") return;
+    const active = document.activeElement;
+    const savedFocus =
+      active && typeof (active as HTMLElement).focus === "function" && !el.contains(active)
+        ? (active as HTMLElement)
+        : null;
+    const disposeOverlay = pushPopoverOverlay(
+      () => el,
+      () => this.onCloseRef ?? undefined,
+    );
+
     const promote = () => {
       if (!this.isConnected || !el.isConnected) return;
       try {
@@ -504,6 +516,17 @@ class TopLayerPopoverDirective extends AsyncDirective {
       this.position(el);
       // Measure again once the popover has laid out so a tall menu near the bottom edge flips above its anchor.
       requestAnimationFrame(() => this.position(el));
+
+      if (el.getAttribute("role") === "menu") {
+        const curActive = document.activeElement;
+        if (!curActive || !el.contains(curActive)) {
+          const target =
+            el.querySelector<HTMLElement>(
+              '[role="menuitemradio"][aria-checked="true"]:not([disabled]):not([aria-disabled="true"]), [role^="menuitem"]:not([disabled]):not([aria-disabled="true"])',
+            );
+          target?.focus();
+        }
+      }
     };
 
     const onReposition = () => this.position(el);
@@ -514,26 +537,17 @@ class TopLayerPopoverDirective extends AsyncDirective {
       if (el.contains(target) || anchor?.contains(target)) return;
       this.onCloseRef?.();
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isImeComposing(e)) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        this.onCloseRef?.();
-      }
-    };
 
     queueMicrotask(promote);
     window.addEventListener("resize", onReposition);
     window.addEventListener("scroll", onReposition, true);
     document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown);
 
     this.cleanup = () => {
+      disposeOverlay();
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown);
       try {
         const popEl = el as HTMLElement & { hidePopover?: () => void };
         if (typeof popEl.hidePopover === "function" && el.matches(":popover-open")) {
@@ -541,6 +555,23 @@ class TopLayerPopoverDirective extends AsyncDirective {
         }
       } catch {
         // Ignore teardown errors if already detached.
+      }
+      if (savedFocus && typeof savedFocus.focus === "function") {
+        queueMicrotask(() => {
+          if (typeof document.contains === "function" && !document.contains(savedFocus)) return;
+          const nowActive = document.activeElement;
+          if (
+            nowActive &&
+            nowActive !== document.body &&
+            !el.contains(nowActive) &&
+            hasActiveModalOverlay()
+          ) {
+            return;
+          }
+          if (!nowActive || nowActive === document.body || el.contains(nowActive)) {
+            savedFocus.focus();
+          }
+        });
       }
     };
   }

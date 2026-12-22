@@ -697,8 +697,7 @@
 }
 
 @media (max-width: 799px) {
-  .topbar,
-  .breadcrumb-bar {
+  .topbar.settings-topbar {
     -webkit-app-region: no-drag;
     padding: 6px 12px;
     height: auto;

@@ -34,7 +34,8 @@ import {
   exportStore,
 } from "../features/cite/state";
 import { applySettingsChanges, settingsStore } from "../features/settings/state";
-import { closeTopmostModalOverlay } from "../ui/overlay";
+import { closeTopmostModalOverlay, hasActiveModalOverlay } from "../ui/overlay";
+import { isEditableTarget, isImeComposing, type ActionRegistry } from "../ui/keyboard";
 import { useMessages } from "../i18n/i18n";
 import { copyToClipboard } from "../ui/platform";
 import { focusCmdkInput, resetCmdkState } from "../shell/CommandPalette";
@@ -56,6 +57,23 @@ import {
 
 
 
+export function handleAppWindowKeyDown(
+  e: KeyboardEvent,
+  actions: Pick<ActionRegistry, "handleKeyDown">,
+  quickLookFallback: (e: KeyboardEvent) => void,
+): void {
+  if (router.current().name === "quick-paste") return;
+  if (e.defaultPrevented) return;
+  const app = appStore.get();
+  const hasOverlay = hasActiveModalOverlay();
+  if (e.key === "Escape" && !isImeComposing(e) && !hasOverlay && isEditableTarget(e.target)) {
+    (e.target as HTMLElement).blur?.();
+    return;
+  }
+  if (actions.handleKeyDown(e, app.platform, hasOverlay)) return;
+  // Space previews the selected paper even when the click left focus outside the list (body).
+  if (!hasOverlay && router.current().name === "library") quickLookFallback(e);
+}
 export interface ActionBindingHandler {
   title?: () => string;
   subtitle?: () => string;
@@ -115,8 +133,9 @@ export function createActionHandlers(scheduleRender: () => void): Record<string,
           showToast(useMessages().m.privateAgentBlocked(), "warn");
           return;
         }
-        await copyToClipboard(text);
-        showToast(useMessages().m.filerefCopied());
+        const copied = await copyToClipboard(text);
+        const m = useMessages().m;
+        showToast(copied ? m.filerefCopied() : m.quickPasteCopyFailed(), copied ? "ok" : "danger");
       },
     },
     "agent.mcpInfo": {
@@ -270,7 +289,7 @@ export function createActionHandlers(scheduleRender: () => void): Record<string,
           return;
         }
         const curRoute = router.current().name;
-        if (curRoute === "settings" || curRoute === "jobs" || curRoute === "reader") {
+        if (curRoute === "settings" || curRoute === "jobs") {
           navigate({ name: "library" });
           return;
         }

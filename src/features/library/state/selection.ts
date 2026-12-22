@@ -144,6 +144,20 @@ export function moveSelection(delta: number): void {
   if (nextId) {
     selectPaper(nextId);
     scrollRowIntoView(nextIdx);
+    if (typeof document !== "undefined" && typeof queueMicrotask === "function") {
+      const active = document.activeElement;
+      const inList =
+        active === document.body ||
+        Boolean((active as Element | null)?.closest?.("[data-library-scroll]"));
+      if (inList) {
+        queueMicrotask(() => {
+          const row = document.querySelector<HTMLElement>(
+            `[data-library-scroll] [data-paper-id="${nextId}"]`,
+          );
+          row?.focus?.({ preventScroll: true });
+        });
+      }
+    }
   }
   const hasMore = s.query.trim() ? s.searchHasMore : s.hasMore;
   if (shouldLoadMore(nextIdx + 1, ids.length, hasMore, 10)) {

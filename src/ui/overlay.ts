@@ -25,7 +25,11 @@ export function createFocusRestorer(): FocusRestorer {
     capture(): void {
       if (typeof document === "undefined") return;
       const active = document.activeElement;
-      saved = active instanceof HTMLElement ? active : null;
+      const isHtmlEl =
+        typeof HTMLElement !== "undefined"
+          ? active instanceof HTMLElement
+          : Boolean(active && typeof (active as HTMLElement).focus === "function");
+      saved = isHtmlEl ? (active as HTMLElement) : null;
     },
     restore(): void {
       const target = saved;
@@ -135,6 +139,7 @@ interface ActiveModalEntry {
   id: symbol;
   getElement: () => HTMLElement | null;
   getOnClose: () => (() => void) | undefined;
+  trapTab?: boolean;
 }
 
 const activeModalStack: ActiveModalEntry[] = [];
@@ -165,6 +170,18 @@ function getTopmostConnectedModal(): ActiveModalEntry | null {
   return null;
 }
 
+function getTopmostTabTrapModal(): ActiveModalEntry | null {
+  for (let i = activeModalStack.length - 1; i >= 0; i -= 1) {
+    const entry = activeModalStack[i]!;
+    if (entry.trapTab === false) continue;
+    const el = entry.getElement();
+    if (el && (el.isConnected === undefined || el.isConnected)) {
+      return entry;
+    }
+  }
+  return null;
+}
+
 function handleGlobalModalKeyDown(e: KeyboardEvent): void {
   if (isImeComposing(e)) return;
   const top = getTopmostConnectedModal();
@@ -181,7 +198,10 @@ function handleGlobalModalKeyDown(e: KeyboardEvent): void {
   }
 
   if (e.key === "Tab") {
-    trapFocusWithin(e, top.getElement());
+    const trapEntry = getTopmostTabTrapModal();
+    if (trapEntry) {
+      trapFocusWithin(e, trapEntry.getElement());
+    }
   }
 }
 
@@ -206,7 +226,27 @@ export function hasActiveModalOverlay(): boolean {
   return false;
 }
 
-/** Closes the topmost mounted `dialog()` or `drawer()` overlay in LIFO order, returning true if handled. */
+/**
+ * Pushes a transient popover or menu onto the shared LIFO overlay stack so Escape
+ * closes the topmost popover before any underlying modal dialog or drawer.
+ */
+export function pushPopoverOverlay(
+  getElement: () => HTMLElement | null,
+  getOnClose: () => (() => void) | undefined,
+): () => void {
+  const id = Symbol("ui-popover-overlay");
+  activeModalStack.push({ id, getElement, getOnClose, trapTab: false });
+  syncGlobalModalListener();
+  return () => {
+    const idx = activeModalStack.findIndex((entry) => entry.id === id);
+    if (idx !== -1) {
+      activeModalStack.splice(idx, 1);
+      syncGlobalModalListener();
+    }
+  };
+}
+
+/** Closes the topmost mounted `dialog()`, `drawer()`, or popover overlay in LIFO order, returning true if handled. */
 export function closeTopmostModalOverlay(): boolean {
   const top = getTopmostConnectedModal();
   const onClose = top?.getOnClose();

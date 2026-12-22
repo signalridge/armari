@@ -210,7 +210,7 @@ export function renderCommandPalette(
   if (offerMatchAny) {
     flatItems.push({
       kind: "matchAny",
-      id: "any:match",
+      id: "cmdk-match-any",
       run: () => {
         state.matchAny = true;
         state.matchAnyTerms = [];
@@ -219,10 +219,11 @@ export function renderCommandPalette(
     });
   }
   if (!commandsOnly) {
-    for (const p of state.passages) {
+    for (let i = 0; i < state.passages.length; i += 1) {
+      const p = state.passages[i]!;
       flatItems.push({
         kind: "passage",
-        id: `pas:${p.hitId}`,
+        id: `cmdk-passage-${flatItems.length}`,
         run: () => {
           closeCmdk();
           const attId = p.locator?.attachmentId || p.file?.attachmentId;
@@ -236,10 +237,11 @@ export function renderCommandPalette(
         },
       });
     }
-    for (const p of state.papers) {
+    for (let i = 0; i < state.papers.length; i += 1) {
+      const p = state.papers[i]!;
       flatItems.push({
         kind: "paper",
-        id: `pap:${p.paperId}`,
+        id: `cmdk-paper-${flatItems.length}`,
         run: () => {
           closeCmdk();
           selectPaper(p.paperId);
@@ -251,7 +253,7 @@ export function renderCommandPalette(
   for (const a of filteredActions) {
     flatItems.push({
       kind: "action",
-      id: `act:${a.id}`,
+      id: `cmdk-action-${a.id}`,
       run: () => {
         closeCmdk();
         void a.run();
@@ -261,6 +263,7 @@ export function renderCommandPalette(
 
   const clampedActive =
     flatItems.length > 0 ? Math.max(0, Math.min(state.activeIndex, flatItems.length - 1)) : 0;
+  const activeDomId = flatItems[clampedActive] ? `ui-list-item-${flatItems[clampedActive]!.id}` : undefined;
 
   let itemCursor = 0;
 
@@ -271,6 +274,11 @@ export function renderCommandPalette(
         type="text"
         class="ui-search-input pal-input"
         data-dialog-focus
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded=${flatItems.length > 0 ? "true" : "false"}
+        aria-controls="cmdk-results"
+        aria-activedescendant=${activeDomId ?? nothing}
         aria-label=${m.cmdTriggerPlaceholder()}
         .value=${state.query}
         placeholder=${m.cmdTriggerPlaceholder()}
@@ -279,6 +287,7 @@ export function renderCommandPalette(
           state.activeIndex = 0;
           state.matchAny = false;
           scheduleSearch(state.query, onRefresh);
+          onRefresh();
         }}
         @keydown=${(e: KeyboardEvent) => {
           if (e.isComposing || e.keyCode === 229) {
@@ -328,13 +337,13 @@ export function renderCommandPalette(
       ${keycap({ keys: m.keyEscape() })}
     </div>
 
-    <div class="ui-list ui-list-compact pal-results" role="list" aria-label=${m.cmdkTitle()}>
+    <div class="ui-list ui-list-compact pal-results" id="cmdk-results" role="listbox" aria-label=${m.cmdkTitle()}>
       ${offerMatchAny
         ? (() => {
             const myIdx = itemCursor++;
             return listItem({
               id: "cmdk-match-any",
-              role: "listitem",
+              role: "option",
               selected: myIdx === clampedActive,
               className: "pal-row",
               leading: icon("search", 16),
@@ -363,7 +372,7 @@ export function renderCommandPalette(
               );
               return listItem({
                 id: `cmdk-passage-${myIdx}`,
-                role: "listitem",
+                role: "option",
                 selected: active,
                 className: "pal-row",
                 leading: icon("text-quote", 16),
@@ -407,7 +416,7 @@ export function renderCommandPalette(
                 .join(" · ");
               return listItem({
                 id: `cmdk-paper-${myIdx}`,
-                role: "listitem",
+                role: "option",
                 selected: active,
                 className: "pal-row",
                 leading: icon("file-text", 16),
@@ -430,7 +439,7 @@ export function renderCommandPalette(
               const actSub = a.subtitle?.() ?? "";
               return listItem({
                 id: `cmdk-action-${a.id}`,
-                role: "listitem",
+                role: "option",
                 selected: active,
                 className: `pal-row ${a.category === "agent" ? "is-agent" : ""}`,
                 leading: icon(actionCategoryIcon(a.category), 16),

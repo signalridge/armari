@@ -999,7 +999,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
   if (!tab) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state">
           <div class="reader-empty-title">
             ${m.readerEmptyTitle()}
@@ -1012,7 +1012,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
   if (state.loading) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state">
           <div>${m.readerLoading()}</div>
         </div>
@@ -1022,7 +1022,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
   if (state.loadError) {
     return html`
-      <main class="reader-viewport">
+      <main class="reader-viewport" tabindex="0" aria-label=${m.readerTitle()}>
         <div class="reader-empty-state" role="alert">
           <div class="reader-error-banner">
             ${readerIcon("circle-x", 16)}
@@ -1095,6 +1095,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
   return html`
     <main
       class="reader-viewport"
+      tabindex="0"
+      aria-label=${m.readerTitle()}
       data-paper=${state.paperSurface}
       ${ref(bindViewportRef)}
     >
