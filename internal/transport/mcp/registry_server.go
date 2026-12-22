@@ -150,7 +150,7 @@ func NewRegistryServer(reg *op.Registry, invoker OpInvoker, cfg RegistryConfig) 
 		Instructions: fmt.Sprintf("Armari local literature library MCP server. Free software under %s; corresponding source: %s. %s", config.DefaultLicense, sourceURL, UntrustedContentNotice),
 		Logger:       cfg.Logger,
 		Capabilities: &mcp.ServerCapabilities{
-			Tools: &mcp.ToolCapabilities{ListChanged: true},
+			Tools: &mcp.ToolCapabilities{ListChanged: false},
 		},
 	})
 

@@ -27,6 +27,7 @@ func NewRegistryHTTPHandler(
 		streamOpts = *opts
 	}
 	streamOpts.Stateless = true
+	streamOpts.PropagateRequestCancellation = true
 
 	sdkHandler := mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
 		if rs == nil {
@@ -92,6 +93,5 @@ func NewRemoteRegistryHTTPHandler(
 	}
 	streamOpts.Stateless = true
 	streamOpts.DisableLocalhostProtection = true
-	streamOpts.PropagateRequestCancellation = true
 	return NewRegistryHTTPHandler(rs, callerFromReq, &streamOpts)
 }
