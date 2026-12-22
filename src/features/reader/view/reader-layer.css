@@ -359,6 +359,16 @@ html[data-host="desktop"][data-platform="win"] .reader-root > .reader-toolbar:fi
   white-space: nowrap;
 }
 
+.reader-search-count.is-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+  max-width: calc(var(--space-10) * 6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .reader-banner {
   display: flex;
   align-items: center;

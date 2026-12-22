@@ -80,4 +80,65 @@ describe("ThumbnailStrip lifecycle", () => {
       localDom.cleanup();
     }
   });
+
+  test("clearThumbCanvas cancels any in-flight page render when card leaves viewport", async () => {
+    const localDom = installFakeDom();
+    const cancelled: unknown[] = [];
+    let ioCallback: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    class MockIntersectionObserver {
+      constructor(cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) {
+        ioCallback = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+
+    const restoreIO = patchProperties(globalThis, {
+      IntersectionObserver: MockIntersectionObserver,
+    });
+
+    try {
+      readerStore.update((s) => ({
+        ...s,
+        activeTabId: "tab-thumb-cancel",
+        numPages: 2,
+        currentPage: 1,
+        viewer: {
+          numPages: 2,
+          cancelPageRender: (canvas: HTMLCanvasElement) => {
+            cancelled.push(canvas);
+          },
+          renderThumbnail: async () => {},
+          close: async () => {},
+        } as unknown as import("../engine/embedpdf").PDFViewer,
+      }));
+
+      const stripEl = new FakeElement("div", localDom.document);
+      const card1 = new FakeElement("button", localDom.document);
+      card1.setAttribute("data-page", "1");
+      (card1 as unknown as { dataset: Record<string, string> }).dataset = { page: "1" };
+      const canvas1 = new FakeElement("canvas", localDom.document);
+      canvas1.setAttribute("class", "reader-thumb-canvas");
+      card1.appendChild(canvas1);
+      stripEl.appendChild(card1);
+      (stripEl as unknown as { isConnected: boolean }).isConnected = true;
+      stripEl.querySelectorAll = () => [card1];
+      (stripEl as unknown as { querySelector: (s: string) => FakeElement | null }).querySelector = () => card1;
+      (card1 as unknown as { querySelector: (s: string) => FakeElement | null }).querySelector = () => canvas1;
+
+      const tpl = renderThumbnailStrip();
+      invokeRefCallback(tpl, stripEl as unknown as Element);
+
+      ioCallback!([{ target: card1 as unknown as Element, isIntersecting: true }]);
+      ioCallback!([{ target: card1 as unknown as Element, isIntersecting: false }]);
+      expect(cancelled).toContain(canvas1);
+
+      invokeRefCallback(tpl, undefined);
+    } finally {
+      restoreIO();
+      localDom.cleanup();
+    }
+  });
 });

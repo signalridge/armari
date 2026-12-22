@@ -71,9 +71,12 @@ function scheduleThumbRender(
 function clearThumbCanvas(ctrl: ThumbnailController, pageNumber: number): void {
   const card = ctrl.rootEl.querySelector<HTMLElement>(`.reader-thumb-btn[data-page="${pageNumber}"]`);
   const canvas = card?.querySelector<HTMLCanvasElement>("canvas.reader-thumb-canvas");
-  if (canvas && (canvas.width > 0 || canvas.height > 0)) {
-    canvas.width = 0;
-    canvas.height = 0;
+  if (canvas) {
+    readerStore.get().viewer?.cancelPageRender?.(canvas);
+    if (canvas.width > 0 || canvas.height > 0) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
   ctrl.renderedKey.delete(pageNumber);
 }

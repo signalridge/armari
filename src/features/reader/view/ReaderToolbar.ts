@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 import type { ReaderTool } from "../engine/types";
 import { button, iconButton, menuPopover, type MenuItem } from "../../../ui/controls";
+import { isImeComposing } from "../../../ui/keyboard";
 import type { IconName } from "../../../ui/icons";
 import { select } from "../../../ui/select";
 import { useMessages } from "../../../i18n/i18n";
@@ -246,6 +247,7 @@ export function renderReaderToolbar(props: ReaderToolbarProps): TemplateResult {
           .value=${live(hasTab ? String(currentPage) : "0")}
           @change=${handlePageSubmit}
           @keydown=${(ev: KeyboardEvent) => {
+            if (isImeComposing(ev)) return;
             if (ev.key === "Enter") {
               handlePageSubmit(ev);
               (ev.target as HTMLInputElement).blur();

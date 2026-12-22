@@ -5287,6 +5287,22 @@ func (msgs Messages) ReaderSearching() string {
 	return Catalog.Format(msgs.locale, "readerSearching", nil)
 }
 
+// ReaderSearchFailed says "Search failed: {msg}"
+// in the language the app shows.
+//
+// Shown in the reader search bar when searching the PDF fails.
+func ReaderSearchFailed(msg string) string {
+	return i18n.Say(func(l string) string { return In(l).ReaderSearchFailed(msg) })
+}
+
+// ReaderSearchFailed says "Search failed: {msg}"
+// in the language of msgs.
+//
+// Shown in the reader search bar when searching the PDF fails.
+func (msgs Messages) ReaderSearchFailed(msg string) string {
+	return Catalog.Format(msgs.locale, "readerSearchFailed", map[string]any{"msg": msg})
+}
+
 // ReaderNotesTitle says "Paper Notes"
 // in the language the app shows.
 //

@@ -327,6 +327,7 @@
   "readerSearchNoMatches": "无匹配",
   "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
   "readerSearching": "查找中…",
+  "readerSearchFailed": "查找失败：{msg}",
   "readerNotesTitle": "论文笔记",
   "readerNotesWrite": "编辑",
   "readerNotesPreview": "预览",

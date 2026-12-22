@@ -332,4 +332,93 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       expect(handlers.size).toBe(0);
     }
   });
+
+  test("ArrowLeft/Right on a tab stops propagation and does not turn pages on interactive controls", async () => {
+    setOpenPDFForTests(async () => ({ ...createMockViewer(), numPages: 5 }));
+    await openDocument({
+      paperId: "p-kbd",
+      attachmentId: "att-kbd",
+      title: "Keyboard Doc",
+      url: "/api/v1/attachments/att-kbd",
+    });
+
+    readerStore.update((s) => ({
+      ...s,
+      tabs: [
+        ...s.tabs,
+        {
+          id: "tab-2",
+          paperId: "p-kbd-2",
+          attachmentId: "att-kbd-2",
+          title: "Doc 2",
+          citationKey: null,
+          url: "/api/v1/attachments/att-kbd-2",
+          sha256: "",
+        },
+      ],
+      currentPage: 2,
+    }));
+
+    const tpl = renderReaderViewShell({ onChanged: () => {} });
+    const flat = flattenTemplate(tpl);
+    const tabKeyDown = flat.values.find(
+      (v): v is (ev: KeyboardEvent) => void => typeof v === "function" && v.toString().includes("ArrowRight"),
+    );
+    expect(tabKeyDown).toBeTruthy();
+
+    let stopped = false;
+    tabKeyDown!({
+      key: "ArrowRight",
+      isComposing: false,
+      keyCode: 39,
+      preventDefault: () => {},
+      stopPropagation: () => {
+        stopped = true;
+      },
+    } as unknown as KeyboardEvent);
+    expect(stopped).toBe(true);
+    await flushMicrotasks(8);
+
+    // Also test global reader window keydown ignores interactive targets for ArrowRight.
+    readerStore.update((s) => ({ ...s, currentPage: 2 }));
+    const rootRef = flat.values.find(
+      (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+    ) as { values: Array<(el?: Element) => void> } | undefined;
+    expect(rootRef).toBeTruthy();
+
+    const localDom = installFakeDom();
+    const listeners: Array<(ev: KeyboardEvent) => void> = [];
+    const origAdd = window.addEventListener.bind(window);
+    const origRem = window.removeEventListener.bind(window);
+    window.addEventListener = ((t: string, fn: (ev: KeyboardEvent) => void) => {
+      if (t === "keydown") listeners.push(fn);
+      origAdd(t, fn as EventListener);
+    }) as typeof window.addEventListener;
+    try {
+      const rootEl = new FakeElement("section", localDom.document);
+      rootRef!.values[0]!(rootEl as unknown as Element);
+      const handler = listeners[listeners.length - 1]!;
+      const btnTarget = {
+        tagName: "BUTTON",
+        isContentEditable: false,
+        closest: (sel: string) => (sel.includes("button") ? {} : null),
+      };
+      handler({
+        key: "ArrowRight",
+        metaKey: false,
+        ctrlKey: false,
+        isComposing: false,
+        keyCode: 39,
+        target: btnTarget,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as unknown as KeyboardEvent);
+      expect(readerStore.get().currentPage).toBe(2);
+      rootRef!.values[0]!(undefined);
+    } finally {
+      window.addEventListener = origAdd;
+      window.removeEventListener = origRem;
+      localDom.cleanup();
+    }
+  });
 });

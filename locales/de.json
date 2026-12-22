@@ -327,6 +327,7 @@
   "readerSearchNoMatches": "Keine Treffer",
   "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
   "readerSearching": "Suche…",
+  "readerSearchFailed": "Suche fehlgeschlagen: {msg}",
   "readerNotesTitle": "Paper-Notizen",
   "readerNotesWrite": "Schreiben",
   "readerNotesPreview": "Vorschau",

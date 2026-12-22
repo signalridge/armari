@@ -327,6 +327,7 @@
   "readerSearchNoMatches": "無符合項",
   "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
   "readerSearching": "搜尋中…",
+  "readerSearchFailed": "搜尋失敗：{msg}",
   "readerNotesTitle": "論文筆記",
   "readerNotesWrite": "編輯",
   "readerNotesPreview": "預覽",

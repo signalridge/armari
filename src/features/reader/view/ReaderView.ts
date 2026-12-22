@@ -12,7 +12,7 @@ import { registerLibraryScopedReset } from "../../../shell/libraryScope";
 import { registerModalOverlay } from "../../../ui/overlay";
 import { buildAgentContextMarkdown } from "../../library/state";
 import { button, iconButton } from "../../../ui/controls";
-import { isEditableTarget } from "../../../ui/keyboard";
+import { isEditableTarget, isImeComposing, isInteractiveTarget } from "../../../ui/keyboard";
 import { dialog } from "../../../ui/dialog";
 import { useMessages } from "../../../i18n/i18n";
 import { copyToClipboard, formatBytes } from "../../../ui/platform";
@@ -176,6 +176,7 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
   boundKeyboardElement = el;
 
   const onKeyDown = (ev: KeyboardEvent) => {
+    if (isImeComposing(ev)) return;
     const isMeta = ev.metaKey || ev.ctrlKey;
     const key = ev.key.toLowerCase();
 
@@ -228,6 +229,8 @@ function attachGlobalShortcuts(el: Element | undefined, onChanged: () => void): 
       }
       return;
     }
+
+    if (isInteractiveTarget(ev.target)) return;
 
     if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
       ev.preventDefault();
@@ -306,16 +309,20 @@ export function renderReaderViewShell(opts: ReaderViewOptions): TemplateResult {
                     title=${t.title}
                     @click=${() => void switchTab(t.id)}
                     @keydown=${(ev: KeyboardEvent) => {
+                      if (isImeComposing(ev)) return;
                       if (ev.key === "ArrowRight") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         const next = state.tabs[(index + 1) % state.tabs.length];
                         if (next) void switchTab(next.id);
                       } else if (ev.key === "ArrowLeft") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         const prev = state.tabs[(index - 1 + state.tabs.length) % state.tabs.length];
                         if (prev) void switchTab(prev.id);
                       } else if (ev.key === "Enter" || ev.key === " ") {
                         ev.preventDefault();
+                        ev.stopPropagation();
                         void switchTab(t.id);
                       }
                     }}

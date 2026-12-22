@@ -73,6 +73,8 @@ interface ViewportController {
   activeRender: ActivePageRender | null;
   lastScrollSeq: number;
   lastPulseKey: number;
+  lastSearchMatchSeq: number;
+  frameByPage: Map<number, HTMLElement>;
   rafScroll: number | null;
   /** Page a programmatic jump is heading to; scroll-derived page updates are held until reached or the user takes over. */
   pendingTargetPage: number | null;
@@ -130,6 +132,37 @@ let dragPageNumber: number | null = null;
 let dragStart: { x: number; y: number } | null = null;
 let dragCurrent: { x: number; y: number } | null = null;
 let pointerDownInfo: { pageNumber: number; x: number; y: number } | null = null;
+let liveDragRectEl: HTMLElement | null = null;
+const pageTemplateCache = new Map<number, { key: string; tpl: TemplateResult }>();
+let cachedAttachmentKey = "";
+
+function clearLiveDragRectDom(): void {
+  if (liveDragRectEl) {
+    liveDragRectEl.remove();
+    liveDragRectEl = null;
+  }
+}
+
+function updateLiveDragRectDom(frame: HTMLElement, rect: NormalizedRect): void {
+  const overlay = frame.querySelector<HTMLElement>(".reader-overlay-layer");
+  if (!overlay) return;
+  if (!liveDragRectEl || liveDragRectEl.parentElement !== overlay) {
+    clearLiveDragRectDom();
+    if (typeof document !== "undefined") {
+      const el = document.createElement("div");
+      el.className = "reader-drag-rect";
+      el.dataset.liveDrag = "1";
+      overlay.appendChild(el);
+      liveDragRectEl = el;
+    }
+  }
+  if (liveDragRectEl) {
+    liveDragRectEl.style.left = `${rect[0]}px`;
+    liveDragRectEl.style.top = `${rect[1]}px`;
+    liveDragRectEl.style.width = `${Math.max(2, rect[2] - rect[0])}px`;
+    liveDragRectEl.style.height = `${Math.max(2, rect[3] - rect[1])}px`;
+  }
+}
 
 export function resetViewportInteractionState(): void {
   selectionDraft = null;
@@ -137,6 +170,9 @@ export function resetViewportInteractionState(): void {
   dragStart = null;
   dragCurrent = null;
   pointerDownInfo = null;
+  clearLiveDragRectDom();
+  pageTemplateCache.clear();
+  cachedAttachmentKey = "";
 }
 
 function makeRenderKey(attachmentId: string | null, scale: number, numPages: number): string {
@@ -357,6 +393,14 @@ function realignPendingTarget(ctrl: ViewportController, frame: HTMLElement): voi
   if (drift > 2) frame.scrollIntoView({ block: "start", behavior: "auto" });
 }
 
+function scheduleNextFrame(fn: () => void): void {
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(fn);
+  } else {
+    setTimeout(fn, 0);
+  }
+}
+
 function scrollLocatorIntoView(ctrl: ViewportController): void {
   const pulse = readerStore.get().activeHighlight;
   if (!pulse) return;
@@ -364,6 +408,15 @@ function scrollLocatorIntoView(ctrl: ViewportController): void {
     `.reader-page-frame[data-page="${pulse.pageIndex + 1}"] .reader-locator-rect`,
   );
   if (target && typeof target.scrollIntoView === "function") {
+    releasePendingTarget(ctrl);
+    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  }
+}
+
+function scrollActiveSearchMatchIntoView(ctrl: ViewportController): void {
+  const target = ctrl.rootEl.querySelector<HTMLElement>(".reader-search-rect.is-active");
+  if (target && typeof target.scrollIntoView === "function") {
+    releasePendingTarget(ctrl);
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
   }
 }
@@ -484,6 +537,7 @@ function disposeViewportController(el: HTMLElement): void {
   ctrl.resizeObserver?.disconnect();
   ctrl.resizeObserver = null;
   fittedViewportKeys.delete(el);
+  ctrl.frameByPage.clear();
   ctrl.renderQueue = [];
   ctrl.activeRender = null;
   for (const timer of ctrl.textTimers.values()) {
@@ -563,6 +617,8 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
       activeRender: null,
       lastScrollSeq: -1,
       lastPulseKey: -1,
+      lastSearchMatchSeq: state.scrollToSearchMatchSeq,
+      frameByPage: new Map(),
       rafScroll: null,
       pendingTargetPage: null,
       pendingTargetTimer: null,
@@ -685,18 +741,27 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
         if (ctrl!.rafScroll !== null) return;
         ctrl!.rafScroll = requestAnimationFrame(() => {
           ctrl!.rafScroll = null;
-          const frames = el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]");
-          const vpTop = el.getBoundingClientRect().top + 48;
+          const vpRect = el.getBoundingClientRect();
+          const vpTop = vpRect.top + 48;
+          const vpMinBottom = vpRect.top + 16;
           let bestPage = 1;
           let bestDist = Infinity;
-          frames.forEach((f) => {
+          const checkFrame = (f: HTMLElement) => {
             const rect = f.getBoundingClientRect();
             const dist = Math.abs(rect.top - vpTop);
-            if (rect.bottom >= el.getBoundingClientRect().top + 16 && dist < bestDist) {
+            if (rect.bottom >= vpMinBottom && dist < bestDist) {
               bestDist = dist;
-              bestPage = Number(f.dataset.page) || 1;
+              bestPage = Number(f.dataset?.page ?? f.getAttribute("data-page")) || 1;
             }
-          });
+          };
+          if (ctrl!.observer && ctrl!.visiblePages.size > 0) {
+            for (const p of ctrl!.visiblePages) {
+              const f = ctrl!.frameByPage.get(p);
+              if (f) checkFrame(f);
+            }
+          } else {
+            el.querySelectorAll<HTMLElement>(".reader-page-frame[data-page]").forEach(checkFrame);
+          }
           if (ctrl!.pendingTargetPage !== null) {
             // Mid-jump scroll events must not rewrite the page being navigated to.
             if (bestPage !== ctrl!.pendingTargetPage) return;
@@ -755,8 +820,13 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
     if (frames.length > 0 || state.numPages === 0) {
       ctrl.observedDocKey = observerDocKey;
       ctrl.visiblePages.clear();
+      ctrl.frameByPage.clear();
       ctrl.observer.disconnect();
-      frames.forEach((f) => ctrl!.observer!.observe(f));
+      frames.forEach((f) => {
+        const p = Number(f.dataset.page);
+        if (Number.isFinite(p) && p > 0) ctrl!.frameByPage.set(p, f);
+        ctrl!.observer!.observe(f);
+      });
     }
   }
 
@@ -790,9 +860,17 @@ function attachViewportController(el: HTMLElement, onChanged: () => void): void 
 
   if (state.activeHighlight && ctrl.lastPulseKey !== state.activeHighlight.pulseKey) {
     ctrl.lastPulseKey = state.activeHighlight.pulseKey;
-    requestAnimationFrame(() => {
+    scheduleNextFrame(() => {
       scrollLocatorIntoView(ctrl!);
       onChanged();
+    });
+  }
+
+  if (ctrl.lastSearchMatchSeq !== state.scrollToSearchMatchSeq && state.activeSearchMatchIndex >= 0) {
+    ctrl.lastSearchMatchSeq = state.scrollToSearchMatchSeq;
+    scheduleNextFrame(() => {
+      if (controllers.get(ctrl!.rootEl) !== ctrl) return;
+      scrollActiveSearchMatchIntoView(ctrl!);
     });
   }
 }
@@ -909,10 +987,13 @@ export interface ReaderViewportProps {
   onChanged: () => void;
 }
 
+let latestViewportProps: ReaderViewportProps | null = null;
+
 export function renderReaderViewport(props: ReaderViewportProps): TemplateResult {
   const { m } = useMessages();
   const state = readerStore.get();
   annotationsStore.get();
+  latestViewportProps = props;
 
   const tab = getActiveTab();
 
@@ -974,6 +1055,11 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
     else matchesByPage.set(match.pageIndex, [{ match, globalIdx: idx }]);
   }
   const scale = state.scale;
+  const cacheDocKey = `${tab.attachmentId}:${state.numPages}:${scale.toFixed(4)}:${state.activeTool}:${state.paperSurface}`;
+  if (cachedAttachmentKey !== cacheDocKey) {
+    cachedAttachmentKey = cacheDocKey;
+    pageTemplateCache.clear();
+  }
   const pages = Array.from({ length: state.numPages }, (_, i) => i + 1);
 
   const commitAnnotation = async (
@@ -987,7 +1073,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
         attachmentId: tab.attachmentId,
         type,
         text,
-        color: state.activeColor,
+        color: readerStore.get().activeColor,
         pageIndex: pageNumber - 1,
         pageLabel: getPageLabel(pageNumber - 1) ?? undefined,
         rects,
@@ -996,9 +1082,9 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
       selectionDraft = null;
       readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
       if (type === "note") {
-        props.onSelectAnnotation(created);
+        latestViewportProps?.onSelectAnnotation(created);
       }
-      props.onChanged();
+      latestViewportProps?.onChanged();
     } catch (err) {
       window.getSelection()?.removeAllRanges();
       selectionDraft = null;
@@ -1035,7 +1121,25 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
 
           const isCrosshair = state.activeTool === "image" || state.activeTool === "note";
 
-          return html`
+          const selectedAnnId = pageAnns.some((a) => a.id === state.selectedAnnotationId)
+            ? state.selectedAnnotationId
+            : "";
+          const activeMatchOnPage = pageMatches.some((x) => x.globalIdx === state.activeSearchMatchIndex)
+            ? state.activeSearchMatchIndex
+            : -1;
+          const annsSig = pageAnns.map((a) => `${a.id}:${a.color}:${a.type}:${a.rects.length}`).join(",");
+          const matchesSig = pageMatches.length > 0 ? `${pageMatches.length}:${activeMatchOnPage}` : "";
+          const locSig = locatorRects.length > 0 ? String(state.activeHighlight?.pulseKey ?? "") : "";
+          const draftSig = activeDraft ? `${activeDraft.anchorX}:${activeDraft.anchorY}:${activeDraft.rects.length}` : "";
+          const dragSig = dragRect ? dragRect.join(",") : "";
+          const pageKey = `${pageW}x${pageH}|${annsSig}|${selectedAnnId}|${matchesSig}|${locSig}|${draftSig}|${dragSig}`;
+
+          const cached = pageTemplateCache.get(pageNumber);
+          if (cached && cached.key === pageKey) {
+            return cached.tpl;
+          }
+
+          const tpl = html`
             <div
               class="reader-page-frame"
               data-page=${pageNumber}
@@ -1055,7 +1159,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   dragPageNumber = pageNumber;
                   dragStart = { x, y };
                   dragCurrent = { x, y };
-                  props.onChanged();
+                  updateLiveDragRectDom(frame, normalizeRect([x, y, x, y]));
                 }
               }}
               @pointermove=${(ev: PointerEvent) => {
@@ -1066,7 +1170,10 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   x: Math.max(0, Math.min(box.width, ev.clientX - box.left)),
                   y: Math.max(0, Math.min(box.height, ev.clientY - box.top)),
                 };
-                props.onChanged();
+                updateLiveDragRectDom(
+                  frame,
+                  normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y]),
+                );
               }}
               @pointercancel=${(ev: PointerEvent) => {
                 const frame = ev.currentTarget as HTMLElement;
@@ -1077,7 +1184,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                 dragStart = null;
                 dragCurrent = null;
                 pointerDownInfo = null;
-                props.onChanged();
+                clearLiveDragRectDom();
               }}
               @pointerup=${async (ev: PointerEvent) => {
                 const frame = ev.currentTarget as HTMLElement;
@@ -1089,6 +1196,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                   if (frame.hasPointerCapture(ev.pointerId)) {
                     frame.releasePointerCapture(ev.pointerId);
                   }
+                  clearLiveDragRectDom();
                   if (!dragStart || !dragCurrent) return;
                   const vpRect = normalizeRect([dragStart.x, dragStart.y, dragCurrent.x, dragCurrent.y]);
                   dragPageNumber = null;
@@ -1110,12 +1218,12 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                         setAnnotationImagePreview(created.id, capturedDataUrl);
                       }
                       readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
-                      props.onSelectAnnotation(created);
+                      latestViewportProps?.onSelectAnnotation(created);
                     } catch (err) {
                       reportActionError(err);
                     }
                   }
-                  props.onChanged();
+                  latestViewportProps?.onChanged();
                   return;
                 }
 
@@ -1125,7 +1233,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                     await commitAnnotation(pageNumber, curTool, extracted.text, extracted.rects);
                   } else {
                     selectionDraft = extracted;
-                    props.onChanged();
+                    latestViewportProps?.onChanged();
                   }
                   return;
                 }
@@ -1138,8 +1246,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                     const hit = findAnnotationAtPoint(pageAnns, x, y, scale);
                     if (hit) {
                       readerStore.update((s) => ({ ...s, selectedAnnotationId: hit.id }));
-                      props.onSelectAnnotation(hit);
-                      props.onChanged();
+                      latestViewportProps?.onSelectAnnotation(hit);
+                      latestViewportProps?.onChanged();
                       return;
                     }
                   }
@@ -1162,8 +1270,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                       rects: [pinPdf],
                     });
                     readerStore.update((s) => ({ ...s, selectedAnnotationId: created.id }));
-                    props.onSelectAnnotation(created);
-                    props.onChanged();
+                    latestViewportProps?.onSelectAnnotation(created);
+                    latestViewportProps?.onChanged();
                   } catch (err) {
                     reportActionError(err);
                   }
@@ -1198,7 +1306,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                           @click=${(ev: Event) => {
                             ev.stopPropagation();
                             readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
-                            props.onSelectAnnotation(ann);
+                            latestViewportProps?.onSelectAnnotation(ann);
                           }}
                         ></div>
                       `,
@@ -1213,7 +1321,7 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                             @click=${(ev: Event) => {
                               ev.stopPropagation();
                               readerStore.update((s) => ({ ...s, selectedAnnotationId: ann.id }));
-                              props.onSelectAnnotation(ann);
+                              latestViewportProps?.onSelectAnnotation(ann);
                             }}
                           >
                             ${readerIcon("message-square", 12)}
@@ -1304,6 +1412,8 @@ export function renderReaderViewport(props: ReaderViewportProps): TemplateResult
                 : nothing}
             </div>
           `;
+          pageTemplateCache.set(pageNumber, { key: pageKey, tpl });
+          return tpl;
         })}
       </div>
     </main>

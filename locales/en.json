@@ -1516,6 +1516,16 @@
   "@readerSearching": {
     "description": "UI label for reader searching."
   },
+  "readerSearchFailed": "Search failed: {msg}",
+  "@readerSearchFailed": {
+    "description": "Shown in the reader search bar when searching the PDF fails.",
+    "placeholders": {
+      "msg": {
+        "type": "String",
+        "example": "worker crashed"
+      }
+    }
+  },
   "readerNotesTitle": "Paper Notes",
   "@readerNotesTitle": {
     "description": "UI label for reader notesTitle."

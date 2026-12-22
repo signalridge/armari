@@ -327,6 +327,7 @@
   "readerSearchNoMatches": "一致なし",
   "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
   "readerSearching": "検索中…",
+  "readerSearchFailed": "検索に失敗しました: {msg}",
   "readerNotesTitle": "論文ノート",
   "readerNotesWrite": "編集",
   "readerNotesPreview": "プレビュー",

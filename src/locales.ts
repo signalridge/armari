@@ -1966,6 +1966,12 @@ export interface Messages {
    */
   readerSearching(): string;
   /**
+   * Shown in the reader search bar when searching the PDF fails.
+   *
+   * `Search failed: {msg}`
+   */
+  readerSearchFailed(msg: string): string;
+  /**
    * UI label for reader notesTitle.
    *
    * `Paper Notes`
@@ -11295,6 +11301,7 @@ const catalog = createCatalog<Messages>({
     "readerSearchNoMatches": [],
     "readerSearchCount": ["current", "total"],
     "readerSearching": [],
+    "readerSearchFailed": ["msg"],
     "readerNotesTitle": [],
     "readerNotesWrite": [],
     "readerNotesPreview": [],
@@ -13147,6 +13154,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "No matches",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "Searching…",
+      "readerSearchFailed": "Search failed: {msg}",
       "readerNotesTitle": "Paper Notes",
       "readerNotesWrite": "Write",
       "readerNotesPreview": "Preview",
@@ -14998,6 +15006,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "Keine Treffer",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "Suche…",
+      "readerSearchFailed": "Suche fehlgeschlagen: {msg}",
       "readerNotesTitle": "Paper-Notizen",
       "readerNotesWrite": "Schreiben",
       "readerNotesPreview": "Vorschau",
@@ -16849,6 +16858,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "一致なし",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "検索中…",
+      "readerSearchFailed": "検索に失敗しました: {msg}",
       "readerNotesTitle": "論文ノート",
       "readerNotesWrite": "編集",
       "readerNotesPreview": "プレビュー",
@@ -18700,6 +18710,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "无匹配",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "查找中…",
+      "readerSearchFailed": "查找失败：{msg}",
       "readerNotesTitle": "论文笔记",
       "readerNotesWrite": "编辑",
       "readerNotesPreview": "预览",
@@ -20551,6 +20562,7 @@ const catalog = createCatalog<Messages>({
       "readerSearchNoMatches": "無符合項",
       "readerSearchCount": "{current, number, ::group-off} / {total, number, ::group-off}",
       "readerSearching": "搜尋中…",
+      "readerSearchFailed": "搜尋失敗：{msg}",
       "readerNotesTitle": "論文筆記",
       "readerNotesWrite": "編輯",
       "readerNotesPreview": "預覽",
