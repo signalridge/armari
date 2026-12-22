@@ -256,17 +256,21 @@ ID  - truncated_eof
 TI  - Unclosed At EOF
 `
 	res := ParseRISString(input)
-	if len(res.Entries) != 2 {
-		t.Fatalf("got %d valid entries, want 2: %+v", len(res.Entries), res.Entries)
+	// A record of an unknown type is kept as "other".
+	if len(res.Entries) != 3 {
+		t.Fatalf("got %d valid entries, want 3: %+v", len(res.Entries), res.Entries)
 	}
-	if len(res.Errors) != 4 {
-		t.Fatalf("got %d errors, want 4: %+v", len(res.Errors), res.Errors)
+	if len(res.Errors) != 3 {
+		t.Fatalf("got %d errors, want 3: %+v", len(res.Errors), res.Errors)
 	}
 	if res.Entries[0].Title != "Multi-line Title Continued Here" || res.Entries[0].Pages != "10-20" {
 		t.Errorf("good1 mismatch: %+v", res.Entries[0])
 	}
-	if res.Entries[1].CitationKey != "good2" || res.Entries[1].Type != TypeBook {
-		t.Errorf("good2 mismatch: %+v", res.Entries[1])
+	if res.Entries[1].CitationKey != "badtype" || res.Entries[1].Type != TypeOther {
+		t.Errorf("badtype mismatch: %+v", res.Entries[1])
+	}
+	if res.Entries[2].CitationKey != "good2" || res.Entries[2].Type != TypeBook {
+		t.Errorf("good2 mismatch: %+v", res.Entries[2])
 	}
 }
 

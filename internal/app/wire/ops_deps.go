@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/signalridge/armari/internal/app/op"
 	"github.com/signalridge/armari/internal/app/ops"
+	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/parse"
 	"github.com/signalridge/armari/internal/domain/privacy"
@@ -279,8 +281,10 @@ func (c *Container) BuildOpsDeps(ctx context.Context, opts OpsDepsOptions) (ops.
 			OnPasskeyRevoked: opts.OnPasskeyRevoked,
 		},
 		Cite: ops.CiteDeps{
-			CommonDeps: common,
-			Settings:   wireCiteTemplateStore{c: c},
+			CommonDeps:        common,
+			Settings:          wireCiteTemplateStore{c: c},
+			Styles:            cite.NewUserStyles(filepath.Join(deviceRoot, "styles")),
+			AllowedImportDirs: opts.AllowedImportDirs,
 		},
 		Collections: ops.CollectionDeps{
 			CommonDeps: common,

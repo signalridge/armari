@@ -95,6 +95,8 @@ func bibEntryType(e Entry, biblatex bool) (entryType string, thesisSubtype strin
 			return "report", ""
 		case TypeWebpage:
 			return "online", ""
+		case TypeDataset, TypeSoftware:
+			return string(t), ""
 		default:
 			return "misc", ""
 		}
@@ -118,8 +120,6 @@ func bibEntryType(e Entry, biblatex bool) (entryType string, thesisSubtype strin
 		return "phdthesis", ""
 	case TypeReport:
 		return "techreport", ""
-	case TypeWebpage, TypeOther:
-		return "misc", ""
 	default:
 		return "misc", ""
 	}
@@ -195,7 +195,7 @@ func writeBibEntry(b *bytes.Buffer, e Entry, key string, biblatex bool) {
 				add("booktitle", venue)
 			}
 		}
-	case TypeWebpage, TypeOther:
+	case TypeWebpage, TypeDataset, TypeSoftware, TypeOther:
 		if venue != "" {
 			if biblatex {
 				add("organization", venue)
@@ -884,7 +884,7 @@ func buildEntryFromBibFields(bibType, key string, fields map[string]bibRawField)
 				e.setExtra("series", series)
 			}
 		}
-	case TypeWebpage, TypeOther:
+	case TypeWebpage, TypeDataset, TypeSoftware, TypeOther:
 		e.Venue = get("organization", "howpublished", "journal", "booktitle")
 	case TypePreprint:
 		v := get("journal", "journaltitle", "howpublished")
@@ -945,6 +945,9 @@ func buildEntryFromBibFields(bibType, key string, fields map[string]bibRawField)
 	if note := get("note"); note != "" {
 		e.setExtra("note", note)
 	}
+	if f, ok := fields["file"]; ok {
+		e.Files = parseBibFileField(strings.Trim(strings.TrimSpace(f.resolved), "{}"))
+	}
 
 	return e
 }
@@ -985,6 +988,10 @@ func mapBibTypeToEntryType(bibType string, fields map[string]bibRawField) EntryT
 		return TypeReport
 	case "online", "electronic", "webpage":
 		return TypeWebpage
+	case "dataset":
+		return TypeDataset
+	case "software", "softwareversion":
+		return TypeSoftware
 	case "misc":
 		if fields != nil {
 			if u, ok := fields["url"]; ok && strings.TrimSpace(u.resolved) != "" {

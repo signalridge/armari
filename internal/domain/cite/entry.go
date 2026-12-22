@@ -7,8 +7,8 @@ import (
 )
 
 // EntryType identifies the bibliographic kind of an entry.
-// It covers all types stored in the papers table (spec.md §5.2) plus TypeWebpage
-// for §6.4 citation exports.
+// It covers all types stored in the papers table (spec.md §5.2) plus the subtypes
+// of "other" that citation exports distinguish (§6.4).
 type EntryType string
 
 const (
@@ -20,8 +20,39 @@ const (
 	TypeThesis     EntryType = "thesis"
 	TypeReport     EntryType = "report"
 	TypeWebpage    EntryType = "webpage"
+	TypeDataset    EntryType = "dataset"
+	TypeSoftware   EntryType = "software"
 	TypeOther      EntryType = "other"
 )
+
+// ExtraSubtypeKey is the papers.extra key that stores the subtype of an "other" paper.
+const ExtraSubtypeKey = "bib_type"
+
+// Subtype returns t when papers.type cannot express it, or "". Such entries are
+// stored as type "other" with the subtype under ExtraSubtypeKey.
+func (t EntryType) Subtype() string {
+	switch t {
+	case TypeWebpage, TypeDataset, TypeSoftware:
+		return string(t)
+	}
+	return ""
+}
+
+// EntryTypeForPaper returns the entry type of a stored paper type and its extra fields.
+func EntryTypeForPaper(paperType string, extra map[string]any) EntryType {
+	if paperType == "" {
+		return TypeArticle
+	}
+	if paperType == string(TypeOther) {
+		for _, key := range []string{ExtraSubtypeKey, "subtype"} {
+			sub, _ := extra[key].(string)
+			if t := EntryType(strings.ToLower(sub)); t.Subtype() != "" {
+				return t
+			}
+		}
+	}
+	return EntryType(paperType)
+}
 
 // Role identifies a creator's role on an entry (spec.md §5.2 paper_creators.role).
 type Role string
@@ -96,6 +127,8 @@ type Entry struct {
 	CitationKey string         `json:"citation_key,omitempty"`
 	Keywords    []string       `json:"keywords,omitempty"`
 	Extra       map[string]any `json:"extra,omitempty"`
+	// Files lists the PDF paths of a BibTeX "file" field, as written there.
+	Files []string `json:"-"`
 }
 
 // EffectiveType returns Type, defaulting to TypeArticle when empty.

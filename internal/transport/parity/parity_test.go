@@ -538,6 +538,8 @@ func TestAllRegisteredOpsFourTransportParity(t *testing.T) {
 				"attachment.import":       true,
 				"attachment.relink":       true,
 				"attachment.rename":       true,
+				"citation-style.add":      true,
+				"citation-style.remove":   true,
 				"collection.create":       true,
 				"collection.move":         true,
 				"collection.update":       true,

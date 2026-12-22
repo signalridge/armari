@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -33,7 +34,10 @@ type CiteTemplateStore interface {
 type CiteDeps struct {
 	CommonDeps
 	Settings CiteTemplateStore
-	CSL      cite.CSLEngine // optional swappable CSL engine; defaults to cite.DefaultCSLEngine()
+	CSL      cite.CSLEngine // optional swappable CSL engine; defaults to Styles
+	// Styles holds the CSL styles the user added; nil means bundled styles only.
+	Styles            *cite.UserStyles
+	AllowedImportDirs []string
 }
 
 // CitationExportIn is the input for citation.export.
@@ -66,7 +70,7 @@ type CitationLocatorIn struct {
 // CitationFormatIn is the input for citation.format.
 type CitationFormatIn struct {
 	Scope         op.Scope            `json:"scope" jsonschema:"Paper scope to format"`
-	Style         string              `json:"style,omitzero" jsonschema:"CSL style ID: apa (default), gb-t-7714-2015, ieee, or chicago-author-date"`
+	Style         string              `json:"style,omitzero" jsonschema:"CSL style ID: apa (default), gb-t-7714-2015, ieee, chicago-author-date, or a user-added style"`
 	Locale        string              `json:"locale,omitzero" jsonschema:"Optional BCP 47 locale override (e.g. en-US, zh-CN, zh-TW, de-DE, ar); defaults to the style's default locale"`
 	Mode          string              `json:"mode,omitzero" jsonschema:"Formatting mode: bibliography (default) or citation (in-text)"`
 	SmartFilterID string              `json:"smartFilterId,omitzero" jsonschema:"Optional saved smart filter ID whose ancestor hierarchy queries are intersected"`
@@ -97,7 +101,25 @@ type CitationFormatOut struct {
 // CitationStyleListIn is the input for citation-style.list.
 type CitationStyleListIn struct{}
 
-// CitationStyleView describes a bundled CSL citation style.
+// CitationStyleAddIn is the input for citation-style.add.
+type CitationStyleAddIn struct {
+	IdempotentMeta
+	Path string `json:"path" armari:"localPath" jsonschema:"Local .csl file, for example from https://www.zotero.org/styles"`
+}
+
+// CitationStyleRemoveIn is the input for citation-style.remove.
+type CitationStyleRemoveIn struct {
+	IdempotentMeta
+	ID string `json:"id" jsonschema:"ID of a user-added style from citation-style.list"`
+}
+
+// CitationStyleRemoveOut is the output for citation-style.remove.
+type CitationStyleRemoveOut struct {
+	ID      string `json:"id"`
+	Removed bool   `json:"removed"`
+}
+
+// CitationStyleView describes a bundled or user-added CSL citation style.
 type CitationStyleView struct {
 	ID            string `json:"id"`
 	Title         string `json:"title"`
@@ -105,6 +127,7 @@ type CitationStyleView struct {
 	Category      string `json:"category"`
 	DefaultLocale string `json:"defaultLocale"`
 	License       string `json:"license"`
+	UserAdded     bool   `json:"userAdded,omitzero"`
 }
 
 // CitationStyleListOut is the output for citation-style.list.
@@ -187,7 +210,7 @@ func RegisterCite(r *op.Registry, deps CiteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:           "citation.format",
-		Description:    "Format bibliography entries or in-text citations for visible papers using a bundled CSL 1.0.2 style and locale.",
+		Description:    "Format bibliography entries or in-text citations for visible papers using a bundled or user-added CSL 1.0.2 style and locale.",
 		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
 		MCPTool:        "format_citations",
 		Effect:         op.EffectRead,
@@ -200,13 +223,37 @@ func RegisterCite(r *op.Registry, deps CiteDeps) error {
 
 	if err := op.Register(r, op.Spec{
 		Name:           "citation-style.list",
-		Description:    "List bundled CSL 1.0.2 citation styles and supported locales.",
+		Description:    "List bundled and user-added CSL 1.0.2 citation styles and supported locales.",
 		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.On(), HTTP: op.On()},
 		MCPTool:        "list_citation_styles",
 		Effect:         op.EffectRead,
 		RequiredScopes: []op.AuthScope{op.ScopeRead},
 	}, func(ctx context.Context, caller op.Caller, in CitationStyleListIn) (CitationStyleListOut, error) {
-		return handleCitationStyleList(), nil
+		return handleCitationStyleList(deps), nil
+	}); err != nil {
+		return err
+	}
+
+	if err := op.Register(r, op.Spec{
+		Name:           "citation-style.add",
+		Description:    "Add a CSL 1.0.2 citation style from a local .csl file, replacing an earlier copy of the same style.",
+		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.Off(op.ReasonLocalOnly), HTTP: op.LocalOnly()},
+		Effect:         op.EffectWrite,
+		RequiredScopes: []op.AuthScope{op.ScopeWrite},
+	}, func(ctx context.Context, caller op.Caller, in CitationStyleAddIn) (CitationStyleView, error) {
+		return handleCitationStyleAdd(deps, caller, in)
+	}); err != nil {
+		return err
+	}
+
+	if err := op.Register(r, op.Spec{
+		Name:           "citation-style.remove",
+		Description:    "Remove a user-added CSL citation style. Bundled styles cannot be removed.",
+		Surfaces:       op.Surfaces{Desktop: op.On(), CLI: op.On(), MCP: op.Off(op.ReasonLocalOnly), HTTP: op.LocalOnly()},
+		Effect:         op.EffectWrite,
+		RequiredScopes: []op.AuthScope{op.ScopeWrite},
+	}, func(ctx context.Context, caller op.Caller, in CitationStyleRemoveIn) (CitationStyleRemoveOut, error) {
+		return handleCitationStyleRemove(deps, in)
 	}); err != nil {
 		return err
 	}
@@ -513,18 +560,62 @@ func normalizeCiteFormat(f string) string {
 	}
 }
 
-func handleCitationStyleList() CitationStyleListOut {
-	bundled := cite.ListBundledCSLStyles()
-	styles := make([]CitationStyleView, 0, len(bundled))
+func citationStyleView(st cite.CSLStyleInfo, userAdded bool) CitationStyleView {
+	return CitationStyleView{
+		ID:            st.ID,
+		Title:         st.Title,
+		ShortTitle:    st.ShortTitle,
+		Category:      st.Category,
+		DefaultLocale: st.DefaultLocale,
+		License:       st.License,
+		UserAdded:     userAdded,
+	}
+}
+
+func handleCitationStyleAdd(deps CiteDeps, caller op.Caller, in CitationStyleAddIn) (CitationStyleView, error) {
+	if deps.Styles == nil {
+		return CitationStyleView{}, errs.New(errs.CodeUnavailable, "the style directory is not configured")
+	}
+	src, err := resolveLocalImportPath(caller, in.Path, deps.AllowedImportDirs)
+	if err != nil {
+		return CitationStyleView{}, err
+	}
+	info, err := deps.Styles.Add(src)
+	if err != nil {
+		return CitationStyleView{}, mapCitationStyleError(err)
+	}
+	return citationStyleView(info, true), nil
+}
+
+func handleCitationStyleRemove(deps CiteDeps, in CitationStyleRemoveIn) (CitationStyleRemoveOut, error) {
+	if deps.Styles == nil {
+		return CitationStyleRemoveOut{}, errs.New(errs.CodeUnavailable, "the style directory is not configured")
+	}
+	if err := deps.Styles.Remove(in.ID); err != nil {
+		return CitationStyleRemoveOut{}, mapCitationStyleError(err)
+	}
+	return CitationStyleRemoveOut{ID: strings.ToLower(strings.TrimSpace(in.ID)), Removed: true}, nil
+}
+
+func mapCitationStyleError(err error) error {
+	code := errs.CodeInternal
+	switch {
+	case errors.Is(err, cite.ErrCSLStyleNotFound):
+		code = errs.CodeNotFound
+	case errors.Is(err, cite.ErrInvalidCSLStyle), errors.Is(err, cite.ErrCSLStyleBundled):
+		code = errs.CodeInvalidArgument
+	}
+	return errs.Wrap(code, err.Error(), err)
+}
+
+func handleCitationStyleList(deps CiteDeps) CitationStyleListOut {
+	bundled, added := cite.ListBundledCSLStyles(), deps.Styles.List()
+	styles := make([]CitationStyleView, 0, len(bundled)+len(added))
 	for _, st := range bundled {
-		styles = append(styles, CitationStyleView{
-			ID:            st.ID,
-			Title:         st.Title,
-			ShortTitle:    st.ShortTitle,
-			Category:      st.Category,
-			DefaultLocale: st.DefaultLocale,
-			License:       st.License,
-		})
+		styles = append(styles, citationStyleView(st, false))
+	}
+	for _, st := range added {
+		styles = append(styles, citationStyleView(st, true))
 	}
 	return CitationStyleListOut{
 		Styles:  styles,
@@ -537,7 +628,7 @@ func handleCitationFormat(ctx context.Context, deps CiteDeps, caller op.Caller, 
 		return CitationFormatOut{}, errs.New(errs.CodeUnavailable, "library database is not configured")
 	}
 
-	styleID := cite.NormalizeCSLStyleID(in.Style)
+	styleID := deps.Styles.Resolve(in.Style)
 	if styleID == "" {
 		return CitationFormatOut{}, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("unsupported citation style %q", in.Style))
 	}
@@ -562,7 +653,7 @@ func handleCitationFormat(ctx context.Context, deps CiteDeps, caller op.Caller, 
 	if empty {
 		effLocale := localeTag
 		if effLocale == "" {
-			for _, st := range cite.ListBundledCSLStyles() {
+			for _, st := range handleCitationStyleList(deps).Styles {
 				if st.ID == styleID {
 					effLocale = st.DefaultLocale
 					break
@@ -610,7 +701,7 @@ func handleCitationFormat(ctx context.Context, deps CiteDeps, caller op.Caller, 
 
 	engine := deps.CSL
 	if engine == nil {
-		engine = cite.DefaultCSLEngine()
+		engine = deps.Styles
 	}
 	formatted, err := engine.Format(styleID, localeTag, entries, cite.CSLFormatOptions{
 		Style:    styleID,

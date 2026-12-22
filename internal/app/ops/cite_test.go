@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -470,4 +472,44 @@ func (stubCSLEngine) Format(style, locale string, items []cite.Entry, opts cite.
 		HTML:   "<span>stub</span>",
 		Items:  outItems,
 	}, nil
+}
+
+func TestCitationStyleAddAndRemove(t *testing.T) {
+	seeded := testkit.VisibilityFixture(t)
+	reg := op.NewRegistry()
+	if err := ops.RegisterCite(reg, ops.CiteDeps{
+		CommonDeps: ops.CommonDeps{DB: seeded.DB},
+		Styles:     cite.NewUserStyles(filepath.Join(t.TempDir(), "styles")),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(t.TempDir(), "journal.csl")
+	if err := os.WriteFile(src, []byte(`<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">
+		<info><title>My Journal</title><id>my-journal</id></info>
+		<citation><layout><text variable="title"/></layout></citation>
+		<bibliography><layout suffix="!"><text variable="title"/></layout></bibliography></style>`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	owner := localOwnerCaller()
+	if _, err := invokeOp[ops.CitationStyleView](t, reg, remoteReadCaller(), "citation-style.add", ops.CitationStyleAddIn{Path: src}); err == nil {
+		t.Fatal("a remote caller added a style")
+	}
+	added, err := invokeOp[ops.CitationStyleView](t, reg, owner, "citation-style.add", ops.CitationStyleAddIn{Path: src})
+	if err != nil || added.ID != "my-journal" || !added.UserAdded {
+		t.Fatalf("citation-style.add = %+v, %v", added, err)
+	}
+	list, err := invokeOp[ops.CitationStyleListOut](t, reg, owner, "citation-style.list", ops.CitationStyleListIn{})
+	if err != nil || len(list.Styles) != 5 || list.Styles[4].ID != "my-journal" {
+		t.Fatalf("citation-style.list = %+v, %v", list.Styles, err)
+	}
+	out, err := invokeOp[ops.CitationFormatOut](t, reg, owner, "citation.format", ops.CitationFormatIn{Scope: op.Scope{All: true}, Style: "my-journal"})
+	if err != nil || out.Style != "my-journal" || out.Count == 0 || !strings.Contains(out.Text, "!") {
+		t.Fatalf("citation.format = %+v, %v", out, err)
+	}
+	if _, err := invokeOp[ops.CitationStyleRemoveOut](t, reg, owner, "citation-style.remove", ops.CitationStyleRemoveIn{ID: "my-journal"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := invokeOp[ops.CitationStyleRemoveOut](t, reg, owner, "citation-style.remove", ops.CitationStyleRemoveIn{ID: "my-journal"}); err == nil || err.Code != errs.CodeNotFound {
+		t.Fatalf("second remove: %v", err)
+	}
 }
