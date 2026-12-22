@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	_ "modernc.org/sqlite"
 
@@ -162,7 +163,7 @@ func TestParse_ErrorsWithChineseAndPosition(t *testing.T) {
 		{"space_after_colon", `tag: 表格`, 4, "缺少值", false},
 		{"eof_after_colon", `year:`, 5, "缺少值", false},
 		{"missing_field_name", `:value`, 1, "缺少字段名", false},
-		{"unknown_field_title", `title:attention`, 1, "不支持的过滤字段", false},
+		{"unknown_field_abstract", `abstract:attention`, 1, "不支持的过滤字段", false},
 		{"unknown_field_doi", `doi:10.1234`, 1, "不支持的过滤字段", false},
 		{"op_on_tag", `tag:>=foo`, 5, "不支持比较运算符", false},
 		{"op_on_is", `is:=unread`, 4, "不支持比较运算符", false},
@@ -901,6 +902,82 @@ func TestEndToEnd_OriginFilter(t *testing.T) {
 				t.Fatalf("query %q: got %v, want %v", tc.input, got, tc.wantIDs)
 			}
 		})
+	}
+}
+
+func TestEndToEnd_LibraryStateFilters(t *testing.T) {
+	db := openQueryTestDB(t)
+	ctx := context.Background()
+	now := time.Now()
+	may := time.Date(2020, 5, 10, 12, 0, 0, 0, time.Local).UnixMilli()
+	for _, stmt := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM papers`, nil},
+		{`INSERT INTO papers(id, seq, title, citation_key, added_at, updated_at) VALUES
+			('new', 1, 'Attention 100% Explained', 'Vaswani2017', ?, 1),
+			('old', 2, 'Graph Networks', NULL, ?, 1)`, []any{now.Add(-48 * time.Hour).UnixMilli(), may}},
+		{`INSERT INTO collections(id, name, position) VALUES ('c1', 'Inbox', 0)`, nil},
+		{`INSERT INTO collection_papers(collection_id, paper_id) VALUES ('c1', 'old')`, nil},
+		{`INSERT INTO tags(id, name) VALUES ('t-state', 'state')`, nil},
+		{`INSERT INTO paper_tags(paper_id, tag_id) VALUES ('old', 't-state')`, nil},
+		{`INSERT INTO attachments(id, paper_id, role, link_mode, path, content_type, sha256, size, mtime, added_at)
+			VALUES ('att-state', 'new', 'main', 'managed', 'x.pdf', 'application/pdf', 'feed', 1, 1, 1)`, nil},
+		{`INSERT INTO annotations(id, attachment_id, type, page_index, rects, sort_index, created_at, updated_at)
+			VALUES ('ann-state', 'att-state', 'highlight', 0, '[]', '0', 1, 1)`, nil},
+	} {
+		if _, err := db.ExecContext(ctx, stmt.sql, stmt.args...); err != nil {
+			t.Fatalf("%s: %v", stmt.sql, err)
+		}
+	}
+	for input, want := range map[string]string{
+		"added:7d":             "new",
+		"-added:7d":            "old",
+		"added:2020":           "old",
+		"added:2020-05":        "old",
+		"added:2020-05-10":     "old",
+		"added:2020-05-09":     "",
+		"added:>2020-05-10":    "new",
+		"added:>=2020-05-10":   "new,old",
+		"added:<2020-05-10":    "",
+		"added:<=2020-05-10":   "old",
+		`title:"attention 10"`: "new",
+		"title:100%":           "new",
+		"title:1_0":            "",
+		"key:vaswani2017":      "new",
+		"key:@Vaswani2017":     "new",
+		"-key:vaswani2017":     "old",
+		"is:unfiled":           "new",
+		"has:tag":              "old",
+		"has:annotation":       "new",
+	} {
+		ast, err := query.ParseSearch(input)
+		if err != nil {
+			t.Errorf("Parse(%q): %v", input, err)
+			continue
+		}
+		filter, text, err := query.Split(ast)
+		if err != nil || !text.Empty() {
+			t.Errorf("Split(%q): %v", input, err)
+			continue
+		}
+		where, args, err := query.CompileFilter(filter)
+		if err != nil {
+			t.Errorf("CompileFilter(%q): %v", input, err)
+			continue
+		}
+		var got string
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(GROUP_CONCAT(id, ','), '') FROM (SELECT id FROM papers WHERE `+where+` ORDER BY id)`, args...).Scan(&got); err != nil {
+			t.Errorf("%q: %v", input, err)
+		} else if got != want {
+			t.Errorf("%q matched %q, want %q", input, got, want)
+		}
+	}
+	for _, bad := range []string{"added:soon", "added:>7d", "added:2020-13", "added:0d", "title:>x"} {
+		if _, err := query.Parse(bad); err == nil {
+			t.Errorf("Parse(%q) succeeded", bad)
+		}
 	}
 }
 

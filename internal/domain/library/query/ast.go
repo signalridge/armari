@@ -43,6 +43,9 @@ const (
 	FieldCollection Field = "collection"
 	FieldSHA256     Field = "sha256"
 	FieldOrigin     Field = "origin"
+	FieldAdded      Field = "added"
+	FieldTitle      Field = "title"
+	FieldKey        Field = "key"
 )
 
 // Expr is a node in the parsed query AST.

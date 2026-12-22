@@ -53,6 +53,57 @@ func (s *Store) CreateTag(ctx context.Context, name, color string) (model.Tag, e
 	return created, nil
 }
 
+// FindTagByNameTx looks a tag up by name, ignoring ASCII case: "ML" and "ml" are
+// the same tag, as they already are in tag: queries. An exact match wins when a
+// library still holds both spellings.
+func FindTagByNameTx(ctx context.Context, q rowQueryer, name string) (model.Tag, bool, error) {
+	var tag model.Tag
+	var color sql.NullString
+	err := q.QueryRowContext(ctx, `
+		SELECT id, name, color FROM tags
+		WHERE name = ?1 COLLATE NOCASE
+		ORDER BY name = ?1 DESC, name ASC LIMIT 1`, name).Scan(&tag.ID, &tag.Name, &color)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Tag{}, false, nil
+	}
+	if err != nil {
+		return model.Tag{}, false, fmt.Errorf("library: look up tag %q: %w", name, err)
+	}
+	tag.Color = color.String
+	return tag, true, nil
+}
+
+// MergeTagTx moves every paper of tag sourceID to tag targetID, deletes the
+// source and returns the active papers whose tags changed.
+func MergeTagTx(ctx context.Context, tx *sql.Tx, sourceID, targetID string) ([]string, error) {
+	if sourceID == "" || targetID == "" || sourceID == targetID {
+		return nil, fmt.Errorf("%w: merging needs two different tags", ErrInvalidInput)
+	}
+	affected, err := activePaperIDsForTagTx(ctx, tx, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO paper_tags (paper_id, tag_id, source, origin)
+		SELECT paper_id, ?, source, origin FROM paper_tags WHERE tag_id = ?
+		ON CONFLICT(paper_id, tag_id) DO UPDATE SET
+			source = CASE WHEN excluded.source = 'user' THEN 'user' ELSE paper_tags.source END,
+			origin = CASE WHEN excluded.source = 'user' THEN excluded.origin ELSE paper_tags.origin END`,
+		targetID, sourceID,
+	); err != nil {
+		return nil, fmt.Errorf("library: merge tag %s into %s: %w", sourceID, targetID, err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM tags WHERE id = ?`, sourceID); err != nil {
+		return nil, fmt.Errorf("library: delete merged tag %s: %w", sourceID, err)
+	}
+	for _, pid := range affected {
+		if err := syncPaperFTSTx(ctx, tx, pid); err != nil {
+			return nil, err
+		}
+	}
+	return affected, nil
+}
+
 // CreateTagTx creates a new tag inside an existing transaction.
 func CreateTagTx(ctx context.Context, tx *sql.Tx, name, color string) (model.Tag, error) {
 	name = strings.TrimSpace(name)
@@ -64,13 +115,12 @@ func CreateTagTx(ctx context.Context, tx *sql.Tx, name, color string) (model.Tag
 		return model.Tag{}, err
 	}
 
-	var existing string
-	err = tx.QueryRowContext(ctx, `SELECT id FROM tags WHERE name = ?`, name).Scan(&existing)
-	if err == nil {
-		return model.Tag{}, fmt.Errorf("%w: tag %q", ErrAlreadyExists, name)
+	existing, found, err := FindTagByNameTx(ctx, tx, name)
+	if err != nil {
+		return model.Tag{}, err
 	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return model.Tag{}, fmt.Errorf("library: check existing tag %q: %w", name, err)
+	if found {
+		return model.Tag{}, fmt.Errorf("%w: tag %q", ErrAlreadyExists, existing.Name)
 	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO tags (id, name, color) VALUES (?, ?, ?)`,
@@ -201,10 +251,10 @@ func PatchTagTx(ctx context.Context, tx *sql.Tx, id string, expectedRev *int64, 
 	}
 
 	if oldName != newName {
-		var conflictID string
-		err := tx.QueryRowContext(ctx, `SELECT id FROM tags WHERE name = ? AND id <> ?`, newName, id).Scan(&conflictID)
+		var conflictName string
+		err := tx.QueryRowContext(ctx, `SELECT name FROM tags WHERE name = ? COLLATE NOCASE AND id <> ? LIMIT 1`, newName, id).Scan(&conflictName)
 		if err == nil {
-			return TagRecord{}, nil, fmt.Errorf("%w: tag %q", ErrAlreadyExists, newName)
+			return TagRecord{}, nil, fmt.Errorf("%w: tag %q", ErrAlreadyExists, conflictName)
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return TagRecord{}, nil, fmt.Errorf("library: check tag name conflict: %w", err)

@@ -136,6 +136,29 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 		c.addArg("% " + escapeLike(normToken) + " %")
 		return `(LOWER(papers.venue) = LOWER(?) OR LOWER(papers.venue_short) = LOWER(?) OR (' ' || REPLACE(REPLACE(REPLACE(REPLACE(LOWER(papers.venue), '(', ' '), ')', ' '), '/', ' '), ',', ' ') || ' ') LIKE ? ESCAPE '\')`, nil
 
+	case FieldTitle:
+		val := strings.TrimSpace(f.Value)
+		if val == "" {
+			return "", fmt.Errorf("query: empty title value")
+		}
+		c.addArg("%" + escapeLike(val) + "%")
+		return `papers.title LIKE ? ESCAPE '\'`, nil
+
+	case FieldKey:
+		val := strings.TrimSpace(strings.TrimPrefix(f.Value, "@"))
+		if val == "" {
+			return "", fmt.Errorf("query: empty key value")
+		}
+		c.addArg(val)
+		return `COALESCE(papers.citation_key, '') = ? COLLATE NOCASE`, nil
+
+	case FieldAdded:
+		where, ok := c.compileAdded(f)
+		if !ok {
+			return "", fmt.Errorf("query: unsupported added value %q", f.Value)
+		}
+		return where, nil
+
 	case FieldYear:
 		opSQL, err := sqlCompareOp(f.Op)
 		if err != nil {
@@ -180,6 +203,8 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 			// Cached by the retraction checker in extra.retraction.status (spec §6.2).
 			c.addArg(norm)
 			return `COALESCE(json_extract(papers.extra, '$.retraction.status'), '') = ?`, nil
+		case "unfiled":
+			return `NOT EXISTS (SELECT 1 FROM collection_papers cp WHERE cp.paper_id = papers.id)`, nil
 		case "draft", "needs_review", "ok":
 			c.addArg(norm)
 			return `papers.status = ?`, nil
@@ -196,6 +221,10 @@ func (c *compiler) compileField(f FieldExpr) (string, error) {
 			return `EXISTS (SELECT 1 FROM attachments att WHERE att.paper_id = papers.id)`, nil
 		case "note", "notes":
 			return `EXISTS (SELECT 1 FROM notes n WHERE n.paper_id = papers.id)`, nil
+		case "annotation", "annotations":
+			return `EXISTS (SELECT 1 FROM annotations ann JOIN attachments att ON att.id = ann.attachment_id WHERE att.paper_id = papers.id)`, nil
+		case "tag", "tags":
+			return `EXISTS (SELECT 1 FROM paper_tags pt WHERE pt.paper_id = papers.id)`, nil
 		case "abstract":
 			return `papers.abstract <> ''`, nil
 		case "doi":
