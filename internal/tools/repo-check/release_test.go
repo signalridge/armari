@@ -46,6 +46,60 @@ func TestBinaryVersionLDFlags(t *testing.T) {
 	}
 }
 
+func TestBinaryVersionDefaultWithoutLDFlags(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping binary build in -short mode")
+	}
+
+	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	bin := filepath.Join(tmp, "armari")
+
+	buildCmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", bin, ".")
+	buildCmd.Dir = root
+	buildCmd.Env = append(os.Environ(), "CGO_ENABLED=0")
+	if out, err := buildCmd.CombinedOutput(); err != nil {
+		t.Fatalf("go build failed: %v\n%s", err, out)
+	}
+
+	runCmd := exec.Command(bin, "--version")
+	runCmd.Env = []string{
+		"PATH=" + os.Getenv("PATH"),
+		"HOME=" + tmp,
+		"ARMARI_DATA_DIR=" + filepath.Join(tmp, "data"),
+		"ARMARI_CONFIG=" + filepath.Join(tmp, "config.toml"),
+	}
+	out, err := runCmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("armari --version failed: %v\n%s", err, out)
+	}
+	firstLine, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+	if want := "armari 0.0.0-dev"; firstLine != want {
+		t.Fatalf("armari --version first line = %q, want %q (full output: %q)", firstLine, want, string(out))
+	}
+
+	// With VCS build info enabled, version comes from debug.ReadBuildInfo (never stale 0.1.0).
+	buildVCS := exec.Command("go", "build", "-trimpath", "-o", bin, ".")
+	buildVCS.Dir = root
+	buildVCS.Env = append(os.Environ(), "CGO_ENABLED=0")
+	if out, err := buildVCS.CombinedOutput(); err != nil {
+		t.Fatalf("go build (vcs) failed: %v\n%s", err, out)
+	}
+	runVCS := exec.Command(bin, "--version")
+	runVCS.Env = runCmd.Env
+	outVCS, err := runVCS.CombinedOutput()
+	if err != nil {
+		t.Fatalf("armari --version (vcs) failed: %v\n%s", err, outVCS)
+	}
+	vcsLine, _, _ := strings.Cut(strings.TrimSpace(string(outVCS)), "\n")
+	if !strings.HasPrefix(vcsLine, "armari ") || vcsLine == "armari 0.1.0" {
+		t.Fatalf("armari --version (vcs) first line = %q, unexpected stale/empty version", vcsLine)
+	}
+}
+
 func TestMacOSReleaseBuildInjectsAppVersion(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
