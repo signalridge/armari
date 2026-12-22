@@ -73,8 +73,19 @@ export async function loadSubscriptions(opts: { preserveLoaded?: boolean } = {})
 // older chain, including its next pages, is dropped.
 let feedSeq = 0;
 
+const FEED_AUTO_READ_DELAY_MS = 2000;
+let autoReadTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearAutoReadTimer(): void {
+  if (autoReadTimer !== null) {
+    clearTimeout(autoReadTimer);
+    autoReadTimer = null;
+  }
+}
+
 export function resetSubscriptionsForSwitch(): void {
   feedSeq += 1;
+  clearAutoReadTimer();
   subscriptionsStore.set({
     subscriptions: [],
     selectedId: null,
@@ -137,15 +148,32 @@ export async function loadFeedEntries(
 }
 
 export function selectSubscription(id: string | null): void {
+  clearAutoReadTimer();
   subscriptionsStore.update((s) => ({ ...s, selectedId: id, selectedEntryId: null }));
   void loadFeedEntries(true);
 }
 
-export function selectFeedEntry(id: string | null): void {
+export function selectFeedEntry(id: string | null, autoReadDelayMs = FEED_AUTO_READ_DELAY_MS): void {
+  clearAutoReadTimer();
+  const prev = subscriptionsStore.get();
+  const nextId = prev.selectedEntryId === id ? null : id;
   subscriptionsStore.update((s) => ({
     ...s,
-    selectedEntryId: s.selectedEntryId === id ? null : id,
+    selectedEntryId: nextId,
   }));
+  if (!nextId || autoReadDelayMs < 0) return;
+  const entry = prev.feedEntries.find((e) => e.id === nextId);
+  if (!entry || entry.readAt) return;
+  const scope = currentLibraryScope();
+  autoReadTimer = setTimeout(() => {
+    autoReadTimer = null;
+    if (scope !== currentLibraryScope()) return;
+    const cur = subscriptionsStore.get();
+    if (cur.selectedEntryId !== nextId) return;
+    const latest = cur.feedEntries.find((e) => e.id === nextId);
+    if (!latest || latest.readAt) return;
+    void toggleFeedEntryRead(nextId, true);
+  }, autoReadDelayMs);
 }
 
 export function setSubscriptionsUnreadOnly(unreadOnly: boolean): void {

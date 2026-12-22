@@ -4,6 +4,8 @@ import type { FeedEntry, OpClient } from "../../../api/ops.gen";
 import { bumpLibraryScope } from "../../../shell/libraryScope";
 import {
   loadSubscriptions,
+  resetSubscriptionsForSwitch,
+  selectFeedEntry,
   setSubscriptionsUnreadOnly,
   selectSubscription,
   subscriptionsStore,
@@ -13,6 +15,7 @@ import {
 const initial = subscriptionsStore.get();
 
 afterEach(() => {
+  resetSubscriptionsForSwitch();
   resetOpClient();
   subscriptionsStore.set(initial);
 });
@@ -121,5 +124,45 @@ describe("library switch", () => {
     expect(Boolean(subscriptionsStore.get().feedEntries[0]?.readAt)).toBe(true);
     expect(subscriptionsStore.get().unreadTotal).toBe(1);
     expect(subscriptionsStore.get().subscriptions[0]?.unreadCount).toBe(1);
+  });
+
+  test("selectFeedEntry debounces auto mark-read and cancels if closed or switched early", async () => {
+    const marked: string[][] = [];
+    setOpClientForTests({
+      feed: {
+        update: async (req: { ids: string[]; read: boolean }) => {
+          if (req.read) marked.push(req.ids);
+          return { updated: req.ids.length };
+        },
+      },
+    } as unknown as OpClient);
+
+    subscriptionsStore.set({
+      subscriptions: [{ id: "sub-1", name: "Feed", kind: "rss", unreadCount: 2 } as never],
+      selectedId: "sub-1",
+      selectedEntryId: null,
+      unreadOnly: false,
+      feedEntries: [entry("e-1", null), entry("e-2", null)],
+      feedNextCursor: undefined,
+      feedHasMore: false,
+      unreadTotal: 2,
+      loading: false,
+      refreshing: false,
+      unavailable: false,
+      error: null,
+    });
+
+    // Expanding e-1 then collapsing it before delay elapses must not mark it read.
+    selectFeedEntry("e-1", 15);
+    selectFeedEntry("e-1", 15);
+    await new Promise((r) => setTimeout(r, 25));
+    expect(marked).toEqual([]);
+
+    // Switching from e-1 to e-2 before delay marks only e-2 read.
+    selectFeedEntry("e-1", 15);
+    selectFeedEntry("e-2", 15);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(marked).toEqual([["e-2"]]);
+    expect(Boolean(subscriptionsStore.get().feedEntries[1]?.readAt)).toBe(true);
   });
 });
