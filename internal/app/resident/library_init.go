@@ -113,6 +113,16 @@ func PlanLibraryLayout(dataDir, name, libDir string, firstLibraryInRoot, adoptRo
 	return LibraryLayout{DBDir: dbDir, DBFile: filepath.Join(dbDir, "armari.db"), LibraryDir: absLib}, nil
 }
 
+// dbFileBound reports whether one of bindings uses dbFile as its database.
+func dbFileBound(bindings []device.LibraryBinding, dbFile string) bool {
+	for _, b := range bindings {
+		if b.DBPath != "" && sameFileOrPath(dbFile, b.DBPath) {
+			return true
+		}
+	}
+	return false
+}
+
 // InitLibrary creates one empty library, the single code path behind both
 // `armari library init` and the desktop first-run wizard (M-H-05): it creates
 // the database, records the attachment directory, registers the binding in dev
@@ -163,6 +173,19 @@ func InitLibrary(ctx context.Context, dev *device.Store, in InitLibraryInput) (d
 		return device.LibraryBinding{}, errs.New(errs.CodeAlreadyExists, fmt.Sprintf("library %q is already initialized", name))
 	} else if !errors.Is(gerr, device.ErrNotFound) {
 		return device.LibraryBinding{}, errs.Wrap(errs.CodeUnavailable, "check existing library bindings", gerr)
+	}
+
+	// A renamed library keeps its original directory, which can be the one name
+	// maps to. Place the new library next to it instead of refusing the name.
+	bindings, err := dev.ListLibraries(ctx)
+	if err != nil {
+		return device.LibraryBinding{}, errs.Wrap(errs.CodeUnavailable, "list library bindings", err)
+	}
+	for n := 2; !in.AdoptUnbound && n < 100 && dbFileBound(bindings, layout.DBFile); n++ {
+		layout, err = PlanLibraryLayout(in.DataDir, fmt.Sprintf("%s-%d", name, n), in.LibraryDir, false, false)
+		if err != nil {
+			return device.LibraryBinding{}, err
+		}
 	}
 
 	createdDB := true

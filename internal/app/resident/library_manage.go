@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -497,6 +498,8 @@ func purgeLibraryFiles(dataDir, dbPath, attDir string, attDirOwnedByArmari bool,
 	return nil
 }
 
+var derivedShaDirRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // purgeManagedAttachmentsOnly removes only the managed files recorded in the
 // library's attachments table and prunes any empty parent directories up to
 // attDir, leaving unrelated user files untouched.
@@ -525,8 +528,39 @@ func purgeManagedAttachmentsOnly(attDir string, managedRelPaths []string) error 
 			}
 		}
 	}
+	if err := purgeDerivedArtifacts(filepath.Join(canonAtt, "derived")); err != nil {
+		errsList = append(errsList, err.Error())
+	}
 	// Remove attDir itself only if it is now completely empty.
 	_ = os.Remove(canonAtt)
+	if len(errsList) > 0 {
+		return errors.New(strings.Join(errsList, "; "))
+	}
+	return nil
+}
+
+// purgeDerivedArtifacts removes the parser output (derived/<sha256>/) and sync
+// export fingerprints Armari wrote below a user-chosen library directory. Other
+// entries are left alone because the directory may be shared with user files.
+func purgeDerivedArtifacts(derivedDir string) error {
+	entries, err := os.ReadDir(derivedDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("read %s: %w", derivedDir, err)
+	}
+	var errsList []string
+	for _, ent := range entries {
+		name := ent.Name()
+		if !(ent.IsDir() && derivedShaDirRe.MatchString(name)) && !strings.HasPrefix(name, "sync-export-fingerprints.json") {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(derivedDir, name)); err != nil {
+			errsList = append(errsList, fmt.Sprintf("remove %s: %v", filepath.Join(derivedDir, name), err))
+		}
+	}
+	_ = os.Remove(derivedDir)
 	if len(errsList) > 0 {
 		return errors.New(strings.Join(errsList, "; "))
 	}

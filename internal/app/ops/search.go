@@ -496,22 +496,24 @@ func handlePaperSearch(ctx context.Context, deps SearchDeps, caller op.Caller, i
 		for i, h := range filtered {
 			ids[i] = h.PaperID
 		}
-		if visible, ok := loadVisiblePaperIDs(ctx, deps.DB, ids, true); ok {
-			kept := make([]search.PaperHit, 0, len(filtered))
-			keptDetails := make([][]search.SnippetDetail, 0, len(filtered))
-			for i, h := range filtered {
-				if visible[h.PaperID] {
-					kept = append(kept, h)
-					if i < len(detailsSlice) {
-						keptDetails = append(keptDetails, detailsSlice[i])
-					} else {
-						keptDetails = append(keptDetails, nil)
-					}
+		visible, err := loadVisiblePaperIDs(ctx, deps.DB, ids, true)
+		if err != nil {
+			return PaperSearchOut{}, err
+		}
+		kept := make([]search.PaperHit, 0, len(filtered))
+		keptDetails := make([][]search.SnippetDetail, 0, len(filtered))
+		for i, h := range filtered {
+			if visible[h.PaperID] {
+				kept = append(kept, h)
+				if i < len(detailsSlice) {
+					keptDetails = append(keptDetails, detailsSlice[i])
+				} else {
+					keptDetails = append(keptDetails, nil)
 				}
 			}
-			filtered = kept
-			detailsSlice = keptDetails
 		}
+		filtered = kept
+		detailsSlice = keptDetails
 	}
 
 	items := make([]PaperSearchHitView, 0, len(filtered))
@@ -680,15 +682,17 @@ func packForestSearchOut(
 		for i, fpItem := range forestRaw {
 			ids[i] = fpItem.PaperID
 		}
-		if visible, ok := loadVisiblePaperIDs(ctx, db, ids, true); ok {
-			kept := make([]search.ForestPaper, 0, len(forestRaw))
-			for _, fpItem := range forestRaw {
-				if visible[fpItem.PaperID] {
-					kept = append(kept, fpItem)
-				}
-			}
-			forestRaw = kept
+		visible, err := loadVisiblePaperIDs(ctx, db, ids, true)
+		if err != nil {
+			return PaperSearchOut{}, err
 		}
+		kept := make([]search.ForestPaper, 0, len(forestRaw))
+		for _, fpItem := range forestRaw {
+			if visible[fpItem.PaperID] {
+				kept = append(kept, fpItem)
+			}
+		}
+		forestRaw = kept
 	}
 
 	views := make([]ForestPaperView, 0, len(forestRaw))
@@ -1070,10 +1074,10 @@ func formatSuggestFieldQuery(field, value string) string {
 	return field + `:"` + escaped + `"`
 }
 
-func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, excludePrivate bool) (map[string]bool, bool) {
-	if db == nil || db.Reader() == nil || len(paperIDs) == 0 {
-		return nil, false
-	}
+// loadVisiblePaperIDs returns which of paperIDs are active (and public when
+// excludePrivate is set). Errors must fail the request: callers use the result to
+// keep private papers away from remote callers.
+func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, excludePrivate bool) (map[string]bool, error) {
 	inClause, args := library.IDInClause("id", paperIDs)
 	privClause := ""
 	if excludePrivate {
@@ -1081,20 +1085,21 @@ func loadVisiblePaperIDs(ctx context.Context, db *store.DB, paperIDs []string, e
 	}
 	rows, err := db.Reader().QueryContext(ctx, `SELECT id FROM papers WHERE `+inClause+` AND deleted_at IS NULL`+privClause, args...)
 	if err != nil {
-		return nil, false
+		return nil, errs.Wrap(errs.CodeInternal, "check search result visibility", err)
 	}
 	defer rows.Close()
 	visible := make(map[string]bool, len(paperIDs))
 	for rows.Next() {
 		var id string
-		if rows.Scan(&id) == nil {
-			visible[id] = true
+		if err := rows.Scan(&id); err != nil {
+			return nil, errs.Wrap(errs.CodeInternal, "check search result visibility", err)
 		}
+		visible[id] = true
 	}
-	if rows.Err() != nil {
-		return nil, false
+	if err := rows.Err(); err != nil {
+		return nil, errs.Wrap(errs.CodeInternal, "check search result visibility", err)
 	}
-	return visible, true
+	return visible, nil
 }
 
 func readSearchIndexGen(ctx context.Context, db *store.DB) (string, error) {

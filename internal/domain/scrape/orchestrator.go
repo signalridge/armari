@@ -351,6 +351,30 @@ func (o *Orchestrator) run(ctx context.Context, baseDraft Draft, idRes IdentifyR
 		}
 	}
 
+	// A paper known only by its PMID: look it up directly. With a DOI or arXiv
+	// ID the lookup already happened above, since PubMed prefers Draft.PMID.
+	if allowIdentifier && len(doiCandidates) == 0 && len(arxivCandidates) == 0 && baseDraft.PMID != "" {
+		patches, errs := o.queryIdentifierScrapers(ctx, baseDraft, recordAttempt, recordError)
+		outcome.Errors = append(outcome.Errors, errs...)
+		for _, p := range o.filterCrossChecked(patches, baseDraft) {
+			if conflictsWithExistingIdentity(p, existing) {
+				conflictingExisting = append(conflictingExisting, p)
+				continue
+			}
+			recordSuccess(p.Source)
+			if verifiedTitle == "" {
+				verifiedTitle = p.Title
+			}
+			if verifiedDOI == "" {
+				verifiedDOI = p.DOI
+			}
+			if verifiedArXiv == "" {
+				verifiedArXiv = p.ArXivID
+			}
+			verifiedPatches = append(verifiedPatches, p)
+		}
+	}
+
 	// Phase 1C: Secondary identifier enrichment (e.g. arXiv returned a published
 	// DOI -> query Crossref/DBLP/OpenAlex/S2 by that DOI; or DOI returned an arXiv ID).
 	if allowIdentifier && len(verifiedPatches) > 0 && (verifiedDOI != "" || verifiedArXiv != "") {

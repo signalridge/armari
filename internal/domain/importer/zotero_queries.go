@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -711,4 +714,49 @@ func loadZoteroAnnotations(
 		})
 	}
 	return out, rows.Err()
+}
+
+// zoteroItemRef identifies a Zotero item across libraries.
+type zoteroItemRef struct {
+	libraryID int64
+	key       string
+}
+
+// loadBetterBibTeXKeys reads the citation keys Better BibTeX keeps in
+// better-bibtex.sqlite next to zotero.sqlite. A missing database is not an error.
+func loadBetterBibTeXKeys(ctx context.Context, dataDir string) (map[zoteroItemRef]string, error) {
+	path := filepath.Join(dataDir, "better-bibtex.sqlite")
+	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	db, cleanup, err := openZoteroSnapshot(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	tables, err := listSQLiteTables(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	if !tables["citationkey"] {
+		return nil, nil
+	}
+	rows, err := db.QueryContext(ctx, "SELECT libraryID, itemKey, citationKey FROM citationkey WHERE citationKey <> ''")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	keys := make(map[zoteroItemRef]string)
+	for rows.Next() {
+		var ref zoteroItemRef
+		var key string
+		if err := rows.Scan(&ref.libraryID, &ref.key, &key); err != nil {
+			return nil, err
+		}
+		keys[ref] = key
+	}
+	return keys, rows.Err()
 }

@@ -13,7 +13,7 @@ const (
 
 // Sentinel errors returned by import parsing and classification helpers.
 var (
-	ErrInvalidIdentifier = errors.New("importer: unrecognized DOI or arXiv identifier")
+	ErrInvalidIdentifier = errors.New("importer: unrecognized DOI, arXiv or PubMed identifier")
 	ErrUnsupportedFormat = errors.New("importer: unsupported bibliography format")
 	ErrNoRecognizedInput = errors.New("importer: no DOI, arXiv ID, or bibliography entries found")
 )
@@ -33,5 +33,6 @@ const (
 	BibFormatAuto    BibFormat = ""
 	BibFormatBibTeX  BibFormat = "bibtex"
 	BibFormatRIS     BibFormat = "ris"
+	BibFormatEndNote BibFormat = "endnote"
 	BibFormatCSLJSON BibFormat = "csl-json"
 )

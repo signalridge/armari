@@ -163,6 +163,18 @@ func TestRepro03_PromotionFailureKeepsJobIncomplete(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Block activation of the new model (UPDATE embedding_models SET active = 1). This comes before the
+	// switch: on a slow machine the migration job could otherwise finish before the trigger exists.
+	if _, err := c.DB.Writer().ExecContext(ctx, `
+		CREATE TRIGGER block_promote BEFORE UPDATE OF active ON embedding_models
+		WHEN NEW.active = 1 AND NEW.name = 'text-embedding-3-large'
+		BEGIN
+			SELECT RAISE(ABORT, 'simulated promotion failure');
+		END;
+	`); err != nil {
+		t.Fatal(err)
+	}
+
 	// Switch to another model (creates pending target switch while old active model already has vectors).
 	applyTestConfig(t, ctx, c, map[string]any{
 		"services.embedding.provider": "openai-compatible",
@@ -171,17 +183,6 @@ func TestRepro03_PromotionFailureKeepsJobIncomplete(t *testing.T) {
 		"services.embedding.dim":      256,
 	})
 	if err := c.ReconfigureServices(ctx); err != nil {
-		t.Fatal(err)
-	}
-
-	// Inject a trigger blocking activation (UPDATE embedding_models SET active = 1).
-	if _, err := c.DB.Writer().ExecContext(ctx, `
-		CREATE TRIGGER block_promote BEFORE UPDATE OF active ON embedding_models
-		WHEN NEW.active = 1 AND NEW.name = 'text-embedding-3-large'
-		BEGIN
-			SELECT RAISE(ABORT, 'simulated promotion failure');
-		END;
-	`); err != nil {
 		t.Fatal(err)
 	}
 

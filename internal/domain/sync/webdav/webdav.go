@@ -47,6 +47,9 @@ type webdavSyncAttempt struct {
 	expRep             *armsync.ExportReport
 	localManagedSHAs   map[string]string
 	localVerifiedBySHA map[string]string
+	// unchangedLocalSHA maps a library file whose size and mtime still match its
+	// row to the recorded SHA-256.
+	unchangedLocalSHA  map[string]string
 	localPrivatePapers map[string]bool
 	localTree          *armsync.MapTreeReader
 
@@ -241,7 +244,11 @@ func (a *webdavSyncAttempt) exportLocalState(ctx context.Context) error {
 		return fmt.Errorf("query local managed attachments: %w", err)
 	}
 	a.localManagedSHAs = make(map[string]string, len(localManagedAtts))
+	a.unchangedLocalSHA = make(map[string]string, len(localManagedAtts))
 	for _, att := range localManagedAtts {
+		if full := filepath.Join(e.LibraryDir(), filepath.FromSlash(att.Path)); att.UnchangedOnDisk(full) {
+			a.unchangedLocalSHA[full] = att.SHA256
+		}
 		if att.Path != "" && att.SHA256 != "" {
 			a.localManagedSHAs[att.Path] = att.SHA256
 		}

@@ -456,9 +456,12 @@ func IndexLocalVerifiedFilesBySHA(libraryDir string, localManagedAtts []Syncable
 		if isPtr, pErr := FileIsLFSPointer(full); pErr != nil || isPtr {
 			continue
 		}
-		diskSHA, _, hErr := FileSHA256AndSize(full)
-		if hErr != nil {
-			continue
+		diskSHA := att.SHA256
+		if !att.UnchangedOnDisk(full) {
+			var hErr error
+			if diskSHA, _, hErr = FileSHA256AndSize(full); hErr != nil {
+				continue
+			}
 		}
 		normDisk := strings.ToLower(strings.TrimSpace(diskSHA))
 		if len(normDisk) != 64 {

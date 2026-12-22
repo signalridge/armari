@@ -44,7 +44,8 @@ func TestPublicWatermarkIsFastOnLargeLibraryAndUsesPaperIndexes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("publicWatermark: %v", err)
 	}
-	if took := time.Since(start); took > publicWatermarkTimeout()/5 {
+	// The race detector slows SQLite far too much for a time limit to mean anything; the plan check below still runs.
+	if took := time.Since(start); !raceDetector && took > publicWatermarkTimeout()/5 {
 		t.Fatalf("watermark took %v on %d papers, %d expansions, %d jobs; want well under the %v timeout", took, papers, expansions, jobs, publicWatermarkTimeout())
 	}
 

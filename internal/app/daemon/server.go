@@ -923,7 +923,12 @@ func (s *Server) monitorLoop(ctx context.Context) {
 			}
 			// Only poll external BusyCount while actively waiting for a drain/idle transition.
 			if s.opts.BusyCount != nil && busy > 0 && (s.pendingRestart || !s.exeDue.IsZero() || (s.opts.Role == RoleAuto && s.opts.IdleTimeout > 0)) {
-				minWait(100 * time.Millisecond)
+				if s.pendingRestart || !s.exeDue.IsZero() {
+					minWait(100 * time.Millisecond)
+				} else {
+					// The idle timeout is minutes long; a coarse poll is enough.
+					minWait(time.Second)
+				}
 			}
 		}
 		s.stateMu.Unlock()

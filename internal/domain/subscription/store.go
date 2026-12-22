@@ -353,8 +353,8 @@ func ApplyRefreshTx(ctx context.Context, tx *sql.Tx, prep PreparedRefresh) (Refr
 			UPDATE subscriptions
 			SET last_error = ?, error_kind = ?, last_attempted_at = ?,
 			    consecutive_failures = consecutive_failures + 1, updated_at = ?
-			WHERE id = ?`,
-			prep.FetchErr.Error(), errKind, prep.NowMs, prep.NowMs, prep.Sub.ID,
+			WHERE id = ? AND revision = ?`,
+			prep.FetchErr.Error(), errKind, prep.NowMs, prep.NowMs, prep.Sub.ID, prep.Sub.Revision,
 		); err != nil {
 			return sum, err
 		}

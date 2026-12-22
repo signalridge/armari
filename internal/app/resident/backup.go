@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/signalridge/armari/internal/app/daemon"
 	"github.com/signalridge/armari/internal/app/wire"
@@ -14,6 +15,27 @@ import (
 	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/store"
 )
+
+// backupBusyWait bounds how long a backup waits for the maintenance lock.
+const backupBusyWait = 5 * time.Second
+
+// beginBackup takes the backup lock. A trash purge (which also runs when the
+// resident starts) or an attachment move holds it exclusively for a moment, so
+// a busy lock is waited out for up to backupBusyWait.
+func beginBackup(ctx context.Context, c *wire.Container) error {
+	deadline := time.Now().Add(backupBusyWait)
+	for {
+		err := c.TryBeginBackup()
+		if err == nil || !errors.Is(err, store.ErrLockBusy) || time.Now().After(deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
 
 // HandleResidentBackup executes a verified backup against Container while
 // holding Container's backup lock so trash purge pauses cleanly. Files that
@@ -38,8 +60,8 @@ func HandleResidentBackup(ctx context.Context, c *wire.Container, defaultLibDir 
 			libDir = strings.TrimSpace(defaultLibDir)
 		}
 	}
-	if err := c.TryBeginBackup(); err != nil {
-		return nil, errs.Wrap(errs.CodeConflict, "backup already active", err)
+	if err := beginBackup(ctx, c); err != nil {
+		return nil, errs.Wrap(errs.CodeConflict, "library files are being moved or purged; try the backup again", err)
 	}
 	defer c.EndBackup()
 

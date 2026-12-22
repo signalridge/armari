@@ -56,6 +56,7 @@ type TagUpdateIn struct {
 	ID    string                `json:"id" jsonschema:"Tag ID"`
 	Name  op.PatchField[string] `json:"name,omitzero" jsonschema:"New tag name"`
 	Color op.PatchField[string] `json:"color,omitzero" jsonschema:"New color (null or empty clears)"`
+	Merge bool                  `json:"merge,omitzero" jsonschema:"When another tag already has the new name, move all papers to that tag and delete this one"`
 }
 
 // TagDeleteIn deletes a global tag and updates paper FTS indexes.
@@ -368,10 +369,19 @@ func handleTagUpdate(ctx context.Context, deps TagDeps, caller op.Caller, in Tag
 					colorPtr = &v
 				}
 			}
-			updated, affected, err := library.PatchTagTx(ctx, tx, in.ID, in.ExpectedRevision, namePtr, colorPtr, clearColor)
+			targetID, merged, err := mergeTagOnRenameTx(ctx, tx, in, namePtr)
 			if err != nil {
 				return updateRef{}, mapDomainError(err)
 			}
+			expectedRev := in.ExpectedRevision
+			if targetID != in.ID {
+				namePtr, expectedRev = nil, nil
+			}
+			updated, affected, err := library.PatchTagTx(ctx, tx, targetID, expectedRev, namePtr, colorPtr, clearColor)
+			if err != nil {
+				return updateRef{}, mapDomainError(err)
+			}
+			affected = append(affected, merged...)
 			for _, pid := range affected {
 				if err := enqueuePaperEmbedTx(ctx, deps.CommonDeps, tx, pid); err != nil {
 					return updateRef{}, err
@@ -388,6 +398,25 @@ func handleTagUpdate(ctx context.Context, deps TagDeps, caller op.Caller, in Tag
 			})
 		},
 	)
+}
+
+// mergeTagOnRenameTx merges tag in.ID into the tag that already has the new name
+// when the caller asked for it. It returns the ID of the tag to keep updating and
+// the papers whose tags changed.
+func mergeTagOnRenameTx(ctx context.Context, tx *sql.Tx, in TagUpdateIn, name *string) (string, []string, error) {
+	if !in.Merge || name == nil {
+		return in.ID, nil, nil
+	}
+	target, found, err := library.FindTagByNameTx(ctx, tx, strings.TrimSpace(*name))
+	if err != nil || !found || target.ID == in.ID {
+		return in.ID, nil, err
+	}
+	// Check existence and revision of the source before it disappears.
+	if _, _, err := library.PatchTagTx(ctx, tx, in.ID, in.ExpectedRevision, nil, nil, false); err != nil {
+		return "", nil, err
+	}
+	affected, err := library.MergeTagTx(ctx, tx, in.ID, target.ID)
+	return target.ID, affected, err
 }
 
 func handleTagDelete(ctx context.Context, deps TagDeps, caller op.Caller, in TagDeleteIn) (TagDeleteOut, error) {
@@ -565,15 +594,13 @@ func handleTagApply(ctx context.Context, deps TagDeps, caller op.Caller, in TagA
 			}
 			removeIDs := make(map[string]string, len(removeList))
 			for _, name := range removeList {
-				var tid string
-				err := tx.QueryRowContext(ctx, `SELECT id FROM tags WHERE name = ?`, name).Scan(&tid)
-				if errors.Is(err, sql.ErrNoRows) {
-					continue
-				}
+				tag, found, err := library.FindTagByNameTx(ctx, tx, name)
 				if err != nil {
 					return nil, errs.Wrap(errs.CodeInternal, "lookup tag for removal", err)
 				}
-				removeIDs[name] = tid
+				if found {
+					removeIDs[name] = tag.ID
+				}
 			}
 
 			nowMs := deps.nowMilli()

@@ -663,11 +663,20 @@ func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSk
 		hook := h.testOpenHook
 		h.mu.Unlock()
 
-		go func() {
+		go func(b device.LibraryBinding) {
 			if hook != nil {
 				hook(b.ID)
 			}
-			lib, openErr := h.openLibraryAt(h.runtimeCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
+			// The caller looked b up before registering this open, so the library
+			// may have been renamed or deleted since. Never reopen (and recreate
+			// the files of) a deleted one.
+			var lib *Library
+			current, openErr := h.LookupBinding(h.runtimeCtx, b.ID)
+			gone := openErr != nil
+			if openErr == nil {
+				b = current
+				lib, openErr = h.openLibraryAt(h.runtimeCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
+			}
 
 			var discardLib *Library
 			var onOpened func()
@@ -676,7 +685,7 @@ func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSk
 
 			h.mu.Lock()
 			if openErr != nil {
-				if recordSkippedOnErr {
+				if recordSkippedOnErr && !gone {
 					if _, wasSkipped := h.skipped[b.ID]; wasSkipped || !h.isDefaultBinding(b) {
 						h.skipped[b.ID] = newSkippedLibrary(b.Name, openErr)
 						retErr = errs.Wrap(errs.CodeUnavailable, fmt.Sprintf("library %q is unavailable: %s", b.Name, openErr.Error()), openErr)
@@ -713,7 +722,7 @@ func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSk
 			delete(h.opening, b.ID)
 			close(call.done)
 			h.mu.Unlock()
-		}()
+		}(b)
 	} else {
 		h.mu.Unlock()
 	}

@@ -18,6 +18,8 @@ var entryTypeToCSL = map[EntryType]string{
 	TypeThesis:     "thesis",
 	TypeReport:     "report",
 	TypeWebpage:    "webpage",
+	TypeDataset:    "dataset",
+	TypeSoftware:   "software",
 	TypeOther:      "document",
 }
 
@@ -42,6 +44,8 @@ var cslToEntryType = map[string]EntryType{
 	"webpage":             TypeWebpage,
 	"post-weblog":         TypeWebpage,
 	"post":                TypeWebpage,
+	"dataset":             TypeDataset,
+	"software":            TypeSoftware,
 	"document":            TypeOther,
 }
 

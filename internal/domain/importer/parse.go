@@ -11,21 +11,24 @@ import (
 	"github.com/signalridge/armari/internal/domain/cite"
 	"github.com/signalridge/armari/internal/domain/ident"
 	"github.com/signalridge/armari/internal/domain/model"
+	"github.com/signalridge/armari/internal/domain/provider/pubmed"
 )
 
 var (
-	bibTeXHeaderRe = regexp.MustCompile(`(?m)^\s*@[a-zA-Z]+\s*[{(]`)
-	risHeaderRe    = regexp.MustCompile(`(?m)^\s*TY\s{1,2}-\s+\S+`)
-	httpURLTokenRe = regexp.MustCompile(`https?://[^\s<>"'\)\]]+`)
+	bibTeXHeaderRe  = regexp.MustCompile(`(?m)^\s*@[a-zA-Z]+\s*[{(]`)
+	risHeaderRe     = regexp.MustCompile(`(?m)^\s*TY\s{1,2}-\s+\S+`)
+	endNoteHeaderRe = regexp.MustCompile(`(?m)^\s*%0[ \t]+\S+`)
+	httpURLTokenRe  = regexp.MustCompile(`https?://[^\s<>"'\)\]]+`)
 )
 
-// ParsedIdentifier holds normalized DOI/arXiv components extracted from a user
+// ParsedIdentifier holds normalized DOI, arXiv and PubMed components extracted from a user
 // identifier or URL input.
 type ParsedIdentifier struct {
 	Raw          string
 	DOI          string
 	ArXivID      string
 	ArXivVersion string
+	PMID         string
 }
 
 // DedupeKeyPart returns a stable canonical suffix for queue dedupe_key generation.
@@ -36,14 +39,20 @@ func (p ParsedIdentifier) DedupeKeyPart() string {
 	if p.DOI != "" {
 		return "doi:" + p.DOI
 	}
+	if p.ArXivID == "" && p.PMID != "" {
+		return "pmid:" + p.PMID
+	}
 	return "arxiv:" + p.ArXivID
 }
 
-// ParseIdentifier parses a DOI, arXiv ID, or landing URL into normalized identifiers.
+// ParseIdentifier parses a DOI, arXiv ID, PMID ("PMID: 123" or a PubMed URL), or landing URL into normalized identifiers.
 func ParseIdentifier(raw string) (ParsedIdentifier, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
 		return ParsedIdentifier{}, ErrInvalidIdentifier
+	}
+	if pmid, ok := pubmed.ExtractExplicitPMID(s); ok {
+		return ParsedIdentifier{Raw: s, PMID: pmid}, nil
 	}
 	lower := strings.ToLower(s)
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
@@ -82,6 +91,9 @@ type ParsedBibItem struct {
 	Paper        model.Paper
 	Complete     bool
 	PreferredKey string
+	// Files lists PDF paths named by the entry, relative to the bibliography file
+	// or absolute, exactly as the exporting tool wrote them.
+	Files []string
 }
 
 // ParsedBibBatch contains the detected format, valid entries, and parse errors.
@@ -100,7 +112,7 @@ func IsBibliographyPath(path string) bool {
 	return strings.EqualFold(filepath.Ext(path), ".enw")
 }
 
-// ParseBibliography parses BibTeX, RIS, or CSL-JSON content using format or
+// ParseBibliography parses BibTeX, RIS, EndNote tagged, or CSL-JSON content using format or
 // automatic detection from filename and content.
 func ParseBibliography(format BibFormat, filename, content string, opts ImportOptions) (ParsedBibBatch, error) {
 	resolvedFormat := format
@@ -123,6 +135,8 @@ func ParseBibliography(format BibFormat, filename, content string, opts ImportOp
 		parsed = cite.ParseBibTeXString(content)
 	case BibFormatRIS:
 		parsed = cite.ParseRISString(content)
+	case BibFormatEndNote:
+		parsed = cite.ParseReferString(content)
 	case BibFormatCSLJSON:
 		parsed = cite.ParseCSLJSONString(content)
 		if len(parsed.Errors) == 0 && len(parsed.Entries) > 0 && !hasMeaningfulCSLEntry(parsed.Entries) {
@@ -140,6 +154,7 @@ func ParseBibliography(format BibFormat, filename, content string, opts ImportOp
 			Paper:        paper,
 			Complete:     isBibEntryComplete(paper),
 			PreferredKey: strings.TrimSpace(normEntry.CitationKey),
+			Files:        entry.Files,
 		})
 	}
 	return ParsedBibBatch{
@@ -164,6 +179,9 @@ func ClassifyPastedText(text string) (bibFormat BibFormat, trimmed string, ident
 	}
 	if risHeaderRe.MatchString(trimmed) {
 		return BibFormatRIS, trimmed, nil, nil
+	}
+	if endNoteHeaderRe.MatchString(trimmed) {
+		return BibFormatEndNote, trimmed, nil, nil
 	}
 	if trimmed[0] == '[' || trimmed[0] == '{' {
 		parsed := cite.ParseCSLJSONString(trimmed)
@@ -208,6 +226,15 @@ func extractIdentifiersFromText(text string) []ParsedIdentifier {
 				},
 			})
 		}
+	}
+	// PMIDs are only recognized on a line of their own; a citation usually repeats
+	// the PMID next to the DOI of the same paper.
+	offset := 0
+	for _, line := range strings.SplitAfter(text, "\n") {
+		if pmid, ok := pubmed.ExtractExplicitPMID(line); ok {
+			spans = append(spans, identSpan{start: offset, parsed: ParsedIdentifier{Raw: strings.TrimSpace(line), PMID: pmid}})
+		}
+		offset += len(line)
 	}
 
 	inURLRange := func(start, end int) bool {
@@ -304,6 +331,9 @@ func detectBibFormatFromContent(s string) BibFormat {
 	}
 	scanner := bufio.NewScanner(strings.NewReader(trimmed))
 	for i := 0; i < 20 && scanner.Scan(); i++ {
+		if endNoteHeaderRe.MatchString(scanner.Text()) {
+			return BibFormatEndNote
+		}
 		if risHeaderRe.MatchString(scanner.Text()) {
 			return BibFormatRIS
 		}
@@ -380,11 +410,11 @@ func bibEntryToPaper(format BibFormat, entry cite.Entry, opts ImportOptions) (mo
 	}
 
 	paperType := mapCiteType(entry.EffectiveType())
-	if entry.EffectiveType() == cite.TypeWebpage {
+	if subtype := entry.EffectiveType().Subtype(); subtype != "" {
 		if extra == nil {
 			extra = make(map[string]any)
 		}
-		extra["bib_type"] = string(cite.TypeWebpage)
+		extra[cite.ExtraSubtypeKey] = subtype
 	}
 
 	sources := make(map[string]string)

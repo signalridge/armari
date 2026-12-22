@@ -21,7 +21,6 @@ import (
 	"github.com/signalridge/armari/internal/platform/event"
 	"github.com/signalridge/armari/internal/platform/sched"
 	"github.com/signalridge/armari/internal/platform/secret"
-	"github.com/signalridge/armari/internal/platform/store"
 )
 
 // Component is a lifecycle-managed desktop subsystem with Start and Stop hooks.
@@ -382,11 +381,7 @@ func (b containerHostBackend) BackupLibrary(ctx context.Context, destDir string,
 	if err != nil {
 		return BackupSummary{}, err
 	}
-	// A trash purge or attachment rename holds the exclusive maintenance lock for
-	// a moment; wait it out instead of reporting a backup that is not running.
-	out, err := retryWhileLockBusy(ctx, backupBusyWait, func() ([]byte, error) {
-		return h.HandleResidentBackup(ctx, id, raw)
-	})
+	out, err := h.HandleResidentBackup(ctx, id, raw)
 	if err != nil {
 		return BackupSummary{}, err
 	}
@@ -685,23 +680,3 @@ func ApplyBatteryPausePolicy(ctx context.Context, c *resident.Container, onBatte
 
 // EnvSecretStore selects the secret backend ("memory" for tests; see platform/secret.EnvSecretStore).
 const EnvSecretStore = secret.EnvSecretStore
-
-// backupBusyWait bounds how long a desktop backup waits for the maintenance lock.
-const backupBusyWait = 5 * time.Second
-
-// retryWhileLockBusy runs fn, retrying for up to wait while it fails with
-// store.ErrLockBusy.
-func retryWhileLockBusy(ctx context.Context, wait time.Duration, fn func() ([]byte, error)) ([]byte, error) {
-	deadline := time.Now().Add(wait)
-	for {
-		out, err := fn()
-		if err == nil || !errors.Is(err, store.ErrLockBusy) || time.Now().After(deadline) {
-			return out, err
-		}
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
-}

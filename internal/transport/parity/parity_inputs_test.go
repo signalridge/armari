@@ -40,6 +40,10 @@ func synthesizeOpInputForHarness(h *parityHarness, entry *op.Operation, samplePa
 		})
 	case "citation-style.list":
 		return `{}`
+	case "citation-style.add":
+		return mustJSON(map[string]any{"path": filepath.Join(h.importDir, "sample.csl")})
+	case "citation-style.remove":
+		return mustJSON(map[string]any{"id": removableStyleID})
 	case "citation.check":
 		return mustJSON(map[string]any{"keys": []string{sampleCiteKey}})
 	case "citation.regenerate":

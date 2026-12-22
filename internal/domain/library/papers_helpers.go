@@ -215,7 +215,7 @@ func LoadBulkImportCache(ctx context.Context, q rowQueryer) (*BulkImportCache, e
 			_ = tRows.Close()
 			return nil, fmt.Errorf("library: scan tags cache: %w", err)
 		}
-		c.tagsByName[t.Name] = t
+		cacheTag(c.tagsByName, t)
 	}
 	if err := tRows.Err(); err != nil {
 		_ = tRows.Close()
@@ -456,14 +456,33 @@ func attachPaperTagsWithOriginTx(ctx context.Context, tx *sql.Tx, paperID string
 	return out, nil
 }
 
+// cacheTag stores t under its exact name and, unless another spelling is already
+// cached, under its case-folded name (marked so it cannot shadow an exact name).
+func cacheTag(m map[string]model.Tag, t model.Tag) {
+	m[t.Name] = t
+	if folded := foldedTagKey(t.Name); m[folded].ID == "" {
+		m[folded] = t
+	}
+}
+
+func cachedTag(m map[string]model.Tag, name string) (model.Tag, bool) {
+	if t, ok := m[name]; ok {
+		return t, true
+	}
+	t, ok := m[foldedTagKey(name)]
+	return t, ok
+}
+
+func foldedTagKey(name string) string { return "\x00" + strings.ToLower(name) }
+
 func findOrCreateTagTx(ctx context.Context, tx *sql.Tx, id, name, color string) (model.Tag, error) {
 	batch := bulkImportBatchFromContext(ctx)
 	if batch != nil && id == "" && name != "" {
-		if t, ok := batch.tagsByName[name]; ok {
+		if t, ok := cachedTag(batch.tagsByName, name); ok {
 			return t, nil
 		}
 		if batch.parent != nil {
-			if t, ok := batch.parent.tagsByName[name]; ok {
+			if t, ok := cachedTag(batch.parent.tagsByName, name); ok {
 				return t, nil
 			}
 		}
@@ -482,14 +501,12 @@ func findOrCreateTagTx(ctx context.Context, tx *sql.Tx, id, name, color string) 
 		}
 	}
 	if name != "" && batch == nil {
-		err := tx.QueryRowContext(ctx, `SELECT id, name, color FROM tags WHERE name = ?`, name).
-			Scan(&tag.ID, &tag.Name, &col)
-		if err == nil {
-			tag.Color = col.String
-			return tag, nil
+		existing, found, err := FindTagByNameTx(ctx, tx, name)
+		if err != nil {
+			return model.Tag{}, err
 		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return model.Tag{}, fmt.Errorf("library: lookup tag %q: %w", name, err)
+		if found {
+			return existing, nil
 		}
 	}
 	if name == "" {
@@ -516,13 +533,13 @@ func findOrCreateTagTx(ctx context.Context, tx *sql.Tx, id, name, color string) 
 		}
 		tag.Color = col.String
 		if batch != nil {
-			batch.tagsByName[name] = tag
+			cacheTag(batch.tagsByName, tag)
 		}
 		return tag, nil
 	}
 	created := model.Tag{ID: id, Name: name, Color: color}
 	if batch != nil {
-		batch.tagsByName[name] = created
+		cacheTag(batch.tagsByName, created)
 	}
 	return created, nil
 }
@@ -605,20 +622,10 @@ func generateUniqueCitationKeyWithTemplateTx(ctx context.Context, tx *sql.Tx, p 
 }
 
 // PaperToCiteEntry converts a model.Paper into a cite.Entry for citation key
-// generation and bibliography export, resolving webpage subtypes, defaulting
+// generation and bibliography export, resolving subtypes of "other", defaulting
 // empty types to article, and mapping non-empty tags to keywords.
 func PaperToCiteEntry(p model.Paper) cite.Entry {
-	entryType := cite.EntryType(p.Type)
-	if p.Type == "other" && p.Extra != nil {
-		if sub, ok := p.Extra["bib_type"].(string); ok && strings.EqualFold(sub, "webpage") {
-			entryType = cite.TypeWebpage
-		} else if sub, ok := p.Extra["subtype"].(string); ok && strings.EqualFold(sub, "webpage") {
-			entryType = cite.TypeWebpage
-		}
-	}
-	if entryType == "" {
-		entryType = cite.TypeArticle
-	}
+	entryType := cite.EntryTypeForPaper(p.Type, p.Extra)
 
 	creators := make([]cite.Creator, 0, len(p.Creators))
 	for _, c := range p.Creators {

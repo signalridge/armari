@@ -110,6 +110,13 @@ func commitLocalGitSnapshot(
 		if isPDF {
 			shaHex := att.SHA256
 			size := att.Size
+			// The parent commit already carries this pointer and the file has not
+			// changed since it was hashed: its LFS object needs no new copy.
+			if pe, ok := parentEntries[rel]; ok && att.UnchangedOnDisk(full) &&
+				pe.oid == gitBlobOID(formatLFSPointer(shaHex, size)) {
+				indexEntries[rel] = gitTreeEntry{mode: "100644", oid: pe.oid}
+				continue
+			}
 			if _, statErr := os.Stat(full); statErr == nil {
 				if isPtr, pErr := armsync.FileIsLFSPointer(full); pErr == nil && !isPtr {
 					diskSHA, diskSize, hErr := armsync.FileSHA256AndSize(full)

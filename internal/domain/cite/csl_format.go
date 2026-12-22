@@ -31,7 +31,7 @@ const (
 	CSLModeCitation     = "citation"
 )
 
-// CSLStyleInfo describes a bundled official CSL 1.0.2 style.
+// CSLStyleInfo describes a bundled or user-added CSL 1.0.2 style.
 type CSLStyleInfo struct {
 	ID            string `json:"id"`
 	Title         string `json:"title"`
@@ -187,25 +187,28 @@ func initStyleCache() error {
 				return
 			}
 			cachedStyles[st.id] = parsed
-			defaultLoc := parsed.DefaultLocale
-			if defaultLoc == "" {
-				defaultLoc = "en-US"
-			}
-			category := parsed.Info.CitationFormat
-			if category == "" {
-				category = "author-date"
-			}
-			cachedStyleLst = append(cachedStyleLst, CSLStyleInfo{
-				ID:            st.id,
-				Title:         parsed.Info.Title,
-				ShortTitle:    parsed.Info.ShortTitle,
-				Category:      category,
-				DefaultLocale: defaultLoc,
-				License:       "CC-BY-SA-3.0",
-			})
+			cachedStyleLst = append(cachedStyleLst, cslStyleInfo(st.id, parsed, "CC-BY-SA-3.0"))
 		}
 	})
 	return styleCacheErr
+}
+
+func cslStyleInfo(id string, st *citeproc.Style, license string) CSLStyleInfo {
+	info := CSLStyleInfo{
+		ID:            id,
+		Title:         st.Info.Title,
+		ShortTitle:    st.Info.ShortTitle,
+		Category:      st.Info.CitationFormat,
+		DefaultLocale: st.DefaultLocale,
+		License:       license,
+	}
+	if info.DefaultLocale == "" {
+		info.DefaultLocale = "en-US"
+	}
+	if info.Category == "" {
+		info.Category = "author-date"
+	}
+	return info
 }
 
 func initLocaleTags() error {

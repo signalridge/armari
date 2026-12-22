@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/signalridge/armari/internal/domain/model"
 	"github.com/signalridge/armari/internal/domain/privacy"
 )
 
@@ -166,4 +167,34 @@ func TestPubMedIsFallbackOnlyInOrchestrator(t *testing.T) {
 			t.Fatal("PubMed was not queried for a paper that has a PMID")
 		}
 	})
+}
+
+// TestScrapeDraftWithOnlyPMID checks a paper imported by PMID, whose title is
+// still the pasted identifier, is completed from PubMed.
+func TestScrapeDraftWithOnlyPMID(t *testing.T) {
+	body := readPubMedFixture(t, "efetch_bilingual.xml")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/efetch.fcgi") && r.URL.Query().Get("id") == "43133889" {
+			_, _ = w.Write(body)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	mgr := privacy.NewManager(privacy.DefaultPolicy(privacy.ModeIdentifiersAndTitle))
+	id, title := NewPubMedScrapers(SourceConfig{Enabled: true, BaseURL: srv.URL, DisableRateLimit: true, Privacy: mgr})
+	orch := NewOrchestrator(OrchestratorConfig{Privacy: mgr, Scrapers: []Scraper{id, title}})
+	paper := &model.Paper{ID: "p1", Title: "PMID: 43133889", PMID: "43133889"}
+
+	out, err := orch.ScrapeDraft(context.Background(), Draft{Title: paper.Title}, paper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Status != model.StatusOK {
+		t.Fatalf("status = %q, errors = %v", out.Status, out.Errors)
+	}
+	if out.Patch.DOI != "10.16250/j.32.1915.2026132" || strings.HasPrefix(out.Patch.Title, "PMID") {
+		t.Errorf("merged = %q %q", out.Patch.DOI, out.Patch.Title)
+	}
 }

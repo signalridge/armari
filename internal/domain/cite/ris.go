@@ -18,6 +18,8 @@ var entryTypeToRIS = map[EntryType]string{
 	TypeThesis:     "THES",
 	TypeReport:     "RPRT",
 	TypeWebpage:    "ELEC",
+	TypeDataset:    "DATA",
+	TypeSoftware:   "COMP",
 	TypeOther:      "GEN",
 }
 
@@ -39,6 +41,9 @@ var risToEntryType = map[string]EntryType{
 	"ELEC":   TypeWebpage,
 	"ICOMM":  TypeWebpage,
 	"WEB":    TypeWebpage,
+	"DATA":   TypeDataset,
+	"DBASE":  TypeDataset,
+	"COMP":   TypeSoftware,
 	"GEN":    TypeOther,
 }
 
@@ -214,24 +219,15 @@ func parseRISString(s string) (ImportResult, error) {
 			return
 		}
 		var ty string
-		var key string
 		for _, t := range curTags {
 			if t.tag == "TY" {
 				ty = strings.ToUpper(strings.TrimSpace(t.val))
-			} else if t.tag == "ID" && key == "" {
-				key = strings.TrimSpace(t.val)
 			}
 		}
 		mappedType, ok := risToEntryType[ty]
 		if !ok {
-			res.Errors = append(res.Errors, ImportError{
-				Index:   recordIndex,
-				Line:    recordStartLine,
-				Key:     key,
-				Message: fmt.Sprintf("unknown RIS type %q", ty),
-			})
-			recordIndex++
-			return
+			// RIS has some fifty types (patents, maps, hearings...); keep the record.
+			mappedType = TypeOther
 		}
 		entry := buildEntryFromRISTags(mappedType, curTags)
 		res.Entries = append(res.Entries, entry)

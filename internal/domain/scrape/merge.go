@@ -157,7 +157,14 @@ func MergePatches(existing *model.Paper, patches []Patch, cfg MergeConfig) Patch
 		out.Creators = copyCreators(existing.Creators)
 	}
 
-	existingIsPreprint := existing != nil && existing.Type == "preprint"
+	// Preprint status of each current value. Values seeded from existing count as
+	// preprint when the stored record still describes a preprint, whichever source
+	// supplied them (arXiv, DBLP CoRR, an OpenAlex or Semantic Scholar repository
+	// entry); values set by a patch take that patch's status.
+	existingIsPreprint := existing != nil && (existing.Type == "preprint" ||
+		ident.IsPreprintVenue(existing.Venue) ||
+		(existing.Venue == "" && ident.IsPreprintVenue(existing.VenueShort)))
+	fieldIsPreprint := make(map[string]bool)
 
 	// Helper deciding if incoming value from p should replace current field.
 	shouldReplace := func(field, curSource, newSource string, curEmpty, newEmpty, newPreprint bool) bool {
@@ -167,13 +174,20 @@ func MergePatches(existing *model.Paper, patches []Patch, cfg MergeConfig) Patch
 		if curEmpty {
 			return true
 		}
-		curPreprint := existingIsPreprint && curSource == SourceArXiv
+		curPreprint, patched := fieldIsPreprint[field]
+		if !patched {
+			curPreprint = existingIsPreprint
+		}
 		if curSource == SourceArXiv {
 			curPreprint = true
 		}
 		newRank := cfg.rank(field, newSource, newPreprint)
 		curRank := cfg.rank(field, curSource, curPreprint)
 		return newRank > curRank
+	}
+	setSource := func(field, src string, isPreprint bool) {
+		out.FieldSources[field] = src
+		fieldIsPreprint[field] = isPreprint
 	}
 
 	for _, p := range patches {
@@ -200,86 +214,86 @@ func MergePatches(existing *model.Paper, patches []Patch, cfg MergeConfig) Patch
 
 		if shouldReplace(FieldType, out.FieldSources[FieldType], src, out.Type == "", p.Type == "", isPre) {
 			out.Type = p.Type
-			out.FieldSources[FieldType] = src
+			setSource(FieldType, src, isPre)
 		}
 		if shouldReplace(FieldTitle, out.FieldSources[FieldTitle], src, out.Title == "", p.Title == "", isPre) {
 			out.Title = strings.TrimSpace(p.Title)
-			out.FieldSources[FieldTitle] = src
+			setSource(FieldTitle, src, isPre)
 		}
 		if shouldReplace(FieldAbstract, out.FieldSources[FieldAbstract], src, out.Abstract == "", p.Abstract == "", isPre) {
 			out.Abstract = strings.TrimSpace(p.Abstract)
-			out.FieldSources[FieldAbstract] = src
+			setSource(FieldAbstract, src, isPre)
 		}
 		if shouldReplace(FieldYear, out.FieldSources[FieldYear], src, out.Year == nil, p.Year == nil || *p.Year <= 0, isPre) {
 			out.Year = copyIntPtr(p.Year)
-			out.FieldSources[FieldYear] = src
+			setSource(FieldYear, src, isPre)
 		}
 		if shouldReplace(FieldDate, out.FieldSources[FieldDate], src, out.Date == "", p.Date == "", isPre) {
 			out.Date = strings.TrimSpace(p.Date)
-			out.FieldSources[FieldDate] = src
+			setSource(FieldDate, src, isPre)
 		}
 		if shouldReplace(FieldVenue, out.FieldSources[FieldVenue], src, out.Venue == "", p.Venue == "", isPre) {
 			prevVenueSource := out.FieldSources[FieldVenue]
 			out.Venue = strings.TrimSpace(p.Venue)
-			out.FieldSources[FieldVenue] = src
+			setSource(FieldVenue, src, isPre)
 			// Clear stale preprint venue_short ("arXiv") when upgrading to a formal publication
 			// that doesn't carry a short venue name.
-			if !isPre && (prevVenueSource == SourceArXiv || strings.EqualFold(out.VenueShort, "arXiv")) && p.VenueShort == "" && !locked[FieldVenueShort] {
+			if !isPre && (prevVenueSource == SourceArXiv || ident.IsPreprintVenue(out.VenueShort)) && p.VenueShort == "" && !locked[FieldVenueShort] {
 				out.VenueShort = ""
 				delete(out.FieldSources, FieldVenueShort)
 			}
 		}
 		if shouldReplace(FieldVenueShort, out.FieldSources[FieldVenueShort], src, out.VenueShort == "", p.VenueShort == "", isPre) {
 			out.VenueShort = strings.TrimSpace(p.VenueShort)
-			out.FieldSources[FieldVenueShort] = src
+			setSource(FieldVenueShort, src, isPre)
 		}
 		if shouldReplace(FieldVolume, out.FieldSources[FieldVolume], src, out.Volume == "", p.Volume == "", isPre) {
 			out.Volume = strings.TrimSpace(p.Volume)
-			out.FieldSources[FieldVolume] = src
+			setSource(FieldVolume, src, isPre)
 		}
 		if shouldReplace(FieldIssue, out.FieldSources[FieldIssue], src, out.Issue == "", p.Issue == "", isPre) {
 			out.Issue = strings.TrimSpace(p.Issue)
-			out.FieldSources[FieldIssue] = src
+			setSource(FieldIssue, src, isPre)
 		}
 		if shouldReplace(FieldPages, out.FieldSources[FieldPages], src, out.Pages == "", p.Pages == "", isPre) {
 			out.Pages = strings.TrimSpace(p.Pages)
-			out.FieldSources[FieldPages] = src
+			setSource(FieldPages, src, isPre)
 		}
 		if shouldReplace(FieldPublisher, out.FieldSources[FieldPublisher], src, out.Publisher == "", p.Publisher == "", isPre) {
 			out.Publisher = strings.TrimSpace(p.Publisher)
-			out.FieldSources[FieldPublisher] = src
+			setSource(FieldPublisher, src, isPre)
 		}
 		if pDOI, ok := ident.NormalizeDOI(p.DOI); ok {
 			if shouldReplace(FieldDOI, out.FieldSources[FieldDOI], src, out.DOI == "", false, isPre) {
 				out.DOI = pDOI
-				out.FieldSources[FieldDOI] = src
+				setSource(FieldDOI, src, isPre)
 			}
 		}
 		// ArXivID is always preserved when discovered (never cleared by formal updates).
 		if pArXiv, _, ok := ident.NormalizeArXiv(p.ArXivID); ok {
 			if shouldReplace(FieldArXivID, out.FieldSources[FieldArXivID], src, out.ArXivID == "", false, isPre) {
 				out.ArXivID = pArXiv
-				out.FieldSources[FieldArXivID] = src
+				setSource(FieldArXivID, src, isPre)
 			}
 		}
 		if shouldReplace(FieldPMID, out.FieldSources[FieldPMID], src, out.PMID == "", p.PMID == "", isPre) {
 			out.PMID = strings.TrimSpace(p.PMID)
-			out.FieldSources[FieldPMID] = src
+			setSource(FieldPMID, src, isPre)
 		}
 		if shouldReplace(FieldURL, out.FieldSources[FieldURL], src, out.URL == "", p.URL == "", isPre) {
 			out.URL = strings.TrimSpace(p.URL)
-			out.FieldSources[FieldURL] = src
+			setSource(FieldURL, src, isPre)
 		}
 		if shouldReplace(FieldLanguage, out.FieldSources[FieldLanguage], src, out.Language == "", p.Language == "", isPre) {
 			out.Language = strings.TrimSpace(p.Language)
-			out.FieldSources[FieldLanguage] = src
+			setSource(FieldLanguage, src, isPre)
 		}
 		if shouldReplace(FieldCreators, out.FieldSources[FieldCreators], src, len(out.Creators) == 0, len(p.Creators) == 0, isPre) {
 			// Aggregators such as OpenAlex truncate very large author lists (e.g. 100 authors).
 			// Never replace a larger complete creator list with a truncated aggregator list.
 			if !((src == SourceOpenAlex || src == SourceSemanticScholar) && len(out.Creators) > len(p.Creators)) {
 				out.Creators = copyCreators(p.Creators)
-				out.FieldSources[FieldCreators] = src
+				setSource(FieldCreators, src, isPre)
 			}
 		}
 

@@ -276,6 +276,11 @@ func (a *webdavSyncAttempt) uploadBinaryFiles(ctx context.Context, nextManifest 
 		case bt.remoteEntry != nil && bt.remoteEntry.SHA256 != "":
 			shaHex = strings.ToLower(strings.TrimSpace(bt.remoteEntry.SHA256))
 			size = bt.remoteEntry.Size
+		case bt.expectedSHA != "" && a.unchangedLocalSHA[bt.localDiskPath] == bt.expectedSHA &&
+			a.remoteHasSHA[bt.expectedSHA] && !a.remoteCandidateSHA[bt.expectedSHA]:
+			// Unchanged locally and already stored remotely: nothing to stage.
+			shaHex = bt.expectedSHA
+			size = bt.expectedSize
 		case bt.localDiskPath != "":
 			stagedPath, diskSHA, diskSize, isPtr, cleanFn, stageErr := stageFileForUpload(uploadStageDir, bt.localDiskPath)
 			switch {

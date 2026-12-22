@@ -50,7 +50,8 @@ func newLexer(s string, lenientColons bool) *lexer {
 func isKnownField(name string) bool {
 	switch Field(strings.ToLower(name)) {
 	case FieldTag, FieldYear, FieldAuthor, FieldVenue, FieldRating,
-		FieldIs, FieldHas, FieldType, FieldCollection, FieldSHA256, FieldOrigin:
+		FieldIs, FieldHas, FieldType, FieldCollection, FieldSHA256, FieldOrigin,
+		FieldAdded, FieldTitle, FieldKey:
 		return true
 	default:
 		return false
@@ -507,7 +508,7 @@ func (p *parser) parsePrimary() (Expr, error) {
 func buildFieldExpr(t token) (FieldExpr, error) {
 	field := Field(strings.ToLower(t.field))
 	switch field {
-	case FieldTag, FieldAuthor, FieldVenue, FieldCollection, FieldOrigin:
+	case FieldTag, FieldAuthor, FieldVenue, FieldCollection, FieldOrigin, FieldTitle, FieldKey:
 		if t.hasOp {
 			return FieldExpr{}, &SyntaxError{
 				Pos:     t.opPos,
@@ -519,6 +520,9 @@ func buildFieldExpr(t token) (FieldExpr, error) {
 			Field: field,
 			Value: t.val,
 		}, nil
+
+	case FieldAdded:
+		return buildAddedExpr(t)
 
 	case FieldYear:
 		op := t.op
@@ -577,11 +581,11 @@ func buildFieldExpr(t token) (FieldExpr, error) {
 		}
 		norm := strings.ToLower(t.val)
 		switch norm {
-		case "unread", "reading", "read", "flagged", "private", "draft", "needs_review", "ok", "retracted", "concern":
+		case "unread", "reading", "read", "flagged", "private", "draft", "needs_review", "ok", "retracted", "concern", "unfiled":
 		default:
 			return FieldExpr{}, &SyntaxError{
 				Pos:     t.valPos,
-				Message: fmt.Sprintf("不支持的 is 状态 %q（支持 unread、reading、read、flagged、private、draft、needs_review、ok、retracted、concern）", t.val),
+				Message: fmt.Sprintf("不支持的 is 状态 %q（支持 unread、reading、read、flagged、private、draft、needs_review、ok、retracted、concern、unfiled）", t.val),
 			}
 		}
 		return FieldExpr{
@@ -599,11 +603,11 @@ func buildFieldExpr(t token) (FieldExpr, error) {
 		}
 		norm := strings.ToLower(t.val)
 		switch norm {
-		case "pdf", "attachment", "note", "notes", "abstract", "doi", "arxiv":
+		case "pdf", "attachment", "note", "notes", "abstract", "doi", "arxiv", "annotation", "annotations", "tag", "tags":
 		default:
 			return FieldExpr{}, &SyntaxError{
 				Pos:     t.valPos,
-				Message: fmt.Sprintf("不支持的 has 条件 %q（支持 pdf、attachment、note、abstract、doi、arxiv）", t.val),
+				Message: fmt.Sprintf("不支持的 has 条件 %q（支持 pdf、attachment、note、annotation、tag、abstract、doi、arxiv）", t.val),
 			}
 		}
 		return FieldExpr{

@@ -3640,8 +3640,84 @@
       }
     },
     {
+      "name": "citation-style.add",
+      "description": "Add a CSL 1.0.2 citation style from a local .csl file, replacing an earlier copy of the same style.",
+      "effect": "write",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "off",
+          "reason": "localOnly"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "localOnly"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Idempotency request identifier"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview changes without writing"
+          },
+          "path": {
+            "type": "string",
+            "description": "Local .csl file, for example from https://www.zotero.org/styles",
+            "format": "local-path"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "shortTitle": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "defaultLocale": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "userAdded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "defaultLocale",
+          "license"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "citation-style.list",
-      "description": "List bundled CSL 1.0.2 citation styles and supported locales.",
+      "description": "List bundled and user-added CSL 1.0.2 citation styles and supported locales.",
       "effect": "read",
       "surfaces": {
         "cli": {
@@ -3690,6 +3766,9 @@
                 },
                 "license": {
                   "type": "string"
+                },
+                "userAdded": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -3715,6 +3794,63 @@
         "required": [
           "styles",
           "locales"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "citation-style.remove",
+      "description": "Remove a user-added CSL citation style. Bundled styles cannot be removed.",
+      "effect": "write",
+      "surfaces": {
+        "cli": {
+          "mode": "on"
+        },
+        "mcp": {
+          "mode": "off",
+          "reason": "localOnly"
+        },
+        "desktop": {
+          "mode": "on"
+        },
+        "http": {
+          "mode": "localOnly"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Idempotency request identifier"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview changes without writing"
+          },
+          "id": {
+            "type": "string",
+            "description": "ID of a user-added style from citation-style.list"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "removed"
         ],
         "additionalProperties": false
       }
@@ -4094,7 +4230,7 @@
     },
     {
       "name": "citation.format",
-      "description": "Format bibliography entries or in-text citations for visible papers using a bundled CSL 1.0.2 style and locale.",
+      "description": "Format bibliography entries or in-text citations for visible papers using a bundled or user-added CSL 1.0.2 style and locale.",
       "effect": "read",
       "surfaces": {
         "cli": {
@@ -4193,7 +4329,7 @@
           },
           "style": {
             "type": "string",
-            "description": "CSL style ID: apa (default), gb-t-7714-2015, ieee, or chicago-author-date"
+            "description": "CSL style ID: apa (default), gb-t-7714-2015, ieee, chicago-author-date, or a user-added style"
           },
           "locale": {
             "type": "string",
@@ -11478,7 +11614,7 @@
     },
     {
       "name": "import.bibliography",
-      "description": "Import BibTeX, RIS, or CSL-JSON bibliography content or local file into the library.",
+      "description": "Import BibTeX, RIS, EndNote or CSL-JSON bibliography content or a local file, attaching the PDFs a local BibTeX file names.",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -11517,11 +11653,15 @@
           },
           "content": {
             "type": "string",
-            "description": "Raw BibTeX, RIS, or CSL-JSON text"
+            "description": "Raw BibTeX, RIS, EndNote tagged, or CSL-JSON text"
           },
           "format": {
             "type": "string",
-            "description": "Optional format hint: bibtex, ris, csljson, or auto"
+            "description": "Optional format hint: bibtex, ris, endnote, csl-json, or auto"
+          },
+          "linkMode": {
+            "type": "string",
+            "description": "Storage mode for PDFs named by the BibTeX file field of a local file: managed or linked (default managed)"
           },
           "preserveCitationKeys": {
             "type": "boolean",
@@ -11587,6 +11727,9 @@
                   "type": "string"
                 },
                 "error": {
+                  "type": "string"
+                },
+                "attachmentError": {
                   "type": "string"
                 }
               },
@@ -11802,6 +11945,9 @@
                   "type": "string"
                 },
                 "error": {
+                  "type": "string"
+                },
+                "attachmentError": {
                   "type": "string"
                 }
               },
@@ -12041,6 +12187,9 @@
                 },
                 "error": {
                   "type": "string"
+                },
+                "attachmentError": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12162,7 +12311,7 @@
     },
     {
       "name": "import.identifier",
-      "description": "Import a paper by DOI or arXiv identifier with ambiguity detection and atomic draft+job creation (A-15, E-05).",
+      "description": "Import a paper by DOI, arXiv ID or PMID with ambiguity detection and atomic draft+job creation (A-15, E-05).",
       "effect": "write",
       "surfaces": {
         "cli": {
@@ -12196,7 +12345,7 @@
           },
           "identifier": {
             "type": "string",
-            "description": "DOI or arXiv identifier or URL"
+            "description": "DOI, arXiv ID, PMID (PMID: 123) or their URLs"
           },
           "private": {
             "type": "boolean",
@@ -12720,7 +12869,7 @@
           },
           "text": {
             "type": "string",
-            "description": "Pasted DOI, arXiv URL/ID, BibTeX, RIS, or CSL-JSON text"
+            "description": "Pasted DOI, arXiv URL/ID, PMID, BibTeX, RIS, EndNote, or CSL-JSON text"
           },
           "private": {
             "type": "boolean",
@@ -12785,6 +12934,9 @@
                   "type": "string"
                 },
                 "error": {
+                  "type": "string"
+                },
+                "attachmentError": {
                   "type": "string"
                 }
               },
@@ -32812,6 +32964,10 @@
               "null"
             ],
             "description": "New color (null or empty clears)"
+          },
+          "merge": {
+            "type": "boolean",
+            "description": "When another tag already has the new name, move all papers to that tag and delete this one"
           }
         },
         "required": [

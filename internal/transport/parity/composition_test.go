@@ -59,6 +59,7 @@ type compositionRootFixtures struct {
 	samplePDF       string
 	relinkTarget    string
 	sampleBib       string
+	sampleCSL       string
 	sampleZoteroCSV string
 	exportAnnotPDF  string
 	col2BibPath     string
@@ -287,6 +288,8 @@ func TestProductionCompositionRootAllOpsWired(t *testing.T) {
 			relinkTarget := filepath.Join(tmp, "relink_target.pdf")
 			sampleMD := filepath.Join(tmp, "sample.md")
 			sampleBib := filepath.Join(tmp, "sample.bib")
+			sampleCSLPath := filepath.Join(tmp, "sample.csl")
+			seedUserStyles(t, filepath.Join(dataDir, "styles"))
 			sampleZoteroCSV := filepath.Join(tmp, "sample_zotero.csv")
 			realSamplePDF := filepath.Join(tmp, "real_sample.pdf")
 			realPDFBytes, rErr := os.ReadFile(testkit.Fixture(t, "pdf/sample_paper.pdf"))
@@ -299,6 +302,7 @@ func TestProductionCompositionRootAllOpsWired(t *testing.T) {
 			_ = os.WriteFile(relinkPDF, []byte("%PDF-1.4\n% relink\n%%EOF\n"), 0o644)
 			_ = os.WriteFile(relinkTarget, []byte("%PDF-1.4\n% relink target\n%%EOF\n"), 0o644)
 			_ = os.WriteFile(sampleMD, []byte("# Smoke Note\n\nBody.\n"), 0o644)
+			_ = os.WriteFile(sampleCSLPath, []byte(sampleCSL("composition-style")), 0o644)
 			_ = os.WriteFile(sampleBib, []byte("@article{smoke2026, title={Smoke Paper}, author={Doe, Jane}, year={2026}}\n"), 0o644)
 			_ = os.WriteFile(sampleZoteroCSV, []byte("Key,Item Type,Publication Year,Author,Title,Publication Title,DOI,Manual Tags,Collections\nZSMOKE1,journalArticle,2026,\"Doe, Jane\",Zotero Smoke Paper,Nature,10.5555/zotero-smoke,ml,AI\n"), 0o644)
 
@@ -507,6 +511,7 @@ func TestProductionCompositionRootAllOpsWired(t *testing.T) {
 				samplePDF:       samplePDF,
 				relinkTarget:    relinkTarget,
 				sampleBib:       sampleBib,
+				sampleCSL:       sampleCSLPath,
 				sampleZoteroCSV: sampleZoteroCSV,
 				exportAnnotPDF:  filepath.Join(tmp, "comp-annotated.pdf"),
 				col2BibPath:     filepath.Join(tmp, "dryrun-col2.bib"),
@@ -1192,6 +1197,10 @@ func smokeInputForCompositionRoot(t *testing.T, entry *op.Operation, fx composit
 		return must(map[string]any{"url": "armari://open?attachment_id=" + fx.attID})
 	case "import.bibliography":
 		return must(map[string]any{"requestId": "comp-import-bib", "path": fx.sampleBib})
+	case "citation-style.add":
+		return must(map[string]any{"path": fx.sampleCSL})
+	case "citation-style.remove":
+		return must(map[string]any{"id": removableStyleID})
 	case "import.file":
 		return must(map[string]any{"requestId": "comp-import-file", "paths": []string{fx.samplePDF}, "linkMode": "managed"})
 	case "import.identifier":

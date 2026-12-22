@@ -1170,3 +1170,22 @@ func TestIdentifyUsesInspectorSingleCall(t *testing.T) {
 
 	var _ pdftext.Inspector = (*IdlePDFium)(nil)
 }
+
+// DBLP lists arXiv papers under the venue "CoRR". A stored CoRR venue and year
+// must give way to the published version even though its source is not a preprint
+// server.
+func TestMergePatchesFormalReplacesStoredPreprintVenue(t *testing.T) {
+	y2023, y2024 := 2023, 2024
+	existing := &model.Paper{
+		Type: "article", Title: "A Paper", Venue: "CoRR", VenueShort: "CoRR", Year: &y2023,
+		FieldSources: map[string]string{FieldVenue: SourceDBLP, FieldVenueShort: SourceDBLP, FieldYear: SourceDBLP},
+	}
+	formal := Patch{
+		Source: SourceCrossref, Type: "conference", Title: "A Paper", Year: &y2024,
+		Venue: "Proceedings of the 41st International Conference on Machine Learning", DOI: "10.1000/icml",
+	}
+	merged := MergePatches(existing, []Patch{formal}, DefaultMergeConfig())
+	if merged.Venue != formal.Venue || merged.Year == nil || *merged.Year != 2024 || merged.VenueShort != "" {
+		t.Fatalf("venue=%q short=%q year=%v, want the published version", merged.Venue, merged.VenueShort, merged.Year)
+	}
+}

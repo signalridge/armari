@@ -318,6 +318,7 @@ func newParityHarness(t *testing.T, extraReg func(*op.Registry, *testkit.SeededL
 	_ = os.WriteFile(filepath.Join(importDir, "relink.pdf"), []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(importDir, "relink_target.pdf"), []byte("%PDF-1.4\n% relink target\n%%EOF\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(importDir, "convert.pdf"), []byte("%PDF-1.4\n% convert target\n%%EOF\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(importDir, "sample.csl"), []byte(sampleCSL("parity-style")), 0o644)
 	_ = os.WriteFile(filepath.Join(importDir, "sample.md"), []byte("# Parity Note Heading\n\nConverted markdown body.\n"), 0o644)
 	if len(seeded.Collections) > 0 {
 		if _, berr := devStore.UpsertCollectionBib(ctx, device.UpsertCollectionBibInput{
@@ -357,6 +358,12 @@ func newParityHarness(t *testing.T, extraReg func(*op.Registry, *testkit.SeededL
 	opsDeps.Attachments.LayoutParser = func(context.Context, bool) (ops.LayoutParserInfo, error) {
 		return ops.LayoutParserInfo{Service: "docling"}, nil
 	}
+	// The container reads user styles from its device root, so the seeded one shows up there.
+	stylesRoot := container.DB.DataDir()
+	if devStore := container.Device; devStore != nil && devStore.DataDir() != "" {
+		stylesRoot = devStore.DataDir()
+	}
+	seedUserStyles(t, filepath.Join(stylesRoot, "styles"))
 	opsDeps.Library.Catalog = parityLibraryCatalog{id: container.LibraryID}
 	opsDeps.Library.Switcher = parityLibrarySwitcher{}
 	opsDeps.Library.Manager = parityLibraryManager{}
@@ -605,4 +612,24 @@ func (parityLibraryManager) RenameLibrary(_ context.Context, sel, name string, _
 
 func (parityLibraryManager) DeleteLibrary(_ context.Context, sel string, opts ops.LibraryDeleteOptions) (ops.LibraryDeleteResult, error) {
 	return ops.LibraryDeleteResult{DeletedID: sel, DeletedName: "secondary", PurgedFiles: opts.PurgeFiles}, nil
+}
+
+// removableStyleID names the user style seeded for citation-style.remove.
+const removableStyleID = "removable-style"
+
+func sampleCSL(id string) string {
+	return `<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0"><info><title>Sample</title><id>` + id +
+		`</id></info><citation><layout><text variable="title"/></layout></citation>` +
+		`<bibliography><layout><text variable="title"/></layout></bibliography></style>`
+}
+
+// seedUserStyles stores one removable user style in dir.
+func seedUserStyles(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, removableStyleID+".csl"), []byte(sampleCSL(removableStyleID)), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }

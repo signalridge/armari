@@ -2,15 +2,12 @@ package shell
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/signalridge/armari/internal/platform/errs"
 	"github.com/signalridge/armari/internal/platform/secret"
-	"github.com/signalridge/armari/internal/platform/store"
 )
 
 // The desktop backup and restore bindings run over a real runtime and real
@@ -64,33 +61,5 @@ func TestContainerHostBackendBackupAndRestore(t *testing.T) {
 
 	if _, err := b.RestoreBackup(ctx, dest, dataDir); err == nil {
 		t.Fatal("restoring into the active data directory must be refused")
-	}
-}
-
-func TestRetryWhileLockBusy(t *testing.T) {
-	calls := 0
-	out, err := retryWhileLockBusy(context.Background(), 2*time.Second, func() ([]byte, error) {
-		calls++
-		if calls < 3 {
-			return nil, errs.Wrap(errs.CodeConflict, "backup already active", store.ErrLockBusy)
-		}
-		return []byte("ok"), nil
-	})
-	if err != nil || string(out) != "ok" || calls != 3 {
-		t.Fatalf("got (%q, %v) after %d calls, want ok after 3", out, err, calls)
-	}
-
-	calls = 0
-	other := errors.New("boom")
-	if _, err := retryWhileLockBusy(context.Background(), 2*time.Second, func() ([]byte, error) { calls++; return nil, other }); !errors.Is(err, other) || calls != 1 {
-		t.Fatalf("a non-busy error must return at once, got %v after %d calls", err, calls)
-	}
-
-	calls = 0
-	if _, err := retryWhileLockBusy(context.Background(), 250*time.Millisecond, func() ([]byte, error) {
-		calls++
-		return nil, store.ErrLockBusy
-	}); !errors.Is(err, store.ErrLockBusy) || calls < 2 {
-		t.Fatalf("a held lock must give up with the busy error after the bound, got %v after %d calls", err, calls)
 	}
 }

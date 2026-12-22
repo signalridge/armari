@@ -695,7 +695,9 @@ func (e *runner) pruneWebDAV(ctx context.Context, remote armsync.Remote, creds a
 		return len(deleted), fmt.Errorf("gc update webdav manifest: %w", err)
 	}
 
-	_ = e.DB().WithTx(ctx, func(tx *sql.Tx) error {
+	// The remote manifest is already updated; a failed local write only costs a
+	// full merge on the next sync, so report it without failing the GC.
+	if err := e.DB().WithTx(ctx, func(tx *sql.Tx) error {
 		if err := writeWebDAVLastGCAtTx(ctx, tx, remote.ID, nowMS); err != nil {
 			return err
 		}
@@ -705,16 +707,22 @@ func (e *runner) pruneWebDAV(ctx context.Context, remote armsync.Remote, creds a
 		if qErr := tx.QueryRowContext(ctx, `SELECT manifest_json FROM sync_webdav_state WHERE remote_id = ?`, remote.ID).Scan(&rawStored); qErr == nil {
 			var stored Manifest
 			if json.Unmarshal([]byte(rawStored), &stored) == nil && stored.Revision == curManifest.Revision {
-				_, _ = tx.ExecContext(ctx, `
+				if _, err := tx.ExecContext(ctx, `
 					UPDATE sync_webdav_state SET manifest_json = ?, etag = ?, updated_at = ? WHERE remote_id = ?
-				`, string(mBytes), newETag, nowMS, remote.ID)
-				_, _ = tx.ExecContext(ctx, `
+				`, string(mBytes), newETag, nowMS, remote.ID); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, `
 					UPDATE remotes SET last_sync_rev = ? WHERE id = ?
-				`, updatedManifest.Revision, remote.ID)
+				`, updatedManifest.Revision, remote.ID); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
-	})
+	}); err != nil {
+		slog.Warn("sync: record webdav gc result locally", "remote", remote.ID, "err", err)
+	}
 
 	return len(deleted), nil
 }
