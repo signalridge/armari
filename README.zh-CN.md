@@ -28,7 +28,7 @@ armari 把 PDF、元数据、笔记和全文索引保存在本地 SQLite 中。m
 
 ## 特性
 
-- **默认离线。** 新建文献库禁止所有出站请求，PDF 解析、全文索引与 SQLite FTS5 索引都在本机完成，需要联网时再按来源手动放行。
+- **默认离线。** 新建文献库禁止所有出站请求，PDF 解析和全文索引都在本机完成，需要联网时再按来源手动放行。
 - **论文级混合检索。** 内置 PDFium（可选本机 GROBID、Docling、MinerU 或 PaddleOCR）将论文解析为结构化文档树与正文，结合 FTS5 关键词与向量检索返回带章节上下文和页码的原文片段。
 - **内置阅读器与标注。** 提供白纸和暖暗纸面切换、四色高亮、Markdown 笔记，以及 BibTeX、RIS 和 CSL 引文导出。
 - **本地引用图谱。** 在已收录的论文之间查看引用关系、最短路径和引文上下文。
@@ -127,7 +127,8 @@ args = ["mcp"]
 armari 的设计与实现借鉴并得益于生态中的多个项目与基础组件：
 
 - **文献管理与阅读工作流：** paperlib、Zotero、Lattice。
-- **知识、记忆与检索架构：** magpie、Tolaria、gbrain、hindsight。
+- **记忆与检索：** gbrain、hindsight。
+- **视觉设计：** Tolaria。**常驻进程与 CLI：** magpie。
 - **核心运行时与渲染依赖：** [mygo](https://github.com/egoist/mygo)、PDFium / `@embedpdf`、[citeproc-go](https://github.com/signalridge/citeproc-go) 与 [River](https://github.com/riverqueue/river)。
 
 ## 许可证

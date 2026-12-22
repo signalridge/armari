@@ -79,10 +79,10 @@
         <line x1="692" y1="168" x2="744" y2="168" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
         <path d="M 692,262 H 712 Q 720,262 720,254 V 190 Q 720,182 728,182 H 744" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
 
-        <!-- Iterative refinement loop -->
-        <path d="M 594,296 V 314 Q 594,322 586,322 H 360 Q 352,322 352,314 V 208" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <rect x="404" y="314" width="136" height="12" rx="2" fill="#201F1C"/>
-        <text x="472" y="323" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">known:[hash] dedupe</text>
+        <!-- Next node: read_paper skips the hashes passed as known -->
+        <path d="M 594,40 V 30 Q 594,22 586,22 H 360 Q 352,22 352,30 V 128" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="394" y="14" width="156" height="14" rx="2" fill="#201F1C"/>
+        <text x="472" y="25" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">next node · known:[hash]</text>
 
         <!-- Step 1: search_papers -->
         <rect x="36" y="130" width="180" height="76" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
@@ -139,7 +139,7 @@
         <rect x="524" y="378" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
         <text x="550" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Outline &amp; render</text>
         <line x1="724" y1="384" x2="748" y2="384" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <text x="756" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Cache check</text>
+        <text x="756" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Next node, known skipped</text>
       </svg>
     </div>
   </div>

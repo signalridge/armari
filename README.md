@@ -28,7 +28,7 @@ armari keeps your PDFs, metadata, notes, and full-text index on your machine in 
 
 ## Highlights
 
-- **Offline by default.** New libraries block outbound network calls. PDF parsing, full-text indexing, and SQLite FTS5 run locally until you enable a provider.
+- **Offline by default.** New libraries block outbound network calls. PDF parsing and full-text indexing run locally until you enable a provider.
 - **Paper-level hybrid search.** Built-in PDFium, or a local GROBID, Docling, MinerU, or PaddleOCR server, turns papers into structured document trees and body text so FTS5 and vector search return grounded snippets with section context and page numbers.
 - **Built-in PDF reader and annotations.** Read PDFs with white or warm-dark paper surfaces, four-color highlights, Markdown notes, and BibTeX, RIS, or CSL citation export.
 - **Local citation graph.** Explore references, citing papers, shortest paths, and citation contexts across your library.
@@ -127,7 +127,8 @@ args = ["mcp"]
 armari's design and implementation draw on ideas and foundations from across the ecosystem:
 
 - **Reference management & reading workflows:** paperlib, Zotero, and Lattice.
-- **Knowledge, memory & retrieval architectures:** magpie, Tolaria, gbrain, and hindsight.
+- **Memory & retrieval:** gbrain and hindsight.
+- **Visual design:** Tolaria. **Resident daemon & CLI:** magpie.
 - **Core runtime & rendering dependencies:** [mygo](https://github.com/egoist/mygo), PDFium / `@embedpdf`, [citeproc-go](https://github.com/signalridge/citeproc-go), and [River](https://github.com/riverqueue/river).
 
 ## License

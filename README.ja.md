@@ -28,7 +28,7 @@ armari は PDF、書誌情報、ノート、全文検索インデックスをす
 
 ## 主な機能
 
-- **既定で完全オフライン。** 新規ライブラリは外部通信を行いません。PDF 解析、全文索引、SQLite FTS5 索引作成は、プロバイダーを許可しない限り端末内で完結します。
+- **既定で完全オフライン。** 新規ライブラリは外部通信を行いません。PDF 解析と全文索引の作成は、プロバイダーを許可しない限り端末内で完結します。
 - **論文単位のハイブリッド検索。** 内蔵 PDFium やローカルの GROBID、Docling、MinerU、PaddleOCR で論文を構造化ドキュメントツリーと本文に解析し、FTS5 とベクトル検索でセクション文脈とページ番号付きのスニペットを返します。
 - **PDF リーダーと注釈。** 白紙とウォームダーク紙面の切り替え、4 色ハイライト、Markdown ノート、BibTeX・RIS・CSL 形式の引用出力に対応しています。
 - **ローカル引用グラフ。** 所蔵論文間の引用関係、最短経路、引用文脈をそのまま辿れます。
@@ -127,7 +127,8 @@ args = ["mcp"]
 armari の設計と実装は、エコシステム内の多くのプロジェクトと基盤に支えられています。
 
 - **文献管理と閲覧ワークフロー:** paperlib、Zotero、Lattice
-- **知識・記憶・検索アーキテクチャ:** magpie、Tolaria、gbrain、hindsight
+- **記憶と検索:** gbrain、hindsight
+- **ビジュアルデザイン:** Tolaria。**常駐デーモンと CLI:** magpie
 - **コアランタイムとレンダリング基盤:** [mygo](https://github.com/egoist/mygo)、PDFium / `@embedpdf`、[citeproc-go](https://github.com/signalridge/citeproc-go)、[River](https://github.com/riverqueue/river)
 
 ## ライセンス

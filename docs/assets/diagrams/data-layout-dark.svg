@@ -36,8 +36,8 @@
         <rect x="40" y="168" width="160" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
         <rect x="48" y="174" width="36" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
         <text x="66" y="182.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">ROOT</text>
-        <text x="120" y="197" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari Storage</text>
-        <text x="120" y="213" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OS user paths</text>
+        <text x="120" y="200" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari Storage</text>
+        <text x="120" y="215" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OS user paths</text>
         <rect x="256" y="40" width="208" height="56" rx="6" fill="#201F1C"/>
         <rect x="256" y="40" width="208" height="56" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
         <rect x="264" y="46" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
