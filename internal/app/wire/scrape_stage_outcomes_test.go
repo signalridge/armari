@@ -603,6 +603,8 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// The stale attempts are driven by hand, so keep the running scheduler off these jobs.
+		notYet := &river.InsertOpts{ScheduledAt: time.Now().Add(time.Hour)}
 		supersedeJob := func(res *rivertype.JobInsertResult) context.Context {
 			if err := c.DB.WithTx(ctx, func(tx *sql.Tx) error {
 				if _, err := tx.ExecContext(ctx, `UPDATE river_job SET state = 'running', attempt = 2 WHERE id = ?`, res.Job.ID); err != nil {
@@ -620,7 +622,7 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 
 		// 1. Identify: stale claim must leave no Extra["identify"] and no from-identify scrape job.
 		idArgs := pipeline.IdentifyJobArgs{PaperID: pID, AttachmentID: attID, RunTag: "ident-stale"}
-		idRes, err := sched.Enqueue(ctx, c.Sched, idArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "ident-stale"}, nil)
+		idRes, err := sched.Enqueue(ctx, c.Sched, idArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "ident-stale"}, notYet)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -640,7 +642,7 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 
 		// 2. Parse (builtin): stale parse must fail ErrAttemptFenced without writing paper_docs.
 		parseArgs := pipeline.ParseBuiltinJobArgs{PaperID: pID, AttachmentID: attID, AttachmentSHA256: sha, Parser: "builtin", RunTag: "parse-stale"}
-		parseRes, err := sched.Enqueue(ctx, c.Sched, parseArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "parse-stale"}, nil)
+		parseRes, err := sched.Enqueue(ctx, c.Sched, parseArgs, sched.JobMeta{PaperID: pID, DocKey: pID, DedupeKey: "parse-stale"}, notYet)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -674,7 +676,7 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 			t.Fatal(err)
 		}
 		fetchArgs := pipeline.FetchPDFJobArgs{PaperID: pID, RunTag: "fetch-stale"}
-		fetchRes, err := sched.Enqueue(ctx, c.Sched, fetchArgs, sched.JobMeta{PaperID: pID, DocKey: "net:" + pID, DedupeKey: "fetch-stale"}, nil)
+		fetchRes, err := sched.Enqueue(ctx, c.Sched, fetchArgs, sched.JobMeta{PaperID: pID, DocKey: "net:" + pID, DedupeKey: "fetch-stale"}, notYet)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -689,7 +691,7 @@ func TestJ2_StagesRejectStaleAttemptLeaseWrites(t *testing.T) {
 		}
 
 		rebuildArgs := pipeline.RebuildIndexJobArgs{RunTag: "rebuild-stale"}
-		rebuildRes, err := sched.Enqueue(ctx, c.Sched, rebuildArgs, sched.JobMeta{DocKey: "maintenance:rebuild_index", DedupeKey: "rebuild-stale"}, nil)
+		rebuildRes, err := sched.Enqueue(ctx, c.Sched, rebuildArgs, sched.JobMeta{DocKey: "maintenance:rebuild_index", DedupeKey: "rebuild-stale"}, notYet)
 		if err != nil {
 			t.Fatal(err)
 		}
