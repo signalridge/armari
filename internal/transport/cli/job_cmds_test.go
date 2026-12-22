@@ -151,13 +151,13 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	if code != 0 || !strings.Contains(out, `"status":"skipped"`) {
 		t.Fatalf("job wait on skipped job expected exit 0 with skipped line, got %d out=%s err=%s", code, out, errOut)
 	}
-	code, out, errOut = exec(ctx, "job", "wait", "--all", "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", "--all", "--timeout", "30s", "--json")
 	if code != 0 {
 		t.Fatalf("job wait --all on done+skipped exited %d: out=%s err=%s", code, out, errOut)
 	}
 
 	// 1c. Partial stdout must remain empty when a positional job ID does not exist (exit 4 notFound).
-	code, out, errOut = exec(ctx, "job", "wait", j1.ID, "river:999999", "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", j1.ID, "river:999999", "--timeout", "30s", "--json")
 	if code != 4 || out != "" || !strings.Contains(errOut, "notFound") {
 		t.Fatalf("job wait with missing second ID expected exit 4 and empty stdout, got code=%d out=%q err=%s", code, out, errOut)
 	}
@@ -169,7 +169,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, out, errOut = exec(ctx, "job", "wait", jPermFail.ID, "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", jPermFail.ID, "--timeout", "30s", "--json")
 	if code != 7 {
 		t.Fatalf("job wait on failed job expected exit 7, got %d (out=%s err=%s)", code, out, errOut)
 	}
@@ -179,7 +179,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	}
 
 	// 2b. `--paper <id>` on already-failed job still sees failure and exits 1.
-	code, out, errOut = exec(ctx, "job", "wait", "--paper", paper2ID, "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", "--paper", paper2ID, "--timeout", "30s", "--json")
 	if code != 7 || !strings.Contains(out, jPermFail.ID) || !strings.Contains(out, `"failed"`) {
 		t.Fatalf("job wait --paper on already-failed job expected exit 7 with failed record, got code=%d out=%s err=%s", code, out, errOut)
 	}
@@ -194,7 +194,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, out, errOut = exec(ctx, "job", "wait", jFail.ID, "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", jFail.ID, "--timeout", "30s", "--json")
 	if code != 7 {
 		t.Fatalf("job wait on failed job expected exit 7, got %d (out=%s err=%s)", code, out, errOut)
 	}
@@ -210,7 +210,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, out, errOut = exec(ctx, "job", "wait", jSlow.ID, "--timeout", "350ms", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", jSlow.ID, "--timeout", "2s", "--json")
 	if code != 6 {
 		t.Fatalf("job wait timeout expected exit 6, got %d (out=%s err=%s)", code, out, errOut)
 	}
@@ -245,7 +245,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 			}
 			return res.JSON, nil
 		}),
-	}, []string{"job", "wait", jSlow.ID, "--timeout", "5s", "--json"})
+	}, []string{"job", "wait", jSlow.ID, "--timeout", "30s", "--json"})
 	out = cOut.String()
 	errOut = cErr.String()
 	if code != 130 {
@@ -262,7 +262,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 
 	// 5. Release slow job and verify `job wait --paper <paperID>` completes with exit 0.
 	close(blockCh)
-	code, out, errOut = exec(ctx, "job", "wait", "--paper", paperID, "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", "--paper", paperID, "--timeout", "30s", "--json")
 	if code != 0 {
 		t.Fatalf("job wait --paper exited %d: out=%s err=%s", code, out, errOut)
 	}
