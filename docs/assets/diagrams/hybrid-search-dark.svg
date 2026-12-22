@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hybrid-search-dark-title hybrid-search-dark-desc" id="hybrid-search-dark-root">
-        <title id="hybrid-search-dark-title">armari hybrid search and rerank pipeline</title>
-        <desc id="hybrid-search-dark-desc">Queries split into SQLite FTS5 keyword and int8 vector search, fuse via Reciprocal Rank Fusion, optionally rerank, and return passage locators.</desc>
+<svg id="hybrid-search-dark-root" viewBox="0 0 960 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hybrid-search-dark-title hybrid-search-dark-desc">
+        <title id="hybrid-search-dark-title">armari paper-level hybrid search and forest pipeline</title>
+        <desc id="hybrid-search-dark-desc">Queries split into L1 meta (paper_fts), body AND/NEAR (paper_body_fts), and paper-level vector (paper_embeddings) lanes (top 200 each), feed L2 in-paper BM25 across 8 workers, fuse with weighted RRF, optionally rerank top 10-30, and return papers with section snippets or mode=forest top-30 outline nodes.</desc>
         <defs>
       <style>#hybrid-search-dark-root { --color-paper:   #201F1C;
       --color-ink:     #ECE8E0;
@@ -10,70 +10,113 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #hybrid-search-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #hybrid-search-dark-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#hybrid-search-dark-root .diagram-container { overflow-x: visible; }
-}</style>
+            #hybrid-search-dark-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #hybrid-search-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #hybrid-search-dark-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="hybrid-search-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
           <marker id="hybrid-search-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
           <marker id="hybrid-search-dark-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
-          <marker id="hybrid-search-dark-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#837D72" stroke-width="1.2"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#201F1C"/>
-        <path d="M 168,166 H 178 Q 186,166 186,158 V 106 Q 186,98 194,98 H 204" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
-        <path d="M 168,190 H 178 Q 186,190 186,198 V 250 Q 186,258 194,258 H 204" fill="none" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow-link)"/>
-        <path d="M 360,98 H 370 Q 378,98 378,106 V 158 Q 378,166 386,166 H 396" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
-        <path d="M 360,258 H 370 Q 378,258 378,250 V 198 Q 378,190 386,190 H 396" fill="none" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow-link)"/>
-        <path d="M 536,164 H 546 Q 554,164 554,156 V 106 Q 554,98 562,98 H 572" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#hybrid-search-dark-arrow)"/>
-        <path d="M 724,98 H 734 Q 742,98 742,106 V 156 Q 742,164 750,164 H 760" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#hybrid-search-dark-arrow)"/>
-        <line x1="536" y1="192" x2="760" y2="192" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#hybrid-search-dark-arrow-accent)"/>
-        <rect x="616" y="172" width="64" height="12" rx="2" fill="#201F1C"/>
-        <text x="648" y="181" fill="#F2B4C4" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">RRF ORDER</text>
-        <rect x="40" y="144" width="128" height="68" rx="6" fill="#201F1C"/>
-        <rect x="40" y="144" width="128" height="68" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
-        <rect x="48" y="150" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
-        <text x="69" y="158.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">QUERY</text>
-        <text x="104" y="180" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Query Parser</text>
-        <text x="104" y="196" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">filters · CJK</text>
-        <rect x="204" y="64" width="156" height="68" rx="6" fill="#201F1C"/>
-        <rect x="204" y="64" width="156" height="68" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
-        <rect x="212" y="70" width="28" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
-        <text x="226" y="78.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">KW</text>
-        <text x="282" y="100" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">SQLite FTS5</text>
-        <text x="282" y="116" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">chunk_fts · top 200</text>
-        <rect x="204" y="224" width="156" height="68" rx="6" fill="#201F1C"/>
-        <rect x="204" y="224" width="156" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
-        <rect x="212" y="230" width="30" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
-        <text x="227" y="238.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">VEC</text>
-        <text x="282" y="260" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Int8 Vectors</text>
-        <text x="282" y="276" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">vindex · top 200</text>
-        <rect x="396" y="144" width="140" height="68" rx="6" fill="#201F1C"/>
-        <rect x="396" y="144" width="140" height="68" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
-        <rect x="404" y="150" width="36" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
-        <text x="422" y="158.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">FUSE</text>
-        <text x="466" y="180" fill="#F2B4C4" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">RRF Fusion</text>
-        <text x="466" y="196" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">1 / (60 + rank)</text>
-        <rect x="572" y="64" width="152" height="68" rx="6" fill="#201F1C"/>
-        <rect x="572" y="64" width="152" height="68" rx="6" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="4,3"/>
-        <rect x="580" y="70" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
-        <text x="595" y="78.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
-        <text x="648" y="100" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Reranker</text>
-        <text x="648" y="116" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">top 10-30 · non-Private</text>
-        <rect x="760" y="144" width="160" height="68" rx="6" fill="#201F1C"/>
-        <rect x="760" y="144" width="160" height="68" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
-        <rect x="768" y="150" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
-        <text x="783" y="158.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
-        <text x="840" y="180" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Passages &amp; Pages</text>
-        <text x="840" y="196" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">Locator · SHA · bbox</text>
-        <line x1="40" y1="340" x2="920" y2="340" stroke="#44413B" stroke-width="1"/>
-        <text x="40" y="362" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
-        <rect x="128" y="352" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
-        <text x="154" y="362" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">RRF fusion</text>
-        <rect x="326" y="352" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
-        <text x="352" y="362" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Semantic path</text>
-        <rect x="524" y="352" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
-        <text x="550" y="362" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Keyword FTS5</text>
-        <rect x="722" y="352" width="18" height="12" rx="3" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="3,2"/>
-        <text x="748" y="362" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Optional rerank</text>
+
+        <!-- Query -> L1 lanes -->
+        <path d="M 152,150 H 168 Q 176,150 176,142 V 82 Q 176,74 184,74 H 196" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <line x1="152" y1="168" x2="196" y2="168" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <path d="M 152,186 H 168 Q 176,186 176,194 V 254 Q 176,262 184,262 H 196" fill="none" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow-link)"/>
+
+        <!-- L1 -> L2 -->
+        <path d="M 358,74 H 370 Q 378,74 378,82 V 148 Q 378,156 386,156 H 398" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <line x1="358" y1="168" x2="398" y2="168" stroke="#837D72" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <path d="M 358,262 H 370 Q 378,262 378,254 V 188 Q 378,180 386,180 H 398" fill="none" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow-link)"/>
+
+        <!-- L2 -> Weighted RRF -->
+        <line x1="544" y1="168" x2="584" y2="168" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#hybrid-search-dark-arrow-accent)"/>
+
+        <!-- L2 -> Forest branch -->
+        <path d="M 471,204 V 270 Q 471,278 479,278 H 756" fill="none" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#hybrid-search-dark-arrow-link)"/>
+        <rect x="568" y="272" width="120" height="12" rx="2" fill="#201F1C"/>
+        <text x="628" y="281" fill="#84C6CC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">mode=forest</text>
+
+        <!-- RRF -> Optional Rerank -> Papers output -->
+        <path d="M 657,132 V 82 Q 657,74 665,74 H 756" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <path d="M 838,108 V 126" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#hybrid-search-dark-arrow)"/>
+        <line x1="730" y1="168" x2="756" y2="168" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#hybrid-search-dark-arrow-accent)"/>
+
+        <!-- Node: Query -->
+        <rect x="32" y="132" width="120" height="72" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="40" y="138" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="61" y="146.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">QUERY</text>
+        <text x="92" y="168" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Query Parser</text>
+        <text x="92" y="185" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">filters · CJK</text>
+
+        <!-- L1: Meta -->
+        <rect x="196" y="40" width="162" height="68" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="204" y="46" width="38" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="223" y="54.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">L1</text>
+        <text x="277" y="76" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Meta FTS5</text>
+        <text x="277" y="92" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">paper_fts · top 200</text>
+
+        <!-- L1: Body -->
+        <rect x="196" y="134" width="162" height="68" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="204" y="140" width="38" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="223" y="148.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">L1</text>
+        <text x="277" y="170" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Body AND + NEAR</text>
+        <text x="277" y="186" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">paper_body_fts · 200</text>
+
+        <!-- L1: Vec -->
+        <rect x="196" y="228" width="162" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="204" y="234" width="38" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="223" y="242.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">VEC</text>
+        <text x="277" y="264" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Paper Vectors</text>
+        <text x="277" y="280" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">paper_embeddings · 200</text>
+
+        <!-- L2: In-paper BM25 -->
+        <rect x="398" y="132" width="146" height="72" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="406" y="138" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="421" y="146.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">L2</text>
+        <text x="471" y="168" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">In-paper BM25</text>
+        <text x="471" y="185" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">8 workers · text_z</text>
+
+        <!-- Weighted RRF -->
+        <rect x="584" y="132" width="146" height="72" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="592" y="138" width="36" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="610" y="146.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">FUSE</text>
+        <text x="657" y="166" fill="#F2B4C4" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Weighted RRF</text>
+        <text x="657" y="182" fill="#BEB8AC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">Σ w/(60+rank)</text>
+        <text x="657" y="194" fill="#A8A296" font-size="7.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">1.0 · 0.5 · 0.7 · 1.0</text>
+
+        <!-- Optional Reranker -->
+        <rect x="756" y="40" width="172" height="68" rx="6" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="764" y="46" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="779" y="54.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
+        <text x="842" y="76" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Reranker</text>
+        <text x="842" y="92" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">top 10-30 · non-Private</text>
+
+        <!-- Output: Papers -->
+        <rect x="756" y="132" width="172" height="72" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="764" y="138" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="779" y="146.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+        <text x="842" y="168" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Ranked Papers</text>
+        <text x="842" y="185" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">snippets · Locator</text>
+
+        <!-- Output: Forest -->
+        <rect x="756" y="244" width="172" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="764" y="250" width="44" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="786" y="258.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">FOREST</text>
+        <text x="842" y="280" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Outline Sub-forest</text>
+        <text x="842" y="296" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">top-30 nodes · ancestors</text>
+
+        <!-- Legend -->
+        <line x1="32" y1="364" x2="928" y2="364" stroke="#44413B" stroke-width="1"/>
+        <text x="32" y="388" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="378" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
+        <text x="146" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Weighted RRF</text>
+        <rect x="320" y="378" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <text x="346" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Semantic / forest</text>
+        <rect x="520" y="378" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <text x="546" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">FTS5 lexical lanes</text>
+        <rect x="720" y="378" width="18" height="12" rx="3" fill="#201F1C" stroke="#837D72" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="746" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Optional rerank</text>
       </svg>

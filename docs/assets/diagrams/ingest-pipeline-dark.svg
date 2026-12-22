@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ingest-pipeline-dark-title ingest-pipeline-dark-desc" id="ingest-pipeline-dark-root">
+<svg id="ingest-pipeline-dark-root" viewBox="0 0 960 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ingest-pipeline-dark-title ingest-pipeline-dark-desc">
         <title id="ingest-pipeline-dark-title">armari ingest and retrieval pipeline</title>
         <desc id="ingest-pipeline-dark-desc">Local files and SQLite indexes stay on disk; metadata lookup runs only when privacy mode permits.</desc>
         <defs>
@@ -10,11 +10,11 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #ingest-pipeline-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #ingest-pipeline-dark-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#ingest-pipeline-dark-root .diagram-container { overflow-x: visible; }
-}</style>
+            #ingest-pipeline-dark-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #ingest-pipeline-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #ingest-pipeline-dark-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="ingest-pipeline-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
           <marker id="ingest-pipeline-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
           <marker id="ingest-pipeline-dark-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
@@ -61,7 +61,8 @@
         <rect x="284" y="218" width="30" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
         <text x="299" y="226.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">JOB</text>
         <text x="370" y="248" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Parse PDF</text>
-        <text x="370" y="264" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">PDFium · GROBID · Docling</text>
+        <text x="370" y="263" fill="#BEB8AC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">PDFium · GROBID · Docling</text>
+        <text x="370" y="274" fill="#BEB8AC" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">MinerU · PaddleOCR</text>
         <rect x="512" y="52" width="188" height="68" rx="6" fill="#201F1C"/>
         <rect x="512" y="52" width="188" height="68" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
         <rect x="520" y="58" width="42" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
@@ -72,14 +73,14 @@
         <rect x="512" y="212" width="188" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
         <rect x="520" y="218" width="42" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
         <text x="541" y="226.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">INDEX</text>
-        <text x="606" y="248" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Chunk &amp; FTS5</text>
-        <text x="606" y="264" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">passages · CJK bigrams</text>
+        <text x="606" y="248" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Paper doc &amp; body FTS5</text>
+        <text x="606" y="264" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">paper_docs · paper_body_fts</text>
         <rect x="748" y="52" width="176" height="68" rx="6" fill="#201F1C"/>
         <rect x="748" y="52" width="176" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
         <rect x="756" y="58" width="42" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
         <text x="777" y="66.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">INDEX</text>
-        <text x="836" y="88" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Embed</text>
-        <text x="836" y="104" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">int8 vectors · local/API</text>
+        <text x="836" y="88" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Embed (optional)</text>
+        <text x="836" y="104" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">1 vector per paper</text>
         <rect x="748" y="212" width="176" height="68" rx="6" fill="#201F1C"/>
         <rect x="748" y="212" width="176" height="68" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
         <rect x="756" y="218" width="42" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>

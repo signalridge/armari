@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-dark-title architecture-dark-desc" id="architecture-dark-root">
+<svg id="architecture-dark-root" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-dark-title architecture-dark-desc">
         <title id="architecture-dark-title">armari layered architecture</title>
         <desc id="architecture-dark-desc">Four-layer Go architecture routing Desktop, CLI, HTTP, and MCP entrypoints through op.Registry, domain packages, and SQLite.</desc>
         <defs>
@@ -10,11 +10,11 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #architecture-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #architecture-dark-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#architecture-dark-root .diagram-container { overflow-x: visible; }
-}</style>
+            #architecture-dark-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #architecture-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #architecture-dark-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="architecture-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
           <marker id="architecture-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
           <marker id="architecture-dark-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
@@ -84,7 +84,7 @@
         <rect x="172" y="298" width="36" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
         <text x="190" y="306.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
         <text x="348" y="328" fill="#ECE8E0" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Library, Parse &amp; Search</text>
-        <text x="348" y="344" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">pdftext · docjson · chunk · fts5 · vindex</text>
+        <text x="348" y="344" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">pdftext · docjson · paperdoc · ftsindex · vindex</text>
         <rect x="548" y="292" width="368" height="68" rx="6" fill="#201F1C"/>
         <rect x="548" y="292" width="368" height="68" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
         <rect x="556" y="298" width="30" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>

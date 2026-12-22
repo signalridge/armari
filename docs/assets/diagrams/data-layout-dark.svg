@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-layout-dark-title data-layout-dark-desc" id="data-layout-dark-root">
+<svg id="data-layout-dark-root" viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-layout-dark-title data-layout-dark-desc">
         <title id="data-layout-dark-title">armari storage and directory layout</title>
         <desc id="data-layout-dark-desc">armari separates config.toml, application dataDir (SQLite, models, sync, daemon runtime), and libraryDir attachments and derived cache.</desc>
         <defs>
@@ -10,11 +10,11 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #data-layout-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #data-layout-dark-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#data-layout-dark-root .diagram-container { overflow-x: visible; }
-}</style>
+            #data-layout-dark-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #data-layout-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #data-layout-dark-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="data-layout-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
           <marker id="data-layout-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
           <marker id="data-layout-dark-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>

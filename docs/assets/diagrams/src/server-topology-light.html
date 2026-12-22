@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari headless server and OAuth topology</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #FAF9F6;
+      --color-ink:     #312F2A;
+      --color-muted:   #5B5851;
+      --color-accent:  #6E1F36;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Topology · Server</p>
+    <h1>armari headless server and OAuth topology</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="server-topology-light-title server-topology-light-desc">
+        <title id="server-topology-light-title">armari headless server and OAuth topology</title>
+        <desc id="server-topology-light-desc">Local CLI and stdio MCP clients connect over daemon.sock, loopback HTTP clients connect to 127.0.0.1:43115 with a bearer token, and remote clients connect over HTTPS with OAuth 2.1, WebAuthn passkeys, or scoped PATs; all paths route through resident.Host and op.Registry to device.db and per-library armari.db.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#85807A"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6E1F36"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#235E64"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF9F6"/>
+
+        <!-- Clients -> Listeners -->
+        <line x1="212" y1="74" x2="268" y2="74" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="212" y1="168" x2="268" y2="168" stroke="#235E64" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="212" y1="262" x2="268" y2="262" stroke="#6E1F36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- Listeners -> resident.Host / op.Registry -->
+        <path d="M 480,74 H 512 Q 520,74 520,82 V 146 Q 520,154 528,154 H 544" fill="none" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="480" y1="168" x2="544" y2="168" stroke="#235E64" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 480,262 H 512 Q 520,262 520,254 V 190 Q 520,182 528,182 H 544" fill="none" stroke="#6E1F36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- Host -> Stores -->
+        <path d="M 716,154 H 740 Q 748,154 748,146 V 118 Q 748,110 756,110 H 772" fill="none" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 716,182 H 740 Q 748,182 748,190 V 218 Q 748,226 756,226 H 772" fill="none" stroke="#85807A" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Left column: Clients -->
+        <rect x="32" y="40" width="180" height="68" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
+        <rect x="40" y="46" width="44" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="62" y="54.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL</text>
+        <text x="122" y="76" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">CLI &amp; stdio MCP</text>
+        <text x="122" y="92" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">armari · armari mcp</text>
+
+        <rect x="32" y="134" width="180" height="68" rx="6" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <rect x="40" y="140" width="52" height="12" rx="2" fill="#FAF9F6" stroke="#235E64" stroke-width="0.8"/>
+        <text x="66" y="148.5" fill="#235E64" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">127.0.0.1</text>
+        <text x="122" y="170" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Loopback Agents</text>
+        <text x="122" y="186" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">mcp_http_token Bearer</text>
+
+        <rect x="32" y="228" width="180" height="68" rx="6" fill="#FAF9F6" stroke="#85807A" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="40" y="234" width="48" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="64" y="242.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">HTTPS</text>
+        <text x="122" y="264" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Remote Browsers &amp; MCP</text>
+        <text x="122" y="280" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OAuth 2.1 · PAT · Passkey</text>
+
+        <!-- Middle column: Listeners & Auth -->
+        <rect x="268" y="40" width="212" height="68" rx="6" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <rect x="276" y="46" width="32" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="292" y="54.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">UDS</text>
+        <text x="374" y="76" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">daemon.sock</text>
+        <text x="374" y="92" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">owner trust · localOnly on</text>
+
+        <rect x="268" y="134" width="212" height="68" rx="6" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <rect x="276" y="140" width="54" height="12" rx="2" fill="#FAF9F6" stroke="#235E64" stroke-width="0.8"/>
+        <text x="303" y="148.5" fill="#235E64" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">LOOPBACK</text>
+        <text x="374" y="170" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">127.0.0.1:43115</text>
+        <text x="374" y="186" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">/mcp · /api/v1/ops/*</text>
+
+        <rect x="268" y="228" width="212" height="68" rx="6" fill="#FAF0F3" stroke="#6E1F36" stroke-width="1.4"/>
+        <rect x="276" y="234" width="52" height="12" rx="2" fill="#FAF9F6" stroke="#6E1F36" stroke-width="0.8"/>
+        <text x="302" y="242.5" fill="#6E1F36" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">REMOTE</text>
+        <text x="374" y="264" fill="#6E1F36" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">TLS / Trusted Proxy</text>
+        <text x="374" y="280" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">/oauth/* · /mcp · /api/v1/* · /ui/</text>
+
+        <!-- Host & Registry -->
+        <rect x="544" y="128" width="172" height="80" rx="6" fill="#FAF0F3" stroke="#6E1F36" stroke-width="1.4"/>
+        <rect x="552" y="134" width="48" height="12" rx="2" fill="#FAF9F6" stroke="#6E1F36" stroke-width="0.8"/>
+        <text x="576" y="142.5" fill="#6E1F36" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">KERNEL</text>
+        <text x="630" y="164" fill="#6E1F36" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">resident.Host</text>
+        <text x="630" y="180" fill="#5B5851" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">op.Registry · scopes</text>
+        <text x="630" y="194" fill="#625F58" font-size="7.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">no offline · no Private</text>
+
+        <!-- Stores -->
+        <rect x="772" y="76" width="156" height="68" rx="6" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <rect x="780" y="82" width="38" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="799" y="90.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+        <text x="850" y="112" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">device.db</text>
+        <text x="850" y="128" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">tokens · OAuth · passkeys</text>
+
+        <rect x="772" y="192" width="156" height="68" rx="6" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <rect x="780" y="198" width="38" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
+        <text x="799" y="206.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DATA</text>
+        <text x="850" y="228" fill="#312F2A" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari.db</text>
+        <text x="850" y="244" fill="#5B5851" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">bound libraries · PDFs</text>
+
+        <!-- Legend -->
+        <line x1="32" y1="364" x2="928" y2="364" stroke="#D6D3CB" stroke-width="1"/>
+        <text x="32" y="388" fill="#5B5851" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="378" width="18" height="12" rx="3" fill="#EFEDE8" stroke="#85807A" stroke-width="1"/>
+        <text x="146" y="388" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Local UDS &amp; SQLite</text>
+        <rect x="330" y="378" width="18" height="12" rx="3" fill="#F2F7F7" stroke="#235E64" stroke-width="1"/>
+        <text x="356" y="388" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Loopback HTTP</text>
+        <rect x="530" y="378" width="18" height="12" rx="3" fill="#FAF0F3" stroke="#6E1F36" stroke-width="1.2"/>
+        <text x="556" y="388" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Remote TLS &amp; kernel</text>
+        <rect x="740" y="378" width="18" height="12" rx="3" fill="#FAF9F6" stroke="#85807A" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="766" y="388" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Scoped remote caller</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
