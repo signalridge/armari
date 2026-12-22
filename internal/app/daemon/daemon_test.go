@@ -1173,3 +1173,40 @@ func TestEnsureRunning_ReadOnlyReusesVersionMismatchedDesktopDaemon(t *testing.T
 		}
 	}
 }
+
+func TestDaemonUDSMissingTransportDoesNotDefaultToDeadLocalHTTP(t *testing.T) {
+	dir := t.TempDir()
+	var gotTransport atomic.Value
+	srv := startFakeInvokerServer(t, ServerOptions{
+		RuntimeDir: dir,
+		Version:    "1.0.0",
+		Role:       RoleServe,
+		Invoker: InvokerFunc(func(_ context.Context, caller Caller, _ string, _ []byte) ([]byte, error) {
+			gotTransport.Store(caller.Transport)
+			return []byte(`{"ok":true}`), nil
+		}),
+	})
+	_ = srv
+
+	client, _, err := Discover(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("Discover: %v", err)
+	}
+	defer client.Close()
+
+	req, err := http.NewRequest(http.MethodPost, client.BaseURL()+"/api/v1/ops/paper.get", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.HTTPClient().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status=%d, want 200", resp.StatusCode)
+	}
+	if tr, _ := gotTransport.Load().(string); tr != "" {
+		t.Fatalf("missing X-Armari-Transport produced %q, want empty string", tr)
+	}
+}

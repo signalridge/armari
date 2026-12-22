@@ -1266,9 +1266,6 @@ func (s *Server) handleAdminMCPTools(w http.ResponseWriter, r *http.Request) {
 
 func callerFromRequest(r *http.Request) Caller {
 	transport := strings.TrimSpace(r.Header.Get("X-Armari-Transport"))
-	if transport == "" {
-		transport = "local_http"
-	}
 	var scopes []string
 	if raw := strings.TrimSpace(r.Header.Get("X-Armari-Scopes")); raw != "" {
 		for _, part := range strings.Split(raw, ",") {
