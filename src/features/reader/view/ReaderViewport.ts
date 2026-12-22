@@ -225,11 +225,9 @@ function scheduleTextLayer(
     const frame = ctrl.rootEl.querySelector<HTMLElement>(
       `.reader-page-frame[data-page="${pageNumber}"]`,
     );
-    if (viewer.getPageLinks) {
-      void loadPageLinks(pageNumber - 1).then((links) => {
-        if (links.length > 0) latestViewportOnChanged?.();
-      });
-    }
+    // New links re-render through the store. Asking for a render here as well would loop forever
+    // with the highlight tool: its text layer has no delay, so each render lands here again.
+    if (viewer.getPageLinks) void loadPageLinks(pageNumber - 1);
     const textLayer = frame?.querySelector<HTMLElement>(".reader-text-layer");
     if (!textLayer) return;
     if (ctrl.renderedTextKey.get(pageNumber) === renderKey) return;

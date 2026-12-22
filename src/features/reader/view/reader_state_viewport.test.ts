@@ -19,6 +19,7 @@ import {
   resetReaderStateForTests,
   retryActiveDocument,
   runSearch,
+  setActiveTool,
   setCurrentVisiblePage,
   setOpenPDFForTests,
   setScale,
@@ -300,6 +301,56 @@ describe("Reader state lifecycle, race guards, and UI v2 reader features", () =>
       renderReaderViewport({ onSelectAnnotation: () => {}, onChanged: () => {} });
       await flushMicrotasks(4);
       expect(scrolledPages).toEqual([3, 2, 3]);
+    } finally {
+      refFn?.(undefined);
+      localDom.cleanup();
+    }
+  });
+
+  test("the highlight tool does not re-render forever on a page with links", async () => {
+    const viewer = createMockViewer();
+    viewer.getPageLinks = async (pageIndex) => [
+      { id: `l${pageIndex}`, kind: "external", rect: [10, 10, 60, 20], url: "https://example.org/" },
+    ];
+    // The text layer never settles, as when the worker's reply is still on its way.
+    viewer.renderTextLayerInto = () => new Promise<void>(() => {});
+    setOpenPDFForTests(async () => viewer);
+    await openDocument({
+      paperId: "p-links-tool",
+      attachmentId: "att-links-tool",
+      title: "Linked Paper",
+      url: "https://mock/att-links-tool",
+    });
+
+    const localDom = installFakeDom();
+    const { fakeViewport } = createNavHarness(localDom.document, []);
+    let renders = 0;
+    // The cap keeps a regression a failed assertion instead of a hung test run.
+    const renderViewport = () => {
+      renders += 1;
+      return renderReaderViewport({
+        onSelectAnnotation: () => {},
+        onChanged: () => {
+          if (renders < 200) renderViewport();
+        },
+      });
+    };
+    let refFn: ((el?: Element) => void) | null = null;
+    try {
+      const flat = flattenTemplate(renderViewport());
+      const refDir = flat.values.find(
+        (v) => v && typeof v === "object" && "values" in v && typeof (v as { values: unknown[] }).values[0] === "function",
+      ) as { values: Array<(el?: Element) => void> } | undefined;
+      refFn = refDir!.values[0]!;
+      refFn(fakeViewport as unknown as Element);
+      await new Promise((r) => setTimeout(r, 120));
+      expect(readerStore.get().pageLinks[0]).toHaveLength(1);
+
+      setActiveTool("highlight");
+      renders = 0;
+      renderViewport();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(renders).toBeLessThan(5);
     } finally {
       refFn?.(undefined);
       localDom.cleanup();
