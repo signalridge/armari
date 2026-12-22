@@ -77,9 +77,6 @@ func newConfigListCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 				_, werr := fmt.Fprintf(opts.Stdout, "%s\n", strings.TrimSpace(string(raw)))
 				return werr
 			}
-			if flags.Quiet {
-				return nil
-			}
 			return renderConfigListHuman(opts, raw)
 		},
 	}
@@ -115,9 +112,6 @@ func newConfigGetCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 			if flags.JSON {
 				_, werr := fmt.Fprintf(opts.Stdout, "%s\n", strings.TrimSpace(string(raw)))
 				return werr
-			}
-			if flags.Quiet {
-				return nil
 			}
 			return renderConfigGetHuman(opts, raw)
 		},
@@ -314,9 +308,6 @@ func invokeConfigApply(
 	if flags != nil && flags.JSON {
 		_, werr := fmt.Fprintf(opts.Stdout, "%s\n", strings.TrimSpace(string(raw)))
 		return werr
-	}
-	if flags != nil && flags.Quiet {
-		return nil
 	}
 	return renderConfigApplyHuman(opts, raw)
 }

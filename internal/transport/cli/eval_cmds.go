@@ -104,9 +104,7 @@ func addEvalCommands(root *cobra.Command, flags *GlobalFlags) {
 				_, werr := fmt.Fprintf(cmd.OutOrStdout(), "%s\n", raw)
 				return werr
 			}
-			if !flags.Quiet {
-				searcheval.PrintReport(cmd.OutOrStdout(), rep)
-			}
+			searcheval.PrintReport(cmd.OutOrStdout(), rep)
 			return nil
 		},
 	}
@@ -162,9 +160,7 @@ func addEvalCommands(root *cobra.Command, flags *GlobalFlags) {
 				_, werr := fmt.Fprintf(cmd.OutOrStdout(), "%s\n", raw)
 				return werr
 			}
-			if !flags.Quiet {
-				metadataeval.PrintReport(cmd.OutOrStdout(), rep)
-			}
+			metadataeval.PrintReport(cmd.OutOrStdout(), rep)
 			return nil
 		},
 	}

@@ -85,9 +85,6 @@ func writeJSONOrHuman(flags *GlobalFlags, stdout io.Writer, payload any, renderH
 		_, err = fmt.Fprintf(stdout, "%s\n", raw)
 		return err
 	}
-	if flags != nil && flags.Quiet {
-		return nil
-	}
 	return renderHuman()
 }
 
@@ -392,7 +389,7 @@ func newEmbedVerifyCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 					return mErr
 				}
 				_, _ = fmt.Fprintf(opts.Stdout, "%s\n", raw)
-			} else if flags == nil || !flags.Quiet {
+			} else {
 				renderVerifyTable(opts.Stdout, reports)
 			}
 			return nil

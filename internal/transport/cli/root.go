@@ -794,20 +794,38 @@ func runAllLibrariesSearch(
 		return nil, errs.Wrap(errs.CodeInternal, "decode library.list output", err)
 	}
 
-	mergedData := make([]map[string]any, 0)
-	mergedForest := make([]map[string]any, 0)
+	type rankedItem struct {
+		item     map[string]any
+		rank     int
+		libOrder int
+	}
+	mergedData := make([]rankedItem, 0)
+	mergedForest := make([]rankedItem, 0)
 	mergedWarnings := make([]any, 0)
 	seenWarnings := make(map[string]bool)
+	appendWarning := func(w any) {
+		wb, _ := json.Marshal(w)
+		key := string(wb)
+		if !seenWarnings[key] {
+			seenWarnings[key] = true
+			mergedWarnings = append(mergedWarnings, w)
+		}
+	}
 	total := 0
 	isForest := false
 	if mode, _ := reqObj["mode"].(string); strings.EqualFold(strings.TrimSpace(mode), "forest") {
 		isForest = true
 	}
 
-	for _, lib := range libList.Libraries {
+	availableCount := 0
+	succeededCount := 0
+	var firstErr error
+
+	for libOrder, lib := range libList.Libraries {
 		if !lib.Available {
 			continue
 		}
+		availableCount++
 		libCaller := caller
 		libCaller.LibraryID = lib.ID
 		if libCaller.LibraryID == "" {
@@ -815,64 +833,110 @@ func runAllLibrariesSearch(
 		}
 		res, serr := invokeRich(ctx, opts.Invoker, libCaller, "paper.search", payload)
 		if serr != nil {
-			return nil, serr
+			if ctx.Err() != nil {
+				return nil, serr
+			}
+			if firstErr == nil {
+				firstErr = serr
+			}
+			e := errs.FromError(serr)
+			details := map[string]any{"library": lib.Name}
+			if lib.ID != "" {
+				details["libraryId"] = lib.ID
+			}
+			if e.Message != "" {
+				details["message"] = e.Message
+			}
+			appendWarning(map[string]any{
+				"code":    string(e.Code),
+				"details": details,
+			})
+			continue
 		}
 		var out map[string]any
 		if uerr := json.Unmarshal(res.JSON, &out); uerr != nil {
-			return nil, errs.Wrap(errs.CodeInternal, "decode paper.search output", uerr)
+			wrapped := errs.Wrap(errs.CodeInternal, "decode paper.search output", uerr)
+			if firstErr == nil {
+				firstErr = wrapped
+			}
+			details := map[string]any{"library": lib.Name, "message": wrapped.Error()}
+			if lib.ID != "" {
+				details["libraryId"] = lib.ID
+			}
+			appendWarning(map[string]any{
+				"code":    string(errs.CodeInternal),
+				"details": details,
+			})
+			continue
 		}
+		succeededCount++
 		if t, ok := out["total"].(float64); ok {
 			total += int(t)
 		}
 		if ws, ok := out["warnings"].([]any); ok {
 			for _, w := range ws {
-				wb, _ := json.Marshal(w)
-				key := string(wb)
-				if !seenWarnings[key] {
-					seenWarnings[key] = true
-					mergedWarnings = append(mergedWarnings, w)
-				}
+				appendWarning(w)
 			}
 		}
 		if data, ok := out["data"].([]any); ok {
+			rank := 0
 			for _, item := range data {
 				if m, ok := item.(map[string]any); ok {
 					m["library"] = lib.Name
 					if lib.ID != "" {
 						m["libraryId"] = lib.ID
 					}
-					mergedData = append(mergedData, m)
+					mergedData = append(mergedData, rankedItem{item: m, rank: rank, libOrder: libOrder})
+					rank++
 				}
 			}
 		}
 		if forest, ok := out["forest"].([]any); ok {
+			rank := 0
 			for _, item := range forest {
 				if m, ok := item.(map[string]any); ok {
 					m["library"] = lib.Name
 					if lib.ID != "" {
 						m["libraryId"] = lib.ID
 					}
-					mergedForest = append(mergedForest, m)
+					mergedForest = append(mergedForest, rankedItem{item: m, rank: rank, libOrder: libOrder})
+					rank++
 				}
 			}
 		}
 	}
 
-	sortByScore := func(items []map[string]any) {
+	if availableCount > 0 && succeededCount == 0 && firstErr != nil {
+		return nil, firstErr
+	}
+
+	// Rank-based interleave (RRF over per-library rank positions): a hit's
+	// per-library rank (0, 1, 2, ...) takes precedence over raw per-library
+	// scores, which are not comparable across separate corpora; ties at the
+	// same rank break by score descending, then library order.
+	mergeRanked := func(items []rankedItem) []map[string]any {
 		sort.SliceStable(items, func(i, j int) bool {
-			si, _ := items[i]["score"].(float64)
-			sj, _ := items[j]["score"].(float64)
-			return si > sj
+			if items[i].rank != items[j].rank {
+				return items[i].rank < items[j].rank
+			}
+			si, _ := items[i].item["score"].(float64)
+			sj, _ := items[j].item["score"].(float64)
+			if si != sj {
+				return si > sj
+			}
+			return items[i].libOrder < items[j].libOrder
 		})
+		if len(items) > limit {
+			items = items[:limit]
+		}
+		out := make([]map[string]any, len(items))
+		for i, r := range items {
+			out[i] = r.item
+		}
+		return out
 	}
-	sortByScore(mergedData)
-	if len(mergedData) > limit {
-		mergedData = mergedData[:limit]
-	}
-	sortByScore(mergedForest)
-	if len(mergedForest) > limit {
-		mergedForest = mergedForest[:limit]
-	}
+	finalData := mergeRanked(mergedData)
+	finalForest := mergeRanked(mergedForest)
 
 	buildMerged := func(data []map[string]any, forest []map[string]any, trunc bool) map[string]any {
 		if data == nil {
@@ -909,11 +973,11 @@ func runAllLibrariesSearch(
 
 	if maxBytes > 0 {
 		if isForest {
-			_, encoded, _, err := op.PackWithinBudget(mergedForest, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+			_, encoded, _, err := op.PackWithinBudget(finalForest, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
 				return buildMerged([]map[string]any{}, prefix, trunc), nil
 			})
 			if err != nil {
-				stripped := stripMergedForestSnippets(mergedForest)
+				stripped := stripMergedForestSnippets(finalForest)
 				_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
 					return buildMerged([]map[string]any{}, prefix, true), nil
 				})
@@ -923,11 +987,11 @@ func runAllLibrariesSearch(
 			}
 			return encoded, nil
 		}
-		_, encoded, _, err := op.PackWithinBudget(mergedData, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
+		_, encoded, _, err := op.PackWithinBudget(finalData, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
 			return buildMerged(prefix, nil, trunc), nil
 		})
 		if err != nil {
-			stripped := stripMergedDataSnippets(mergedData)
+			stripped := stripMergedDataSnippets(finalData)
 			_, encoded, _, err = op.PackWithinBudget(stripped, maxBytes, func(prefix []map[string]any, trunc bool) (any, error) {
 				return buildMerged(prefix, nil, true), nil
 			})
@@ -938,7 +1002,7 @@ func runAllLibrariesSearch(
 		return encoded, nil
 	}
 
-	return op.Marshal(buildMerged(mergedData, mergedForest, false))
+	return op.Marshal(buildMerged(finalData, finalForest, false))
 }
 
 func stripMergedDataSnippets(in []map[string]any) []map[string]any {
@@ -993,96 +1057,11 @@ func waitAndStreamJob(
 	ctx context.Context,
 	opts Options,
 	flags *GlobalFlags,
-	caller op.Caller,
+	_ op.Caller,
 	ref op.JobRef,
 	timeout time.Duration,
 ) error {
-	waitCtx := ctx
-	var cancel context.CancelFunc
-	if timeout > 0 {
-		waitCtx, cancel = context.WithTimeout(ctx, timeout)
-		defer cancel()
-	}
-
-	emitStatus := func(raw []byte) {
-		if flags.JSON {
-			_, _ = opts.Stdout.Write(append(bytesTrimNL(raw), '\n'))
-		} else if !flags.Quiet {
-			_, _ = fmt.Fprintf(opts.Stderr, "job %s: %s\n", ref.JobID, strings.TrimSpace(string(raw)))
-		}
-	}
-
-	initialBytes, _ := op.Marshal(ref)
-	emitStatus(initialBytes)
-	count := 1
-
-	emitEnd := func(status, errMsg string) {
-		if !flags.JSON {
-			return
-		}
-		endObj := map[string]any{
-			"status": status,
-			"count":  count,
-		}
-		if errMsg != "" {
-			endObj["error"] = errMsg
-		}
-		endLine, _ := op.Marshal(map[string]any{"_end": endObj})
-		_, _ = opts.Stdout.Write(append(endLine, '\n'))
-	}
-
-	if _, hasJobGet := opts.Registry.Get("job.get"); !hasJobGet {
-		emitEnd("error", "job.get operation is not available")
-		return errs.New(errs.CodeUnavailable, "cannot wait for job: job.get operation is not registered")
-	}
-
-	ticker := time.NewTicker(100 * time.Millisecond)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-waitCtx.Done():
-			if errors.Is(waitCtx.Err(), context.Canceled) {
-				emitEnd("canceled", "canceled")
-				// M-I-30: Ctrl-C stops observing ONLY; does not cancel the job.
-				return errs.Wrap(errs.CodeCanceled, "stopped waiting (job continues in background)", waitCtx.Err())
-			}
-			emitEnd("timeout", "timeout")
-			return errs.Wrap(errs.CodeTimeout, "timed out waiting for job", waitCtx.Err())
-		case <-ticker.C:
-			reqBytes, _ := op.Marshal(map[string]any{"id": ref.JobID})
-			raw, err := opts.Invoker.Invoke(waitCtx, caller, "job.get", reqBytes)
-			if err != nil {
-				switch {
-				case errors.Is(err, context.Canceled):
-					emitEnd("canceled", "canceled")
-					return errs.Wrap(errs.CodeCanceled, "stopped waiting (job continues in background)", err)
-				case errors.Is(err, context.DeadlineExceeded):
-					emitEnd("timeout", "timeout")
-					return errs.Wrap(errs.CodeTimeout, "timed out waiting for job", err)
-				default:
-					e := errs.FromError(err)
-					emitEnd("error", e.Message)
-					return err
-				}
-			}
-			count++
-			emitStatus(raw)
-			if status := extractJobStatus(raw); status != "" {
-				switch status {
-				case "done", "succeeded", "completed", "skipped":
-					emitEnd(status, "")
-					return nil
-				case "canceled":
-					emitEnd(status, status)
-					return errs.JobNotSucceeded(errs.New(errs.CodeCanceled, fmt.Sprintf("job %s ended with status %s", ref.JobID, status)))
-				case "failed":
-					emitEnd(status, status)
-					return errs.JobNotSucceeded(errs.New(errs.CodeInternal, fmt.Sprintf("job %s ended with status %s", ref.JobID, status)))
-				}
-			}
-		}
-	}
+	return runJobWaitStreamWithInitial(ctx, opts, flags, []string{ref.JobID}, nil, false, timeout, &ref)
 }
 
 func newCLICaller(flags *GlobalFlags) op.Caller {
@@ -1126,26 +1105,6 @@ func injectSkillClientProjectDir(payload json.RawMessage) (json.RawMessage, erro
 		return raw, nil
 	}
 	return payload, nil
-}
-
-func extractJobStatus(raw []byte) string {
-	var st struct {
-		Status string `json:"status"`
-		Job    struct {
-			Status string `json:"status"`
-		} `json:"job"`
-	}
-	if json.Unmarshal(raw, &st) != nil {
-		return ""
-	}
-	if st.Status != "" {
-		return st.Status
-	}
-	return st.Job.Status
-}
-
-func bytesTrimNL(b []byte) []byte {
-	return []byte(strings.TrimRight(string(b), "\r\n"))
 }
 
 func peekConfigFlag(args []string) string {

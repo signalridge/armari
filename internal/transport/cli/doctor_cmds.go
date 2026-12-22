@@ -63,9 +63,6 @@ func addDoctorCommand(root *cobra.Command, opts Options, flags *GlobalFlags) {
 				_, werr := fmt.Fprintf(opts.Stdout, "%s\n", raw)
 				return werr
 			}
-			if flags.Quiet {
-				return nil
-			}
 			return renderDoctorHuman(opts.Stdout, rep)
 		},
 	}

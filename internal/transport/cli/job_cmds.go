@@ -146,6 +146,19 @@ func runJobWaitStream(
 	useAll bool,
 	timeout time.Duration,
 ) error {
+	return runJobWaitStreamWithInitial(ctx, opts, flags, targetIDs, paperSel, useAll, timeout, nil)
+}
+
+func runJobWaitStreamWithInitial(
+	ctx context.Context,
+	opts Options,
+	flags *GlobalFlags,
+	targetIDs []string,
+	paperSel *op.Selector,
+	useAll bool,
+	timeout time.Duration,
+	initialRef *op.JobRef,
+) error {
 	caller := newCLICaller(flags)
 	waitCtx := ctx
 	var cancel context.CancelFunc
@@ -162,11 +175,10 @@ func runJobWaitStream(
 	count := 0
 
 	emitJob := func(j cliJobSnapshot) {
-		if prev, ok := trackedMap[j.ID]; !ok {
+		if _, ok := trackedMap[j.ID]; !ok {
 			if !slices.Contains(trackedOrder, j.ID) {
 				trackedOrder = append(trackedOrder, j.ID)
 			}
-			_ = prev
 		}
 		trackedMap[j.ID] = j
 		sig := fmt.Sprintf("%s|%d|%s", j.Status, j.Attempts, j.Error)
@@ -179,7 +191,11 @@ func runJobWaitStream(
 			b, _ := op.Marshal(j)
 			_, _ = opts.Stdout.Write(append(b, '\n'))
 		} else if flags == nil || !flags.Quiet {
-			_, _ = fmt.Fprintf(opts.Stderr, "job %s (%s): %s\n", j.ID, j.Kind, j.Status)
+			if j.Kind != "" {
+				_, _ = fmt.Fprintf(opts.Stderr, "job %s (%s): %s\n", j.ID, j.Kind, j.Status)
+			} else {
+				_, _ = fmt.Fprintf(opts.Stderr, "job %s: %s\n", j.ID, j.Status)
+			}
 		}
 	}
 
@@ -196,6 +212,24 @@ func runJobWaitStream(
 		}
 		endLine, _ := op.Marshal(map[string]any{"_end": endObj})
 		_, _ = opts.Stdout.Write(append(endLine, '\n'))
+	}
+
+	if initialRef != nil {
+		if !slices.Contains(trackedOrder, initialRef.JobID) {
+			trackedOrder = append(trackedOrder, initialRef.JobID)
+		}
+		lastSig[initialRef.JobID] = fmt.Sprintf("%s|0|", initialRef.Status)
+		count = 1
+		if flags != nil && flags.JSON {
+			b, _ := op.Marshal(initialRef)
+			_, _ = opts.Stdout.Write(append(b, '\n'))
+		} else if flags == nil || !flags.Quiet {
+			_, _ = fmt.Fprintf(opts.Stderr, "job %s: %s\n", initialRef.JobID, initialRef.Status)
+		}
+		if _, hasJobGet := opts.Registry.Get("job.get"); !hasJobGet {
+			emitEnd("error", "job.get operation is not available")
+			return errs.New(errs.CodeUnavailable, "cannot wait for job: job.get operation is not registered")
+		}
 	}
 
 	classifyWaitErr := func(err error) error {
@@ -233,8 +267,17 @@ func runJobWaitStream(
 			if err := json.Unmarshal(raw, &out); err != nil {
 				return false, errs.Wrap(errs.CodeInternal, "decode job.get output", err)
 			}
-			fetched = append(fetched, out.Job)
-			if !isJobTerminal(out.Job.Status) {
+			snap := out.Job
+			if snap.ID == "" && snap.Status == "" {
+				if err := json.Unmarshal(raw, &snap); err != nil {
+					return false, errs.Wrap(errs.CodeInternal, "decode job.get output", err)
+				}
+				if snap.ID == "" {
+					snap.ID = id
+				}
+			}
+			fetched = append(fetched, snap)
+			if !isJobTerminal(snap.Status) {
 				allTerminal = false
 			}
 		}
@@ -450,7 +493,7 @@ func runJobWaitStream(
 	}
 
 	emitEnd("done", "")
-	if (flags == nil || !flags.JSON) && (flags == nil || !flags.Quiet) {
+	if flags == nil || !flags.JSON {
 		return renderTable(opts.Stdout, finalJobs, nil)
 	}
 	return nil
