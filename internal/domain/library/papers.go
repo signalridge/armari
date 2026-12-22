@@ -6,12 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/signalridge/armari/internal/domain/model"
 )
 
-const userSource = "user"
+const (
+	userSource           = "user"
+	metaKeyPapersNextSeq = "papers.next_seq"
+)
 
 var validPaperStatuses = map[string]bool{
 	model.StatusDraft:       true,
@@ -203,9 +207,9 @@ func (s *Store) CreatePaperWithOriginTx(ctx context.Context, tx *sql.Tx, p *mode
 		paper.UpdatedAt = paper.AddedAt
 	}
 
-	var seq int64
-	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM papers`).Scan(&seq); err != nil {
-		return fmt.Errorf("library: allocate seq: %w", err)
+	seq, err := allocatePaperSeqTx(ctx, tx)
+	if err != nil {
+		return err
 	}
 	paper.Seq = seq
 
@@ -323,6 +327,37 @@ func (s *Store) CreatePaperWithOriginTx(ctx context.Context, tx *sql.Tx, p *mode
 	paper.FieldSources = fieldSources
 	*p = paper
 	return nil
+}
+
+// allocatePaperSeqTx allocates a strictly monotonic papers.seq backed by the
+// meta['papers.next_seq'] counter so hard-deleted paper sequence numbers are
+// never reused.
+func allocatePaperSeqTx(ctx context.Context, tx *sql.Tx) (int64, error) {
+	var maxPlusOne int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM papers`).Scan(&maxPlusOne); err != nil {
+		return 0, fmt.Errorf("library: allocate seq: %w", err)
+	}
+	var nextSeq int64
+	var raw string
+	err := tx.QueryRowContext(ctx, `SELECT value FROM meta WHERE key = ?`, metaKeyPapersNextSeq).Scan(&raw)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("library: read %s: %w", metaKeyPapersNextSeq, err)
+	}
+	if err == nil {
+		if parsed, perr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64); perr == nil && parsed > 0 {
+			nextSeq = parsed
+		}
+	}
+	if maxPlusOne > nextSeq {
+		nextSeq = maxPlusOne
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO meta (key, value) VALUES (?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value
+	`, metaKeyPapersNextSeq, strconv.FormatInt(nextSeq+1, 10)); err != nil {
+		return 0, fmt.Errorf("library: update %s: %w", metaKeyPapersNextSeq, err)
+	}
+	return nextSeq, nil
 }
 
 // GetPaper fetches a full paper by ID, including creators, tags, collections, and attachments.

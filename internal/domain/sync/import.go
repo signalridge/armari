@@ -9,11 +9,14 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/signalridge/armari/internal/domain/ftsindex"
 	"github.com/signalridge/armari/internal/domain/model"
 )
+
+const metaKeyPapersNextSeq = "papers.next_seq"
 
 // ImportOptions configures writing a SyncDirSnapshot back to SQLite.
 type ImportOptions struct {
@@ -172,10 +175,11 @@ func Import(ctx context.Context, db *sql.DB, snap *SyncDirSnapshot, opts ImportO
 		return nil, fmt.Errorf("import extraction_schemas: %w", err)
 	}
 
-	var nextSeq int64
-	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM papers`).Scan(&nextSeq); err != nil {
-		return nil, fmt.Errorf("query max paper seq: %w", err)
+	nextSeq, err := loadNextPaperSeqTx(ctx, tx)
+	if err != nil {
+		return nil, err
 	}
+	startNextSeq := nextSeq
 
 	// Build tag name lookup for FTS indexing.
 	tagNameByID := make(map[string]string, len(snap.Tags))
@@ -211,6 +215,11 @@ func Import(ctx context.Context, db *sql.DB, snap *SyncDirSnapshot, opts ImportO
 			importedPapers[pid] = true
 		}
 		report.EnqueuedFiles += enqueued
+	}
+	if nextSeq > startNextSeq {
+		if err := saveNextPaperSeqTx(ctx, tx, nextSeq); err != nil {
+			return nil, err
+		}
 	}
 
 	var prunedManaged []MaterializationRemoveFile
@@ -1229,4 +1238,36 @@ func BoolToInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+func loadNextPaperSeqTx(ctx context.Context, tx *sql.Tx) (int64, error) {
+	var maxPlusOne int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM papers`).Scan(&maxPlusOne); err != nil {
+		return 0, fmt.Errorf("query max paper seq: %w", err)
+	}
+	var nextSeq int64
+	var raw string
+	err := tx.QueryRowContext(ctx, `SELECT value FROM meta WHERE key = ?`, metaKeyPapersNextSeq).Scan(&raw)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("read %s: %w", metaKeyPapersNextSeq, err)
+	}
+	if err == nil {
+		if parsed, perr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64); perr == nil && parsed > 0 {
+			nextSeq = parsed
+		}
+	}
+	if maxPlusOne > nextSeq {
+		nextSeq = maxPlusOne
+	}
+	return nextSeq, nil
+}
+
+func saveNextPaperSeqTx(ctx context.Context, tx *sql.Tx, nextSeq int64) error {
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO meta (key, value) VALUES (?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value
+	`, metaKeyPapersNextSeq, strconv.FormatInt(nextSeq, 10)); err != nil {
+		return fmt.Errorf("update %s: %w", metaKeyPapersNextSeq, err)
+	}
+	return nil
 }
