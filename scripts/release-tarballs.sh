@@ -21,12 +21,7 @@ OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 rm -f "$OUT_DIR"/armari_*_linux_*.tar.gz "$OUT_DIR"/SHA256SUMS
 
 # Same embedded web UI as `make build-headless` and the Dockerfile.
-bun run typecheck
-bunx vite build --base=/ui/ --outDir "$DIST" --emptyOutDir=false
-for f in "$DIST"/assets/pdfium-*.wasm; do
-  [ -f "$f" ] && rm -f "$f" && : > "$f.shared"
-done
-find "$DIST" -type f ! -name .placeholder ! -name '*.gz' ! -name '*.shared' -exec gzip -9 -n {} +
+./scripts/build-webui-embed.sh "$DIST"
 
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then
   tar_reproducible=(tar --sort=name --mtime="@$SDE" --owner=0 --group=0 --numeric-owner)

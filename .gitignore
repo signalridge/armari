@@ -4,6 +4,7 @@ node_modules/
 /.mygo/
 /.artideck/
 /.artifacts/
+/.worktrees/
 mygo_windows_*.syso
 .DS_Store
 *.test
@@ -37,11 +38,11 @@ __pycache__/
 /docs/eval/retrieval-results.md
 
 # Local agent configs and skills
-.agents/
-.claude/
-.cursor/
-.codex/
-.gemini/
+.agents
+.claude
+.cursor
+.codex
+.gemini
 
 # Third-party paper full texts (local-only; rebuild with eval/datasets/bilingual_arxiv/fetch_pdfs.py + parse_pdfs.go)
 /eval/datasets/bilingual_arxiv/papers/
