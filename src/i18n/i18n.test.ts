@@ -116,6 +116,23 @@ describe("five UI languages catalog and fallback (F-10)", () => {
     expect(messagesIn("ja").toolbarResultCount(4)).toBe("4 件");
     expect(messagesIn("zh-Hant").toolbarResultCount(4)).toBe("4 篇");
 
+    // ICU pluralization for count-bearing UI strings (singular vs plural).
+    expect(messagesIn("en").importDialogTitle(1)).toBe("Import Paper (1 staged)");
+    expect(messagesIn("en").importDialogTitle(3)).toBe("Import Papers (3 staged)");
+    expect(messagesIn("en").emptySearchReset(1)).toBe("Clear filters (search 1 paper)");
+    expect(messagesIn("en").emptySearchReset(2)).toBe("Clear filters (search all 2 papers)");
+    expect(messagesIn("en").discoverResultsCount(1)).toBe("1 result");
+    expect(messagesIn("en").discoverResultsCount(5)).toBe("5 results");
+    expect(messagesIn("en").importBatchSummary(1, 1, 0)).toBe("Imported 1 · 1 duplicate · 0 failed");
+    expect(messagesIn("en").importBatchSummary(2, 3, 1)).toBe("Imported 2 · 3 duplicates · 1 failed");
+    expect(messagesIn("de").importDialogTitle(1)).toBe("Paper importieren (1 vorgemerkt)");
+    expect(messagesIn("de").discoverResultsCount(1)).toBe("1 Ergebnis");
+    expect(messagesIn("de").discoverResultsCount(4)).toBe("4 Ergebnisse");
+    expect(messagesIn("de").importBatchSummary(1, 1, 0)).toBe("1 importiert · 1 Duplikat · 0 fehlgeschlagen");
+    expect(messagesIn("de").importBatchSummary(2, 3, 0)).toBe("2 importiert · 3 Duplikate · 0 fehlgeschlagen");
+    expect(messagesIn("zh-Hans").unreadInlineCount(2)).toBe("含 2 篇未读");
+    expect(messagesIn("zh-Hant").jobsFailedInline(2)).toBe("2 項失敗");
+
     for (const tag of ["zh-Hans", "zh-Hant", "ja", "de"] as const) {
       expect(messagesIn(tag).scholarDisclosure()).not.toBe(messagesIn("en").scholarDisclosure());
       expect(messagesIn(tag).collectionBibOverwriteWarning()).not.toBe(

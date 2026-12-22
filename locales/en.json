@@ -2086,7 +2086,7 @@
   "@sortRatingDesc": {
     "description": "UI copy for sortRatingDesc."
   },
-  "unreadInlineCount": "{n} unread",
+  "unreadInlineCount": "{n, plural, one {# unread} other {# unread}}",
   "@unreadInlineCount": {
     "description": "UI copy for unreadInlineCount.",
     "placeholders": {
@@ -2341,7 +2341,7 @@
   "@emptySearchDesc": {
     "description": "UI copy for emptySearchDesc."
   },
-  "emptySearchReset": "Clear filters (search all {total} papers)",
+  "emptySearchReset": "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}",
   "@emptySearchReset": {
     "description": "UI copy for emptySearchReset.",
     "placeholders": {
@@ -2500,7 +2500,7 @@
   "@keyEscape": {
     "description": "UI copy for keyEscape."
   },
-  "importDialogTitle": "Import Papers ({count} staged)",
+  "importDialogTitle": "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}",
   "@importDialogTitle": {
     "description": "UI copy for importDialogTitle.",
     "placeholders": {
@@ -2598,7 +2598,7 @@
   "@importOutcomeFailed": {
     "description": "UI copy for importOutcomeFailed."
   },
-  "importBatchSummary": "Imported {imported} · {duplicates} duplicate · {failed} failed",
+  "importBatchSummary": "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed",
   "@importBatchSummary": {
     "description": "UI copy for importBatchSummary.",
     "placeholders": {
@@ -2858,7 +2858,7 @@
   "@settingsSecretPlaceholderNew": {
     "description": "UI copy for settingsSecretPlaceholderNew."
   },
-  "jobsFailedInline": "{count} failed",
+  "jobsFailedInline": "{count, plural, one {# failed} other {# failed}}",
   "@jobsFailedInline": {
     "description": "UI copy for jobsFailedInline.",
     "placeholders": {
@@ -2935,7 +2935,7 @@
   "@discoverSourcesLabel": {
     "description": "UI copy for discoverSourcesLabel."
   },
-  "discoverResultsCount": "{count} results",
+  "discoverResultsCount": "{count, plural, one {# result} other {# results}}",
   "@discoverResultsCount": {
     "description": "UI copy for discoverResultsCount.",
     "placeholders": {

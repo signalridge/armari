@@ -7325,7 +7325,7 @@ func (msgs Messages) SortRatingDesc() string {
 	return Catalog.Format(msgs.locale, "sortRatingDesc", nil)
 }
 
-// UnreadInlineCount says "{n} unread"
+// UnreadInlineCount says "{n, plural, one {# unread} other {# unread}}"
 // in the language the app shows.
 //
 // UI copy for unreadInlineCount.
@@ -7333,7 +7333,7 @@ func UnreadInlineCount(n int) string {
 	return i18n.Say(func(l string) string { return In(l).UnreadInlineCount(n) })
 }
 
-// UnreadInlineCount says "{n} unread"
+// UnreadInlineCount says "{n, plural, one {# unread} other {# unread}}"
 // in the language of msgs.
 //
 // UI copy for unreadInlineCount.
@@ -8143,7 +8143,7 @@ func (msgs Messages) EmptySearchDesc() string {
 	return Catalog.Format(msgs.locale, "emptySearchDesc", nil)
 }
 
-// EmptySearchReset says "Clear filters (search all {total} papers)"
+// EmptySearchReset says "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}"
 // in the language the app shows.
 //
 // UI copy for emptySearchReset.
@@ -8151,7 +8151,7 @@ func EmptySearchReset(total int) string {
 	return i18n.Say(func(l string) string { return In(l).EmptySearchReset(total) })
 }
 
-// EmptySearchReset says "Clear filters (search all {total} papers)"
+// EmptySearchReset says "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}"
 // in the language of msgs.
 //
 // UI copy for emptySearchReset.
@@ -8721,7 +8721,7 @@ func (msgs Messages) KeyEscape() string {
 	return Catalog.Format(msgs.locale, "keyEscape", nil)
 }
 
-// ImportDialogTitle says "Import Papers ({count} staged)"
+// ImportDialogTitle says "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}"
 // in the language the app shows.
 //
 // UI copy for importDialogTitle.
@@ -8729,7 +8729,7 @@ func ImportDialogTitle(count int) string {
 	return i18n.Say(func(l string) string { return In(l).ImportDialogTitle(count) })
 }
 
-// ImportDialogTitle says "Import Papers ({count} staged)"
+// ImportDialogTitle says "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}"
 // in the language of msgs.
 //
 // UI copy for importDialogTitle.
@@ -9041,7 +9041,7 @@ func (msgs Messages) ImportOutcomeFailed() string {
 	return Catalog.Format(msgs.locale, "importOutcomeFailed", nil)
 }
 
-// ImportBatchSummary says "Imported {imported} · {duplicates} duplicate · {failed} failed"
+// ImportBatchSummary says "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed"
 // in the language the app shows.
 //
 // UI copy for importBatchSummary.
@@ -9049,7 +9049,7 @@ func ImportBatchSummary(imported int, duplicates int, failed int) string {
 	return i18n.Say(func(l string) string { return In(l).ImportBatchSummary(imported, duplicates, failed) })
 }
 
-// ImportBatchSummary says "Imported {imported} · {duplicates} duplicate · {failed} failed"
+// ImportBatchSummary says "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed"
 // in the language of msgs.
 //
 // UI copy for importBatchSummary.
@@ -9953,7 +9953,7 @@ func (msgs Messages) SettingsSecretPlaceholderNew() string {
 	return Catalog.Format(msgs.locale, "settingsSecretPlaceholderNew", nil)
 }
 
-// JobsFailedInline says "{count} failed"
+// JobsFailedInline says "{count, plural, one {# failed} other {# failed}}"
 // in the language the app shows.
 //
 // UI copy for jobsFailedInline.
@@ -9961,7 +9961,7 @@ func JobsFailedInline(count int) string {
 	return i18n.Say(func(l string) string { return In(l).JobsFailedInline(count) })
 }
 
-// JobsFailedInline says "{count} failed"
+// JobsFailedInline says "{count, plural, one {# failed} other {# failed}}"
 // in the language of msgs.
 //
 // UI copy for jobsFailedInline.
@@ -10243,7 +10243,7 @@ func (msgs Messages) DiscoverSourcesLabel() string {
 	return Catalog.Format(msgs.locale, "discoverSourcesLabel", nil)
 }
 
-// DiscoverResultsCount says "{count} results"
+// DiscoverResultsCount says "{count, plural, one {# result} other {# results}}"
 // in the language the app shows.
 //
 // UI copy for discoverResultsCount.
@@ -10251,7 +10251,7 @@ func DiscoverResultsCount(count int) string {
 	return i18n.Say(func(l string) string { return In(l).DiscoverResultsCount(count) })
 }
 
-// DiscoverResultsCount says "{count} results"
+// DiscoverResultsCount says "{count, plural, one {# result} other {# results}}"
 // in the language of msgs.
 //
 // UI copy for discoverResultsCount.

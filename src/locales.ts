@@ -2724,7 +2724,7 @@ export interface Messages {
   /**
    * UI copy for unreadInlineCount.
    *
-   * `{n} unread`
+   * `{n, plural, one {# unread} other {# unread}}`
    */
   unreadInlineCount(n: number): string;
   /**
@@ -3030,7 +3030,7 @@ export interface Messages {
   /**
    * UI copy for emptySearchReset.
    *
-   * `Clear filters (search all {total} papers)`
+   * `{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}`
    */
   emptySearchReset(total: number): string;
   /**
@@ -3246,7 +3246,7 @@ export interface Messages {
   /**
    * UI copy for importDialogTitle.
    *
-   * `Import Papers ({count} staged)`
+   * `{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}`
    */
   importDialogTitle(count: number): string;
   /**
@@ -3366,7 +3366,7 @@ export interface Messages {
   /**
    * UI copy for importBatchSummary.
    *
-   * `Imported {imported} · {duplicates} duplicate · {failed} failed`
+   * `Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed`
    */
   importBatchSummary(imported: number, duplicates: number, failed: number): string;
   /**
@@ -3708,7 +3708,7 @@ export interface Messages {
   /**
    * UI copy for jobsFailedInline.
    *
-   * `{count} failed`
+   * `{count, plural, one {# failed} other {# failed}}`
    */
   jobsFailedInline(count: number): string;
   /**
@@ -3816,7 +3816,7 @@ export interface Messages {
   /**
    * UI copy for discoverResultsCount.
    *
-   * `{count} results`
+   * `{count, plural, one {# result} other {# results}}`
    */
   discoverResultsCount(count: number): string;
   /**
@@ -13280,7 +13280,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "Title A→Z",
       "sortTitleDesc": "Title Z→A",
       "sortRatingDesc": "Highest rated",
-      "unreadInlineCount": "{n} unread",
+      "unreadInlineCount": "{n, plural, one {# unread} other {# unread}}",
       "listUnreadDotAria": "Unread",
       "paperStatusOk": "Ready",
       "paperStatusNeedsReview": "Needs Review",
@@ -13331,7 +13331,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "Import BibTeX / DOI",
       "emptySearchTitle": "No papers or passages matched \"{query}\"",
       "emptySearchDesc": "Try a broader keyword or clear active filters to search your entire library.",
-      "emptySearchReset": "Clear filters (search all {total} papers)",
+      "emptySearchReset": "{total, plural, one {Clear filters (search # paper)} other {Clear filters (search all # papers)}}",
       "searchMatchAnyBtn": "Match any word",
       "searchMatchedTerms": "Matched: {terms}",
       "missingAttachmentTitle": "Linked PDF missing",
@@ -13367,7 +13367,7 @@ const catalog = createCatalog<Messages>({
       "keyDown": "Down",
       "keyEnter": "Return",
       "keyEscape": "Esc",
-      "importDialogTitle": "Import Papers ({count} staged)",
+      "importDialogTitle": "{count, plural, one {Import Paper (# staged)} other {Import Papers (# staged)}}",
       "importPastePlaceholder": "Paste DOIs, arXiv URLs, BibTeX, or RIS…",
       "importRecognizeBtn": "Add",
       "importWebPasteOnlyNote": "Web mode imports identifiers, BibTeX, or RIS. Use the desktop app to import local PDF files.",
@@ -13387,7 +13387,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "Imported",
       "importOutcomeDuplicate": "Duplicate",
       "importOutcomeFailed": "Failed",
-      "importBatchSummary": "Imported {imported} · {duplicates} duplicate · {failed} failed",
+      "importBatchSummary": "Imported {imported, number} · {duplicates, plural, one {# duplicate} other {# duplicates}} · {failed, number} failed",
       "settingsBack": "← Back",
       "settingsNavAria": "Settings navigation",
       "settingsAppPrefsGroup": "Application Preferences",
@@ -13444,7 +13444,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "Reauthorization required",
       "settingsSecretPlaceholderOverwrite": "Enter a new secret…",
       "settingsSecretPlaceholderNew": "Enter secret…",
-      "jobsFailedInline": "{count} failed",
+      "jobsFailedInline": "{count, plural, one {# failed} other {# failed}}",
       "subscriptionsTitle": "Subscriptions & Feeds",
       "subscriptionsAddBtn": "New Subscription",
       "subscriptionsRefreshBtn": "Refresh All",
@@ -13462,7 +13462,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "Online Discovery",
       "discoverPlaceholder": "Search online sources…",
       "discoverSourcesLabel": "Sources:",
-      "discoverResultsCount": "{count} results",
+      "discoverResultsCount": "{count, plural, one {# result} other {# results}}",
       "discoverViewInLibrary": "View in Library",
       "discoverSearchBtn": "Search",
       "discoverEmpty": "Enter a query to search online sources; items already in your library are marked.",
@@ -15132,7 +15132,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "Titel A→Z",
       "sortTitleDesc": "Titel Z→A",
       "sortRatingDesc": "Bestbewertet",
-      "unreadInlineCount": "{n} ungelesen",
+      "unreadInlineCount": "{n, plural, one {# ungelesen} other {# ungelesen}}",
       "listUnreadDotAria": "Ungelesen",
       "paperStatusOk": "Bereit",
       "paperStatusNeedsReview": "Überprüfung erforderlich",
@@ -15183,7 +15183,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "BibTeX / DOI importieren",
       "emptySearchTitle": "Keine Paper oder Textstellen passend zu „{query}“",
       "emptySearchDesc": "Versuchen Sie ein allgemeineres Stichwort oder setzen Sie aktive Filter zurück, um die gesamte Bibliothek zu durchsuchen.",
-      "emptySearchReset": "Filter löschen (alle {total} Paper durchsuchen)",
+      "emptySearchReset": "{total, plural, one {Filter löschen (# Paper durchsuchen)} other {Filter löschen (alle # Paper durchsuchen)}}",
       "searchMatchAnyBtn": "Beliebiges Wort treffen",
       "searchMatchedTerms": "Treffer: {terms}",
       "missingAttachmentTitle": "Verknüpftes PDF fehlt",
@@ -15219,7 +15219,7 @@ const catalog = createCatalog<Messages>({
       "keyDown": "Runter",
       "keyEnter": "Eingabe",
       "keyEscape": "Esc",
-      "importDialogTitle": "Paper importieren ({count} vorgemerkt)",
+      "importDialogTitle": "{count, plural, one {Paper importieren (# vorgemerkt)} other {Paper importieren (# vorgemerkt)}}",
       "importPastePlaceholder": "DOIs, arXiv-URLs, BibTeX oder RIS einfügen…",
       "importRecognizeBtn": "Hinzufügen",
       "importWebPasteOnlyNote": "Der Web-Modus importiert Kennungen, BibTeX oder RIS. Nutzen Sie die Desktop-App für lokale PDF-Dateien.",
@@ -15239,7 +15239,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "Importiert",
       "importOutcomeDuplicate": "Duplikat",
       "importOutcomeFailed": "Fehlgeschlagen",
-      "importBatchSummary": "{imported} importiert · {duplicates} Duplikate · {failed} fehlgeschlagen",
+      "importBatchSummary": "{imported, number} importiert · {duplicates, plural, one {# Duplikat} other {# Duplikate}} · {failed, number} fehlgeschlagen",
       "settingsBack": "← Zurück",
       "settingsNavAria": "Einstellungsnavigation",
       "settingsAppPrefsGroup": "App-Einstellungen",
@@ -15296,7 +15296,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "Erneute Autorisierung erforderlich",
       "settingsSecretPlaceholderOverwrite": "Neues Geheimnis…",
       "settingsSecretPlaceholderNew": "Geheimnis eingeben…",
-      "jobsFailedInline": "{count} fehlgeschlagen",
+      "jobsFailedInline": "{count, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}",
       "subscriptionsTitle": "Abonnements & Feeds",
       "subscriptionsAddBtn": "Neues Abonnement",
       "subscriptionsRefreshBtn": "Alle aktualisieren",
@@ -15314,7 +15314,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "Online entdecken",
       "discoverPlaceholder": "Online-Quellen durchsuchen…",
       "discoverSourcesLabel": "Quellen:",
-      "discoverResultsCount": "{count} Ergebnisse",
+      "discoverResultsCount": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}",
       "discoverViewInLibrary": "In Bibliothek anzeigen",
       "discoverSearchBtn": "Suchen",
       "discoverEmpty": "Suchbegriff eingeben, um Online-Quellen zu durchsuchen; vorhandene Einträge werden markiert.",
@@ -16984,7 +16984,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "タイトル A→Z",
       "sortTitleDesc": "タイトル Z→A",
       "sortRatingDesc": "評価順",
-      "unreadInlineCount": "未読 {n} 件",
+      "unreadInlineCount": "{n, plural, other {未読 # 件}}",
       "listUnreadDotAria": "未読",
       "paperStatusOk": "確認済",
       "paperStatusNeedsReview": "要確認",
@@ -17035,7 +17035,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "BibTeX / DOI を追加",
       "emptySearchTitle": "「{query}」に一致する論文・段落はありません",
       "emptySearchDesc": "より広いキーワードを試すか、フィルタを解除してライブラリ全体を検索してください。",
-      "emptySearchReset": "フィルタを解除（全 {total} 件を検索）",
+      "emptySearchReset": "{total, plural, other {フィルタを解除（全 # 件を検索）}}",
       "searchMatchAnyBtn": "いずれかの語に一致",
       "searchMatchedTerms": "一致：{terms}",
       "missingAttachmentTitle": "リンク先の PDF が見つかりません",
@@ -17071,7 +17071,7 @@ const catalog = createCatalog<Messages>({
       "keyDown": "下",
       "keyEnter": "Enter",
       "keyEscape": "Esc",
-      "importDialogTitle": "論文をインポート（{count} 件待機中）",
+      "importDialogTitle": "{count, plural, other {論文をインポート（# 件待機中）}}",
       "importPastePlaceholder": "DOI・arXiv URL・BibTeX・RIS を貼り付け…",
       "importRecognizeBtn": "追加",
       "importWebPasteOnlyNote": "Web モードでは識別子・BibTeX・RIS を取り込めます。ローカル PDF のインポートはデスクトップアプリを使用してください。",
@@ -17091,7 +17091,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "追加済",
       "importOutcomeDuplicate": "重複スキップ",
       "importOutcomeFailed": "失敗",
-      "importBatchSummary": "追加 {imported} 件 · 重複 {duplicates} 件 · 失敗 {failed} 件",
+      "importBatchSummary": "追加 {imported, plural, other {# 件}} · 重複 {duplicates, plural, other {# 件}} · 失敗 {failed, plural, other {# 件}}",
       "settingsBack": "← 戻る",
       "settingsNavAria": "設定ナビゲーション",
       "settingsAppPrefsGroup": "アプリ設定",
@@ -17148,7 +17148,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "再認証が必要です",
       "settingsSecretPlaceholderOverwrite": "新しいシークレットを入力…",
       "settingsSecretPlaceholderNew": "シークレットを入力…",
-      "jobsFailedInline": "{count} 件失敗",
+      "jobsFailedInline": "{count, plural, other {# 件失敗}}",
       "subscriptionsTitle": "購読とフィード",
       "subscriptionsAddBtn": "新規購読",
       "subscriptionsRefreshBtn": "すべて更新",
@@ -17166,7 +17166,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "オンライン探索",
       "discoverPlaceholder": "学術ソースを検索…",
       "discoverSourcesLabel": "ソース：",
-      "discoverResultsCount": "{count} 件の結果",
+      "discoverResultsCount": "{count, plural, other {# 件の結果}}",
       "discoverViewInLibrary": "ライブラリで表示",
       "discoverSearchBtn": "検索",
       "discoverEmpty": "キーワードを入力してオンライン文献を検索します（登録済みの論文には印が付きます）。",
@@ -18836,7 +18836,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "标题 A→Z",
       "sortTitleDesc": "标题 Z→A",
       "sortRatingDesc": "评分最高",
-      "unreadInlineCount": "含 {n} 篇未读",
+      "unreadInlineCount": "{n, plural, other {含 # 篇未读}}",
       "listUnreadDotAria": "未读",
       "paperStatusOk": "就绪",
       "paperStatusNeedsReview": "待确认",
@@ -18887,7 +18887,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "导入 BibTeX / DOI",
       "emptySearchTitle": "未找到匹配“{query}”的文献或段落",
       "emptySearchDesc": "可尝试更宽泛的关键词，或清除筛选条件以检索整个文献库。",
-      "emptySearchReset": "清除筛选条件（查全库 {total} 篇）",
+      "emptySearchReset": "{total, plural, other {清除筛选条件（查全库 # 篇）}}",
       "searchMatchAnyBtn": "匹配任一词",
       "searchMatchedTerms": "匹配：{terms}",
       "missingAttachmentTitle": "找不到链接的 PDF 附件",
@@ -18923,7 +18923,7 @@ const catalog = createCatalog<Messages>({
       "keyDown": "下移",
       "keyEnter": "回车",
       "keyEscape": "Esc",
-      "importDialogTitle": "导入文献（已暂存 {count} 项）",
+      "importDialogTitle": "{count, plural, other {导入文献（已暂存 # 项）}}",
       "importPastePlaceholder": "粘贴 DOI、arXiv 链接、BibTeX 或 RIS…",
       "importRecognizeBtn": "识别",
       "importWebPasteOnlyNote": "Web 模式支持导入标识符、BibTeX 或 RIS；导入本地 PDF 文件请使用桌面端。",
@@ -18943,7 +18943,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "已导入",
       "importOutcomeDuplicate": "重复跳过",
       "importOutcomeFailed": "失败",
-      "importBatchSummary": "已导入 {imported} 篇 · 重复 {duplicates} 篇 · 失败 {failed} 篇",
+      "importBatchSummary": "已导入 {imported, plural, other {# 篇}} · 重复 {duplicates, plural, other {# 篇}} · 失败 {failed, plural, other {# 篇}}",
       "settingsBack": "← 返回",
       "settingsNavAria": "设置导航",
       "settingsAppPrefsGroup": "应用偏好",
@@ -19000,7 +19000,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "需要重新授权",
       "settingsSecretPlaceholderOverwrite": "输入新密钥以覆盖…",
       "settingsSecretPlaceholderNew": "输入密钥…",
-      "jobsFailedInline": "{count} 项失败",
+      "jobsFailedInline": "{count, plural, other {# 项失败}}",
       "subscriptionsTitle": "订阅与更新源",
       "subscriptionsAddBtn": "新建订阅",
       "subscriptionsRefreshBtn": "全部刷新",
@@ -19018,7 +19018,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "在线探索",
       "discoverPlaceholder": "检索在线文献源…",
       "discoverSourcesLabel": "数据源：",
-      "discoverResultsCount": "{count} 条结果",
+      "discoverResultsCount": "{count, plural, other {# 条结果}}",
       "discoverViewInLibrary": "在库中查看",
       "discoverSearchBtn": "检索",
       "discoverEmpty": "输入检索词开始在线探索；库内已有条目会自动标记。",
@@ -20688,7 +20688,7 @@ const catalog = createCatalog<Messages>({
       "sortTitleAsc": "標題 A→Z",
       "sortTitleDesc": "標題 Z→A",
       "sortRatingDesc": "評分最高",
-      "unreadInlineCount": "{n} 篇未讀",
+      "unreadInlineCount": "{n, plural, other {# 篇未讀}}",
       "listUnreadDotAria": "未讀",
       "paperStatusOk": "就緒",
       "paperStatusNeedsReview": "待確認",
@@ -20739,7 +20739,7 @@ const catalog = createCatalog<Messages>({
       "importBibtexDoiBtn": "匯入 BibTeX / DOI",
       "emptySearchTitle": "找不到符合「{query}」的論文或段落",
       "emptySearchDesc": "請嘗試更寬泛的關鍵字，或清除篩選條件以搜尋整個文獻庫。",
-      "emptySearchReset": "清除篩選（搜尋全庫 {total} 篇）",
+      "emptySearchReset": "{total, plural, other {清除篩選（搜尋全庫 # 篇）}}",
       "searchMatchAnyBtn": "符合任一詞",
       "searchMatchedTerms": "符合：{terms}",
       "missingAttachmentTitle": "遺失連結的 PDF",
@@ -20775,7 +20775,7 @@ const catalog = createCatalog<Messages>({
       "keyDown": "下",
       "keyEnter": "Enter",
       "keyEscape": "Esc",
-      "importDialogTitle": "匯入文獻（已暫存 {count} 項）",
+      "importDialogTitle": "{count, plural, other {匯入文獻（已暫存 # 項）}}",
       "importPastePlaceholder": "貼上 DOI、arXiv 網址、BibTeX 或 RIS…",
       "importRecognizeBtn": "加入",
       "importWebPasteOnlyNote": "Web 模式支援匯入識別碼、BibTeX 或 RIS；若要匯入本機 PDF 檔案，請使用桌面端應用程式。",
@@ -20795,7 +20795,7 @@ const catalog = createCatalog<Messages>({
       "importOutcomeImported": "已匯入",
       "importOutcomeDuplicate": "重複",
       "importOutcomeFailed": "失敗",
-      "importBatchSummary": "已匯入 {imported} · 重複 {duplicates} · 失敗 {failed}",
+      "importBatchSummary": "已匯入 {imported, number} · 重複 {duplicates, number} · 失敗 {failed, number}",
       "settingsBack": "← 返回",
       "settingsNavAria": "設定導覽",
       "settingsAppPrefsGroup": "應用程式偏好",
@@ -20852,7 +20852,7 @@ const catalog = createCatalog<Messages>({
       "settingsSecretReauth": "需重新授權",
       "settingsSecretPlaceholderOverwrite": "輸入新金鑰以覆蓋…",
       "settingsSecretPlaceholderNew": "輸入金鑰…",
-      "jobsFailedInline": "{count} 項失敗",
+      "jobsFailedInline": "{count, plural, other {# 項失敗}}",
       "subscriptionsTitle": "訂閱與更新源",
       "subscriptionsAddBtn": "新增訂閱",
       "subscriptionsRefreshBtn": "全部重新整理",
@@ -20870,7 +20870,7 @@ const catalog = createCatalog<Messages>({
       "discoverTitle": "線上探索",
       "discoverPlaceholder": "搜尋線上文獻來源…",
       "discoverSourcesLabel": "資料來源：",
-      "discoverResultsCount": "{count} 筆結果",
+      "discoverResultsCount": "{count, plural, other {# 筆結果}}",
       "discoverViewInLibrary": "於文獻庫檢視",
       "discoverSearchBtn": "搜尋",
       "discoverEmpty": "輸入查詢詞開始線上探索；庫內已有條目將自動標記。",
