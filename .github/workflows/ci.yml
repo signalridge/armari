@@ -333,11 +333,15 @@ jobs:
           go-package: ./...
 
   race:
-    name: Go Race Detector
+    name: Go Race Detector (${{ matrix.shard }}/3)
     needs: changes
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.go_code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       CGO_ENABLED: "1"
     steps:
@@ -360,7 +364,9 @@ jobs:
             ${{ runner.os }}-bun-
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
-      - name: Install system CJK fallback fonts for reader tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Run Go race detector
-        run: go test -race -timeout 20m -count=1 ./...
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          go list ./... > "$RUNNER_TEMP/packages.txt"
+          awk -v n="$SHARD" 'NR % 3 == n % 3' "$RUNNER_TEMP/packages.txt" | xargs go test -race -timeout 20m -count=1
