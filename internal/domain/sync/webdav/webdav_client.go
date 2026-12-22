@@ -91,31 +91,48 @@ func webdavHTTPError(method, relPath string, resp *http.Response) error {
 }
 
 type webdavClient struct {
-	baseURL    string
-	creds      armsync.Credentials
-	httpClient *http.Client
-	mkcolMu    sync.Mutex
-	mkcolCache map[string]bool
+	baseURL        string
+	creds          armsync.Credentials
+	httpClient     *http.Client
+	transferClient *http.Client
+	mkcolMu        sync.Mutex
+	mkcolCache     map[string]bool
 }
 
 func newWebDAVClient(baseURL string, creds armsync.Credentials, httpClient *http.Client) *webdavClient {
+	return newWebDAVClientWithTransfer(baseURL, creds, httpClient, nil)
+}
+
+func newWebDAVClientWithTransfer(baseURL string, creds armsync.Credentials, httpClient, transferClient *http.Client) *webdavClient {
 	if httpClient == nil {
 		httpClient = &http.Client{Timeout: 30 * time.Second}
 	}
+	if transferClient == nil {
+		cloned := *httpClient
+		cloned.Timeout = 0
+		if cloned.Transport == nil {
+			cloned.Transport = armsync.NewTransferTransport(nil)
+		} else if _, ok := cloned.Transport.(*http.Transport); ok {
+			cloned.Transport = armsync.NewTransferTransport(cloned.Transport)
+		}
+		transferClient = &cloned
+	}
 	return &webdavClient{
-		baseURL:    strings.TrimRight(baseURL, "/"),
-		creds:      creds,
-		httpClient: httpClient,
-		mkcolCache: make(map[string]bool),
+		baseURL:        strings.TrimRight(baseURL, "/"),
+		creds:          creds,
+		httpClient:     httpClient,
+		transferClient: transferClient,
+		mkcolCache:     make(map[string]bool),
 	}
 }
 
 func (c *webdavClient) clone() *webdavClient {
 	return &webdavClient{
-		baseURL:    c.baseURL,
-		creds:      c.creds,
-		httpClient: c.httpClient,
-		mkcolCache: make(map[string]bool),
+		baseURL:        c.baseURL,
+		creds:          c.creds,
+		httpClient:     c.httpClient,
+		transferClient: c.transferClient,
+		mkcolCache:     make(map[string]bool),
 	}
 }
 
@@ -168,11 +185,21 @@ func (c *webdavClient) newRequest(ctx context.Context, method, rawURL string, bo
 	return req, nil
 }
 
-// do executes an HTTP request and sanitizes any *url.Error (including redirect
-// target URLs carrying credentials or token query params) at ONE boundary
-// before the error leaves webdavClient.
+// do executes a control/metadata HTTP request and sanitizes any *url.Error
+// (including redirect target URLs carrying credentials or token query params)
+// at ONE boundary before the error leaves webdavClient.
 func (c *webdavClient) do(req *http.Request) (*http.Response, error) {
 	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, armsync.SanitizeError(err, c.creds.Token)
+	}
+	return resp, nil
+}
+
+// doTransfer executes a streaming object PUT/GET request using the no-Timeout
+// transfer client (bounded by ctx and transport timeouts) and sanitizes errors.
+func (c *webdavClient) doTransfer(req *http.Request) (*http.Response, error) {
+	resp, err := c.transferClient.Do(req)
 	if err != nil {
 		return nil, armsync.SanitizeError(err, c.creds.Token)
 	}
@@ -322,7 +349,7 @@ func (c *webdavClient) getObjectToFile(ctx context.Context, shaHex, dstPath stri
 		return err
 	}
 	c.addAuth(req)
-	resp, err := c.do(req)
+	resp, err := c.doTransfer(req)
 	if err != nil {
 		return err
 	}
@@ -420,7 +447,7 @@ func (c *webdavClient) putObjectFile(ctx context.Context, shaHex, localPath stri
 		req.Header.Set("If-None-Match", "*")
 	}
 	c.addAuth(req)
-	resp, err := c.do(req)
+	resp, err := c.doTransfer(req)
 	if err != nil {
 		return fmt.Errorf("PUT %s: %w", objPath, err)
 	}
@@ -813,7 +840,7 @@ func (e *runner) publishRetainedFollowupManifest(
 
 func (e *runner) downloadWebDAVAttachmentToPath(ctx context.Context, remote armsync.Remote, creds armsync.Credentials, relPath, expectedSHA, dstPath string) error {
 	ctx = e.PrepareHTTP(ctx)
-	client := newWebDAVClient(remote.URL, creds, e.HTTPClient())
+	client := newWebDAVClientWithTransfer(remote.URL, creds, e.HTTPClient(), e.TransferHTTPClient())
 	shaHex := strings.ToLower(strings.TrimSpace(expectedSHA))
 	if shaHex == "" {
 		manifest, _, exists, err := client.getManifest(ctx)

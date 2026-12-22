@@ -121,7 +121,7 @@ func (e *runner) runWebDAVSync(ctx context.Context, remote armsync.Remote, creds
 // dirs, acquires the non-exclusive WebDAV sync lock, and loads baseline state.
 func (e *runner) prepareWebDAVSyncSession(ctx context.Context, remote armsync.Remote, creds armsync.Credentials) (context.Context, *webdavSyncSession, error) {
 	ctx = e.PrepareHTTP(ctx)
-	client := newWebDAVClient(remote.URL, creds, e.HTTPClient())
+	client := newWebDAVClientWithTransfer(remote.URL, creds, e.HTTPClient(), e.TransferHTTPClient())
 	stateDir := e.StateDir(remote.ID)
 
 	// Step 0: Replay this remote's committed materialization journal from any

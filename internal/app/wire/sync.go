@@ -397,6 +397,10 @@ func (c *Container) SyncEngine(ctx context.Context) (*armsync.Engine, error) {
 			Transport:     c.httpTransport,
 			CheckRedirect: c.syncCheckRedirect,
 		}, c.Privacy),
+		TransferHTTPClient: privacy.WrapClient(&http.Client{
+			Transport:     armsync.NewTransferTransport(c.httpTransport),
+			CheckRedirect: c.syncCheckRedirect,
+		}, c.Privacy),
 		PrepareHTTPContext: func(hctx context.Context) context.Context {
 			return privacy.WithRequestMeta(hctx, privacy.RequestMeta{
 				Kind:   privacy.KindSync,
