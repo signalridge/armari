@@ -9,11 +9,11 @@ PDF ファイル、注釈、ノート、全文検索インデックスはすべ�
 
 ## 主な機能
 
-- PDF、DOI、arXiv ID、BibTeX、RIS、CSL-JSON、Zotero 7 ライブラリを取り込めます。
+- PDF、DOI、arXiv ID、PMID、BibTeX、RIS、EndNote、CSL-JSON、Zotero 7 ライブラリを取り込めます。
 - 既定では内蔵の PDFium WebAssembly ワーカーでローカル解析を行い、必要に応じて GROBID、Docling、MinerU、PaddleOCR へ切り替えてレイアウト解析を実行できます。
 - 抄録、ノート、注釈、本文テキストを SQLite FTS5 と論文レベルの int8 ベクトルインデックスに格納し、キーワード検索・セマンティック検索・ハイブリッド検索を実行できます。
 - 内蔵 WASM PDF リーダー上で、ハイライト・下線・領域選択キャプチャ・コメント・システム CJK フォールバックフォントを使った閲覧を行えます。
-- 安定した引用キーを自動生成し、CSL 1.0.2（`apa`、`gb-t-7714-2015`、`ieee`、`chicago-author-date`）の書式整形および BibTeX、BibLaTeX、RIS、CSL-JSON 書き出しに対応しています。
+- 安定した引用キーを自動生成し、CSL 1.0.2（`apa`、`gb-t-7714-2015`、`ieee`、`chicago-author-date`）の書式整形および BibTeX、BibLaTeX、RIS、CSL-JSON 書き出しに対応しています。独自の CSL スタイルも追加できます。
 - 解析した参考文献からローカルの引用グラフを構築し、許可したデータソースに対して OpenAlex や Semantic Scholar で 1 ホップのオンライン拡張を行えます。
 
 ## 単一バイナリで使える 4 つのサーフェス

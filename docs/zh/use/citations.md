@@ -45,6 +45,18 @@ armari 内置基于纯 Go `citeproc-go` 的排版引擎，二进制内直接打�
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mode bibliography
 ```
 
+### 添加自己的 CSL 样式
+
+可以添加任意 CSL 1.0.2 样式，例如从 [Zotero 样式库](https://www.zotero.org/styles)下载的文件。样式保存在本机，所有文献库都能用：
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+再次添加同一样式会替换旧的一份。只指向父样式的从属样式（dependent style）会被拒绝，请改为添加它的父样式。数据集和软件按各自的 CSL 类型排版。
+
 ## 文件夹 `.bib` 自动同步与文稿引用校验
 
 将某个文献库文件夹绑定到本地 `.bib` 文件后，每次文件夹内容变化时 armari 会原子更新该 `.bib` 文件：

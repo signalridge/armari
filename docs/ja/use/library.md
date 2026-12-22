@@ -22,16 +22,19 @@ armari import file --path /path/to/folder --link-mode linked --tags ml,2025
 
 `managed` モードで取り込み、DB コミットと再読み取り SHA-256 検証が完了した後に元ファイルを削除したい場合は、`--move-source` を付けます。
 
-### DOI・arXiv ID・書誌ファイル
+### DOI・arXiv ID・PMID・書誌ファイル
 
-`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開くか、**Quick Paste**（`Cmd+Shift+P`）へ DOI、arXiv ID、BibTeX、RIS、CSL-JSON 文字列を直接貼り付けます。
+`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開くか、**Quick Paste**（`Cmd+Shift+P`）へ DOI、arXiv ID、PMID、BibTeX、RIS、EndNote、CSL-JSON 文字列を直接貼り付けます。
 
 ```sh
 armari import identifier --identifier 10.1145/3442188.3445922
+armari import identifier --identifier "PMID: 20729678"
 armari import bibliography --path refs.bib --preserve-citation-keys
 ```
 
-対応している書誌ファイル拡張子は `.bib`、`.bibtex`、`.ris`、`.enw`、`.csl.json`、`.json`、`.csl` です。
+対応している書誌ファイル拡張子は `.bib`、`.bibtex`、`.ris`、`.enw`（EndNote）、`.csl.json`、`.json`、`.csl` です。
+
+BibTeX エントリーに `file` フィールドがある場合（JabRef、Better BibTeX、Zotero、Mendeley が書き出します）、そこに書かれた PDF も添付します。相対パスは `.bib` ファイルのあるフォルダが基準です。`--link-mode linked` を付けると PDF をコピーせず元の場所のまま参照します。
 
 ### Zotero 7 からの移行
 
@@ -53,7 +56,7 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 - **ステータスと読書管理**: 論文は `draft` → `needs_review`（「要確認」ビューと macOS Dock バッジに表示）→ `ok` の状態を持ちます。読書状態（`unread`、`reading`、`read`）、星評価（`0`〜`5`）、フラグも管理できます。
 - **フォルダ（collections）**: 循環防止付きの階層構造で、1 本の論文を複数フォルダに所属させられます。
-- **タグとスマートフィルタ**: 手動タグ（`source = 'user'`）と自動タグ（`source = 'auto'`）を区別します。検索条件をスマートフィルタとして保存でき、親子構造のスマートフィルタは祖先条件との論理積（AND）で絞り込まれます。
+- **タグとスマートフィルタ**: 手動タグ（`source = 'user'`）と自動タグ（`source = 'auto'`）を区別します。検索条件をスマートフィルタとして保存でき、親子構造のスマートフィルタは祖先条件との論理積（AND）で絞り込まれます。タグ名は大文字小文字を区別せず、`ML` と `ml` は同じタグです。2 つのタグを統合するには、`armari tag update --merge` で一方をもう一方の名前に変更します。
 - **重複検出と統合**: 正規化 DOI、arXiv ID、または正規化タイトルと ±1 年の出版年で重複候補を検出し、`paper merge`（または統合ダイアログ）で添付 PDF・ノート・タグ・フォルダ・注釈を 1 つにまとめます。
 - **ゴミ箱**: 削除した項目は既定で 30 日間ゴミ箱に保持された後、完全消去時に管理用 PDF が削除されます。
 

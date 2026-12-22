@@ -45,6 +45,18 @@ armari はピュア Go 製の `citeproc-go` エンジンを採用し、4 つの 
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale ja-JP --mode bibliography
 ```
 
+### 独自の CSL スタイルを追加する
+
+[Zotero スタイルリポジトリ](https://www.zotero.org/styles)などから入手した CSL 1.0.2 スタイルを追加できます。スタイルはこの端末に保存され、すべてのライブラリで使えます。
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+同じスタイルを再度追加すると以前のものを置き換えます。親スタイルを指すだけの従属スタイル（dependent style）は追加できないため、親スタイルを追加してください。データセットとソフトウェアはそれぞれの CSL タイプで整形されます。
+
 ## フォルダ `.bib` 自動同期と原稿チェック
 
 コレクションをローカルの `.bib` ファイルへ紐付けると、フォルダ内の論文が変わるたびに `.bib` をアトミックに再生成します。

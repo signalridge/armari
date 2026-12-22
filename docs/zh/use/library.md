@@ -22,16 +22,19 @@ armari import file --path /path/to/folder --link-mode linked --tags ml,2025
 
 若要在入库且 SHA-256 回读校验通过后删除源文件，在 `managed` 模式下可传入 `--move-source`。
 
-### DOI、arXiv ID 与书目文件
+### DOI、arXiv ID、PMID 与书目文件
 
-按 `Cmd+I`（`Ctrl+I`）打开导入面板，或将 DOI、arXiv ID、BibTeX、RIS、CSL-JSON 文本直接粘贴进**快速粘贴**（`Cmd+Shift+P`）：
+按 `Cmd+I`（`Ctrl+I`）打开导入面板，或将 DOI、arXiv ID、PMID、BibTeX、RIS、EndNote、CSL-JSON 文本直接粘贴进**快速粘贴**（`Cmd+Shift+P`）：
 
 ```sh
 armari import identifier --identifier 10.1145/3442188.3445922
+armari import identifier --identifier "PMID: 20729678"
 armari import bibliography --path refs.bib --preserve-citation-keys
 ```
 
-支持的文件扩展名包括 `.bib`、`.bibtex`、`.ris`、`.enw`、`.csl.json`、`.json` 和 `.csl`。
+支持的文件扩展名包括 `.bib`、`.bibtex`、`.ris`、`.enw`（EndNote）、`.csl.json`、`.json` 和 `.csl`。
+
+BibTeX 条目带有 `file` 字段时（JabRef、Better BibTeX、Zotero、Mendeley 都会写入），armari 会一并添加其中的 PDF。相对路径从 `.bib` 文件所在目录算起。传入 `--link-mode linked` 可让 PDF 留在原位，不复制。
 
 ### 从 Zotero 7 迁移
 
@@ -53,7 +56,7 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 - **状态与阅读标记**：每篇文献依次经过 `draft`、`needs_review`（会在“待确认”列表与 macOS Dock 角标中计数）和 `ok`。另可记录阅读状态（`unread`、`reading`、`read`）、0 到 5 星评分及标旗状态。
 - **文件夹（collections）**：支持多层嵌套与成环防护，同一篇文献可归入多个文件夹。
-- **标签与智能筛选器**：区分手动标签（`source = 'user'`）与自动补全标签（`source = 'auto'`）。智能筛选器可将检索式保存为动态视图（子级筛选器自动与父级筛选条件取交集）。
+- **标签与智能筛选器**：区分手动标签（`source = 'user'`）与自动补全标签（`source = 'auto'`）。智能筛选器可将检索式保存为动态视图（子级筛选器自动与父级筛选条件取交集）。标签名不分大小写，`ML` 与 `ml` 是同一个标签。要合并两个标签，用 `armari tag update --merge` 把其中一个改成另一个的名字。
 - **查重与合并**：基于规范化 DOI、arXiv ID 或同标题±1 年份识别疑似重复项，可通过 `paper merge` 或合并弹窗将两者的附件、笔记、标签、文件夹和批注无损合二为一。
 - **回收站**：删除后的文献默认保留在回收站 30 天，到期或手动彻底清理后才会删除磁盘上的受管 PDF。
 

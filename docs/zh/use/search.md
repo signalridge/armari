@@ -31,11 +31,14 @@ armari paper render --id <paper-id> --page 3 --out p3.png
 |---|---|---|
 | `tag` | `tag:ml`、`-tag:survey` | 标签名称 |
 | `year` | `year:2024`、`year:>=2022` | 支持 `=`、`>`、`>=`、`<`、`<=` |
+| `added` | `added:7d`、`added:2026-12`、`added:>=2026-01-01` | 年、月或日，支持 `=`、`>`、`>=`、`<`、`<=`；或截至现在的一段时间（`7d`、`2w`、`3m`、`1y`），不带运算符 |
+| `title` | `title:attention` | 标题子串 |
 | `author` | `author:vaswani`、`author:"Y. Bengio"` | 作者姓名子串 |
 | `venue` | `venue:neurips` | 期刊/会议全称或简称 |
+| `key` | `key:vaswani2017attention` | 引用键精确匹配，不分大小写，可带 `@` |
 | `rating` | `rating:>=4` | `0` 到 `5` 星 |
-| `is` | `is:unread`、`is:private`、`is:retracted` | `unread`、`reading`、`read`、`flagged`、`private`、`draft`、`needs_review`、`ok`、`retracted`、`concern` |
-| `has` | `has:pdf`、`has:note`、`has:doi` | `pdf`、`attachment`、`note`、`notes`、`abstract`、`doi`、`arxiv` |
+| `is` | `is:unread`、`is:private`、`is:retracted` | `unread`、`reading`、`read`、`flagged`、`private`、`draft`、`needs_review`、`ok`、`retracted`、`concern`、`unfiled`（不在任何文件夹中） |
+| `has` | `has:pdf`、`has:note`、`has:doi` | `pdf`、`attachment`、`note`、`notes`、`abstract`、`doi`、`arxiv`、`annotation`、`tag` |
 | `type` | `type:conference` | `article`、`conference`、`preprint`、`book`、`chapter`、`thesis`、`report`、`other` |
 | `collection` | `collection:reading-list` | 文件夹名称或 ID |
 | `origin` | `origin:mcp` | 导入来源前缀 |
@@ -46,6 +49,8 @@ armari paper render --id <paper-id> --page 3 --out p3.png
 ```text
 (tag:nlp OR tag:llm) year:>=2023 "speculative decoding" -survey
 ```
+
+任何条件前加 `-` 即取反：`-added:7d` 查找一周以前添加的文献，`-has:tag` 查找没有标签的文献。
 
 注意不要把元数据字段条件与正文关键词放进同一个 `OR` 表达式中（例如 `tag:ml OR attention` 会报语法错误），字段过滤条件应留在外部隐式 `AND` 链中。
 

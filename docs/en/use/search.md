@@ -31,11 +31,14 @@ Search boxes, smart filters, and CLI `--filter` / `--query` flags share one quer
 |---|---|---|
 | `tag` | `tag:ml`, `-tag:survey` | Tag name |
 | `year` | `year:2024`, `year:>=2022` | `=`, `>`, `>=`, `<`, `<=` |
+| `added` | `added:7d`, `added:2026-12`, `added:>=2026-01-01` | Year, month, or day with `=`, `>`, `>=`, `<`, `<=`; or a period up to now (`7d`, `2w`, `3m`, `1y`) without operators |
+| `title` | `title:attention` | Title substring |
 | `author` | `author:vaswani`, `author:"Y. Bengio"` | Author name substring |
 | `venue` | `venue:neurips` | Venue or short venue |
+| `key` | `key:vaswani2017attention` | Exact citation key, case-insensitive, optional `@` |
 | `rating` | `rating:>=4` | `0` to `5` with `=`, `>`, `>=`, `<`, `<=` |
-| `is` | `is:unread`, `is:private`, `is:retracted` | `unread`, `reading`, `read`, `flagged`, `private`, `draft`, `needs_review`, `ok`, `retracted`, `concern` |
-| `has` | `has:pdf`, `has:note`, `has:doi` | `pdf`, `attachment`, `note`, `notes`, `abstract`, `doi`, `arxiv` |
+| `is` | `is:unread`, `is:private`, `is:retracted` | `unread`, `reading`, `read`, `flagged`, `private`, `draft`, `needs_review`, `ok`, `retracted`, `concern`, `unfiled` (in no folder) |
+| `has` | `has:pdf`, `has:note`, `has:doi` | `pdf`, `attachment`, `note`, `notes`, `abstract`, `doi`, `arxiv`, `annotation`, `tag` |
 | `type` | `type:conference` | `article`, `conference`, `preprint`, `book`, `chapter`, `thesis`, `report`, `other` |
 | `collection` | `collection:reading-list` | Folder name or ID |
 | `origin` | `origin:mcp` | Import origin (exact or prefix match) |
@@ -46,6 +49,8 @@ Example combining grouping, negation, and quotes:
 ```text
 (tag:nlp OR tag:llm) year:>=2023 "speculative decoding" -survey
 ```
+
+Prefix any filter with `-` to invert it: `-added:7d` finds papers added more than a week ago, and `-has:tag` finds untagged papers.
 
 Do not mix metadata field predicates and full-text terms inside the same `OR` expression (for example `tag:ml OR attention` is a syntax error); keep filters in the implicit `AND` chain outside full-text `OR` groups.
 

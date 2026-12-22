@@ -45,6 +45,18 @@ Format either a bibliography or in-text citations, passing explicit `--ids` when
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mode bibliography
 ```
 
+### Your own CSL styles
+
+Add any CSL 1.0.2 style, for example one downloaded from the [Zotero style repository](https://www.zotero.org/styles). It is stored on this device and works in every library:
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+Adding the same style again replaces the earlier copy. Dependent styles, which only point to a parent style, are refused; add the parent instead. Datasets and software are cited with their own CSL types.
+
 ## Folder auto-`.bib` sync and citation checking
 
 Bind a collection to a local `.bib` file so armari atomically rewrites it whenever papers in that folder change:

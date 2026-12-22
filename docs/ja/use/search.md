@@ -31,11 +31,14 @@ armari paper render --id <paper-id> --page 3 --out p3.png
 |---|---|---|
 | `tag` | `tag:ml`、`-tag:survey` | タグ名 |
 | `year` | `year:2024`、`year:>=2022` | `=`、`>`、`>=`、`<`、`<=` |
+| `added` | `added:7d`、`added:2026-12`、`added:>=2026-01-01` | 年・月・日（`=`、`>`、`>=`、`<`、`<=` 対応）、または現在までの期間（`7d`、`2w`、`3m`、`1y`、演算子なし） |
+| `title` | `title:attention` | タイトルの部分一致 |
 | `author` | `author:vaswani`、`author:"Y. Bengio"` | 著者名の部分一致 |
 | `venue` | `venue:neurips` | 掲載誌・会議名または略称 |
+| `key` | `key:vaswani2017attention` | 引用キーの完全一致（大文字小文字を区別せず、`@` は省略可） |
 | `rating` | `rating:>=4` | `0`〜`5`（`=`, `>`, `>=`, `<`, `<=`） |
-| `is` | `is:unread`、`is:private`、`is:retracted` | `unread`、`reading`、`read`、`flagged`、`private`、`draft`、`needs_review`、`ok`、`retracted`、`concern` |
-| `has` | `has:pdf`、`has:note`、`has:doi` | `pdf`、`attachment`、`note`、`notes`、`abstract`、`doi`、`arxiv` |
+| `is` | `is:unread`、`is:private`、`is:retracted` | `unread`、`reading`、`read`、`flagged`、`private`、`draft`、`needs_review`、`ok`、`retracted`、`concern`、`unfiled`（どのフォルダにも属さない） |
+| `has` | `has:pdf`、`has:note`、`has:doi` | `pdf`、`attachment`、`note`、`notes`、`abstract`、`doi`、`arxiv`、`annotation`、`tag` |
 | `type` | `type:conference` | `article`、`conference`、`preprint`、`book`、`chapter`、`thesis`、`report`、`other` |
 | `collection` | `collection:reading-list` | フォルダ名または ID |
 | `origin` | `origin:mcp` | 取り込み元プレフィックス |
@@ -46,6 +49,8 @@ armari paper render --id <paper-id> --page 3 --out p3.png
 ```text
 (tag:nlp OR tag:llm) year:>=2023 "speculative decoding" -survey
 ```
+
+どの条件も先頭に `-` を付けると否定になります。`-added:7d` は 1 週間より前に追加した論文、`-has:tag` はタグのない論文を探します。
 
 `tag:ml OR attention` のように、同じ `OR` 式の中にメタデータフィルタ条件と全文検索語を混在させることはできません（構文エラーになります）。フィルタ条件は `OR` グループの外側の暗黙 `AND` に置いてください。
 

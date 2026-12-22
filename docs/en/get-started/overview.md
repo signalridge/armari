@@ -9,11 +9,11 @@ PDFs, annotations, notes, and full-text indexes stay on your machine in SQLite a
 
 ## What armari does
 
-- Imports PDFs, DOIs, arXiv IDs, BibTeX, RIS, CSL-JSON, and Zotero 7 libraries.
+- Imports PDFs, DOIs, arXiv IDs, PMIDs, BibTeX, RIS, EndNote, CSL-JSON, and Zotero 7 libraries.
 - Parses PDFs locally with an embedded PDFium WebAssembly worker, or routes them to GROBID, Docling, MinerU, or PaddleOCR.
 - Indexes abstracts, notes, annotations, and full text into SQLite FTS5 and int8 vectors for keyword, semantic, and hybrid search.
 - Renders PDFs in a built-in WASM reader with highlights, underlines, region image captures, notes, and system CJK fallback fonts.
-- Generates stable citation keys and formats bibliographies with CSL 1.0.2 (`apa`, `gb-t-7714-2015`, `ieee`, `chicago-author-date`) plus BibTeX, BibLaTeX, RIS, and CSL-JSON export.
+- Generates stable citation keys and formats bibliographies with CSL 1.0.2 (`apa`, `gb-t-7714-2015`, `ieee`, `chicago-author-date`) plus BibTeX, BibLaTeX, RIS, and CSL-JSON export. You can add your own CSL styles.
 - Builds a local citation graph from parsed references and expands 1-hop neighbors through OpenAlex or Semantic Scholar when approved.
 
 ## One binary, four surfaces

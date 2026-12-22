@@ -9,11 +9,11 @@ PDF 文件、批注、笔记和全文索引均保存在本地 SQLite 数据库�
 
 ## 核心能力
 
-- 导入 PDF、DOI、arXiv ID、BibTeX、RIS、CSL-JSON 以及 Zotero 7 文献库。
+- 导入 PDF、DOI、arXiv ID、PMID、BibTeX、RIS、EndNote、CSL-JSON 以及 Zotero 7 文献库。
 - 默认通过内置 PDFium WebAssembly 工作线程在本地解析 PDF，也可按需转发至 GROBID、Docling、MinerU 或 PaddleOCR。
 - 将摘要、笔记、批注和正文解析写入 SQLite FTS5 与论文级 int8 向量索引，支持关键词、语义及混合检索。
 - 内置基于 WASM 的 PDF 阅读器，支持高亮、下划线、区域截图、便签笔记及系统 CJK 回退字体渲染。
-- 自动生成稳定的引用键，基于 CSL 1.0.2（`apa`、`gb-t-7714-2015`、`ieee`、`chicago-author-date`）格式化参考文献，并支持 BibTeX、BibLaTeX、RIS 与 CSL-JSON 导出。
+- 自动生成稳定的引用键，基于 CSL 1.0.2（`apa`、`gb-t-7714-2015`、`ieee`、`chicago-author-date`）格式化参考文献，并支持 BibTeX、BibLaTeX、RIS 与 CSL-JSON 导出，也可添加自己的 CSL 样式。
 - 从解析出的参考文献构建本地引用图谱，并在用户批准后通过 OpenAlex 或 Semantic Scholar 进行一跳联网扩展。
 
 ## 单一二进制，四种使用方式
