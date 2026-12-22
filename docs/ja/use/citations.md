@@ -12,9 +12,9 @@ armari citation regenerate --paper '{"id":"<id>"}'
 
 **設定 > ストレージ**（または `armari citation-template set --template "{author}_{year}"`）からライブラリ単位でテンプレートを変更できます。区切り文字 `_`、`-`、`:` はそのまま保持されます。
 
-## Quick Paste と書誌ファイル書き出し
+## クイックペースト と書誌ファイル書き出し
 
-任意のアプリ上で `Cmd+Shift+P`（`Ctrl+Shift+P`）を押して **Quick Paste** を開きます。
+任意のアプリ上で `Cmd+Shift+P`（`Ctrl+Shift+P`）を押して **クイックペースト** を開きます。
 
 - `Enter`: 引用キー（例: `smith2024attention`）をコピー
 - `Cmd+Enter`（`Ctrl+Enter`）: BibTeX エントリーをコピー

@@ -40,7 +40,7 @@ armari import identifier --identifier 2401.12345
 
 ## 3. 检索文献库
 
-在搜索栏输入查询词或按 `Cmd+K`（`Ctrl+K`）打开命令面板。结果按关键词、全文与（可选）语义匹配度以论文为单位排序展示，每条附带最佳匹配章节摘录与页码；命令面板中会在**匹配段落（Matched Passages）**分组下显示这些摘录。
+在搜索栏输入查询词或按 `Cmd+K`（`Ctrl+K`）打开命令面板。结果按关键词、全文与（可选）语义匹配度以论文为单位排序展示，每条附带最佳匹配章节摘录与页码；命令面板中会在**原文段落命中**分组下显示这些摘录。
 
 关键词可与结构化过滤条件组合使用：
 
@@ -91,6 +91,6 @@ armari citation export --all --format bibtex > refs.bib
 
 ## 下一步
 
-- [文献库与导入](../use/library.md)：使用文件夹、标签、智能筛选器与 Zotero 迁移。
+- [文献库与导入](../use/library.md)：使用文件夹、标签、智能过滤器与 Zotero 迁移。
 - [检索](../use/search.md)：掌握完整查询语法与重排序配置。
 - [MCP 集成](../integrate/mcp.md)：让 Claude Code、OpenAI Codex 或 Cursor 直接检索你的文献库。

@@ -24,7 +24,7 @@ armari import file --path /path/to/folder --link-mode linked --tags ml,2025
 
 ### DOI・arXiv ID・PMID・書誌ファイル
 
-`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開き、DOI、arXiv ID、PMID、URL を 1 行に 1 件ずつ、または BibTeX、RIS、EndNote、CSL-JSON の文字列を貼り付けます。**Quick Paste**（`Cmd+Shift+P`）に貼り付けた DOI や arXiv ID も、そこから取り込めます。
+`Cmd+I`（`Ctrl+I`）で取り込みダイアログを開き、DOI、arXiv ID、PMID、URL を 1 行に 1 件ずつ、または BibTeX、RIS、EndNote、CSL-JSON の文字列を貼り付けます。**クイックペースト**（`Cmd+Shift+P`）に貼り付けた DOI や arXiv ID も、そこから取り込めます。
 
 ```sh
 armari import identifier --identifier 10.1145/3442188.3445922

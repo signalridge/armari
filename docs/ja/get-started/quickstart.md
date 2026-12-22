@@ -32,7 +32,7 @@ armari は PDF を管理フォルダ（`~/armari/papers/<shard>/<paper_id>/`）�
 <img src="../../assets/screenshots/library-dark.png#gh-dark-mode-only" alt="armari ライブラリ画面">
 <img src="../../assets/screenshots/library-light.png#gh-light-mode-only" alt="armari ライブラリ画面">
 
-通信モードが `identifiers_only` または `identifiers_and_title` の場合は、PDF 内の DOI や arXiv ID も検出してタイトル・著者・掲載誌・出版年を自動補完します。Quick Paste（`Cmd+Shift+P` / `Ctrl+Shift+P`）や CLI から識別子を指定して取り込むこともできます。
+通信モードが `identifiers_only` または `identifiers_and_title` の場合は、PDF 内の DOI や arXiv ID も検出してタイトル・著者・掲載誌・出版年を自動補完します。クイックペースト（`Cmd+Shift+P` / `Ctrl+Shift+P`）や CLI から識別子を指定して取り込むこともできます。
 
 ```sh
 armari import identifier --identifier 2401.12345
@@ -40,7 +40,7 @@ armari import identifier --identifier 2401.12345
 
 ## 3. ライブラリを検索する
 
-検索バーにキーワードを入力するか、`Cmd+K`（`Ctrl+K`）を押します。検索結果はキーワード、全文一致、および（有効な場合）セマンティック一致で論文単位に順位付けされ、各論文の一致セクション抜粋とページ番号が表示されます。コマンドパレットでは **Matched Passages** の下に一覧されます。
+検索バーにキーワードを入力するか、`Cmd+K`（`Ctrl+K`）を押します。検索結果はキーワード、全文一致、および（有効な場合）セマンティック一致で論文単位に順位付けされ、各論文の一致セクション抜粋とページ番号が表示されます。コマンドパレットでは **一致した段落** の下に一覧されます。
 
 全文キーワードと構造化フィルタを組み合わせて絞り込めます。
 
@@ -76,7 +76,7 @@ armari annotation export --attachment-id <attachment-id>
 
 ## 5. 引用を書き出す
 
-どこからでも `Cmd+Shift+P`（`Ctrl+Shift+P`）で **Quick Paste** フローティングウィンドウを呼び出せます。論文を検索し、キー操作でコピーします。
+どこからでも `Cmd+Shift+P`（`Ctrl+Shift+P`）で **クイックペースト** フローティングウィンドウを呼び出せます。論文を検索し、キー操作でコピーします。
 
 - `Enter`: 引用キー（例: `smith2024attention`）をコピー
 - `Cmd+Enter`（`Ctrl+Enter`）: BibTeX エントリーをコピー

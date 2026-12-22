@@ -22,7 +22,7 @@ PDF ファイル、注釈、ノート、全文検索インデックスはすべ�
 
 | サーフェス | エントリーポイント | 用途 |
 |---|---|---|
-| デスクトップアプリ | `armari`（macOS、Windows） | ネイティブ WebView ワークスペース、Quick Paste フローティングウィンドウ、メニューバー常駐 |
+| デスクトップアプリ | `armari`（macOS、Windows） | ネイティブ WebView ワークスペース、クイックペースト フローティングウィンドウ、メニューバー常駐 |
 | CLI | `armari <noun> <verb>` | ローカル Unix ソケット経由の軽量クライアント（必要に応じてウィンドウなしデーモンを自動起動） |
 | MCP サーバー | `armari mcp` または `/mcp` | Claude Code、Claude Desktop、OpenAI Codex、Cursor 向け Stdio / Streamable HTTP ツール |
 | ヘッドレスサーバー | `armari serve` | `/api/v1/*` HTTP API、内蔵 Web UI、OAuth 2.1、WebAuthn パスキーを提供する常駐サーバー |

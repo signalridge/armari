@@ -1,6 +1,6 @@
 # 文献库与导入
 
-导入 PDF、学术标识符、书目文件与 Zotero 文献库，并通过文件夹、标签、智能筛选器和多文献库进行整理。
+导入 PDF、学术标识符、书目文件与 Zotero 文献库，并通过文件夹、标签、智能过滤器和多文献库进行整理。
 
 <img src="../../assets/screenshots/library-dark.png#gh-dark-mode-only" alt="armari 文献库界面">
 <img src="../../assets/screenshots/library-light.png#gh-light-mode-only" alt="armari 文献库界面">
@@ -56,7 +56,7 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 - **状态与阅读标记**：每篇文献依次经过 `draft`、`needs_review`（会在“待确认”列表与 macOS Dock 角标中计数）和 `ok`。另可记录阅读状态（`unread`、`reading`、`read`）、0 到 5 星评分及标旗状态。
 - **文件夹（collections）**：支持多层嵌套与成环防护，同一篇文献可归入多个文件夹。
-- **标签与智能筛选器**：区分手动标签（`source = 'user'`）与自动补全标签（`source = 'auto'`）。智能筛选器可将检索式保存为动态视图（子级筛选器自动与父级筛选条件取交集）。标签名不分大小写，`ML` 与 `ml` 是同一个标签。要合并两个标签，把其中一个改成另一个的名字：编辑对话框会提供**合并标签**，命令行则用 `armari tag update --merge`。
+- **标签与智能过滤器**：区分手动标签（`source = 'user'`）与自动补全标签（`source = 'auto'`）。智能过滤器可将检索式保存为动态视图（子级筛选器自动与父级筛选条件取交集）。标签名不分大小写，`ML` 与 `ml` 是同一个标签。要合并两个标签，把其中一个改成另一个的名字：编辑对话框会提供**合并标签**，命令行则用 `armari tag update --merge`。
 - **查重与合并**：基于规范化 DOI、arXiv ID 或同标题±1 年份识别疑似重复项，可通过 `paper merge` 或合并弹窗将两者的附件、笔记、标签、文件夹和批注无损合二为一。
 - **回收站**：删除后的文献默认保留在回收站 30 天，到期或手动彻底清理后才会删除磁盘上的受管 PDF。
 
