@@ -4,7 +4,7 @@
 
 汇总独立 CLI 命令、注册表操作（CLI 命令与 MCP 工具）、命令行参数及退出码。
 
-**总计：** 201 个操作，覆盖 52 个名词分组（65 个 MCP 工具：38 个只读，27 个写入/联网，9 个 MCP 仅限本机）。
+**总计：** 203 个操作，覆盖 52 个名词分组（65 个 MCP 工具：38 个只读，27 个写入/联网，9 个 MCP 仅限本机）。
 
 ## 独立 CLI 命令
 
@@ -106,14 +106,16 @@
 |---|---|---|---|---|---|---|
 | `citation.check` | `armari citation check` | `check_citations` | `read` | — | `--keys`, `--text` | Verify draft citation keys against visible papers in the library and flag missing, duplicate, or incomplete references. |
 | `citation.export` | `armari citation export` | `export_citations` | `read` | — | `--all`, `--collection`, `--filter`, `--format`, `--ids`, `--only-deleted`, `--recursive`, `--scope`, `--smart-filter-id` | Export citations for visible papers in bibtex, biblatex, ris, or csl-json format. |
-| `citation.format` | `armari citation format` | `format_citations` | `read` | — | `--all`, `--collection`, `--filter`, `--ids`, `--locale`, `--locators`, `--mode`, `--only-deleted`, `--recursive`, `--scope`, `--smart-filter-id`, `--style` | Format bibliography entries or in-text citations for visible papers using a bundled CSL 1.0.2 style and locale. |
+| `citation.format` | `armari citation format` | `format_citations` | `read` | — | `--all`, `--collection`, `--filter`, `--ids`, `--locale`, `--locators`, `--mode`, `--only-deleted`, `--recursive`, `--scope`, `--smart-filter-id`, `--style` | Format bibliography entries or in-text citations for visible papers using a bundled or user-added CSL 1.0.2 style and locale. |
 | `citation.regenerate` | `armari citation regenerate` | `regenerate_citation_key` | `write` | — | `--arxiv`, `--citation-key`, `--clear`, `--doi`, `--expected-revision`, `--id`, `--paper`, `--request-id`, `--selector`, `--sha256`, `--template` | Regenerate and persist a unique citation key for a visible paper. |
 
 ### `citation-style`
 
 | 操作名 | CLI 命令 | MCP 工具 | 类型 | 仅限本机 | 参数 | 说明 |
 |---|---|---|---|---|---|---|
-| `citation-style.list` | `armari citation-style list` | `list_citation_styles` | `read` | — | — | List bundled CSL 1.0.2 citation styles and supported locales. |
+| `citation-style.add` | `armari citation-style add` | — | `write` | HTTP | `--clear`, `--path`, `--request-id` | Add a CSL 1.0.2 citation style from a local .csl file, replacing an earlier copy of the same style. |
+| `citation-style.list` | `armari citation-style list` | `list_citation_styles` | `read` | — | — | List bundled and user-added CSL 1.0.2 citation styles and supported locales. |
+| `citation-style.remove` | `armari citation-style remove` | — | `write` | HTTP | `--clear`, `--id`, `--request-id` | Remove a user-added CSL citation style. Bundled styles cannot be removed. |
 
 ### `citation-template`
 
@@ -216,10 +218,10 @@
 
 | 操作名 | CLI 命令 | MCP 工具 | 类型 | 仅限本机 | 参数 | 说明 |
 |---|---|---|---|---|---|---|
-| `import.bibliography` | `armari import bibliography` | — | `write` | HTTP | `--clear`, `--collection-id`, `--content`, `--format`, `--path`, `--plan-token`, `--preserve-citation-keys`, `--private`, `--request-id`, `--tags` | Import BibTeX, RIS, or CSL-JSON bibliography content or local file into the library. |
+| `import.bibliography` | `armari import bibliography` | — | `write` | HTTP | `--clear`, `--collection-id`, `--content`, `--format`, `--link-mode`, `--path`, `--plan-token`, `--preserve-citation-keys`, `--private`, `--request-id`, `--tags` | Import BibTeX, RIS, EndNote or CSL-JSON bibliography content or a local file, attaching the PDFs a local BibTeX file names. |
 | `import.clipboard` | `armari import clipboard` | — | `write` | — | `--clear`, `--collection-id`, `--plan-token`, `--private`, `--request-id`, `--tags` | Read plain text from the host OS clipboard and import recognized bibliography or identifiers. |
 | `import.file` | `armari import file` | `import_file` | `write` | MCP、HTTP | `--clear`, `--collection-id`, `--link-mode`, `--move-source`, `--path`, `--paths`, `--plan-token`, `--private`, `--request-id`, `--tags` | Import local PDF files into the library with SHA-256 readback, atomic DB/job/receipt commit, and moveSource safety. |
-| `import.identifier` | `armari import identifier` | `import_identifier` | `write` | MCP、HTTP | `--clear`, `--collection-id`, `--identifier`, `--plan-token`, `--private`, `--request-id`, `--tags` | Import a paper by DOI or arXiv identifier with ambiguity detection and atomic draft+job creation (A-15, E-05). |
+| `import.identifier` | `armari import identifier` | `import_identifier` | `write` | MCP、HTTP | `--clear`, `--collection-id`, `--identifier`, `--plan-token`, `--private`, `--request-id`, `--tags` | Import a paper by DOI, arXiv ID or PMID with ambiguity detection and atomic draft+job creation (A-15, E-05). |
 | `import.text` | `armari import text` | — | `write` | HTTP | `--clear`, `--collection-id`, `--plan-token`, `--private`, `--request-id`, `--tags`, `--text` | Parse pasted BibTeX/RIS/CSL-JSON or extracted identifiers and import into the library. |
 | `import.zotero` | `armari import zotero` | `import_zotero` | `write` | MCP、HTTP | `--clear`, `--collection-id`, `--conflict-policy`, `--data-dir`, `--format`, `--include-annotations`, `--include-group-libraries`, `--include-notes`, `--library-id`, `--link-mode`, `--linked-base-dir`, `--path`, `--plan-token`, `--preserve-citation-keys`, `--private`, `--request-id`, `--timeout`, `--wait` | Preview or import a Zotero 7 SQLite database or Zotero/Paperlib CSV library into Armari as a cancelable background job. |
 
@@ -491,7 +493,7 @@
 | `tag.get` | `armari tag get` | — | `read` | — | `--id`, `--name` | Get a tag by ID or exact name with its visible active paper count. |
 | `tag.list` | `armari tag list` | `list_tags` | `read` | — | — | List all tags ordered by name with visible active paper counts. |
 | `tag.set` | `armari tag set` | — | `write` | HTTP | `--arxiv`, `--citation-key`, `--clear`, `--doi`, `--id`, `--plan-token`, `--request-id`, `--selector`, `--sha256`, `--tags` | Replace all tags on a single visible paper atomically. |
-| `tag.update` | `armari tag update` | — | `write` | HTTP | `--clear`, `--color`, `--expected-revision`, `--id`, `--name`, `--request-id` | Rename or recolor a tag and sync affected paper FTS entries inside one transaction. |
+| `tag.update` | `armari tag update` | — | `write` | HTTP | `--clear`, `--color`, `--expected-revision`, `--id`, `--merge`, `--name`, `--request-id` | Rename or recolor a tag and sync affected paper FTS entries inside one transaction. |
 
 ### `token`
 
