@@ -367,6 +367,8 @@ jobs:
       - name: Run Go race detector
         env:
           SHARD: ${{ matrix.shard }}
+        # Two packages at a time: four starve each other on a 4-core runner, and
+        # tests with real timeouts then fail at random.
         run: |
           go list ./... > "$RUNNER_TEMP/packages.txt"
-          awk -v n="$SHARD" 'NR % 3 == n % 3' "$RUNNER_TEMP/packages.txt" | xargs go test -race -timeout 20m -count=1
+          awk -v n="$SHARD" 'NR % 3 == n % 3' "$RUNNER_TEMP/packages.txt" | xargs go test -race -p 2 -timeout 20m -count=1
