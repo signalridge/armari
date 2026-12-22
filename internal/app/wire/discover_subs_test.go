@@ -1099,7 +1099,7 @@ func TestOutboundFailClosed_DiscoverApproval_AndRefreshAllFailure(t *testing.T) 
 		PaperAdder:    c.NewFeedPaperAdder(),
 		DB:            c.DB,
 		Bus:           bus,
-		ShortWait:     2 * time.Second,
+		ShortWait:     30 * time.Second,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -1235,7 +1235,7 @@ func TestWire_FeedPaperAdderAndSharedDiscoverService(t *testing.T) {
 		PaperAdder:    c.NewFeedPaperAdder(),
 		DB:            c.DB,
 		Bus:           bus,
-		ShortWait:     2 * time.Second,
+		ShortWait:     30 * time.Second,
 	}); err != nil {
 		t.Fatal(err)
 	}

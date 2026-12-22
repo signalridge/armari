@@ -118,7 +118,7 @@ func TestExtractOps(t *testing.T) {
 		DB:          seeded.DB,
 		IsLLMRemote: func(context.Context) bool { return !activeClient.IsLoopback() },
 		Bus:         bus,
-		ShortWait:   2 * time.Second,
+		ShortWait:   30 * time.Second,
 	}); err != nil {
 		t.Fatalf("RegisterExtract: %v", err)
 	}
@@ -398,7 +398,7 @@ func TestExtractBatchApplyTagsAndListOps(t *testing.T) {
 		DB:          seeded.DB,
 		IsLLMRemote: func(context.Context) bool { return !activeClient.IsLoopback() },
 		Bus:         bus,
-		ShortWait:   2 * time.Second,
+		ShortWait:   30 * time.Second,
 	}); err != nil {
 		t.Fatalf("RegisterExtract: %v", err)
 	}

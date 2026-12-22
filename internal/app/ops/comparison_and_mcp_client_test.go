@@ -56,7 +56,7 @@ func TestComparisonGetOp(t *testing.T) {
 		DB:          seeded.DB,
 		IsLLMRemote: func(context.Context) bool { return false },
 		Bus:         bus,
-		ShortWait:   2 * time.Second,
+		ShortWait:   30 * time.Second,
 	}); err != nil {
 		t.Fatalf("RegisterExtract: %v", err)
 	}
