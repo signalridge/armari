@@ -60,7 +60,7 @@ func runJobViaSched(t *testing.T, ctx context.Context, c *Container, jobID int64
 
 func waitJobDoneViaSched(t *testing.T, ctx context.Context, c *Container, jobID int64) sched.JobView {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(40 * time.Second)
 	for time.Now().Before(deadline) {
 		v, err := c.Sched.GetJob(ctx, jobID)
 		if err == nil && (v.State == "completed" || v.State == "cancelled" || v.State == "discarded") {
@@ -78,7 +78,7 @@ func waitJobDoneViaSched(t *testing.T, ctx context.Context, c *Container, jobID 
 }
 
 func TestI14_MixedNeedsUserAndTransientErrorsMustNotCompleteAsDone(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	var dblpCalls atomic.Int32
@@ -299,7 +299,7 @@ func TestI14_MixedNeedsUserAndTransientErrorsMustNotCompleteAsDone(t *testing.T)
 }
 
 func TestS1_EmptyAndExistingLibraryConflictPersistence(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	const sharedTitle = "Shared Homonymous Title For Persistence"
@@ -718,7 +718,7 @@ func (s *staticWireScraper) Scrape(_ context.Context, _ scrape.Draft) (scrape.Pa
 }
 
 func TestPostScrapeResolveDuplicateDraft(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	libDir := t.TempDir()

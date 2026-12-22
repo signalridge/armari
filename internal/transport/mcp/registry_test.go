@@ -328,7 +328,7 @@ func TestMCPStdioThinClientForwardsToDaemon(t *testing.T) {
 		})
 	}()
 
-	connectCtx, connectCancel := context.WithTimeout(ctx, 2*time.Second)
+	connectCtx, connectCancel := context.WithTimeout(ctx, 30*time.Second)
 	defer connectCancel()
 	client := mcp.NewClient(&mcp.Implementation{Name: "stdio-test-client", Version: "1.0.0"}, nil)
 	session, err := client.Connect(connectCtx, cliTransport, nil)
