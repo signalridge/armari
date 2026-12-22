@@ -9,7 +9,7 @@ require (
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/gofrs/flock v0.13.2
-	github.com/gomlx/go-huggingface v0.4.49
+	github.com/gomlx/go-huggingface v0.4.53
 	github.com/google/jsonschema-go v0.4.4
 	github.com/google/uuid v1.6.0
 	github.com/klauspost/compress v1.21.0
@@ -19,10 +19,10 @@ require (
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/nlpodyssey/safetensors v0.0.0-20250209183917-bfb01cc25f7c
 	github.com/pelletier/go-toml/v2 v2.4.4-0.20260718201843-686c980c4758 // approved exception for unstable/edit; switch to next stable tag
-	github.com/riverqueue/river v0.51.2
-	github.com/riverqueue/river/riverdriver v0.51.2
-	github.com/riverqueue/river/riverdriver/riversqlite v0.51.2
-	github.com/riverqueue/river/rivertype v0.51.2
+	github.com/riverqueue/river v0.51.3
+	github.com/riverqueue/river/riverdriver v0.51.3
+	github.com/riverqueue/river/riverdriver/riversqlite v0.51.3
+	github.com/riverqueue/river/rivertype v0.51.3
 	github.com/rivo/uniseg v0.4.7
 	github.com/signalridge/aisdk-go v0.0.0-20261210074426-07e34eb8fa47
 	github.com/signalridge/citeproc-go v0.0.0-20261210074352-cb70ebc729ae
@@ -45,12 +45,12 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/go-webauthn/x v0.3.1 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
-	github.com/gomlx/compute v0.1.41 // indirect
-	github.com/gomlx/compute-cuda v0.1.6 // indirect
-	github.com/gomlx/compute-onnx v0.1.42 // indirect
+	github.com/gomlx/compute v0.1.45 // indirect
+	github.com/gomlx/compute-cuda v0.1.10 // indirect
+	github.com/gomlx/compute-onnx v0.1.46 // indirect
 	github.com/gomlx/exceptions v0.0.3 // indirect
-	github.com/gomlx/go-xla v0.4.41 // indirect
-	github.com/gomlx/gomlx v0.28.48 // indirect
+	github.com/gomlx/go-xla v0.4.45 // indirect
+	github.com/gomlx/gomlx v0.28.52 // indirect
 	github.com/gomlx/onnx-gomlx v0.5.45 // indirect
 	github.com/google/go-tpm v0.9.8 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
@@ -61,7 +61,7 @@ require (
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	github.com/riverqueue/river/rivershared v0.51.2 // indirect
+	github.com/riverqueue/river/rivershared v0.51.3 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/spf13/pflag v1.0.9 // indirect
