@@ -118,9 +118,23 @@ type Host struct {
 	// deleting tracks binding IDs currently being torn down by DeleteLibrary so
 	// concurrent Resolve, Catalog and SwitchLibrary calls cannot reopen them.
 	deleting map[string]struct{}
+	// opening tracks per-library singleflight opens in flight outside h.mu so
+	// lazy opens do not stall other libraries or concurrent waiters.
+	opening map[string]*openCall
+	closed  bool
 	// needsSetup is true while the host runs without any library, waiting for
 	// the first-run wizard (HostOptions.FirstRun).
 	needsSetup bool
+
+	// testOpenHook is an optional test-only callback invoked right before
+	// openLibraryAt inside Resolve's singleflight goroutine.
+	testOpenHook func(id string)
+}
+
+type openCall struct {
+	done chan struct{}
+	lib  *Library
+	err  error
 }
 
 // skippedLibrary describes a bound library the host could not open.
@@ -166,6 +180,7 @@ func NewHost(ctx context.Context, dataDir, defaultLibDir, version string, opts H
 		byID:          make(map[string]*Library),
 		skipped:       make(map[string]skippedLibrary),
 		deleting:      make(map[string]struct{}),
+		opening:       make(map[string]*openCall),
 	}
 
 	devPath := filepath.Join(dataDir, device.DBFileName)
@@ -494,10 +509,13 @@ func (h *Host) openLibraryAt(ctx context.Context, id, name, dbDir, dbFile, attDi
 // library_uuid, failing closed if duplicate restored bindings share the UUID.
 func (h *Host) LookupBinding(ctx context.Context, selector string) (device.LibraryBinding, error) {
 	sel := strings.TrimSpace(selector)
-	if h.devStore == nil {
+	h.mu.Lock()
+	dev := h.devStore
+	h.mu.Unlock()
+	if dev == nil {
 		return device.LibraryBinding{}, errs.New(errs.CodeUnavailable, "device store is not initialized")
 	}
-	libs, err := h.devStore.ListLibraries(ctx)
+	libs, err := dev.ListLibraries(ctx)
 	if err != nil {
 		return device.LibraryBinding{}, errs.Wrap(errs.CodeUnavailable, "lookup library binding", err)
 	}
@@ -578,79 +596,170 @@ func (h *Host) CreateFirstLibrary(ctx context.Context, in InitLibraryInput) (*Li
 
 // Resolve returns the open Library matching selector (or the default library when empty).
 func (h *Host) Resolve(ctx context.Context, selector string) (*Library, error) {
-	var onOpened func()
-	defer func() {
-		if onOpened != nil {
-			onOpened()
-		}
-	}()
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	sel := strings.TrimSpace(selector)
-	h.mu.Lock()
-	defer h.mu.Unlock()
 
 	if sel == "" {
+		h.mu.Lock()
+		if h.closed {
+			h.mu.Unlock()
+			return nil, errs.New(errs.CodeUnavailable, "host is closed")
+		}
 		if h.defaultLib != nil {
-			return h.defaultLib, nil
+			lib := h.defaultLib
+			h.mu.Unlock()
+			return lib, nil
 		}
-		if h.devStore != nil {
-			libs, lerr := h.devStore.ListLibraries(ctx)
-			if lerr != nil {
-				return nil, errs.Wrap(errs.CodeUnavailable, "list bound libraries", lerr)
-			}
-			names := make([]string, 0, len(libs))
-			for _, b := range libs {
-				names = append(names, b.Name)
-			}
-			if len(names) == 0 {
-				return nil, errs.New(errs.CodeUnavailable, "no bound libraries found")
-			}
-			if len(libs) == 1 {
-				only := libs[0]
-				if _, isDel := h.deleting[only.ID]; isDel {
-					return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", only.Name))
-				}
-				if cached, ok := h.byID[only.ID]; ok {
-					return cached, nil
-				}
-				lib, err := h.openLibraryAt(h.runtimeCtx, only.ID, only.Name, filepath.Dir(only.DBPath), filepath.Base(only.DBPath), only.AttachmentDir)
-				if err != nil {
-					return nil, err
-				}
-				delete(h.skipped, only.ID)
-				h.byID[only.ID] = lib
-				h.refreshSchedSnapLocked()
-				onOpened = h.opts.OnLibraryOpened
-				return lib, nil
-			}
-			return nil, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("no library specified (-L) and no 'default' binding found; available libraries: %s", strings.Join(names, ", ")))
+		dev := h.devStore
+		h.mu.Unlock()
+
+		if dev == nil {
+			return nil, errs.New(errs.CodeUnavailable, "library backend is not initialized")
 		}
-		return nil, errs.New(errs.CodeUnavailable, "library backend is not initialized")
+		libs, lerr := dev.ListLibraries(ctx)
+		if lerr != nil {
+			return nil, errs.Wrap(errs.CodeUnavailable, "list bound libraries", lerr)
+		}
+		names := make([]string, 0, len(libs))
+		for _, b := range libs {
+			names = append(names, b.Name)
+		}
+		if len(names) == 0 {
+			return nil, errs.New(errs.CodeUnavailable, "no bound libraries found")
+		}
+		if len(libs) == 1 {
+			return h.openOrJoin(ctx, libs[0], false)
+		}
+		return nil, errs.New(errs.CodeInvalidArgument, fmt.Sprintf("no library specified (-L) and no 'default' binding found; available libraries: %s", strings.Join(names, ", ")))
 	}
 
 	b, err := h.LookupBinding(ctx, sel)
 	if err != nil {
 		return nil, err
 	}
+	return h.openOrJoin(ctx, b, true)
+}
+
+func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSkippedOnErr bool) (*Library, error) {
+	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return nil, errs.New(errs.CodeUnavailable, "host is closed")
+	}
 	if _, isDel := h.deleting[b.ID]; isDel {
+		h.mu.Unlock()
 		return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", b.Name))
 	}
-
 	if cached, ok := h.byID[b.ID]; ok {
+		h.mu.Unlock()
 		return cached, nil
 	}
-	lib, err := h.openLibraryAt(h.runtimeCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
-	if err != nil {
-		if _, wasSkipped := h.skipped[b.ID]; wasSkipped || !h.isDefaultBinding(b) {
-			h.skipped[b.ID] = newSkippedLibrary(b.Name, err)
-			return nil, errs.Wrap(errs.CodeUnavailable, fmt.Sprintf("library %q is unavailable: %s", b.Name, err.Error()), err)
-		}
-		return nil, err
+	call, inFlight := h.opening[b.ID]
+	if !inFlight {
+		call = &openCall{done: make(chan struct{})}
+		h.opening[b.ID] = call
+		hook := h.testOpenHook
+		h.mu.Unlock()
+
+		go func() {
+			if hook != nil {
+				hook(b.ID)
+			}
+			lib, openErr := h.openLibraryAt(h.runtimeCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
+
+			var discardLib *Library
+			var onOpened func()
+			var retLib *Library
+			var retErr error
+
+			h.mu.Lock()
+			if openErr != nil {
+				if recordSkippedOnErr {
+					if _, wasSkipped := h.skipped[b.ID]; wasSkipped || !h.isDefaultBinding(b) {
+						h.skipped[b.ID] = newSkippedLibrary(b.Name, openErr)
+						retErr = errs.Wrap(errs.CodeUnavailable, fmt.Sprintf("library %q is unavailable: %s", b.Name, openErr.Error()), openErr)
+					} else {
+						retErr = openErr
+					}
+				} else {
+					retErr = openErr
+				}
+			} else if h.closed {
+				discardLib = lib
+				retErr = errs.New(errs.CodeUnavailable, "host is closed")
+			} else if _, isDel := h.deleting[b.ID]; isDel {
+				discardLib = lib
+				retErr = errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", b.Name))
+			} else {
+				delete(h.skipped, b.ID)
+				h.byID[b.ID] = lib
+				h.refreshSchedSnapLocked()
+				onOpened = h.opts.OnLibraryOpened
+				retLib = lib
+			}
+			h.mu.Unlock()
+
+			if discardLib != nil {
+				h.closeLibrary(context.Background(), discardLib)
+			} else if onOpened != nil {
+				onOpened()
+			}
+
+			h.mu.Lock()
+			call.lib = retLib
+			call.err = retErr
+			delete(h.opening, b.ID)
+			close(call.done)
+			h.mu.Unlock()
+		}()
+	} else {
+		h.mu.Unlock()
 	}
-	delete(h.skipped, b.ID)
-	h.byID[b.ID] = lib
-	h.refreshSchedSnapLocked()
-	onOpened = h.opts.OnLibraryOpened
-	return lib, nil
+
+	select {
+	case <-call.done:
+		if call.err != nil {
+			return nil, call.err
+		}
+		h.mu.Lock()
+		if h.closed {
+			h.mu.Unlock()
+			return nil, errs.New(errs.CodeUnavailable, "host is closed")
+		}
+		if _, isDel := h.deleting[b.ID]; isDel {
+			h.mu.Unlock()
+			return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is being deleted", b.Name))
+		}
+		lib := h.byID[b.ID]
+		h.mu.Unlock()
+		if lib != nil {
+			return lib, nil
+		}
+		return nil, errs.New(errs.CodeConflict, fmt.Sprintf("library %q is no longer available", b.Name))
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (h *Host) closeLibrary(ctx context.Context, lib *Library) {
+	if lib == nil {
+		return
+	}
+	stopCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if lib.Scheduler != nil {
+		_ = lib.Scheduler.Stop(stopCtx)
+	}
+	if lib.Runtime != nil {
+		_ = lib.Runtime.Stop(stopCtx)
+	}
+	if lib.Container != nil {
+		_ = lib.Container.Close(stopCtx)
+	} else if lib.DB != nil {
+		_ = lib.DB.Close()
+	}
 }
 
 // Ready verifies config, secret store, device.db, and that every bound library is open and healthy.
@@ -891,14 +1000,30 @@ func (h *Host) CloseAllContext(ctx context.Context) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var empty []*sched.Scheduler
-	h.schedSnap.Store(&empty)
 	// One shared deadline and parallel teardown keep total shutdown within the
 	// app's budget regardless of how many libraries are open.
 	stopCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
+
+	h.mu.Lock()
+	h.closed = true
+	inflight := make([]*openCall, 0, len(h.opening))
+	for _, call := range h.opening {
+		inflight = append(inflight, call)
+	}
+	h.mu.Unlock()
+
+	for _, call := range inflight {
+		select {
+		case <-call.done:
+		case <-stopCtx.Done():
+		}
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var empty []*sched.Scheduler
+	h.schedSnap.Store(&empty)
 	var wg sync.WaitGroup
 	for k, lib := range h.byID {
 		if lib != nil {
