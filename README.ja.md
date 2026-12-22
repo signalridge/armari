@@ -28,11 +28,11 @@ armari は PDF、書誌情報、ノート、全文検索インデックスをす
 
 ## 主な機能
 
-- **既定で完全オフライン。** 新規ライブラリは外部通信を行いません。PDF 解析、チャンク分割、SQLite FTS5 索引作成は、プロバイダーを許可しない限り端末内で完結します。
-- **パッセージ単位のハイブリッド検索。** 内蔵 PDFium やローカルの GROBID、Docling、MinerU で論文を構造化し、FTS5 とベクトル検索でページ番号付きのスニペットを返します。
+- **既定で完全オフライン。** 新規ライブラリは外部通信を行いません。PDF 解析、全文索引、SQLite FTS5 索引作成は、プロバイダーを許可しない限り端末内で完結します。
+- **論文単位のハイブリッド検索。** 内蔵 PDFium やローカルの GROBID、Docling、MinerU、PaddleOCR で論文を構造化ドキュメントツリーと本文に解析し、FTS5 とベクトル検索でセクション文脈とページ番号付きのスニペットを返します。
 - **PDF リーダーと注釈。** 白紙とウォームダーク紙面の切り替え、4 色ハイライト、Markdown ノート、BibTeX・RIS・CSL 形式の引用出力に対応しています。
 - **ローカル引用グラフ。** 所蔵論文間の引用関係、最短経路、引用文脈をそのまま辿れます。
-- **ライブラリ単位の MCP 権限。** Claude Code や Codex に読み取り専用の検索・閲覧を提供し、書き込みや外部通信、非公開論文はライブラリごとに明示許可するまで無効に保ちます。
+- **ライブラリ単位の MCP 権限。** Claude Code や Codex に読み取り専用の検索・論文閲覧を提供し、書き込みや外部通信、非公開論文はライブラリごとに明示許可するまで無効に保ちます。
 
 ## クイックスタート
 
@@ -44,7 +44,7 @@ brew trust signalridge/tap # 外部 tap の信頼確認が必要な場合のみ
 brew install --cask signalridge/tap/armari
 ```
 
-手動で導入する場合は [GitHub Releases](https://github.com/signalridge/armari/releases) から `armari_<version>_darwin_arm64.zip` または `armari_<version>_darwin_amd64.zip` を取得し、`SHA256SUMS` で検証してください。現在の macOS 版はアドホック署名のみで公証を行っていないため、初回起動時は「システム設定」の「プライバシーとセキュリティ」から「このまま開く」を選ぶか、`xattr -dr com.apple.quarantine /Applications/armari.app` を実行します。デスクトップ版には macOS 12 以降と WebKit 16.2 以上が必要です。
+手動で導入する場合は [GitHub Releases](https://github.com/signalridge/armari/releases) から `armari_<version>_darwin_arm64.zip` または `armari_<version>_darwin_amd64.zip` を取得し、`SHA256SUMS` で検証してください。現在の macOS 版はアドホック署名のみで公証を行っていないため、初回起動時は「システム設定」の「プライバシーとセキュリティ」から「このまま開く」を選ぶか、`xattr -dr com.apple.quarantine /Applications/armari.app` を実行します。デスクトップ版には macOS 13 以降（WebKit 16.2 以上）または Windows 10 以降が必要です。
 
 Windows（`amd64` / `arm64`）では [Scoop](https://scoop.sh) で導入できます。
 
@@ -112,7 +112,23 @@ args = ["mcp"]
 
 ## ドキュメント
 
-[ドキュメント目次](docs/README.md)、[インストール手順](docs/ja/get-started/installation.md)、[クイックスタート](docs/ja/get-started/quickstart.md)を参照してください。内部構造は [docs/architecture.md](docs/architecture.md) と [docs/subsystems/](docs/subsystems/README.md) にまとめています。
+| ドキュメント | 内容 |
+| --- | --- |
+| [ドキュメント目次](docs/README.md) | 日本語・English・简体中文の全ガイド一覧 |
+| [インストール手順](docs/ja/get-started/installation.md) & [クイックスタート](docs/ja/get-started/quickstart.md) | 導入方法、ライブラリ作成、PDF 取り込みと検索 |
+| [操作・ツールリファレンス](docs/ja/reference/operations.md) | 自動生成された CLI サブコマンド、MCP ツール、終了コード |
+| [アーキテクチャ](docs/architecture.md) & [サブシステム](docs/subsystems/README.md) | 4 層構造、パッケージ境界、サブシステム内部設計 |
+| [コントリビュートガイド](CONTRIBUTING.md) | ソースからのビルド、テスト、規約、ドキュメント生成 |
+| [セキュリティポリシー](SECURITY.md) | 脆弱性の報告方法とサポート対象リリース |
+| [変更履歴](CHANGELOG.md) | リリースノートと更新履歴 |
+
+## 謝辞
+
+armari の設計と実装は、エコシステム内の多くのプロジェクトと基盤に支えられています。
+
+- **文献管理と閲覧ワークフロー:** paperlib、Zotero、Lattice
+- **知識・記憶・検索アーキテクチャ:** magpie、Tolaria、gbrain、hindsight
+- **コアランタイムとレンダリング基盤:** [mygo](https://github.com/egoist/mygo)、PDFium / `@embedpdf`、[citeproc-go](https://github.com/signalridge/citeproc-go)、[River](https://github.com/riverqueue/river)
 
 ## ライセンス
 

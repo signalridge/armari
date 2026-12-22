@@ -170,8 +170,10 @@ export default defineConfig({
 					collapsed: true,
 					items: [
 						{ label: 'CLI reference', translations: { 'zh-CN': 'CLI 参考', ja: 'CLI リファレンス' }, slug: 'reference/cli' },
+						{ label: 'Operations reference', translations: { 'zh-CN': '操作与工具参考', ja: '操作・ツールリファレンス' }, slug: 'reference/operations' },
 						{ label: 'Environment variables', translations: { 'zh-CN': '环境变量', ja: '環境変数' }, slug: 'reference/environment' },
 						{ label: 'Files and directories', translations: { 'zh-CN': '文件与目录', ja: 'ファイルとディレクトリ' }, slug: 'reference/files' },
+						{ label: 'Changelog', translations: { 'zh-CN': '变更日志', ja: '変更履歴' }, slug: 'changelog' },
 					],
 				},
 				{

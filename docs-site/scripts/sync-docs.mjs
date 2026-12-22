@@ -47,6 +47,7 @@ const SECTION_LABELS = {
   configure: 'Configure',
   integrate: 'Integrate',
   reference: 'Reference',
+  '': 'Project',
 };
 
 const IMAGE_EXT = /\.(svg|png|jpe?g|gif|webp|avif)$/i;
@@ -312,12 +313,13 @@ function buildLlmsTxt(pages) {
   const lines = [
     '# armari',
     '',
-    '> Local-first reference manager and PDF reader. A single pure-Go binary runs the macOS desktop app, CLI, MCP server, and headless Linux server over SQLite.',
+    '> Local-first reference manager and PDF reader. A single pure-Go binary runs the macOS and Windows desktop apps, CLI, MCP server, and headless Linux server over SQLite.',
     '',
     '## Key Resources',
     '',
     `- [Full English Documentation (llms-full.txt)](${SITE_ROOT}/llms-full.txt): Concatenated English documentation in one file.`,
     '- [armari Repository](https://github.com/signalridge/armari): Source code, issue tracker, and release artifacts.',
+    `- [Changelog](${SITE_ROOT}/en/changelog/): Release history and notable changes.`,
     '',
   ];
 
@@ -419,6 +421,27 @@ async function main() {
       description,
       llmsBody,
     });
+  }
+
+  // Sync root CHANGELOG.md into English Starlight content + public/raw.
+  const changelogSrc = path.join(REPOSITORY_ROOT, 'CHANGELOG.md');
+  if (await fs.stat(changelogSrc).then(() => true).catch(() => false)) {
+    const rawChangelog = (await fs.readFile(changelogSrc, 'utf8')).replace(/\r\n/g, '\n');
+    let body = rawChangelog.replace(/^#\s+Changelog\s*\n+/m, '');
+    const changelogOut = path.join(OUT_DIR, 'en/changelog.md');
+    const changelogRawOut = path.join(PUBLIC_RAW, 'en/changelog.md');
+    const fm = [
+      '---',
+      'title: "Changelog"',
+      'description: "Release history and notable changes for armari."',
+      `editUrl: ${yamlQuote('https://github.com/signalridge/armari/edit/main/CHANGELOG.md')}`,
+      '---',
+      '',
+    ];
+    await fs.mkdir(path.dirname(changelogOut), { recursive: true });
+    await fs.writeFile(changelogOut, `${fm.join('\n')}\n${body.replace(/\n*$/, '\n')}`, 'utf8');
+    await fs.mkdir(path.dirname(changelogRawOut), { recursive: true });
+    await fs.writeFile(changelogRawOut, rawChangelog, 'utf8');
   }
 
   await fs.writeFile(PUBLIC_LLMS, buildLlmsTxt(pages), 'utf8');
