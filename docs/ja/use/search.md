@@ -5,16 +5,22 @@
 <img src="../../assets/screenshots/search-dark.png#gh-dark-mode-only" alt="armari の検索結果">
 <img src="../../assets/screenshots/search-light.png#gh-light-mode-only" alt="armari の検索結果">
 
-## 論文単位とパッセージ単位の切り替え
+## 検索順位の仕組み
 
-ツールバーのトグル（または CLI の `paper search` と `passage search`）で結果のまとまり方を切り替えられます。
+検索結果は常に論文単位で順位付けされ、最も一致度の高いセクション・ノート・注釈の抜粋とページ位置情報（Locator）が返されます。デスクトップ版の `Cmd+K`（`Ctrl+K`）パレットでは、これらの抜粋が **Matched Passages** の下に一覧表示されます。
 
-- **論文単位（`paper search`）**: メタデータの FTS5（`paper_fts`）と本文パッセージ上位スコアを Reciprocal Rank Fusion（RRF）で統合し、論文ごとに最大 3 件のハイライト抜粋を付けて返します。
-- **パッセージ単位（`passage search`）**: 分割した PDF 本文・抄録・ノート・注釈引用およびコメント（`chunk_fts` + `embeddings` の RRF）を直接検索します。各ヒットには添付ファイル SHA-256、ページ番号、PDF 矩形座標を含む `Locator` が付くため、クリックして該当箇所をリーダーで開けます。
+1. **ステージ 1（L1 広域リコール・各レーン上位 200 件）**: `meta`（タイトル・著者・抄録・掲載誌・タグ・ノート・注釈を対象とする `paper_fts`）、`body-AND` / `body-NEAR`（`paper_body_fts`）、および任意で `vec`（`paper_embeddings` の論文単位ベクトル）の 4 レーンを並列実行します。
+2. **ステージ 2（L2 論文内 BM25 ＋ 重み付き RRF）**: 候補論文の本文ブロックを BM25 で採点し、重み付き Reciprocal Rank Fusion（`meta` `1.0`、`body` `0.5`、`vec` `0.7`、`L2` `1.0`）で統合します。
+
+`--mode forest` を指定すると、一致する見出しノードのサブフォレスト（最大 30 ノード＋祖先見出し）を論文ごとにまとめて返します。また `outline`、`get-content`、`grep`、`render` で論文内部をピンポイントで読み進められます。
 
 ```sh
 armari paper search --query "retrieval augmented generation" --limit 20
-armari passage search --query "kv cache eviction" --max-tokens 2000
+armari paper search --query "kv cache eviction" --mode forest
+armari paper outline --id <paper-id>
+armari paper get-content --id <paper-id> --node s0001
+armari paper grep --ids <paper-id> --pattern "kv cache"
+armari paper render --id <paper-id> --page 3 --out p3.png
 ```
 
 ## 検索クエリ構文
@@ -46,22 +52,39 @@ armari passage search --query "kv cache eviction" --max-tokens 2000
 ## いずれかの語に一致と CJK トークナイズ
 
 - **いずれかの語に一致**: 複数語のクエリは既定で `AND` 検索です。先頭ページが 0 件で `OR` 検索なら結果が出る場合は、画面上に **いずれかの語に一致** オプションが表示されます（CLI では `--match-any`）。
-- **CJK トークナイズ**: タイトル、ノート、注釈、本文中の日本語・中国語・韓国語テキストに対して SQLite FTS5 が 1 文字（ユニグラム）および 2 文字（バイグラム）索引を作成します。さらに内蔵のバイリンガル専門用語表により、一般的な技術用語の日英・中英クエリ拡張も行われます。
+- **CJK トークナイズ**: タイトル、ノート、注釈、本文テキスト中の日本語・中国語・韓国語に対して SQLite FTS5 が 1 文字（ユニグラム）および 2 文字（バイグラム）索引を作成します。さらに内蔵のバイリンガル専門用語表により、一般的な技術用語の日英・中英クエリ拡張も行われます。
 
 ## 内蔵埋め込みモデルと再ランキング
 
-ハイブリッド検索はキーワード候補上位 200 件と int8 ベクトル候補上位 200 件を RRF で融合します。既定設定（`services.embedding.provider = "builtin"`、`profile = "fast"`、`minishlab/potion-multilingual-128M` 256 次元）では、索引作成もクエリ埋め込みもすべてローカルプロセス内で完結します。
+ハイブリッド検索は、字句レーン（`paper_fts` と `paper_body_fts`、各上位 200 件）、論文レベルの int8 埋め込みベクトル（`paper_embeddings`、上位 200 件）、および論文内 BM25 を重み付き RRF で統合します。既定設定（`services.embedding.provider = "builtin"`、`profile = "fast"`、`minishlab/potion-multilingual-128M` 256 次元）では、索引作成もクエリ埋め込みもすべてローカルプロセス内で完結します。
 
-<img src="../../assets/diagrams/hybrid-search-dark.svg#gh-dark-mode-only" alt="armari ハイブリッド検索パイプライン：クエリ解析から FTS5・int8 ベクトル検索、RRF 融合、任意リランク、パッセージ位置特定までの流れ">
-<img src="../../assets/diagrams/hybrid-search-light.svg#gh-light-mode-only" alt="armari ハイブリッド検索パイプライン：クエリ解析から FTS5・int8 ベクトル検索、RRF 融合、任意リランク、パッセージ位置特定までの流れ">
+<img src="../../assets/diagrams/hybrid-search-dark.svg#gh-dark-mode-only" alt="armari 論文レベル ハイブリッド検索パイプライン：L1 メタデータ・本文・論文ベクトルと L2 論文内 BM25 を重み付き RRF で融合し、任意リランクを経て論文または forest 出力を返す流れ">
+<img src="../../assets/diagrams/hybrid-search-light.svg#gh-light-mode-only" alt="armari 論文レベル ハイブリッド検索パイプライン：L1 メタデータ・本文・論文ベクトルと L2 論文内 BM25 を重み付き RRF で融合し、任意リランクを経て論文または forest 出力を返す流れ">
 
 モデル未取得や別モデルへのバックグラウンド再インデックス中などでベクトル検索を使えない場合は、警告バナー（`semanticUnavailable` または `indexBuilding`）を出してキーワード検索のみで結果を返します。
 
+特定のライブラリでセマンティック索引を無効化し、`semanticUnavailable` 警告を止めるには次を実行します。
+
+```sh
+armari library-setting set --key indexing.semantic_enabled --value false
+```
+
 上位候補の精度をさらに高めたい場合は、RRF 上位候補（既定 10 件、最大 30 件）に対してクロスエンコーダ再ランキングを有効にできます。内蔵の `BAAI/bge-reranker-base` または外部リランカー（`cohere`、`jina`、`voyage`、`siliconflow`、`rerank-compatible`）を利用でき、プライベート論文を含む候補は外部リランカーへ送信されません。
+
+## オフライン再インデックス
+
+大規模なライブラリやアップグレード後に高速でインデックスを再構築するには、デーモンを停止して並列オフライン再構築を実行します。
+
+```sh
+armari daemon stop
+armari index rebuild --offline --workers 4
+```
+
+追加オプションとして `--drop-derived`、`--retry-failed`、`--exclude-venue`、`--semantic=false` を指定できます。
 
 ## 関連論文の検索
 
-論文本文の正規化平均ベクトルとローカル引用関係をもとに、ライブラリ内の類似論文を探します。
+論文単位の単一ベクトル（タイトル、抄録、最上位見出しから生成）とローカル引用関係をもとに、ライブラリ内の類似論文を探します。
 
 ```sh
 armari paper related --paper '{"citationKey":"vaswani2017attention"}' --limit 10

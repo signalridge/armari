@@ -14,7 +14,7 @@ armari citation regenerate --paper '{"id":"<id>"}'
 
 ## Quick Paste と書誌ファイル書き出し
 
-任意のアプリ上で `Cmd+Shift+P`（Linux では `Ctrl+Shift+P`）を押して **Quick Paste** を開きます。
+任意のアプリ上で `Cmd+Shift+P`（`Ctrl+Shift+P`）を押して **Quick Paste** を開きます。
 
 - `Enter`: 引用キー（例: `smith2024attention`）をコピー
 - `Cmd+Enter`（`Ctrl+Enter`）: BibTeX エントリーをコピー
@@ -63,12 +63,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## 構造化論文カード（`extraction`）
 
-**設定 > パーサーとモデル**（[AI・解析サービス](../configure/services.md)参照）で LLM を設定すると、解析済みチャンクから構造化された `paper_card`（`tldr`、`paperType`、`method`、`results`、`code_url` など）を抽出できます。
+**設定 > パーサーとモデル**（[AI・解析サービス](../configure/services.md)参照）で LLM を設定すると、解析済み本文テキストから構造化された `paper_card`（`tldr`、`paperType`、`method`、`results`、`code_url` など）を抽出できます。
 
-抽出された各項目は本文チャンクと照合され、根拠レベルが付与されます。
+抽出された各項目は解析済み本文テキストと照合され、根拠レベルが付与されます。
 
-- `no_quote`: 本文チャンク内に該当する引用箇所が見つからない
-- `quote_found`: 本文中に引用テキストが一致した
+- `no_quote`: 本文テキスト内に該当する引用箇所が見つからない
+- `quote_found`: 本文テキスト内に引用文が一致した
 - `value_in_quote`: `results` の数値・指標・データセット名が引用文内に含まれている
 - `confirmed`: ユーザーが手動で確認済み
 

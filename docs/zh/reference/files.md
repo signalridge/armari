@@ -21,6 +21,7 @@ armari 将配置文件、SQLite 运行状态与用户附件文件存放在相互
 dataDir/
 ├── device.db                 # 设备级文献库注册表、OAuth 客户端、令牌与域名批准
 ├── armari.db                 # 默认文献库 SQLite 数据库（含 -wal、-shm）
+├── armari.db.pre-v1-to-v2.bak  # 自动生成的迁移前备份（7 天后清理）
 ├── libraries/
 │   └── <name>/
 │       ├── armari.db         # 命名文献库数据库
@@ -31,7 +32,8 @@ dataDir/
 ├── parse-services/           # 解析服务探活缓存与临时文件
 ├── backups/                  # 同步前自动保留的安全快照（pre-sync-*.db）
 ├── logs/                     # 按大小轮转的守护进程、MCP 与解析日志
-├── armari.sock               # 常驻守护进程 Unix Socket（可由 --runtime-dir 单独指定）
+├── daemon.sock               # 常驻守护进程 Unix Socket（可由 --runtime-dir 单独指定）
+├── daemon.json               # 运行中守护进程的发现记录（pid、version、socket）
 └── armari.lock               # 单实例文件锁
 ```
 

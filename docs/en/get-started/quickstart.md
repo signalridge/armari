@@ -4,7 +4,7 @@ Import a PDF, run a hybrid search, annotate a passage in the reader, and copy a 
 
 ## 1. Finish first-run setup
 
-Launch `armari` on macOS and complete the setup wizard:
+Launch `armari` on macOS or Windows and complete the setup wizard:
 
 1. Choose **Offline** (zero external requests) or **Identifiers only** (allows DOI and arXiv lookups). You can change this later under **Settings > Network & Privacy**.
 2. Keep the default attachment folder `~/armari` (avoid folders inside iCloud Drive or OneDrive, which can cause sync conflicts).
@@ -19,7 +19,7 @@ armari doctor
 
 ## 2. Import your first PDF
 
-Drag a PDF file onto the armari window, or press `Cmd+O` (`Ctrl+O` on Linux) to pick files from disk.
+Drag a PDF file onto the armari window, or press `Cmd+O` (`Ctrl+O` on Windows) to pick files from disk.
 
 From the CLI, run:
 
@@ -27,7 +27,7 @@ From the CLI, run:
 armari import file --path /path/to/paper.pdf
 ```
 
-armari copies the PDF into your managed attachment folder (`~/armari/papers/<shard>/<paper_id>/`), verifies its SHA-256 hash, extracts text and page geometry with the built-in PDFium WebAssembly parser, and indexes chunks into SQLite FTS5 and the built-in `fast` vector model.
+armari copies the PDF into your managed attachment folder (`~/armari/papers/<shard>/<paper_id>/`), verifies its SHA-256 hash, parses the text and outline into SQLite (`paper_docs`, full-text FTS5), and computes one embedding per paper with the built-in `fast` vector model.
 
 <img src="../../assets/screenshots/library-dark.png#gh-dark-mode-only" alt="armari library workspace">
 <img src="../../assets/screenshots/library-light.png#gh-light-mode-only" alt="armari library workspace">
@@ -38,9 +38,9 @@ If your library is in `identifiers_only` or `identifiers_and_title` mode, armari
 armari import identifier --identifier 2401.12345
 ```
 
-## 3. Search by paper or by passage
+## 3. Search your library
 
-Type a query in the top search bar of the library window. Use the toggle in the toolbar to switch between **By Paper** (ranked paper hits with up to three excerpts) and **By Passage** (matching chunks with page numbers).
+Type a query in the search bar or press `Cmd+K` (`Ctrl+K`). Results are papers ranked by keyword, full-text, and (optionally) semantic match; each shows its best-matching sections with page numbers, and the palette lists them under **Matched Passages**.
 
 Combine full-text keywords with structured filters:
 
@@ -52,7 +52,7 @@ From the CLI:
 
 ```sh
 armari paper search --query "attention mechanism" --filter "year:>=2022"
-armari passage search --query "kv cache quantization" --max-tokens 1500
+armari paper search --query "kv cache quantization" --mode forest
 ```
 
 Because `offline` mode runs the built-in FTS5 keyword index and static `fast` embeddings (`minishlab/potion-multilingual-128M`) locally once model weights are present, keyword search works out of the box and hybrid search runs locally without calling an external API.
@@ -76,7 +76,7 @@ armari annotation export --attachment-id <attachment-id>
 
 ## 5. Export a citation
 
-Press `Cmd+Shift+P` (`Ctrl+Shift+P`) anywhere on macOS to open the **Quick Paste** floating window. Search for your paper and press:
+Press `Cmd+Shift+P` (`Ctrl+Shift+P`) anywhere to open the **Quick Paste** floating window. Search for your paper and press:
 
 - `Enter` to copy the citation key (for example `smith2024attention`).
 - `Cmd+Enter` (`Ctrl+Enter`) to copy a BibTeX entry.

@@ -4,7 +4,7 @@ armari 将应用状态（`dataDir`）、用户附件文件（`libraryDir`）、�
 
 ## 数据目录与附件目录
 
-- **`dataDir`**：存放 `device.db`（本机文献库注册表、隐私规则、OAuth 客户端和令牌）、`armari.db`（默认库 SQLite + FTS5 + int8 向量）、`libraries/<name>/armari.db`（额外命名库）、下载的 `models/`、`sync/`、`logs/`、`backups/` 以及守护进程 Unix Socket（`armari.sock`）。
+- **`dataDir`**：存放 `device.db`（本机文献库注册表、隐私规则、OAuth 客户端和令牌）、`armari.db`（默认库 SQLite + FTS5 + int8 向量）、`libraries/<name>/armari.db`（额外命名库）、下载的 `models/`、`sync/`、`logs/`、`backups/` 以及守护进程 Unix Socket（`daemon.sock`）。
 - **`libraryDir`**：存放受管 PDF（`papers/<2-hex-shard>/<paper_id>/<filename>`）与解析缓存（`derived/<sha256>/<parser>-<version>-<config_hash>/`）。通过 CLI 创建的新库如不指定路径，附件默认放在 `<dataDir>/libraries/<name>/library/`。
 
 不要将 `dataDir` 或 SQLite 数据库放入 iCloud Drive、Dropbox、OneDrive 等云盘目录，也不要放在 NFS/SMB 网络挂载上。跨同步客户端或网络文件系统的 SQLite WAL 并发锁容易损坏数据库；`armari doctor` 会主动检测并提醒这类风险。

@@ -59,7 +59,7 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 ## 複数ライブラリとバックアップ・復元
 
-`armari library init -L <name>` で別ライブラリを追加し、デスクトップのステータスバーまたは CLI の `-L <name>` で切り替えられます。
+`armari library init -L <name>` で別ライブラリを追加し、デスクトップのステータスバーまたは CLI の `-L <name>` で切り替えられます。ライブラリの名称変更や削除はデスクトップの切り替えメニュー、または `armari library rename` / `armari library delete` で行えます（[CLI リファレンス](../reference/cli.md)を参照）。
 
 ライブラリ全体のオンラインバックアップ（`--include-linked` を付けると外部リンクファイルも管理コピーに含めます）と復元:
 
@@ -68,4 +68,4 @@ armari backup /path/to/backup-dir
 armari restore /path/to/backup-dir /path/to/new-data-dir
 ```
 
-バックアップでは再構築可能な派生テーブル（`paper_fts`、`chunk_fts`、`embeddings`、`parsed_docs`、`jobs`、`graph_nodes`）を除外してサイズを抑え、復元後の初回起動時に再構築フラグによって索引を自動的に作り直します。
+バックアップでは再構築可能な派生データ（解析済み本文 `paper_docs`、全文インデックス `paper_fts` / `paper_body_fts`、`paper_embeddings`、引用グラフテーブル、ジョブキュー）を除外してサイズを抑え、復元後の初回起動時に再構築フラグによって索引を自動的に作り直します。

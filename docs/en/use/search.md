@@ -5,16 +5,22 @@ Search across titles, authors, abstracts, notes, annotations, and parsed PDF ful
 <img src="../../assets/screenshots/search-dark.png#gh-dark-mode-only" alt="armari search results">
 <img src="../../assets/screenshots/search-light.png#gh-light-mode-only" alt="armari search results">
 
-## By Paper vs. By Passage
+## How results are ranked
 
-Use the toolbar toggle (or the `paper search` and `passage search` commands) to pick how results are grouped:
+Results are always ranked at the paper level, each with best-matching section, note, or annotation snippets and page locators. In the desktop app, the `Cmd+K` (`Ctrl+K`) palette also lists those snippets under **Matched Passages**.
 
-- **By Paper**: combines metadata FTS5 (`paper_fts`) and top passage scores using Reciprocal Rank Fusion (RRF), returning each matching paper with up to three highlighted excerpts.
-- **By Passage**: searches chunked body text, abstracts, notes, and annotation quotes/comments (`chunk_fts` + `embeddings` via RRF). Each passage hit includes a `Locator` with attachment SHA-256, page number, and PDF bounding rectangles so clicking it jumps straight to that spot in the reader.
+1. **Stage 1 (L1 wide recall, top 200 per lane)**: runs four lanes in parallel — `meta` (`paper_fts` across titles, authors, abstracts, venues, tags, notes, and annotations), `body-AND` and `body-NEAR` (`paper_body_fts`), and optional `vec` (one paper-level embedding per paper in `paper_embeddings`).
+2. **Stage 2 (L2 in-paper BM25 + weighted RRF)**: scores blocks in candidate papers and fuses all lanes with weighted Reciprocal Rank Fusion (`meta` `1.0`, `body` `0.5`, `vec` `0.7`, `L2` `1.0`).
+
+Use `--mode forest` to return a cross-paper sub-forest of matching outline nodes (up to 30 nodes with ancestor context), or inspect individual papers with `outline`, `get-content`, `grep`, and `render`:
 
 ```sh
 armari paper search --query "retrieval augmented generation" --limit 20
-armari passage search --query "kv cache eviction" --max-tokens 2000
+armari paper search --query "kv cache eviction" --mode forest
+armari paper outline --id <paper-id>
+armari paper get-content --id <paper-id> --node s0001
+armari paper grep --ids <paper-id> --pattern "kv cache"
+armari paper render --id <paper-id> --page 3 --out p3.png
 ```
 
 ## Query syntax
@@ -46,22 +52,39 @@ Do not mix metadata field predicates and full-text terms inside the same `OR` ex
 ## Matching any word and CJK behavior
 
 - **Match any word**: plain multi-word queries default to `AND`. When a plain multi-word query returns zero results on the first page and an `OR` rewrite would match, the UI offers a one-click **Match any word** option (`--match-any` on the CLI).
-- **CJK tokenization**: SQLite FTS5 indexes unigrams and bigrams for Chinese, Japanese, and Korean text in titles, notes, annotations, and chunks. Common single-term and all-term CJK technical queries expand to include English equivalents when matching the built-in bilingual term table.
+- **CJK tokenization**: SQLite FTS5 indexes unigrams and bigrams for Chinese, Japanese, and Korean text in titles, notes, annotations, and paper text. Common single-term and all-term CJK technical queries expand to include English equivalents when matching the built-in bilingual term table.
 
 ## Built-in embeddings and reranking
 
-Hybrid search fuses top-200 keyword candidates and top-200 int8 vector candidates via RRF. When `services.embedding.provider` is `"builtin"` (the default `fast` profile using `minishlab/potion-multilingual-128M`, 256d), all indexing and query embedding run locally in-process.
+Hybrid search combines lexical lanes (`paper_fts` and `paper_body_fts`, top 200 each) with paper-level int8 embeddings (`paper_embeddings`, top 200) and in-paper BM25 via weighted RRF. When `services.embedding.provider` is `"builtin"` (the default `fast` profile using `minishlab/potion-multilingual-128M`, 256d), all indexing and query embedding run locally in-process.
 
-<img src="../../assets/diagrams/hybrid-search-dark.svg#gh-dark-mode-only" alt="armari hybrid search pipeline from query parsing to FTS5 and int8 vectors, RRF fusion, optional reranking, and passage locators">
-<img src="../../assets/diagrams/hybrid-search-light.svg#gh-light-mode-only" alt="armari hybrid search pipeline from query parsing to FTS5 and int8 vectors, RRF fusion, optional reranking, and passage locators">
+<img src="../../assets/diagrams/hybrid-search-dark.svg#gh-dark-mode-only" alt="armari paper-level hybrid search pipeline: L1 meta, body, and paper vector lanes feeding L2 in-paper BM25, weighted RRF, optional reranking, and ranked papers or forest mode">
+<img src="../../assets/diagrams/hybrid-search-light.svg#gh-light-mode-only" alt="armari paper-level hybrid search pipeline: L1 meta, body, and paper vector lanes feeding L2 in-paper BM25, weighted RRF, optional reranking, and ranked papers or forest mode">
 
 If semantic retrieval is unavailable (for example, before downloading the built-in model or while a new model is reindexing in the background), search falls back to keyword-only results with a warning banner (`semanticUnavailable` or `indexBuilding`).
 
+To turn off semantic indexing for a specific library (suppressing `semanticUnavailable` warnings):
+
+```sh
+armari library-setting set --key indexing.semantic_enabled --value false
+```
+
 You can enable optional cross-encoder reranking over the top RRF candidates (default top 10, maximum 30) using the built-in `BAAI/bge-reranker-base` model or a remote reranker (`cohere`, `jina`, `voyage`, `siliconflow`, `rerank-compatible`). Search hits involving Private papers skip remote rerankers automatically.
+
+## Offline reindex
+
+To rebuild full-text and paper-level indexes at high throughput on large libraries (or after upgrading), stop the daemon and run an offline parallel rebuild:
+
+```sh
+armari daemon stop
+armari index rebuild --offline --workers 4
+```
+
+Optional flags include `--drop-derived`, `--retry-failed`, `--exclude-venue`, and `--semantic=false`.
 
 ## Finding related papers
 
-Select a paper to compute its normalized chunk centroid and inspect related papers in your library by cosine similarity and shared local citations:
+Select a paper to compare its single paper-level vector (title, abstract, top-level headings) and shared local citations against the rest of your library:
 
 ```sh
 armari paper related --paper '{"citationKey":"vaswani2017attention"}' --limit 10

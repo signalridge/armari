@@ -4,7 +4,10 @@ Run armari continuously on a Linux server or container with `armari serve`. The 
 
 ## Local daemon vs. remote server
 
-- **Local resident daemon (`armari serve` / `armari daemon start`)**: Listens on `<dataDir>/armari.sock` for the local CLI and `armari mcp`. If `[mcp] http_enabled = true`, it also serves loopback Streamable HTTP on `127.0.0.1:43115`.
+<img src="../../assets/diagrams/server-topology-dark.svg#gh-dark-mode-only" alt="armari headless server topology: local daemon.sock UDS, loopback 127.0.0.1:43115 HTTP/MCP, and remote HTTPS listener with OAuth 2.1, passkeys, and PATs">
+<img src="../../assets/diagrams/server-topology-light.svg#gh-light-mode-only" alt="armari headless server topology: local daemon.sock UDS, loopback 127.0.0.1:43115 HTTP/MCP, and remote HTTPS listener with OAuth 2.1, passkeys, and PATs">
+
+- **Local resident daemon (`armari serve` / `armari daemon start`)**: Listens on `<dataDir>/daemon.sock` for the local CLI and `armari mcp`. If `[mcp] http_enabled = true`, it also serves loopback Streamable HTTP on `127.0.0.1:43115`.
 - **Remote HTTPS server (`[remote] enabled = true`)**: Exposes `/api/v1/*`, `/mcp`, OAuth 2.1 endpoints, and (optionally) the Web UI on a configurable address (`remote.listen`) using native TLS or a TLS-terminating reverse proxy.
 
 Keep data directories on local filesystems (`ext4`, `xfs`, APFS). SQLite WAL locks on NFS or SMB network mounts are unsafe; `armari serve` refuses network filesystems unless `--allow-network-fs` is explicitly passed.

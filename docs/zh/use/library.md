@@ -59,7 +59,7 @@ armari import zotero --path ~/Zotero/zotero.sqlite --plan-token <token> --wait
 
 ## 多文献库、备份与恢复
 
-使用 `armari library init -L <name>` 创建额外文献库，并在桌面端状态栏或通过 CLI `-L <name>` 参数切换。
+使用 `armari library init -L <name>` 创建额外文献库，并在桌面端状态栏或通过 CLI `-L <name>` 参数切换。可通过桌面端切换菜单或 `armari library rename` / `armari library delete` 重命名或删除文献库（参见[命令行参考](../reference/cli.md)）。
 
 使用在线备份打包数据库与受管附件（传入 `--include-linked` 可同时打包链接附件的副本）：
 
@@ -68,4 +68,4 @@ armari backup /path/to/backup-dir
 armari restore /path/to/backup-dir /path/to/new-data-dir
 ```
 
-备份会自动略过可重建的派生表（`paper_fts`、`chunk_fts`、`embeddings`、`parsed_docs`、`jobs`、`graph_nodes`）以减小体积；恢复时自动标记索引重建标志，下次启动即重新生成检索索引。
+备份会自动略过可重建的派生数据（已解析正文 `paper_docs`、全文索引 `paper_fts`/`paper_body_fts`、`paper_embeddings`、图谱表与任务队列）以减小体积；恢复时自动标记索引重建标志，下次启动即重新生成检索索引。

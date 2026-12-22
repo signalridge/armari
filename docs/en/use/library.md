@@ -59,7 +59,7 @@ When the library network mode allows it (`identifiers_only` or `identifiers_and_
 
 ## Multiple libraries, backup, and restore
 
-Create additional libraries with `armari library init -L <name>` and switch between them from the status bar switcher in the desktop app, or pass `-L <name>` on the CLI.
+Create additional libraries with `armari library init -L <name>` and switch between them from the status bar switcher in the desktop app, or pass `-L <name>` on the CLI. Rename or delete libraries via the desktop switcher menu or with `armari library rename` / `armari library delete` (see [CLI reference](../reference/cli.md)).
 
 Back up and restore an entire library (database plus managed attachments; pass `--include-linked` to bundle linked files as managed copies):
 
@@ -68,4 +68,4 @@ armari backup /path/to/backup-dir
 armari restore /path/to/backup-dir /path/to/new-data-dir
 ```
 
-Backups strip rebuildable derived tables (`paper_fts`, `chunk_fts`, `embeddings`, `parsed_docs`, `jobs`, `graph_nodes`) so archives stay compact; restoring sets a rebuild flag so indexes regenerate cleanly on next start.
+Backups strip rebuildable derived data (parsed paper text `paper_docs`, full-text indexes `paper_fts`/`paper_body_fts`, `paper_embeddings`, graph tables, and the job queue) so archives stay compact; restoring sets a rebuild flag so indexes regenerate cleanly on next start.

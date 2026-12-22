@@ -14,7 +14,7 @@ armari citation regenerate --paper '{"id":"<id>"}'
 
 ## 快速粘贴与书目导出
 
-任意时刻按 `Cmd+Shift+P`（Linux 为 `Ctrl+Shift+P`）唤出**快速粘贴**：
+任意时刻按 `Cmd+Shift+P`（`Ctrl+Shift+P`）唤出**快速粘贴**：
 
 - `Enter` 复制引用键（如 `smith2024attention`）。
 - `Cmd+Enter`（`Ctrl+Enter`）复制 BibTeX 条目。
@@ -63,12 +63,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## 结构化论文卡片（`extraction`）
 
-在**设置 > 解析器与模型**（详见[AI 与解析服务](../configure/services.md)）配置 LLM 后，可对已解析文献提取结构化 `paper_card`（涵盖 `tldr`、`paperType`、`method`、`results`、`code_url` 等字段）。
+在**设置 > 解析器与模型**（详见[AI 与解析服务](../configure/services.md)）配置 LLM 后，可从已解析论文正文中提取结构化 `paper_card`（涵盖 `tldr`、`paperType`、`method`、`results`、`code_url` 等字段）。
 
-提取出的每条论断都会与原文切分块核对，并标注证据可信等级：
+提取出的每条论断都会与论文正文文本核对，并标注证据可信等级：
 
-- `no_quote`：未在正文中定位到引文片段。
-- `quote_found`：已在正文中核对到引用原话。
+- `no_quote`：未在论文正文中定位到引文片段。
+- `quote_found`：已在论文正文中核对到引用原话。
 - `value_in_quote`：`results` 中的数值、指标与数据集均在引文原话中出现。
 - `confirmed`：经人工核验确认。
 

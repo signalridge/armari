@@ -21,6 +21,7 @@ Additional named libraries created via `armari library init --library <name>` de
 dataDir/
 ├── device.db                 # Device-wide libraries registry, OAuth clients, tokens, approvals
 ├── armari.db                 # Default library SQLite database (+ -wal, -shm)
+├── armari.db.pre-v1-to-v2.bak  # Automatic pre-migration backup (pruned after 7 days)
 ├── libraries/
 │   └── <name>/
 │       ├── armari.db         # Named library SQLite database
@@ -31,7 +32,8 @@ dataDir/
 ├── parse-services/           # Service probe cache and temporary parser artifacts
 ├── backups/                  # Pre-sync safety snapshots (pre-sync-*.db)
 ├── logs/                     # Rotating daemon, MCP, and parser logs
-├── armari.sock               # Resident daemon Unix domain socket (or in --runtime-dir)
+├── daemon.sock               # Resident daemon Unix domain socket (or in --runtime-dir)
+├── daemon.json               # Running daemon discovery record (pid, version, socket)
 └── armari.lock               # Single-instance lock file
 ```
 

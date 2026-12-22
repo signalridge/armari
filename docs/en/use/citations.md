@@ -63,12 +63,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## Structured paper cards (`extraction`)
 
-When an LLM provider is configured under **Settings > Parsers & Models** (see [External services](../configure/services.md)), armari can extract a structured `paper_card` (`tldr`, `paperType`, `method`, `results`, `code_url`, etc.) from parsed document chunks.
+When an LLM provider is configured under **Settings > Parsers & Models** (see [External services](../configure/services.md)), armari can extract a structured `paper_card` (`tldr`, `paperType`, `method`, `results`, `code_url`, etc.) from the parsed paper text.
 
-Every extracted claim is checked against the paper's chunks and labeled with an evidence level:
+Every extracted claim is checked against the parsed paper text and labeled with an evidence level:
 
-- `no_quote`: quote not found in chunks.
-- `quote_found`: quote matched in chunks.
+- `no_quote`: quote not found in the paper text.
+- `quote_found`: quote matched in the paper text.
 - `value_in_quote`: numeric value, metric, and dataset in `results` matched the quote.
 - `confirmed`: explicitly confirmed by the user.
 

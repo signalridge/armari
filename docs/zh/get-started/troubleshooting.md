@@ -36,13 +36,20 @@ xattr -dr com.apple.quarantine /Applications/armari.app
 
 ### 较旧版本 macOS 上界面错位或空白
 
-armari 需要 macOS 12 Monterey 及以上版本，且 WebView 须搭载 Safari/WebKit 16.2+（依赖 CSS `:has`、`@container` 和 `color-mix`）。
+armari 需要 macOS 13 Ventura 及以上版本，且 WebView 须搭载 Safari/WebKit 16.2+（依赖 CSS `:has`、`@container` 和 `color-mix`）。
 
 ### 启动提示数据库结构不匹配（`schemaMismatch`）
 
-在 1.0 版本之前，数据库表结构不提供增量自动迁移。检测到 `armari.db` 或 `device.db` 的结构指纹与当前构建不一致时，armari 会拒绝打开并打印数据目录路径，不会擅自删除任何数据。
+若数据库的 `schema_version` 高于当前构建（请升级 armari），或缺少/无法识别结构指纹（如早期测试库），armari 会拒绝打开并保持原文件不动。对于可迁移的旧版本数据库，armari 会在同目录先自动备份为 `*.pre-v<N>-to-v<M>.bak`，再执行前向增量迁移。
 
-如需保留旧测试库中的文献，请先用旧版本二进制导出书目或备份，再清空并重建数据目录后执行 `armari library init`。
+### 升级后的索引重建
+
+跨版本结构升级（如 0.2 的论文级索引迁移）时，armari 会先写出迁移前备份（`armari.db.pre-v*-to-v*.bak`），清理旧派生表并在后台重建全文与论文向量索引。重建期间检索可能显示 `indexBuilding` 或 `semanticUnavailable` 提示，完成后自动消除。若文献库规模较大，可先停止守护进程再执行离线并行重建：
+
+```sh
+armari daemon stop
+armari index rebuild --offline --workers 4
+```
 
 ### 数据目录被判定为网络文件系统
 
@@ -87,3 +94,13 @@ armari embed verify --full
 ### 阅读器内中日韩字符显示缺失
 
 当 PDF 使用未内嵌的中日韩字体时，阅读器会向系统字体目录查询对应字库（支持 `gb2312`、`big5`、`shiftjis`、`hangeul`）。如页面顶部弹出缺少字符集警告，请在系统中安装对应字体包（例如 Linux 上的 `fonts-noto-cjk`）并重新打开文档。
+
+## 日志与反馈问题
+
+守护进程、MCP 与解析器的滚动日志位于 `<dataDir>/logs/`（见[文件布局](../reference/files.md)）。如需临时开启详细调试日志：
+
+```sh
+armari config set logging.level=debug
+```
+
+对外分享日志时请保持 `logging.include_content = false`（默认值），以免包含摘要、笔记或 PDF 正文。前往 [GitHub Issues](https://github.com/signalridge/armari/issues) 提交问题时，请附上脱敏后的 `armari doctor --json` 输出、相关日志片段以及操作系统版本。
