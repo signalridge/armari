@@ -91,10 +91,8 @@ func addLibraryCommands(root *cobra.Command, opts Options, flags *GlobalFlags) {
 				_, _ = cmd.OutOrStdout().Write(append(out, '\n'))
 				return nil
 			}
-			if !flags.Quiet {
-				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "initialized library at %s (attachments: %s)\n", dbDir, absLibDir)
-			}
-			if cloudSynced {
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "initialized library at %s (attachments: %s)\n", dbDir, absLibDir)
+			if cloudSynced && !flags.Quiet {
 				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", config.CloudSyncWarning)
 			}
 			return nil

@@ -1337,3 +1337,156 @@ func TestCLIDryRunCannotBeClearedByFlag(t *testing.T) {
 		t.Fatal("destructive op must never be invoked when --clear dryRun is attempted")
 	}
 }
+
+func TestCLIAllLibrariesPartialFailureWarnsAndContinues(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	brokenFails := true
+	healthyFails := false
+	inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, _ []byte) ([]byte, error) {
+		if name == "library.list" {
+			return []byte(`{"libraries":[{"id":"lib-ok","name":"healthy","current":true,"available":true},{"id":"lib-bad","name":"broken","current":false,"available":true}]}`), nil
+		}
+		if caller.LibraryID == "lib-bad" && brokenFails {
+			return nil, errs.New(errs.CodeSchemaMismatch, "corrupt index")
+		}
+		if caller.LibraryID == "lib-ok" && healthyFails {
+			return nil, errs.New(errs.CodeUnavailable, "offline")
+		}
+		return []byte(`{"data":[{"paperId":"p-ok","title":"Healthy Paper","score":0.8}],"total":1}`), nil
+	})
+
+	// 1. One library fails -> partial results + structured warning, exit 0.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"search", "diffusion", "--all-libraries", "--json"})
+	if code != 0 {
+		t.Fatalf("partial failure expected exit 0, got %d: out=%s err=%s", code, stdout.String(), stderr.String())
+	}
+	var out struct {
+		Data     []map[string]any `json:"data"`
+		Warnings []struct {
+			Code    string         `json:"code"`
+			Details map[string]any `json:"details"`
+		} `json:"warnings"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
+		t.Fatalf("decode output: %v (%s)", err, stdout.String())
+	}
+	if len(out.Data) != 1 || out.Data[0]["paperId"] != "p-ok" {
+		t.Fatalf("expected healthy library hit, got %+v", out.Data)
+	}
+	if len(out.Warnings) != 1 || out.Warnings[0].Code != string(errs.CodeSchemaMismatch) || out.Warnings[0].Details["library"] != "broken" {
+		t.Fatalf("expected per-library schemaMismatch warning for broken, got %+v", out.Warnings)
+	}
+
+	// 2. Human mode prints warning on stderr alongside healthy result on stdout.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"search", "diffusion", "--all-libraries"})
+	if code != 0 {
+		t.Fatalf("human partial failure expected exit 0, got %d: err=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "Healthy Paper") {
+		t.Fatalf("expected healthy paper in stdout, got %q", stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "schemaMismatch") || !strings.Contains(stderr.String(), "broken") {
+		t.Fatalf("expected broken library warning on stderr, got %q", stderr.String())
+	}
+
+	// 3. All libraries fail -> fails with non-zero exit code and empty stdout.
+	healthyFails = true
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"search", "diffusion", "--all-libraries", "--json"})
+	if code == 0 || stdout.Len() != 0 {
+		t.Fatalf("all libraries failing expected non-zero exit and empty stdout, got code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+	}
+}
+
+func TestCLIAllLibrariesRankInterleaveIgnoresRawScoreSkew(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+
+	inv := cli.InvokerFunc(func(_ context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+		if name == "library.list" {
+			return []byte(`{"libraries":[{"id":"lib-small","name":"small","current":true,"available":true},{"id":"lib-skewed","name":"skewed","current":false,"available":true}]}`), nil
+		}
+		var in map[string]any
+		_ = json.Unmarshal(raw, &in)
+		if in["mode"] == "forest" {
+			if caller.LibraryID == "lib-small" {
+				return []byte(`{"data":[],"forest":[{"paperId":"s0","title":"Small Best","score":0.2,"nodes":[]},{"paperId":"s1","title":"Small Second","score":0.1,"nodes":[]}],"total":2}`), nil
+			}
+			return []byte(`{"data":[],"forest":[{"paperId":"k0","title":"Skewed Best","score":90.0,"nodes":[]},{"paperId":"k1","title":"Skewed Second","score":80.0,"nodes":[]},{"paperId":"k2","title":"Skewed Third","score":70.0,"nodes":[]}],"total":3}`), nil
+		}
+		if caller.LibraryID == "lib-small" {
+			return []byte(`{"data":[{"paperId":"s0","title":"Small Best","score":0.2},{"paperId":"s1","title":"Small Second","score":0.1}],"total":2}`), nil
+		}
+		return []byte(`{"data":[{"paperId":"k0","title":"Skewed Best","score":90.0},{"paperId":"k1","title":"Skewed Second","score":80.0},{"paperId":"k2","title":"Skewed Third","score":70.0}],"total":3}`), nil
+	})
+
+	// Rank-0 hits from both libraries (k0, s0) must precede rank-1 hit (k1) despite raw score skew.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"search", "diffusion", "--all-libraries", "--limit", "3", "--json"})
+	if code != 0 {
+		t.Fatalf("search --all-libraries exited %d: %s", code, stderr.String())
+	}
+	var out struct {
+		Data []map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
+		t.Fatalf("decode output: %v", err)
+	}
+	if len(out.Data) != 3 {
+		t.Fatalf("expected 3 hits, got %d: %+v", len(out.Data), out.Data)
+	}
+	topTwo := map[string]bool{
+		out.Data[0]["paperId"].(string): true,
+		out.Data[1]["paperId"].(string): true,
+	}
+	if !topTwo["k0"] || !topTwo["s0"] {
+		t.Fatalf("expected rank-0 hits k0 and s0 in top 2 despite raw score skew, got %+v", out.Data)
+	}
+	if out.Data[2]["paperId"] != "k1" && out.Data[2]["paperId"] != "s1" {
+		t.Fatalf("expected rank-1 hit at index 2, got %+v", out.Data)
+	}
+
+	// Same rank-interleave guarantee in forest mode.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: inv, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"search", "diffusion", "--all-libraries", "--mode", "forest", "--limit", "3", "--json"})
+	if code != 0 {
+		t.Fatalf("forest --all-libraries exited %d: %s", code, stderr.String())
+	}
+	var forestOut struct {
+		Forest []map[string]any `json:"forest"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &forestOut); err != nil {
+		t.Fatalf("decode forest output: %v", err)
+	}
+	if len(forestOut.Forest) != 3 {
+		t.Fatalf("expected 3 forest papers, got %d", len(forestOut.Forest))
+	}
+	forestTopTwo := map[string]bool{
+		forestOut.Forest[0]["paperId"].(string): true,
+		forestOut.Forest[1]["paperId"].(string): true,
+	}
+	if !forestTopTwo["k0"] || !forestTopTwo["s0"] {
+		t.Fatalf("expected rank-0 forest papers k0 and s0 in top 2, got %+v", forestOut.Forest)
+	}
+}

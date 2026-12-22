@@ -1121,3 +1121,111 @@ func TestDrainUnderLoadRejectsAllNewRequestsAndCancelsExpiredInFlight(t *testing
 	}
 	<-slowDone
 }
+
+func TestOwnerSessionLibrarySelectorMultiLibrary(t *testing.T) {
+	reg := op.NewRegistry()
+	if err := op.Register(reg, op.Spec{
+		Name:     "whoami.lib",
+		Surfaces: op.Surfaces{CLI: op.On(), MCP: op.Off(op.ReasonProtocolOnly), Desktop: op.On(), HTTP: op.On()},
+		Effect:   op.EffectRead,
+	}, func(_ context.Context, caller op.Caller, _ struct{}) (map[string]string, error) {
+		return map[string]string{"libraryId": caller.LibraryID}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	stack := newRealTestRemoteAuth(t, "https://armari.example.com", true)
+	libC, err := stack.devStore.RegisterLibrary(context.Background(), device.RegisterLibraryInput{
+		Name:          "offline-lib",
+		LibraryUUID:   "0195d000-0000-7000-8000-000000000003",
+		DBPath:        filepath.Join(t.TempDir(), "armari.db"),
+		AttachmentDir: t.TempDir(),
+		NetworkMode:   device.NetworkOffline,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	patA := stack.issuePAT(t, stack.libA.ID, "pat-a", device.ScopeRead)
+
+	hMulti, err := httpapi.NewHandler(httpapi.Config{
+		Registry: reg,
+		Remote: &httpapi.RemoteConfig{
+			LibraryID:      stack.libA.ID,
+			MultiLibrary:   true,
+			PublicURL:      "https://armari.example.com",
+			TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
+			Tokens:         stack.tokenMgr,
+			OwnerAuth:      stack.ownerAuth,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hSingle, err := httpapi.NewHandler(httpapi.Config{
+		Registry: reg,
+		Remote: &httpapi.RemoteConfig{
+			LibraryID:      stack.libA.ID,
+			MultiLibrary:   false,
+			PublicURL:      "https://armari.example.com",
+			TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
+			Tokens:         stack.tokenMgr,
+			OwnerAuth:      stack.ownerAuth,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	doCookie := func(h http.Handler, path, headerLib string) (int, string) {
+		req := httptest.NewRequest(http.MethodPost, "https://armari.example.com"+path, bytes.NewReader([]byte(`{}`)))
+		req.RemoteAddr = "127.0.0.1:50000"
+		req.Host = "armari.example.com"
+		req.Header.Set("Origin", "https://armari.example.com")
+		req.AddCookie(stack.sessionCoo)
+		if headerLib != "" {
+			req.Header.Set("X-Armari-Library", headerLib)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+
+	// 1. Default without selector resolves to libA.
+	if code, body := doCookie(hMulti, "/api/v1/ops/whoami.lib", ""); code != http.StatusOK || !strings.Contains(body, stack.libA.ID) {
+		t.Fatalf("default session lib failed: code=%d body=%s", code, body)
+	}
+	// 2. Query selector by name resolves to libB.
+	if code, body := doCookie(hMulti, "/api/v1/ops/whoami.lib?library=lab", ""); code != http.StatusOK || !strings.Contains(body, stack.libB.ID) {
+		t.Fatalf("query selector libB failed: code=%d body=%s", code, body)
+	}
+	// 3. Header selector by ID resolves to libB.
+	if code, body := doCookie(hMulti, "/api/v1/ops/whoami.lib", stack.libB.ID); code != http.StatusOK || !strings.Contains(body, stack.libB.ID) {
+		t.Fatalf("header selector libB failed: code=%d body=%s", code, body)
+	}
+	// 4. Conflicting query and header -> 400.
+	if code, _ := doCookie(hMulti, "/api/v1/ops/whoami.lib?library=default", "lab"); code != http.StatusBadRequest {
+		t.Fatalf("conflicting selectors status=%d, want 400", code)
+	}
+	// 5. Offline library -> 403 policyDenied.
+	if code, body := doCookie(hMulti, "/api/v1/ops/whoami.lib?library="+libC.ID, ""); code != http.StatusForbidden || !strings.Contains(body, "policyDenied") {
+		t.Fatalf("offline library selector status=%d body=%s, want 403 policyDenied", code, body)
+	}
+	// 6. Unknown library -> 404 notFound.
+	if code, body := doCookie(hMulti, "/api/v1/ops/whoami.lib?library=does-not-exist", ""); code != http.StatusNotFound || !strings.Contains(body, "notFound") {
+		t.Fatalf("unknown library selector status=%d body=%s, want 404 notFound", code, body)
+	}
+	// 7. Single-library remote server rejects cross-library selector even for owner session.
+	if code, _ := doCookie(hSingle, "/api/v1/ops/whoami.lib?library=lab", ""); code != http.StatusForbidden {
+		t.Fatalf("single-library cross-selector status=%d, want 403", code)
+	}
+	// 8. PAT still cannot override library via query or header.
+	reqPAT := httptest.NewRequest(http.MethodPost, "https://armari.example.com/api/v1/ops/whoami.lib?library=lab", bytes.NewReader([]byte(`{}`)))
+	reqPAT.RemoteAddr = "127.0.0.1:50000"
+	reqPAT.Host = "armari.example.com"
+	reqPAT.Header.Set("Authorization", "Bearer "+patA)
+	recPAT := httptest.NewRecorder()
+	hMulti.ServeHTTP(recPAT, reqPAT)
+	if recPAT.Code != http.StatusForbidden {
+		t.Fatalf("PAT selector override status=%d, want 403", recPAT.Code)
+	}
+}

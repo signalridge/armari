@@ -89,10 +89,11 @@ const (
 )
 
 type authResult struct {
-	Caller  op.Caller
-	TokenID string
-	Context context.Context
-	Release func()
+	Caller       op.Caller
+	TokenID      string
+	OwnerSession bool
+	Context      context.Context
+	Release      func()
 }
 
 type authContextKey struct{}
@@ -329,6 +330,10 @@ func (h *apiHandler) authenticateOwnerSessionCookie(r *http.Request) (authResult
 	if err != nil {
 		return authResult{}, err
 	}
+	reqLib, merr := extractRequestedLibrary(r)
+	if merr != nil {
+		return authResult{}, merr
+	}
 	libID := strings.TrimSpace(rc.LibraryID)
 	if dev := rc.OwnerAuth.Device(); dev != nil {
 		libs, lerr := dev.ListLibraries(r.Context())
@@ -336,7 +341,29 @@ func (h *apiHandler) authenticateOwnerSessionCookie(r *http.Request) (authResult
 			return authResult{}, errs.New(errs.CodePolicyDenied, "bound library is not available for remote access")
 		}
 		var chosen device.LibraryBinding
-		if libID != "" {
+		if reqLib != "" {
+			if !rc.MultiLibrary {
+				for _, b := range libs {
+					if b.ID == libID || b.Name == libID {
+						chosen = b
+						break
+					}
+				}
+				if chosen.ID == "" || (reqLib != chosen.ID && reqLib != chosen.Name) {
+					return authResult{}, errs.New(errs.CodeForbidden, "library selector override is not allowed")
+				}
+			} else {
+				for _, b := range libs {
+					if b.ID == reqLib || b.Name == reqLib {
+						chosen = b
+						break
+					}
+				}
+				if chosen.ID == "" {
+					return authResult{}, errs.New(errs.CodeNotFound, fmt.Sprintf("library %q is not bound on this device", reqLib))
+				}
+			}
+		} else if libID != "" {
 			for _, b := range libs {
 				if b.ID == libID || b.Name == libID {
 					chosen = b
@@ -362,6 +389,11 @@ func (h *apiHandler) authenticateOwnerSessionCookie(r *http.Request) (authResult
 			return authResult{}, errs.New(errs.CodePolicyDenied, "remote access is disabled while library network mode is offline")
 		}
 		libID = chosen.ID
+	} else if reqLib != "" && reqLib != libID {
+		if !rc.MultiLibrary {
+			return authResult{}, errs.New(errs.CodeForbidden, "library selector override is not allowed")
+		}
+		libID = reqLib
 	}
 	if libID == "" {
 		return authResult{}, errs.New(errs.CodePolicyDenied, "bound library is not configured for remote session")
@@ -384,9 +416,10 @@ func (h *apiHandler) authenticateOwnerSessionCookie(r *http.Request) (authResult
 			AllowPrivate: false,
 			AllowTrash:   false,
 		},
-		TokenID: sess.ID,
-		Context: derivedCtx,
-		Release: untrack,
+		TokenID:      sess.ID,
+		OwnerSession: true,
+		Context:      derivedCtx,
+		Release:      untrack,
 	}, nil
 }
 

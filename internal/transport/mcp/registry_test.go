@@ -994,3 +994,125 @@ func TestMCPBudgetAccountsForSentContentAndStructuredPayload(t *testing.T) {
 		t.Fatalf("list_papers expected both TextContent and StructuredContent")
 	}
 }
+
+func TestMCPInitializeAdvertisesListChangedFalse(t *testing.T) {
+	reg, _ := setupRegistryForMCPTests(t)
+	rs, err := mcpserver.NewRegistryServer(reg, mcpserver.RegistryInvoker(reg), mcpserver.RegistryConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	t1, t2 := mcp.NewInMemoryTransports()
+	go func() { _ = rs.MCP().Run(ctx, t1) }()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "cap-check", Version: "1.0.0"}, nil)
+	session, err := client.Connect(ctx, t2, nil)
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	defer session.Close()
+
+	initRes := session.InitializeResult()
+	if initRes == nil || initRes.Capabilities == nil {
+		t.Fatalf("missing InitializeResult capabilities: %+v", initRes)
+	}
+	if initRes.Capabilities.Tools != nil && initRes.Capabilities.Tools.ListChanged {
+		t.Fatalf("expected tools.listChanged=false (server does not emit notifications/tools/list_changed), got true")
+	}
+}
+
+func TestMCPLoopbackHTTPPropagatesRequestCancellation(t *testing.T) {
+	reg := op.NewRegistry()
+	started := make(chan struct{})
+	canceled := make(chan struct{})
+	release := make(chan struct{})
+	var releaseOnce sync.Once
+	t.Cleanup(func() { releaseOnce.Do(func() { close(release) }) })
+	if err := op.Register(reg, op.Spec{
+		Name:     "slow.read",
+		Surfaces: op.Surfaces{CLI: op.On(), MCP: op.On(), Desktop: op.On(), HTTP: op.On()},
+		MCPTool:  "slow_read",
+		Effect:   op.EffectRead,
+	}, func(ctx context.Context, _ op.Caller, _ struct{}) (map[string]bool, error) {
+		close(started)
+		select {
+		case <-ctx.Done():
+			close(canceled)
+			return nil, ctx.Err()
+		case <-release:
+			return map[string]bool{"ok": true}, nil
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	rs, err := mcpserver.NewRegistryServer(reg, mcpserver.RegistryInvoker(reg), mcpserver.RegistryConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hs, err := httpapi.NewServer(httpapi.Config{
+		Registry:   reg,
+		Addr:       "127.0.0.1:0",
+		MCPToken:   "mcp-http-secret",
+		MCPHandler: mcpserver.NewRegistryHTTPHandler(rs, nil, nil),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hs.Start()
+	t.Cleanup(func() {
+		releaseOnce.Do(func() { close(release) })
+		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = hs.Close(cctx)
+	})
+
+	bodyBytes, _ := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      1,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name":      "slow_read",
+			"arguments": map[string]any{},
+			"_meta": map[string]any{
+				"io.modelcontextprotocol/protocolVersion":    "2026-07-28",
+				"io.modelcontextprotocol/clientCapabilities": map[string]any{},
+			},
+		},
+	})
+	reqCtx, cancelReq := context.WithCancel(context.Background())
+	defer cancelReq()
+	req, _ := http.NewRequestWithContext(reqCtx, http.MethodPost, hs.URL()+"/mcp", bytes.NewReader(bodyBytes))
+	req.Header.Set("Authorization", "Bearer mcp-http-secret")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("MCP-Protocol-Version", "2026-07-28")
+	req.Header.Set("Mcp-Method", "tools/call")
+	req.Header.Set("Mcp-Name", "slow_read")
+
+	done := make(chan error, 1)
+	go func() {
+		resp, doErr := http.DefaultClient.Do(req)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		done <- doErr
+	}()
+
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("slow_read never started")
+	}
+	cancelReq()
+
+	select {
+	case <-canceled:
+	case <-time.After(2 * time.Second):
+		t.Fatal("local loopback MCP HTTP did not propagate client cancellation to tool execution")
+	}
+	<-done
+}

@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/signalridge/armari/internal/platform/pathutil"
@@ -135,6 +134,18 @@ func normalizeContentType(contentType string) string {
 // strictly inside RootDir (never DataDir), regular file status, exact file size,
 // and SHA-256 digest before returning the rewound file handle and verified metadata.
 func VerifyAndOpenDownload(ctx context.Context, resolved DownloadAttachment) (*os.File, VerifiedDownloadInfo, error) {
+	return openValidatedDownload(ctx, resolved, true)
+}
+
+// OpenDownloadHead validates managed link mode, attachment state, containment
+// inside RootDir, regular file status, and exact file size for HEAD requests
+// without reading and hashing the entire file body.
+func OpenDownloadHead(ctx context.Context, resolved DownloadAttachment) (VerifiedDownloadInfo, error) {
+	_, info, err := openValidatedDownload(ctx, resolved, false)
+	return info, err
+}
+
+func openValidatedDownload(ctx context.Context, resolved DownloadAttachment, verifyHash bool) (*os.File, VerifiedDownloadInfo, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, VerifiedDownloadInfo{}, err
 	}
@@ -172,40 +183,47 @@ func VerifyAndOpenDownload(ctx context.Context, resolved DownloadAttachment) (*o
 		return nil, VerifiedDownloadInfo{}, fmt.Errorf("%w: size %d != recorded %d", ErrDownloadHashMismatch, st.Size(), resolved.Size)
 	}
 
-	h := sha256.New()
-	buf := make([]byte, pdfCopyChunk)
-	var actualSize int64
-	for {
-		if err := ctx.Err(); err != nil {
-			_ = f.Close()
-			return nil, VerifiedDownloadInfo{}, err
-		}
-		n, rerr := f.Read(buf)
-		if n > 0 {
-			actualSize += int64(n)
-			_, _ = h.Write(buf[:n])
-		}
-		if rerr != nil {
-			if errors.Is(rerr, io.EOF) {
-				break
+	actualSHA := expectedSHA
+	actualSize := st.Size()
+	if verifyHash {
+		h := sha256.New()
+		buf := make([]byte, pdfCopyChunk)
+		actualSize = 0
+		for {
+			if err := ctx.Err(); err != nil {
+				_ = f.Close()
+				return nil, VerifiedDownloadInfo{}, err
 			}
-			_ = f.Close()
-			return nil, VerifiedDownloadInfo{}, fmt.Errorf("read attachment for hash check: %w", rerr)
+			n, rerr := f.Read(buf)
+			if n > 0 {
+				actualSize += int64(n)
+				_, _ = h.Write(buf[:n])
+			}
+			if rerr != nil {
+				if errors.Is(rerr, io.EOF) {
+					break
+				}
+				_ = f.Close()
+				return nil, VerifiedDownloadInfo{}, fmt.Errorf("read attachment for hash check: %w", rerr)
+			}
 		}
-	}
 
-	if actualSize != resolved.Size {
+		if actualSize != resolved.Size {
+			_ = f.Close()
+			return nil, VerifiedDownloadInfo{}, fmt.Errorf("%w: read %d != recorded %d", ErrDownloadHashMismatch, actualSize, resolved.Size)
+		}
+		actualSHA = hex.EncodeToString(h.Sum(nil))
+		if subtle.ConstantTimeCompare([]byte(actualSHA), []byte(expectedSHA)) != 1 {
+			_ = f.Close()
+			return nil, VerifiedDownloadInfo{}, ErrDownloadHashMismatch
+		}
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			_ = f.Close()
+			return nil, VerifiedDownloadInfo{}, fmt.Errorf("rewind verified attachment: %w", err)
+		}
+	} else {
 		_ = f.Close()
-		return nil, VerifiedDownloadInfo{}, fmt.Errorf("%w: read %d != recorded %d", ErrDownloadHashMismatch, actualSize, resolved.Size)
-	}
-	actualSHA := hex.EncodeToString(h.Sum(nil))
-	if subtle.ConstantTimeCompare([]byte(actualSHA), []byte(expectedSHA)) != 1 {
-		_ = f.Close()
-		return nil, VerifiedDownloadInfo{}, ErrDownloadHashMismatch
-	}
-	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		_ = f.Close()
-		return nil, VerifiedDownloadInfo{}, fmt.Errorf("rewind verified attachment: %w", err)
+		f = nil
 	}
 
 	candidate := strings.TrimSpace(resolved.Filename)
@@ -336,8 +354,8 @@ func CopyVerifiedToPath(ctx context.Context, src *os.File, info VerifiedDownload
 }
 
 // WriteVerifiedHTTPDownload writes authorized download headers (forcing
-// application/octet-stream for non-PDF files and a strict sandbox CSP) and
-// streams f to w after VerifyAndOpenDownload succeeded.
+// application/octet-stream for non-PDF files and a strict sandbox CSP), handles
+// single-byte HTTP Range requests via the shared /pdf path, and streams f to w.
 func WriteVerifiedHTTPDownload(w http.ResponseWriter, r *http.Request, f *os.File, info VerifiedDownloadInfo) error {
 	serveCT := "application/octet-stream"
 	if strings.EqualFold(info.ContentType, pdfMimeType) {
@@ -351,15 +369,14 @@ func WriteVerifiedHTTPDownload(w http.ResponseWriter, r *http.Request, f *os.Fil
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", downloadCSPHeader)
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", serveCT)
-	w.Header().Set("Content-Disposition", cd)
 	w.Header().Set("ETag", `"`+"sha256-"+info.SHA256+`"`)
-	w.Header().Set("Content-Length", strconv.FormatInt(info.Size, 10))
-	w.WriteHeader(http.StatusOK)
 
-	if r.Method == http.MethodHead {
+	_, _, _, _, err := serveSingleByteRange(r, w, f, info.Size, r.Header.Get("Range"), func() {
+		w.Header().Set("Content-Type", serveCT)
+		w.Header().Set("Content-Disposition", cd)
+	})
+	if errors.Is(err, errRangeNotSatisfied) {
 		return nil
 	}
-	_, err := copyRange(r.Context(), w, f, info.Size)
 	return err
 }

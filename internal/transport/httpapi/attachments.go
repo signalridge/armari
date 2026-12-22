@@ -120,7 +120,15 @@ func (h *apiHandler) handleAttachmentDownload(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	f, info, err := pdfserve.VerifyAndOpenDownload(r.Context(), resolved)
+	var (
+		f    *os.File
+		info pdfserve.VerifiedDownloadInfo
+	)
+	if r.Method == http.MethodHead {
+		info, err = pdfserve.OpenDownloadHead(r.Context(), resolved)
+	} else {
+		f, info, err = pdfserve.VerifyAndOpenDownload(r.Context(), resolved)
+	}
 	if err != nil {
 		e := mapDownloadResolveError(err)
 		if hasAuth {
@@ -129,7 +137,9 @@ func (h *apiHandler) handleAttachmentDownload(w http.ResponseWriter, r *http.Req
 		h.writeOpError(w, r, e)
 		return
 	}
-	defer f.Close()
+	if f != nil {
+		defer f.Close()
+	}
 
 	recW := &statusCaptureWriter{ResponseWriter: w, status: http.StatusOK}
 	_ = pdfserve.WriteVerifiedHTTPDownload(recW, r, f, info)

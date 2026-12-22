@@ -173,65 +173,89 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 	entry.TotalSize = size
 
-	rangeStart, rangeEnd, hasRange, err := parseSingleByteRange(entry.RangeHeader, size)
+	rangeStart, rangeEnd, sent, status, err := serveSingleByteRange(r, w, f, size, entry.RangeHeader, func() {
+		w.Header().Set("Content-Type", pdfMimeType)
+	})
+	entry.Status = status
+	entry.RangeStart = rangeStart
+	entry.RangeEnd = rangeEnd
+	entry.BytesSent = sent
 	if err != nil {
-		w.Header().Set("Accept-Ranges", "bytes")
-		w.Header().Set("Content-Range", fmt.Sprintf("bytes */%d", size))
-		entry.Status = http.StatusRequestedRangeNotSatisfiable
 		entry.Error = err.Error()
-		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
-		return
+	}
+}
+
+func serveSingleByteRange(
+	r *http.Request,
+	w http.ResponseWriter,
+	f *os.File,
+	size int64,
+	rangeHeader string,
+	beforeWrite func(),
+) (rangeStartPtr, rangeEndPtr *int64, bytesSent int64, status int, err error) {
+	// RFC 9110 §13.1.5: a stale If-Range validator means the client holds bytes
+	// of another representation, so send the whole file instead of a range.
+	if ifRange := strings.TrimSpace(r.Header.Get("If-Range")); ifRange != "" && ifRange != w.Header().Get("ETag") {
+		rangeHeader = ""
+	}
+	rangeStart, rangeEnd, hasRange, perr := parseSingleByteRange(rangeHeader, size)
+	if perr != nil {
+		if errors.Is(perr, errRangeNotSatisfied) {
+			w.Header().Set("Accept-Ranges", "bytes")
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes */%d", size))
+			w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+			return nil, nil, 0, http.StatusRequestedRangeNotSatisfiable, perr
+		}
+		// RFC 9110 §14.2: ignore unknown units, malformed syntax, and
+		// unsupported multi-range headers and serve the full representation.
+		hasRange = false
 	}
 
-	w.Header().Set("Content-Type", pdfMimeType)
+	if beforeWrite != nil {
+		beforeWrite()
+	}
 	w.Header().Set("Accept-Ranges", "bytes")
 
 	if hasRange {
 		length := rangeEnd - rangeStart + 1
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", rangeStart, rangeEnd, size))
 		w.Header().Set("Content-Length", strconv.FormatInt(length, 10))
-		entry.Status = http.StatusPartialContent
-		entry.RangeStart = &rangeStart
-		entry.RangeEnd = &rangeEnd
 		w.WriteHeader(http.StatusPartialContent)
 
 		if r.Method == http.MethodHead {
-			return
+			return &rangeStart, &rangeEnd, 0, http.StatusPartialContent, nil
 		}
-		if _, err := f.Seek(rangeStart, io.SeekStart); err != nil {
-			entry.Error = err.Error()
-			return
+		if f == nil {
+			return &rangeStart, &rangeEnd, 0, http.StatusPartialContent, errors.New("missing file handle")
 		}
-		n, err := copyRange(r.Context(), w, f, length)
-		entry.BytesSent = n
-		if err != nil {
-			entry.Error = err.Error()
+		if _, serr := f.Seek(rangeStart, io.SeekStart); serr != nil {
+			return &rangeStart, &rangeEnd, 0, http.StatusPartialContent, serr
 		}
-		return
+		n, cerr := copyRange(r.Context(), w, f, length)
+		return &rangeStart, &rangeEnd, n, http.StatusPartialContent, cerr
 	}
 
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
-	entry.Status = http.StatusOK
+	var startPtr, endPtr *int64
 	if size > 0 {
 		start := int64(0)
 		end := size - 1
-		entry.RangeStart = &start
-		entry.RangeEnd = &end
+		startPtr = &start
+		endPtr = &end
 	}
 	w.WriteHeader(http.StatusOK)
 
 	if r.Method == http.MethodHead {
-		return
+		return startPtr, endPtr, 0, http.StatusOK, nil
 	}
-	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		entry.Error = err.Error()
-		return
+	if f == nil {
+		return startPtr, endPtr, 0, http.StatusOK, errors.New("missing file handle")
 	}
-	n, err := copyRange(r.Context(), w, f, size)
-	entry.BytesSent = n
-	if err != nil {
-		entry.Error = err.Error()
+	if _, serr := f.Seek(0, io.SeekStart); serr != nil {
+		return startPtr, endPtr, 0, http.StatusOK, serr
 	}
+	n, cerr := copyRange(r.Context(), w, f, size)
+	return startPtr, endPtr, n, http.StatusOK, cerr
 }
 
 // IsRegisteredPDFContentType reports whether contentType is application/pdf.

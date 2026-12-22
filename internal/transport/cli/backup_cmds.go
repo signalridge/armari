@@ -91,9 +91,7 @@ func newBackupCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 				_, _ = cmd.OutOrStdout().Write(append(out, '\n'))
 				return nil
 			}
-			if !flags.Quiet {
-				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "backup completed: %s\n", absDest)
-			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "backup completed: %s\n", absDest)
 			return nil
 		},
 	}
@@ -155,9 +153,7 @@ func newRestoreCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 					_, _ = cmd.OutOrStdout().Write(append(out, '\n'))
 					return nil
 				}
-				if !flags.Quiet {
-					_, _ = fmt.Fprintf(cmd.OutOrStdout(), "restored into %s\n", newDataDir)
-				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "restored into %s\n", newDataDir)
 				return nil
 			}
 
@@ -188,9 +184,7 @@ func newRestoreCmd(opts Options, flags *GlobalFlags) *cobra.Command {
 				_, _ = cmd.OutOrStdout().Write(append(out, '\n'))
 				return nil
 			}
-			if !flags.Quiet {
-				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "restored into %s\n", newDataDir)
-			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "restored into %s\n", newDataDir)
 			return nil
 		},
 	}

@@ -107,11 +107,11 @@ func TestPDFHandlerFullAndRanges(t *testing.T) {
 		{"open-end", fmt.Sprintf("bytes=%d-", len(content)-6), http.StatusPartialContent, len(content) - 6, len(content), fmt.Sprintf("bytes %d-%d/%d", len(content)-6, len(content)-1, len(content))},
 		{"suffix", "bytes=-6", http.StatusPartialContent, len(content) - 6, len(content), fmt.Sprintf("bytes %d-%d/%d", len(content)-6, len(content)-1, len(content))},
 		{"clamped-end", "bytes=10-99999", http.StatusPartialContent, 10, len(content), fmt.Sprintf("bytes 10-%d/%d", len(content)-1, len(content))},
-		{"multi-range", "bytes=0-3, 5-8", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
+		{"multi-range", "bytes=0-3, 5-8", http.StatusOK, 0, len(content), ""},
 		{"out-of-bounds", "bytes=99999-", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
-		{"inverted", "bytes=10-5", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
-		{"bad-unit", "items=0-5", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
-		{"malformed", "bytes=abc", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
+		{"inverted", "bytes=10-5", http.StatusOK, 0, len(content), ""},
+		{"bad-unit", "items=0-5", http.StatusOK, 0, len(content), ""},
+		{"malformed", "bytes=abc", http.StatusOK, 0, len(content), ""},
 		{"zero-suffix", "bytes=-0", http.StatusRequestedRangeNotSatisfiable, 0, 0, fmt.Sprintf("bytes */%d", len(content))},
 	}
 	for _, tc := range cases {

@@ -24,7 +24,7 @@
    - Cobra 在进入任何 `RunE` 前完成帮助输出，不触碰配置文件、数据目录、运行时文件或常驻进程。
 3. **执行与输出（[`output.go`](../../internal/transport/cli/output.go)）**：
    - 对声明不支持 `dryRun` 的操作传入 `--dry-run` 时返回 `errs.CodeUnsupported`（退出码 `2`）；非交互模式（未传 `--no-input` 且 `Opts.Stdin` 与 `Opts.Stdout` 均为真实 TTY 才视为交互模式，经 `tty_*.go` 对字符设备检测 termios/console mode 以拒绝管道或 `/dev/null` 输入）执行声明 `Spec.Destructive` 的操作且未传 `--yes`（或 `--dry-run`）时返回 `errs.CodeConfirmationRequired`（退出码 `3`）。
-   - 成功时：`--json` 原样输出 `op` 层的单次编码 JSON；默认输出人类可读表格或键值视图，warnings 打印到 `stderr`。对 `LongRunning` 操作加 `--wait` 时要求 `job.get` 已注册（否则写 `_end` 并返回 `CodeUnavailable` 退出码 6），通过 `extractJobStatus` 兼容顶层 `{status}` 与嵌套 `JobGetOut{job:{status}}`，轮询或出错/取消/超时退出前均补发 `{"_end":...}`；`skipped` 作为正常终态返回退出码 `0`；`armari job wait` 直接流式输出 NDJSON 并在 `failed` / `canceled` 时返回退出码 `7`（`--wait` 相同，见 `errs.JobNotSucceeded`）、超时返回 `6`；按 `Ctrl-C` 返回 `130` 且只停止观察，不取消后台任务。
+   - 成功时：`--json` 原样输出 `op` 层的单次编码 JSON；默认输出人类可读表格或键值视图，warnings 打印到 `stderr`（`-q/--quiet` 仅静默 `stderr` 诊断与进度，不丢弃 `stdout` 业务结果）。对 `LongRunning` 操作加 `--wait` 时直接委托给与 `armari job wait` 共用的 [`runJobWaitStreamWithInitial`](../../internal/transport/cli/job_cmds.go)（要求 `job.get` 已注册，否则写 `_end` 并返回 `CodeUnavailable` 退出码 6；按状态签名去重并在存在 `job.wait` 时走服务端长轮询），退出前补发 `{"_end":...}`；`skipped` 作为正常终态返回退出码 `0`；`failed` / `canceled` 返回退出码 `7` 并在错误详情携带 `failures`（见 `errs.JobNotSucceeded`）、超时返回 `6`；按 `Ctrl-C` 返回 `130` 且只停止观察，不取消后台任务。`search --all-libraries` 按各库排名交错合并结果，单个库出错时记录告警并继续，仅全部可用库均失败时返回错误。
    - 失败时：`stdout` 保持为空，错误信息写到 `stderr`（`CommitNotCommitted` 自动附带 `"未做任何改动 / nothing was changed"`），进程退出码经 `errs.CLIExitCode` 映射为 `0/1/2/3/4/5/6/7/130`。`armari daemon status --json` 在常驻进程未运行时仍返回 `{"running":false,...}` 并以 `0` 退出。
 
 ## 验证命令

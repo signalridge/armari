@@ -67,9 +67,6 @@ func renderSuccessOutput(stdout, stderr io.Writer, flags *GlobalFlags, rawJSON [
 		_, err := fmt.Fprintf(stdout, "%s\n", trimmed)
 		return err
 	}
-	if flags != nil && flags.Quiet {
-		return nil
-	}
 
 	var decoded any
 	dec := json.NewDecoder(bytes.NewReader(trimmed))
@@ -80,7 +77,9 @@ func renderSuccessOutput(stdout, stderr io.Writer, flags *GlobalFlags, rawJSON [
 	}
 
 	if obj, ok := decoded.(map[string]any); ok {
-		printWarnings(stderr, obj["warnings"])
+		if flags == nil || !flags.Quiet {
+			printWarnings(stderr, obj["warnings"])
+		}
 		if forestSlice, hasForest := obj["forest"].([]any); hasForest && len(forestSlice) > 0 {
 			return renderForest(stdout, forestSlice, obj)
 		}

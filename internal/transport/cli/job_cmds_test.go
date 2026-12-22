@@ -368,3 +368,183 @@ func (n notifyFirstWriteWriter) Write(p []byte) (int, error) {
 	}
 	return n.w.Write(p)
 }
+
+func TestCLIWaitFlagSharesJobWaitSemanticsAndDedups(t *testing.T) {
+	reg := op.NewRegistry()
+	var getCalls atomic.Int32
+	var waitCalls atomic.Int32
+	jobStatus := "running"
+	jobErr := ""
+
+	if err := op.Register(reg, op.Spec{
+		Name:        "task.run",
+		Surfaces:    op.Surfaces{CLI: op.On(), MCP: op.On(), Desktop: op.On(), HTTP: op.On()},
+		MCPTool:     "run_task",
+		Effect:      op.EffectWrite,
+		LongRunning: true,
+		ShortWait:   5 * time.Millisecond,
+	}, func(_ context.Context, _ op.Caller, _ struct{}) (op.JobRef, error) {
+		return op.JobRef{JobID: "river:42", Status: "running"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := op.Register(reg, op.Spec{
+		Name:     "job.get",
+		Surfaces: op.Surfaces{CLI: op.On(), MCP: op.On(), Desktop: op.On(), HTTP: op.On()},
+		MCPTool:  "get_job",
+		Effect:   op.EffectRead,
+	}, func(_ context.Context, _ op.Caller, in ops.JobGetIn) (map[string]any, error) {
+		n := getCalls.Add(1)
+		st := jobStatus
+		if st == "running" && n >= 3 {
+			st = "done"
+		}
+		m := map[string]any{"id": in.ID, "kind": "extract", "status": st}
+		if jobErr != "" {
+			m["error"] = jobErr
+		}
+		return map[string]any{"job": m}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := op.Register(reg, op.Spec{
+		Name:     "job.wait",
+		Surfaces: op.Surfaces{CLI: op.On(), MCP: op.On(), Desktop: op.On(), HTTP: op.On()},
+		MCPTool:  "wait_job",
+		Effect:   op.EffectRead,
+	}, func(_ context.Context, _ op.Caller, in ops.JobWaitIn) (map[string]any, error) {
+		waitCalls.Add(1)
+		return map[string]any{"jobs": []map[string]any{{"id": "river:42", "kind": "extract", "status": "running"}}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	invoke := cli.InvokerFunc(func(c context.Context, caller op.Caller, name string, raw []byte) ([]byte, error) {
+		res, err := reg.Invoke(c, caller, name, raw)
+		if err != nil {
+			return nil, err
+		}
+		return res.JSON, nil
+	})
+
+	// 1. --wait delegates to job.wait and deduplicates identical status polls.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker:  invoke,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+	}, []string{"task", "run", "--wait", "--json"})
+	if code != 0 {
+		t.Fatalf("task run --wait --json exited %d: out=%s err=%s", code, stdout.String(), stderr.String())
+	}
+	if waitCalls.Load() == 0 {
+		t.Fatal("expected --wait to use job.wait when registered instead of 100ms job.get polling")
+	}
+	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("expected 3 deduplicated NDJSON lines (initial running, done, _end), got %d: %q", len(lines), stdout.String())
+	}
+	var endLine struct {
+		End struct {
+			Status string `json:"status"`
+			Count  int    `json:"count"`
+		} `json:"_end"`
+	}
+	if err := json.Unmarshal([]byte(lines[2]), &endLine); err != nil || endLine.End.Status != "done" || endLine.End.Count != 2 {
+		t.Fatalf("unexpected _end record %q (err=%v)", lines[2], err)
+	}
+
+	// 2. --wait shares job.wait failure detail formatting on failed job.
+	jobStatus = "failed"
+	jobErr = "boom"
+	getCalls.Store(0)
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg,
+		Invoker:  invoke,
+		Stdout:   &stdout,
+		Stderr:   &stderr,
+	}, []string{"task", "run", "--wait", "--json"})
+	if code != 7 {
+		t.Fatalf("failed job --wait expected exit 7, got %d: out=%s err=%s", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "boom") {
+		t.Fatalf("expected failure error detail in stderr, got %q", stderr.String())
+	}
+}
+
+func TestCLIQuietPreservesStdoutAndSilencesDiagnostics(t *testing.T) {
+	reg, err := ops.ContractRegistry()
+	if err != nil {
+		t.Fatalf("ContractRegistry: %v", err)
+	}
+	var polls atomic.Int32
+	invoke := cli.InvokerFunc(func(_ context.Context, _ op.Caller, name string, _ []byte) ([]byte, error) {
+		switch name {
+		case "paper.get":
+			return json.Marshal(map[string]any{
+				"id":       "p1",
+				"title":    "Quiet Preserves Result",
+				"warnings": []map[string]any{{"code": "semanticUnavailable", "details": map[string]any{"reason": "disabled"}}},
+			})
+		case "job.get":
+			st := "running"
+			if polls.Add(1) >= 2 {
+				st = "done"
+			}
+			return json.Marshal(map[string]any{"job": map[string]any{"id": "j1", "kind": "parse", "status": st}})
+		case "job.wait":
+			return json.Marshal(map[string]any{"jobs": []map[string]any{{"id": "j1", "kind": "parse", "status": "done"}}})
+		case "setting.get":
+			return json.Marshal(map[string]any{"revision": "rev1", "key": "ui.theme", "value": "dark"})
+		default:
+			return []byte(`{}`), nil
+		}
+	})
+
+	// 1. paper get -q prints business data on stdout and silences stderr warnings.
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: invoke, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"paper", "get", "p1", "-q"})
+	if code != 0 {
+		t.Fatalf("paper get -q exited %d: err=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "Quiet Preserves Result") {
+		t.Fatalf("paper get -q discarded stdout business data: %q", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("paper get -q expected empty stderr warnings, got %q", stderr.String())
+	}
+
+	// 2. job wait j1 -q prints final job table on stdout and silences stderr progress lines.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: invoke, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"job", "wait", "j1", "-q"})
+	if code != 0 {
+		t.Fatalf("job wait j1 -q exited %d: err=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "j1") || !strings.Contains(stdout.String(), "done") {
+		t.Fatalf("job wait j1 -q discarded final stdout table: %q", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("job wait j1 -q expected empty stderr progress, got %q", stderr.String())
+	}
+
+	// 3. config get -q prints config value on stdout.
+	stdout.Reset()
+	stderr.Reset()
+	code = cli.Run(context.Background(), cli.Options{
+		Registry: reg, Invoker: invoke, Stdout: &stdout, Stderr: &stderr,
+	}, []string{"config", "get", "ui.theme", "-q"})
+	if code != 0 {
+		t.Fatalf("config get -q exited %d: err=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "dark") {
+		t.Fatalf("config get -q discarded stdout result: %q", stdout.String())
+	}
+}

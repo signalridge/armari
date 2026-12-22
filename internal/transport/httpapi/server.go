@@ -574,6 +574,11 @@ func (h *apiHandler) resolveRequestCaller(r *http.Request) (op.Caller, error) {
 		return op.Caller{}, merr
 	}
 	if reqLib != "" {
+		if authRes, ok := authResultFromContext(r.Context()); ok && authRes.OwnerSession {
+			// authenticateOwnerSessionCookie already validated reqLib against
+			// online library bindings and resolved caller.LibraryID.
+			return caller, nil
+		}
 		if caller.IsRemote() {
 			return op.Caller{}, errs.New(errs.CodeForbidden, "library selector override is not allowed for remote callers")
 		}
