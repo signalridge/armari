@@ -88,6 +88,19 @@ func TestPDFiumHelperProcess(t *testing.T) {
 					}
 					os.Exit(0)
 				}
+			case "recycle-exit-immediate":
+				if eerr := enc.Encode(workerResponse{
+					ID:         req.ID,
+					Pages:      []Page{{Number: 1, Text: strings.Repeat("x", 1024)}},
+					WorkerDead: true,
+				}); eerr != nil {
+					os.Exit(2)
+				}
+				os.Exit(0)
+			case "sleep-100ms":
+				time.Sleep(100 * time.Millisecond)
+			case "sleep-200ms":
+				time.Sleep(200 * time.Millisecond)
 			case "gate-extract":
 				if req.Op == "extract_pages_path" {
 					f, ferr := os.OpenFile(stateFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -111,6 +124,11 @@ func TestPDFiumHelperProcess(t *testing.T) {
 				resp.PageCount = 7
 			case "extract_pages_path":
 				resp.Pages = []Page{{Number: 1, Text: "helper"}}
+			case "extract_layout_path":
+				resp.Layout = &LayoutResult{
+					PageCount: 1,
+					Pages:     []Page{{Number: 1, Text: "helper-layout"}},
+				}
 			default:
 				resp.Error = fmt.Sprintf("unexpected helper op %q", req.Op)
 			}
@@ -494,5 +512,111 @@ func TestPDFiumShouldRecycleWorkerChecks(t *testing.T) {
 	}
 	if !shouldRecycleWorker(eng, workerResponse{}) {
 		t.Fatal("closed engine must trigger worker recycle even without error text")
+	}
+}
+
+func TestPDFiumWorkerRecycleDeliversFinalResponseOnImmediateExit(t *testing.T) {
+	ctx := context.Background()
+	sample := samplePDFPath(t)
+
+	ext, err := NewPDFiumExtractorWithOptions(
+		ctx,
+		WithMaxWorkers(1),
+		WithCallTimeout(5*time.Second),
+		WithWorkerCmdFactory(helperCmdFactory(t, "recycle-exit-immediate", filepath.Join(t.TempDir(), "state"))),
+		func(c *pdfiumConfig) {
+			// Force cmd.Wait() to complete before the parent reads stdout, reproducing
+			// the race where StdoutPipe is closed out from under readLineBounded.
+			c.testBeforeRead = func(exitedCh <-chan struct{}) {
+				select {
+				case <-exitedCh:
+				case <-time.After(5 * time.Second):
+				}
+			}
+		},
+	)
+	if err != nil {
+		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)
+	}
+	defer ext.Close()
+
+	for i := range 5 {
+		pages, err := ext.ExtractPages(ctx, sample, 1)
+		if err != nil {
+			t.Fatalf("iter %d: ExtractPages failed when worker exited right after response: %v", i, err)
+		}
+		if len(pages) != 1 || len(pages[0].Text) != 1024 {
+			t.Fatalf("iter %d: unexpected pages len=%d textLen=%d", i, len(pages), len(pages[0].Text))
+		}
+	}
+}
+
+func TestPDFiumCallDeadlineStartsAfterSlotAcquire(t *testing.T) {
+	ctx := context.Background()
+	sample := samplePDFPath(t)
+
+	ext, err := NewPDFiumExtractorWithOptions(
+		ctx,
+		WithMaxWorkers(1),
+		WithCallTimeout(160*time.Millisecond),
+		WithWorkerCmdFactory(helperCmdFactory(t, "sleep-100ms", filepath.Join(t.TempDir(), "state"))),
+	)
+	if err != nil {
+		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)
+	}
+	defer ext.Close()
+
+	// Warm the single worker so spawn time does not skew the first call.
+	if _, err := ext.PageCount(ctx, sample); err != nil {
+		t.Fatalf("warm PageCount: %v", err)
+	}
+
+	errCh := make(chan error, 2)
+	for range 2 {
+		go func() {
+			_, callErr := ext.PageCount(ctx, sample)
+			errCh <- callErr
+		}()
+	}
+	for range 2 {
+		if callErr := <-errCh; callErr != nil {
+			t.Fatalf("queued PageCount failed despite per-call execution fitting budget: %v", callErr)
+		}
+	}
+}
+
+func TestPDFiumExtractBudgetExceedsBaseCallTimeout(t *testing.T) {
+	ctx := context.Background()
+	sample := samplePDFPath(t)
+
+	ext, err := NewPDFiumExtractorWithOptions(
+		ctx,
+		WithMaxWorkers(1),
+		WithCallTimeout(120*time.Millisecond),
+		WithWorkerCmdFactory(helperCmdFactory(t, "sleep-200ms", filepath.Join(t.TempDir(), "state"))),
+	)
+	if err != nil {
+		t.Fatalf("NewPDFiumExtractorWithOptions: %v", err)
+	}
+	defer ext.Close()
+
+	if _, err := ext.PageCount(ctx, sample); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("PageCount err = %v, want context.DeadlineExceeded", err)
+	}
+
+	layout, err := ext.ExtractLayout(ctx, sample, 0)
+	if err != nil {
+		t.Fatalf("ExtractLayout(all pages) should use larger extract budget, got err: %v", err)
+	}
+	if len(layout.Pages) != 1 {
+		t.Fatalf("ExtractLayout pages = %d, want 1", len(layout.Pages))
+	}
+
+	pages, err := ext.ExtractPages(ctx, sample, 0)
+	if err != nil {
+		t.Fatalf("ExtractPages(all pages) should use larger extract budget, got err: %v", err)
+	}
+	if len(pages) != 1 {
+		t.Fatalf("ExtractPages pages = %d, want 1", len(pages))
 	}
 }

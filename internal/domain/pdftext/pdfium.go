@@ -19,6 +19,7 @@ import (
 const (
 	defaultMaxPDFiumWorkers       = 2
 	defaultPDFiumCallTimeout      = 60 * time.Second
+	defaultPDFiumExtractTimeout   = 5 * time.Minute
 	defaultMaxWorkerResponseBytes = 64 << 20 // 64 MiB cap on single JSON-line RPC response.
 )
 
@@ -28,10 +29,12 @@ var errWorkerResponseTooLarge = errors.New("pdfium worker response exceeds size 
 type PDFiumOption func(*pdfiumConfig)
 
 type pdfiumConfig struct {
-	maxWorkers   int
-	callTimeout  time.Duration
-	maxRespBytes int
-	cmdFactory   func(ctx context.Context) (*exec.Cmd, error)
+	maxWorkers     int
+	callTimeout    time.Duration
+	extractTimeout time.Duration
+	maxRespBytes   int
+	cmdFactory     func(ctx context.Context) (*exec.Cmd, error)
+	testBeforeRead func(exitedCh <-chan struct{})
 }
 
 // WithMaxWorkers sets the bounded child-process pool size (default 2).
@@ -43,12 +46,22 @@ func WithMaxWorkers(n int) PDFiumOption {
 	}
 }
 
-// WithCallTimeout sets the per-call timeout covering slot acquisition and RPC
-// execution in a PDFium worker child process.
+// WithCallTimeout sets the per-call RPC timeout applied after acquiring a
+// PDFium worker slot.
 func WithCallTimeout(d time.Duration) PDFiumOption {
 	return func(c *pdfiumConfig) {
 		if d > 0 {
 			c.callTimeout = d
+		}
+	}
+}
+
+// WithExtractTimeout sets the per-call RPC timeout for full-document
+// ExtractLayout and ExtractPages calls after acquiring a worker slot.
+func WithExtractTimeout(d time.Duration) PDFiumOption {
+	return func(c *pdfiumConfig) {
+		if d > 0 {
+			c.extractTimeout = d
 		}
 	}
 }
@@ -97,12 +110,14 @@ type workerProc struct {
 	cmd      *exec.Cmd
 	pid      int
 	stdin    io.WriteCloser
+	stdoutR  *os.File
 	stdout   *bufio.Reader
 	exitedCh chan struct{}
 
-	killOnce sync.Once
-	mu       sync.Mutex
-	waitErr  error
+	killOnce        sync.Once
+	stdoutCloseOnce sync.Once
+	mu              sync.Mutex
+	waitErr         error
 }
 
 // NewPDFiumExtractor initializes a bounded pool of isolated PDFium child
@@ -173,6 +188,42 @@ func (e *PDFiumExtractor) withCallTimeout(ctx context.Context) (context.Context,
 	return ctx, func() {}
 }
 
+func (e *PDFiumExtractor) withExtractTimeout(ctx context.Context, maxPages int) (context.Context, context.CancelFunc) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if timeout := e.extractBudget(maxPages); timeout > 0 {
+		return context.WithTimeout(ctx, timeout)
+	}
+	return ctx, func() {}
+}
+
+func (e *PDFiumExtractor) extractBudget(maxPages int) time.Duration {
+	if e.cfg.extractTimeout > 0 {
+		return e.cfg.extractTimeout
+	}
+	base := e.cfg.callTimeout
+	if base <= 0 {
+		return 0
+	}
+	fullBudget := base * 5
+	if base == defaultPDFiumCallTimeout && defaultPDFiumExtractTimeout > fullBudget {
+		fullBudget = defaultPDFiumExtractTimeout
+	}
+	if maxPages <= 0 {
+		return fullBudget
+	}
+	perPage := base / 60
+	if perPage < time.Millisecond {
+		perPage = time.Millisecond
+	}
+	scaled := base + time.Duration(maxPages)*perPage
+	if scaled > fullBudget {
+		return fullBudget
+	}
+	return scaled
+}
+
 // Close shuts down all worker child processes, waits for any in-flight process
 // launches and child exits, and prevents new processes from starting.
 func (e *PDFiumExtractor) Close() error {
@@ -197,6 +248,9 @@ func (e *PDFiumExtractor) Close() error {
 		p.kill()
 	}
 	e.wg.Wait()
+	for _, p := range active {
+		p.closeStdout()
+	}
 	return nil
 }
 
@@ -261,6 +315,7 @@ func (e *PDFiumExtractor) ensureProc(ctx context.Context, slot *workerSlot) (*wo
 	if slot.proc != nil {
 		slot.proc.kill()
 		<-slot.proc.exitedCh
+		slot.proc.closeStdout()
 		slot.proc = nil
 	}
 
@@ -289,25 +344,32 @@ func (e *PDFiumExtractor) ensureProc(ctx context.Context, slot *workerSlot) (*wo
 	if err != nil {
 		return nil, fmt.Errorf("pdfium worker stdin pipe: %w", err)
 	}
-	stdoutPipe, err := cmd.StdoutPipe()
+	stdoutR, stdoutW, err := os.Pipe()
 	if err != nil {
 		_ = stdin.Close()
 		return nil, fmt.Errorf("pdfium worker stdout pipe: %w", err)
 	}
+	cmd.Stdout = stdoutW
 	if cmd.Stderr == nil {
 		cmd.Stderr = io.Discard
 	}
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
-		_ = stdoutPipe.Close()
+		_ = stdoutR.Close()
+		_ = stdoutW.Close()
 		return nil, fmt.Errorf("start pdfium worker: %w", err)
 	}
+	// Close the parent's copy of the write end right after Start so reads on
+	// stdoutR see EOF when the child exits, while cmd.Wait never closes stdoutR
+	// out from under an in-flight readLineBounded.
+	_ = stdoutW.Close()
 
 	proc := &workerProc{
 		cmd:      cmd,
 		pid:      cmd.Process.Pid,
 		stdin:    stdin,
-		stdout:   bufio.NewReader(stdoutPipe),
+		stdoutR:  stdoutR,
+		stdout:   bufio.NewReader(stdoutR),
 		exitedCh: make(chan struct{}),
 	}
 
@@ -316,6 +378,7 @@ func (e *PDFiumExtractor) ensureProc(ctx context.Context, slot *workerSlot) (*wo
 		e.lifeMu.Unlock()
 		proc.kill()
 		_ = cmd.Wait()
+		proc.closeStdout()
 		close(proc.exitedCh)
 		return nil, errors.New("pdfium extractor is closed")
 	}
@@ -349,7 +412,16 @@ func (e *PDFiumExtractor) dropSlotProc(slot *workerSlot, proc *workerProc) {
 	if proc != nil {
 		proc.kill()
 		<-proc.exitedCh
+		proc.closeStdout()
 	}
+}
+
+func (p *workerProc) closeStdout() {
+	p.stdoutCloseOnce.Do(func() {
+		if p.stdoutR != nil {
+			_ = p.stdoutR.Close()
+		}
+	})
 }
 
 func (p *workerProc) alive() bool {
@@ -407,6 +479,9 @@ func (e *PDFiumExtractor) callSlot(callCtx context.Context, slot *workerSlot, re
 		if _, werr := proc.stdin.Write(payload); werr != nil {
 			resCh <- ioResult{err: fmt.Errorf("write to pdfium worker: %w", werr)}
 			return
+		}
+		if e.cfg.testBeforeRead != nil {
+			e.cfg.testBeforeRead(proc.exitedCh)
 		}
 		line, rerr := readLineBounded(proc.stdout, maxResp)
 		if rerr != nil {
@@ -503,14 +578,14 @@ func (e *PDFiumExtractor) Inspect(ctx context.Context, path string, maxPages int
 	if err := validatePathSyntax(path); err != nil {
 		return InspectResult{}, err
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return InspectResult{}, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withCallTimeout(ctx)
+	defer cancel()
 
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
 		Op:       "inspect",
@@ -531,14 +606,14 @@ func (e *PDFiumExtractor) PageCount(ctx context.Context, path string) (int, erro
 	if err := validatePathSyntax(path); err != nil {
 		return 0, err
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withCallTimeout(ctx)
+	defer cancel()
 
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
 		Op:   "page_count_path",
@@ -555,14 +630,14 @@ func (e *PDFiumExtractor) ExtractMetadata(ctx context.Context, path string) (Doc
 	if err := validatePathSyntax(path); err != nil {
 		return DocumentMetadata{}, err
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return DocumentMetadata{}, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withCallTimeout(ctx)
+	defer cancel()
 
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
 		Op:   "metadata_path",
@@ -583,14 +658,14 @@ func (e *PDFiumExtractor) ExtractPages(ctx context.Context, path string, maxPage
 	if err := validatePathSyntax(path); err != nil {
 		return nil, err
 	}
-	callCtx, cancel := e.withCallTimeout(ctx)
-	defer cancel()
-
-	slot, err := e.acquireSlot(callCtx)
+	slot, err := e.acquireSlot(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer e.releaseSlot(slot)
+
+	callCtx, cancel := e.withExtractTimeout(ctx, maxPages)
+	defer cancel()
 
 	resp, err := e.callSlot(callCtx, slot, workerRequest{
 		Op:       "extract_pages_path",
