@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Run weekly race and vulnerability checks on Sundays at 03:41 UTC.
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -11,19 +15,101 @@ concurrency:
 env:
   CGO_ENABLED: "0"
 jobs:
+  changes:
+    name: Classify Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go_code: ${{ steps.classify.outputs.go_code }}
+      go_deps: ${{ steps.classify.outputs.go_deps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify changed paths
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+
+          def git(*args: str) -> subprocess.CompletedProcess[str]:
+              return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+
+          def write_outputs(go_code: bool, go_deps: bool, reason: str) -> None:
+              print(f"ci-changes: {reason} -> go_code={go_code}, go_deps={go_deps}")
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as fh:
+                      fh.write(f"go_code={'true' if go_code else 'false'}\n")
+                      fh.write(f"go_deps={'true' if go_deps else 'false'}\n")
+
+          def changed_files(base: str) -> list[str] | None:
+              if git("cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
+                  if git("fetch", "--no-tags", "--depth=1", "origin", base).returncode != 0:
+                      return None
+              res = git("diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--")
+              if res.returncode != 0:
+                  return None
+              return [p for p in res.stdout.split("\0") if p]
+
+          event = os.environ.get("EVENT_NAME", "")
+          if event != "pull_request":
+              write_outputs(True, True, f"event {event!r} runs all checks")
+          else:
+              if git("rev-parse", "--verify", "HEAD^2").returncode == 0:
+                  files = changed_files("HEAD^1")
+              else:
+                  base = os.environ.get("PR_BASE_SHA", "")
+                  files = changed_files(base) if base else None
+              if not files:
+                  write_outputs(True, True, "unable to resolve PR diff")
+              else:
+                  go_deps = any(
+                      p in ("go.mod", "go.sum", ".github/workflows/ci.yml")
+                      for p in files
+                  )
+                  go_code = go_deps or any(
+                      p.startswith("internal/") or p == "main.go"
+                      for p in files
+                  )
+                  write_outputs(go_code, go_deps, f"pull_request ({len(files)} files)")
+          PY
+
+  actionlint:
+    name: Workflow Lint (actionlint)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run actionlint
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2
+
   check:
-    name: Lint, Test & Codegen
+    name: Lint, Test & Codegen (make check)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
-      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Cache Bun packages
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
@@ -31,52 +117,25 @@ jobs:
             ${{ runner.os }}-bun-
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
-      - name: Check gofmt
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "Files not formatted with gofmt:"
-            echo "$unformatted"
-            exit 1
-          fi
-      - name: Go vet (host and cross targets)
-        run: |
-          go vet ./...
-          GOOS=darwin GOARCH=amd64 go vet ./...
-          GOOS=darwin GOARCH=arm64 go vet ./...
-          GOOS=windows GOARCH=amd64 go vet ./...
-          GOOS=windows GOARCH=arm64 go vet ./...
-          GOOS=linux GOARCH=amd64 go vet ./...
-          GOOS=linux GOARCH=arm64 go vet ./...
-      - name: Go test
-        run: go test -count=1 ./...
-      - name: Typecheck frontend (tsc)
-        run: bun run typecheck
       - name: Install system CJK fallback fonts for reader tests
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-      - name: Frontend unit tests (bun test)
-        run: bun test src
-      - name: Eval and harness unit tests (python unittest)
-        run: python3 -m unittest discover -s eval -p "test_*.py"
+      - name: Run make check
+        run: make check
       - name: Build frontend
         run: bun run build:web
-      - name: Check i18n, codegen, assets, repo hygiene, and dependency licenses
+      - name: Ensure clean working tree
         run: |
-          bunx mygo i18n check
-          bunx mygo generate
-          go run ./internal/tools/armari-gen -check
-          go run ./internal/tools/gen-assets -check
-          go run ./internal/tools/gen-notices -check -report-only
-          go run ./internal/tools/repo-check
           git diff --exit-code
           if [ -n "$(git status --porcelain)" ]; then
-            echo "Working tree has uncommitted changes after codegen/notice checks:"
+            echo "Working tree has uncommitted changes after make check:"
             git status --short
             exit 1
           fi
+
   build:
     name: Build (${{ matrix.platform }})
+    if: github.event_name != 'schedule'
     needs: check
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -85,18 +144,22 @@ jobs:
       matrix:
         include:
           - {name: macos-arm64, os: macos-latest, platform: darwin/arm64}
+          - {name: macos-amd64, os: macos-latest, platform: darwin/amd64}
           - {name: windows-amd64, os: ubuntu-latest, platform: windows/amd64}
-          - {name: linux-amd64, os: ubuntu-latest, platform: linux/amd64}
-          - {name: linux-arm64, os: ubuntu-latest, platform: linux/arm64}
+          - {name: windows-arm64, os: ubuntu-latest, platform: windows/arm64}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
-      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Cache Bun packages
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
@@ -105,23 +168,74 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
       - name: Install NSIS for Windows installer
-        if: matrix.platform == 'windows/amd64' && runner.os == 'Linux'
+        if: startsWith(matrix.platform, 'windows/') && runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
       - name: Build ${{ matrix.platform }}
-        run: bun run build -- -platform "${{ matrix.platform }}"
+        env:
+          MYGO_LDFLAGS: -X main.appVersion=0.0.0-ci
+        run: bun run build -- -platform "${{ matrix.platform }}" -version 0.0.0-ci
+      - name: Build Windows console CLI binary (${{ matrix.platform }})
+        if: startsWith(matrix.platform, 'windows/')
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          arch="${PLATFORM#windows/}"
+          DIST=internal/transport/httpapi/webui/dist
+          trap 'find "$DIST" -mindepth 1 ! -name .placeholder -delete' EXIT
+          ./scripts/build-webui-embed.sh "$DIST"
+          GOOS=windows GOARCH="$arch" go build -trimpath -buildvcs=false \
+            -ldflags="-s -w -X main.appVersion=0.0.0-ci" \
+            -o "build/windows-${arch}/armari-cli.exe" .
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: armari-${{ matrix.name }}
           if-no-files-found: error
           path: |
             build/*/*.dmg
             build/*/*.exe
-            build/*/*.deb
-            build/*/*.rpm
-            build/*/*.tar.gz
+
+  dist-headless:
+    name: Build Headless Tarballs (linux amd64, arm64)
+    if: github.event_name != 'schedule'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Build headless tarballs
+        run: make dist-headless VERSION=0.0.0-ci
+      - name: Upload headless tarballs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: armari-linux-headless
+          if-no-files-found: error
+          path: |
+            build/release/*.tar.gz
+            build/release/SHA256SUMS
+
   windows-test:
     name: Windows Native Tests
+    if: github.event_name != 'schedule'
     needs: check
     runs-on: windows-latest
     timeout-minutes: 35
@@ -129,26 +243,33 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
       - name: Run Windows logging, secret, and daemon tests
         run: go test -count=1 ./internal/platform/logging/... ./internal/platform/secret/... ./internal/app/daemon/...
+
   container-smoke:
     name: Container Smoke (non-root read-only)
+    if: github.event_name != 'schedule'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build container image
-        run: docker build -t armari:ci-smoke .
+        run: docker build --build-arg VERSION=0.0.0-ci -t armari:ci-smoke .
       - name: Verify non-root user and read-only healthcheck smoke
         run: |
           set -euo pipefail
           test "$(docker image inspect --format '{{.Config.User}}' armari:ci-smoke)" = "65532:65532"
+          test "$(docker run --rm armari:ci-smoke --version | head -n 1)" = "armari 0.0.0-ci"
 
           EMPTY_VOL=$(mktemp -d)
           WORK=$(mktemp -d)
@@ -195,3 +316,51 @@ jobs:
           docker stop -t 15 "$CID"
           exit_code=$(docker wait "$CID")
           test "$exit_code" = "0"
+
+  govulncheck:
+    name: Go Vulnerability Scan (govulncheck)
+    needs: changes
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.go_deps == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          go-version-file: go.mod
+          go-package: ./...
+
+  race:
+    name: Go Race Detector
+    needs: changes
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.go_code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Install system CJK fallback fonts for reader tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Run Go race detector
+        run: go test -race -timeout 20m -count=1 ./...
