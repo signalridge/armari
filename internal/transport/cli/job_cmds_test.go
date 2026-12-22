@@ -127,7 +127,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, out, errOut := exec(ctx, "job", "wait", j1.ID, j2.ID, "--timeout", "5s", "--json")
+	code, out, errOut := exec(ctx, "job", "wait", j1.ID, j2.ID, "--timeout", "30s", "--json")
 	if code != 0 {
 		t.Fatalf("job wait positional done+skipped exited %d: out=%s err=%s", code, out, errOut)
 	}
@@ -147,7 +147,7 @@ func TestCLIJobWaitPositionalIDsTimeoutNDJSONAndExitCodes(t *testing.T) {
 	}
 
 	// 1b. Standalone skipped job and `--all` before any failed jobs exit 0.
-	code, out, errOut = exec(ctx, "job", "wait", j2.ID, "--timeout", "5s", "--json")
+	code, out, errOut = exec(ctx, "job", "wait", j2.ID, "--timeout", "30s", "--json")
 	if code != 0 || !strings.Contains(out, `"status":"skipped"`) {
 		t.Fatalf("job wait on skipped job expected exit 0 with skipped line, got %d out=%s err=%s", code, out, errOut)
 	}

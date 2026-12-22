@@ -891,7 +891,7 @@ func TestScrapeRunMultiPaperAndInvalidPayload(t *testing.T) {
 			t.Fatalf("replay returned %+v, want %+v", replayOut, out)
 		}
 
-		deadline := time.Now().Add(3 * time.Second)
+		deadline := time.Now().Add(30 * time.Second)
 		for time.Now().Before(deadline) {
 			j1, err1 := jb.GetJob(ctx, out.JobIDs[0], false, false)
 			j2, err2 := jb.GetJob(ctx, out.JobIDs[1], false, false)

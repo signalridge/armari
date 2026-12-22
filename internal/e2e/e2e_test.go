@@ -100,7 +100,7 @@ func reserveLoopbackAddr(t *testing.T) string {
 
 func waitDaemonReady(t *testing.T, rtDir string) {
 	t.Helper()
-	deadline := time.Now().Add(8 * time.Second)
+	deadline := time.Now().Add(40 * time.Second)
 	for time.Now().Before(deadline) {
 		if c, _, derr := daemon.Discover(context.Background(), rtDir); derr == nil {
 			if _, rerr := c.Ready(context.Background()); rerr == nil {

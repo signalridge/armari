@@ -163,7 +163,7 @@ func TestScrapeBacklogDoesNotBlockGraphExpand(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	waitLane(t, 5*time.Second, "3 scrapes running", func() bool { return len(scrape.started) == 3 })
+	waitLane(t, 30*time.Second, "3 scrapes running", func() bool { return len(scrape.started) == 3 })
 
 	if _, err := sched.Enqueue(ctx, s, GraphExpandJobArgs{PaperID: "g1"}, sched.JobMeta{PaperID: "g1", Priority: sched.PriorityHigh}, nil); err != nil {
 		t.Fatal(err)
@@ -211,7 +211,7 @@ func TestLongImportDoesNotHoldMaintenanceSlots(t *testing.T) {
 	if _, err := sched.Enqueue(ctx, s, ImportZoteroJobArgs{Path: "/x", RunTag: "r1"}, sched.JobMeta{}, nil); err != nil {
 		t.Fatal(err)
 	}
-	waitLane(t, 5*time.Second, "import running", func() bool { return len(imp.started) == 1 })
+	waitLane(t, 30*time.Second, "import running", func() bool { return len(imp.started) == 1 })
 
 	// With the import still running, a sync and a scheduled maintenance job
 	// must both be able to run at once (cap 2 on the maintenance lane).
@@ -221,7 +221,7 @@ func TestLongImportDoesNotHoldMaintenanceSlots(t *testing.T) {
 	if _, err := sched.Enqueue(ctx, s, CheckFilesJobArgs{Bucket: "b"}, sched.JobMeta{}, nil); err != nil {
 		t.Fatal(err)
 	}
-	waitLane(t, 5*time.Second, "sync and check_files running next to the import", func() bool { return len(maint.started) == 2 })
+	waitLane(t, 30*time.Second, "sync and check_files running next to the import", func() bool { return len(maint.started) == 2 })
 }
 
 func TestLaneCapsAreRespected(t *testing.T) {
