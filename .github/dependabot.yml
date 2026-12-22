@@ -14,6 +14,9 @@ updates:
     labels:
       - dependencies
       - go
+    # The mygo Go module, runtime, and CLI must share one version; bump them together by hand.
+    ignore:
+      - dependency-name: github.com/egoist/mygo
     groups:
       go-minor:
         patterns:
@@ -37,6 +40,9 @@ updates:
     labels:
       - dependencies
       - javascript
+    ignore:
+      - dependency-name: mygo-runtime
+      - dependency-name: mygo-cli
     groups:
       js-minor:
         patterns:

@@ -18,7 +18,6 @@ docs
 docs-site
 spec.md
 LESSONS.md
--name
 *.test
 *.orig
 *.rej
