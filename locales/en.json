@@ -754,6 +754,34 @@
   "@tableSelectAll": {
     "description": "UI label for table selectAll."
   },
+  "tableSelectLoaded": "Select loaded ({loaded, number} of {total, number})",
+  "@tableSelectLoaded": {
+    "description": "Button label when Select All covers only currently loaded paginated rows.",
+    "placeholders": {
+      "loaded": {
+        "type": "int",
+        "example": "50"
+      },
+      "total": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "tableSelectedLoadedOfTotal": "{selected, number} selected (of {total, number})",
+  "@tableSelectedLoadedOfTotal": {
+    "description": "Batch count label when selected papers are a paginated subset of a larger total.",
+    "placeholders": {
+      "selected": {
+        "type": "int",
+        "example": "50"
+      },
+      "total": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
   "tableClearSelection": "Clear Selection",
   "@tableClearSelection": {
     "description": "UI label for table clearSelection."

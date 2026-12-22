@@ -164,6 +164,8 @@
   "tableColumns": "Spalten",
   "tableSelectedCount": "{n, plural, one {# ausgewählt} other {# ausgewählt}}",
   "tableSelectAll": "Sichtbare auswählen",
+  "tableSelectLoaded": "Geladene auswählen ({loaded, number} von {total, number})",
+  "tableSelectedLoadedOfTotal": "{selected, number} ausgewählt (von {total, number})",
   "tableClearSelection": "Auswahl aufheben",
   "tableBatchExtract": "Karten extrahieren (ca. {n, plural, one {# LLM-Aufruf} other {# LLM-Aufrufe}})",
   "tableBatchTrash": "In den Papierkorb",

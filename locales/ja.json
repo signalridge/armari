@@ -164,6 +164,8 @@
   "tableColumns": "表示列",
   "tableSelectedCount": "{n, plural, other {# 件選択中}}",
   "tableSelectAll": "表示中をすべて選択",
+  "tableSelectLoaded": "読み込み済みを選択（{loaded, number} / {total, number} 件）",
+  "tableSelectedLoadedOfTotal": "{selected, number} / {total, number} 件選択中（読み込み分）",
   "tableClearSelection": "選択解除",
   "tableBatchExtract": "カード一括抽出（推定 {n, plural, other {# 回の LLM 呼び出し}}）",
   "tableBatchTrash": "ゴミ箱へ移動",

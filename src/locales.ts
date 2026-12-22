@@ -988,6 +988,18 @@ export interface Messages {
    */
   tableSelectAll(): string;
   /**
+   * Button label when Select All covers only currently loaded paginated rows.
+   *
+   * `Select loaded ({loaded, number} of {total, number})`
+   */
+  tableSelectLoaded(loaded: number, total: number): string;
+  /**
+   * Batch count label when selected papers are a paginated subset of a larger total.
+   *
+   * `{selected, number} selected (of {total, number})`
+   */
+  tableSelectedLoadedOfTotal(selected: number, total: number): string;
+  /**
    * UI label for table clearSelection.
    *
    * `Clear Selection`
@@ -11138,6 +11150,8 @@ const catalog = createCatalog<Messages>({
     "tableColumns": [],
     "tableSelectedCount": ["n"],
     "tableSelectAll": [],
+    "tableSelectLoaded": ["loaded", "total"],
+    "tableSelectedLoadedOfTotal": ["selected", "total"],
     "tableClearSelection": [],
     "tableBatchExtract": ["n"],
     "tableBatchTrash": [],
@@ -12991,6 +13005,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "Columns",
       "tableSelectedCount": "{n, plural, one {# selected} other {# selected}}",
       "tableSelectAll": "Select Visible",
+      "tableSelectLoaded": "Select loaded ({loaded, number} of {total, number})",
+      "tableSelectedLoadedOfTotal": "{selected, number} selected (of {total, number})",
       "tableClearSelection": "Clear Selection",
       "tableBatchExtract": "Extract Cards ({n, plural, one {# LLM call est.} other {# LLM calls est.}})",
       "tableBatchTrash": "Move to Trash",
@@ -14843,6 +14859,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "Spalten",
       "tableSelectedCount": "{n, plural, one {# ausgewählt} other {# ausgewählt}}",
       "tableSelectAll": "Sichtbare auswählen",
+      "tableSelectLoaded": "Geladene auswählen ({loaded, number} von {total, number})",
+      "tableSelectedLoadedOfTotal": "{selected, number} ausgewählt (von {total, number})",
       "tableClearSelection": "Auswahl aufheben",
       "tableBatchExtract": "Karten extrahieren (ca. {n, plural, one {# LLM-Aufruf} other {# LLM-Aufrufe}})",
       "tableBatchTrash": "In den Papierkorb",
@@ -16695,6 +16713,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "表示列",
       "tableSelectedCount": "{n, plural, other {# 件選択中}}",
       "tableSelectAll": "表示中をすべて選択",
+      "tableSelectLoaded": "読み込み済みを選択（{loaded, number} / {total, number} 件）",
+      "tableSelectedLoadedOfTotal": "{selected, number} / {total, number} 件選択中（読み込み分）",
       "tableClearSelection": "選択解除",
       "tableBatchExtract": "カード一括抽出（推定 {n, plural, other {# 回の LLM 呼び出し}}）",
       "tableBatchTrash": "ゴミ箱へ移動",
@@ -18547,6 +18567,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "列配置",
       "tableSelectedCount": "{n, plural, other {已选 # 篇}}",
       "tableSelectAll": "全选当前可见",
+      "tableSelectLoaded": "全选已加载（{loaded, number} / {total, number} 篇）",
+      "tableSelectedLoadedOfTotal": "已选已加载 {selected, number} / {total, number} 篇",
       "tableClearSelection": "取消选择",
       "tableBatchExtract": "批量抽取卡片（预计调用 {n, plural, other {# 次 LLM}}）",
       "tableBatchTrash": "移入回收站",
@@ -20399,6 +20421,8 @@ const catalog = createCatalog<Messages>({
       "tableColumns": "欄位設定",
       "tableSelectedCount": "{n, plural, other {已選 # 篇}}",
       "tableSelectAll": "全選目前可見",
+      "tableSelectLoaded": "全選已載入（{loaded, number} / {total, number} 篇）",
+      "tableSelectedLoadedOfTotal": "已選已載入 {selected, number} / {total, number} 篇",
       "tableClearSelection": "取消選取",
       "tableBatchExtract": "抽取卡片（預計 {n, plural, other {# 次 LLM 呼叫}}）",
       "tableBatchTrash": "移至垃圾桶",

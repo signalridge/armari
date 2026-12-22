@@ -2675,6 +2675,40 @@ func (msgs Messages) TableSelectAll() string {
 	return Catalog.Format(msgs.locale, "tableSelectAll", nil)
 }
 
+// TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
+// in the language the app shows.
+//
+// Button label when Select All covers only currently loaded paginated rows.
+func TableSelectLoaded(loaded int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).TableSelectLoaded(loaded, total) })
+}
+
+// TableSelectLoaded says "Select loaded ({loaded, number} of {total, number})"
+// in the language of msgs.
+//
+// Button label when Select All covers only currently loaded paginated rows.
+func (msgs Messages) TableSelectLoaded(loaded int, total int) string {
+	return Catalog.Format(msgs.locale, "tableSelectLoaded", map[string]any{"loaded": loaded, "total": total})
+}
+
+// TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
+// in the language the app shows.
+//
+// Batch count label when selected papers are a paginated subset of a larger
+// total.
+func TableSelectedLoadedOfTotal(selected int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).TableSelectedLoadedOfTotal(selected, total) })
+}
+
+// TableSelectedLoadedOfTotal says "{selected, number} selected (of {total, number})"
+// in the language of msgs.
+//
+// Batch count label when selected papers are a paginated subset of a larger
+// total.
+func (msgs Messages) TableSelectedLoadedOfTotal(selected int, total int) string {
+	return Catalog.Format(msgs.locale, "tableSelectedLoadedOfTotal", map[string]any{"selected": selected, "total": total})
+}
+
 // TableClearSelection says "Clear Selection"
 // in the language the app shows.
 //

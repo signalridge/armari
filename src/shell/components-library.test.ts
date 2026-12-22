@@ -531,5 +531,32 @@ describe("Library UI CRUD, nested trees, batch actions, and metadata editor", ()
     expect(getMetadataEditDraft("p-meta-1")?.title).toBe("Unsaved Title 1");
     expect(backHtml).toContain("Unsaved Title 1");
   });
+
+  test("batch bar labels loaded subset count when paginated list has more total rows", () => {
+    const p1 = {
+      id: "p1",
+      title: "Paper 1",
+      status: "ok",
+      type: "article",
+      year: 2024,
+      addedAt: 1,
+      updatedAt: 1,
+      creators: [],
+      tags: [],
+      collections: [],
+      hasPdf: false,
+    } as never;
+    const p2 = { ...p1 as object, id: "p2", title: "Paper 2" } as never;
+    libraryStore.update((s) => ({
+      ...s,
+      items: [p1, p2],
+      total: 120,
+      multiSelectMode: true,
+      selectedPaperIds: ["p1", "p2"],
+    }));
+    const html = renderTemplateToString(renderLibraryView());
+    expect(html).toContain("Select loaded (2 of 120)");
+    expect(html).toContain("2 selected (of 120)");
+  });
 });
 

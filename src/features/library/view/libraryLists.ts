@@ -205,14 +205,25 @@ export function renderBatchBar(): TemplateResult | typeof nothing {
         },
       ];
 
+  const loadedCount = lib.query.trim() ? lib.searchHits.length : lib.items.length;
+  const totalCount = lib.query.trim() ? lib.searchTotal : lib.total;
+  const partialLoaded = totalCount > loadedCount && loadedCount > 0;
+  const selectAllLabel = partialLoaded
+    ? m.tableSelectLoaded(loadedCount, totalCount)
+    : m.tableSelectAll();
+  const countLabel =
+    partialLoaded && ids.length >= loadedCount
+      ? m.tableSelectedLoadedOfTotal(ids.length, totalCount)
+      : m.tableSelectedCount(ids.length);
+
   return toolbar({
-    ariaLabel: m.tableSelectedCount(ids.length),
+    ariaLabel: countLabel,
     overflowLabel: m.toolbarMoreActions(),
     className: "batch-bar",
     leading: html`<div class="batch-bar-lead">
-      <strong class="batch-count">${m.tableSelectedCount(ids.length)}</strong>
+      <strong class="batch-count">${countLabel}</strong>
       ${button({
-        label: m.tableSelectAll(),
+        label: selectAllLabel,
         size: "xs",
         variant: "ghost",
         onClick: () => selectAllVisiblePapers(),

@@ -164,6 +164,8 @@
   "tableColumns": "列配置",
   "tableSelectedCount": "{n, plural, other {已选 # 篇}}",
   "tableSelectAll": "全选当前可见",
+  "tableSelectLoaded": "全选已加载（{loaded, number} / {total, number} 篇）",
+  "tableSelectedLoadedOfTotal": "已选已加载 {selected, number} / {total, number} 篇",
   "tableClearSelection": "取消选择",
   "tableBatchExtract": "批量抽取卡片（预计调用 {n, plural, other {# 次 LLM}}）",
   "tableBatchTrash": "移入回收站",
