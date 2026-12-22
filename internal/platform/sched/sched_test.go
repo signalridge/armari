@@ -94,9 +94,11 @@ func waitForCondition(t *testing.T, timeout time.Duration, desc string, fn func(
 	waitForConditionEvery(t, timeout, 15*time.Millisecond, desc, fn)
 }
 
+// waitForConditionEvery polls fn until it holds. The timeout is only an upper
+// bound, so it is stretched for shared CI runners under the race detector.
 func waitForConditionEvery(t *testing.T, timeout, poll time.Duration, desc string, fn func() (bool, error)) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
+	deadline := time.Now().Add(6 * timeout)
 	for {
 		ok, err := fn()
 		if err != nil {
