@@ -21,7 +21,9 @@ func TestNormalizeDOI(t *testing.T) {
 		{name: "internal parens", input: "10.1016/S0010-0277(02)00174-9", want: "10.1016/s0010-0277(02)00174-9", wantOK: true},
 		{name: "subdivided registrant", input: "10.1000.10/abc", want: "10.1000.10/abc", wantOK: true},
 		{name: "wrapped line", input: "https://doi.org/10.1145/\n3442188.3445922", want: "10.1145/3442188.3445922", wantOK: true},
+		{name: "space after slash", input: "10.1145/ 3442188.3445922", want: "10.1145/3442188.3445922", wantOK: true},
 		// Negative cases
+		{name: "prose after doi", input: "10.1145/3442188 On the Dangers", wantOK: false},
 		{name: "empty", input: "", wantOK: false},
 		{name: "short registrant", input: "10.123/456", wantOK: false},
 		{name: "leading zero registrant", input: "10.0001/abc", wantOK: false},

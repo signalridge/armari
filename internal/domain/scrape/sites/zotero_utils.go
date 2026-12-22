@@ -622,8 +622,8 @@ func mapCiteEntryType(t cite.EntryType) (paperType string, bibTypeExtra string) 
 		cite.TypeReport,
 		cite.TypeOther:
 		return string(t), ""
-	case cite.TypeWebpage:
-		return "other", string(cite.TypeWebpage)
+	case cite.TypeWebpage, cite.TypeDataset, cite.TypeSoftware:
+		return string(cite.TypeOther), t.Subtype()
 	default:
 		return "article", ""
 	}
@@ -651,7 +651,7 @@ func citeEntryToPatch(source string, e cite.Entry) Patch {
 		Extra:      make(map[string]any),
 	}
 	if bibTypeExtra != "" {
-		p.Extra["bib_type"] = bibTypeExtra
+		p.Extra[cite.ExtraSubtypeKey] = bibTypeExtra
 	}
 	if e.DOI != "" {
 		if norm, ok := cleanZoteroDOI(e.DOI); ok {

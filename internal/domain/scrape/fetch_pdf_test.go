@@ -171,3 +171,24 @@ func TestPDFFetcherSuccessAndRedirects(t *testing.T) {
 		t.Fatalf("expected ErrNoOpenAccess, got %v", err)
 	}
 }
+
+// A link scraped from a public page must not lead the downloader into this
+// machine or the local network.
+func TestPDFFetcherBlocksRedirectsIntoLocalNetwork(t *testing.T) {
+	for _, target := range []string{"https://192.168.1.1/admin.pdf", "https://127.0.0.1:8443/x.pdf", "https://169.254.169.254/latest"} {
+		requests := 0
+		fetcher := NewPDFFetcher(FetcherConfig{
+			Privacy: privacy.NewManager(privacy.DefaultPolicy(privacy.ModeIdentifiersOnly)),
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				requests++
+				return &http.Response{
+					StatusCode: http.StatusFound, Header: http.Header{"Location": {target}}, Body: http.NoBody, Request: r,
+				}, nil
+			})},
+		})
+		_, err := fetcher.FetchURL(context.Background(), "p", false, "https://papers.example.org/a.pdf", filepath.Join(t.TempDir(), "a.pdf"))
+		if !errors.Is(err, privacy.ErrDenied) || requests != 1 {
+			t.Errorf("%s: err=%v after %d requests, want the redirect denied", target, err, requests)
+		}
+	}
+}

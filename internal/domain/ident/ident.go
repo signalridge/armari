@@ -428,8 +428,11 @@ func normalizeDOISpan(raw string) (string, bool) {
 	s = strings.TrimSpace(s)
 	// Strip URL/scheme prefix; note spaces after "doi:" are handled by doiPrefixRe.
 	s = doiPrefixRe.ReplaceAllString(s, "")
-	// Remove any spaces remaining from wrapped prefix lines.
-	s = strings.ReplaceAll(s, " ", "")
+	// Spaces around the first slash come from wrapped lines. Any other space means
+	// raw is prose that starts with a DOI, which doiValidRe rejects below.
+	if prefix, suffix, ok := strings.Cut(s, "/"); ok {
+		s = strings.TrimSpace(prefix) + "/" + strings.TrimSpace(suffix)
+	}
 
 	s = trimSuffixPunct(s)
 	s = strings.ToLower(s)

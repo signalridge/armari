@@ -6,17 +6,18 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html"
-	"io"
 	"regexp"
 	"strings"
 	"time"
+
+	"golang.org/x/net/html/charset"
 
 	"github.com/signalridge/armari/internal/domain/ident"
 )
 
 var htmlTagRe = regexp.MustCompile(`<[^>]+>`)
 
-// ParseFeed parses RSS 2.0 or Atom 1.0 XML bytes into normalized FeedEntryDraft items.
+// ParseFeed parses RSS 2.0, RSS 1.0 (RDF) or Atom 1.0 XML bytes into normalized FeedEntryDraft items.
 func ParseFeed(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 {
@@ -29,7 +30,7 @@ func ParseFeed(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 	}
 
 	switch strings.ToLower(rootName) {
-	case "rss":
+	case "rss", "rdf":
 		return parseRSS(trimmed, sourceURL)
 	case "feed":
 		return parseAtom(trimmed, sourceURL)
@@ -38,8 +39,16 @@ func ParseFeed(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 	}
 }
 
-func sniffRootElement(data []byte) (string, error) {
+// newFeedDecoder returns an XML decoder that also reads feeds declaring a
+// non-UTF-8 encoding.
+func newFeedDecoder(data []byte) *xml.Decoder {
 	dec := xml.NewDecoder(bytes.NewReader(data))
+	dec.CharsetReader = charset.NewReaderLabel
+	return dec
+}
+
+func sniffRootElement(data []byte) (string, error) {
+	dec := newFeedDecoder(data)
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -56,6 +65,8 @@ type rssDoc struct {
 		Title string    `xml:"title"`
 		Items []rssItem `xml:"item"`
 	} `xml:"channel"`
+	// RSS 1.0 (RDF) lists items next to the channel instead of inside it.
+	Items []rssItem `xml:"item"`
 }
 
 type rssItem struct {
@@ -67,15 +78,18 @@ type rssItem struct {
 	Creator     string `xml:"creator"`
 	PubDate     string `xml:"pubDate"`
 	DCDate      string `xml:"date"`
+	Identifier  string `xml:"identifier"`
+	PrismDOI    string `xml:"doi"`
 }
 
 func parseRSS(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 	var doc rssDoc
-	if err := xml.Unmarshal(data, &doc); err != nil {
+	if err := newFeedDecoder(data).Decode(&doc); err != nil {
 		return nil, fmt.Errorf("%w: parse RSS: %v", ErrInvalidInput, err)
 	}
-	out := make([]FeedEntryDraft, 0, len(doc.Channel.Items))
-	for _, it := range doc.Channel.Items {
+	items := append(doc.Channel.Items, doc.Items...)
+	out := make([]FeedEntryDraft, 0, len(items))
+	for _, it := range items {
 		title := cleanText(it.Title)
 		link := strings.TrimSpace(it.Link)
 		extID := strings.TrimSpace(it.GUID)
@@ -96,7 +110,7 @@ func parseRSS(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 			}
 		}
 		pubAt, year := parseFeedDate(firstNonEmpty(it.PubDate, it.DCDate))
-		doi, arxiv := extractIdentifiers(link, extID, abstract)
+		doi, arxiv := extractIdentifiers([]string{it.PrismDOI, it.Identifier, link, extID}, abstract)
 		rawBytes, _ := json.Marshal(map[string]any{
 			"guid":    extID,
 			"title":   title,
@@ -135,6 +149,7 @@ type atomEntry struct {
 	Updated   string       `xml:"updated"`
 	Links     []atomLink   `xml:"link"`
 	Authors   []atomAuthor `xml:"author"`
+	DOI       string       `xml:"doi"`
 }
 
 type atomLink struct {
@@ -149,7 +164,7 @@ type atomAuthor struct {
 
 func parseAtom(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 	var feed atomFeed
-	if err := xml.Unmarshal(data, &feed); err != nil {
+	if err := newFeedDecoder(data).Decode(&feed); err != nil {
 		return nil, fmt.Errorf("%w: parse Atom: %v", ErrInvalidInput, err)
 	}
 	out := make([]FeedEntryDraft, 0, len(feed.Entries))
@@ -187,7 +202,7 @@ func parseAtom(data []byte, sourceURL string) ([]FeedEntryDraft, error) {
 			}
 		}
 		pubAt, year := parseFeedDate(firstNonEmpty(en.Published, en.Updated))
-		doi, arxiv := extractIdentifiers(link, extID, abstract)
+		doi, arxiv := extractIdentifiers([]string{en.DOI, link, extID}, abstract)
 		rawBytes, _ := json.Marshal(map[string]any{
 			"id":      extID,
 			"title":   title,
@@ -232,6 +247,16 @@ func parseFeedDate(raw string) (*int64, *int) {
 		time.RFC1123,
 		time.RFC822Z,
 		time.RFC822,
+		"Mon, 2 Jan 2006 15:04:05 -0700",
+		"Mon, 2 Jan 2006 15:04:05 MST",
+		"Mon, 2 Jan 2006 15:04 -0700",
+		"Mon, 2 Jan 2006 15:04 MST",
+		"2 Jan 2006 15:04:05 -0700",
+		"2 Jan 2006 15:04:05 MST",
+		"Mon, 2 Jan 2006",
+		"2006-01-02T15:04:05",
+		"2006-01-02T15:04Z07:00",
+		"2006-01-02 15:04:05",
 		"2006-01-02",
 	}
 	for _, layout := range layouts {
@@ -244,10 +269,18 @@ func parseFeedDate(raw string) (*int64, *int) {
 	return nil, nil
 }
 
-func extractIdentifiers(vals ...string) (doi, arxiv string) {
-	for _, v := range vals {
+// extractIdentifiers returns the DOI and arXiv ID of a feed entry. ids are fields
+// that identify the entry itself (identifier elements, link, GUID); prose is only
+// used when it names exactly one DOI, because abstracts can cite other papers.
+func extractIdentifiers(ids []string, prose string) (doi, arxiv string) {
+	for _, v := range ids {
+		v = strings.TrimSpace(v)
 		if v == "" {
 			continue
+		}
+		fromURL := ident.ExtractURLIdentifiers(v)
+		if doi == "" {
+			doi = fromURL.DOI
 		}
 		if doi == "" {
 			if d, ok := ident.NormalizeDOI(v); ok {
@@ -255,12 +288,22 @@ func extractIdentifiers(vals ...string) (doi, arxiv string) {
 			}
 		}
 		if arxiv == "" {
+			arxiv = fromURL.ArXivID
+		}
+		if arxiv == "" {
 			if a, _, ok := ident.NormalizeArXiv(v); ok {
 				arxiv = a
 			}
 		}
-		if doi != "" && arxiv != "" {
-			break
+	}
+	if doi == "" {
+		if dois := ident.FindDOIs(prose); len(dois) == 1 {
+			doi = dois[0]
+		}
+	}
+	if arxiv == "" {
+		if a, _, ok := ident.NormalizeArXiv(prose); ok {
+			arxiv = a
 		}
 	}
 	return doi, arxiv
@@ -274,6 +317,3 @@ func firstNonEmpty(vals ...string) string {
 	}
 	return ""
 }
-
-// FeedParseError is returned when a feed document cannot be parsed.
-var _ = io.EOF

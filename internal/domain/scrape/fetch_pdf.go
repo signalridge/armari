@@ -161,7 +161,9 @@ func NewPDFFetcher(cfg FetcherConfig) *PDFFetcher {
 			if !strings.EqualFold(req.URL.Scheme, "https") {
 				return ErrHTTPSRequired
 			}
-			return nil
+			// A scraped PDF URL is attacker-influenced: never follow it from a
+			// remote origin into loopback or a private network address.
+			return privacy.CheckRedirect(req, via, checker, privacy.KindFetchPDF, "fetch_pdf")
 		},
 	}
 
