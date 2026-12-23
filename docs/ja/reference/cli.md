@@ -25,14 +25,14 @@
 
 | コマンド | 概要 |
 |---|---|
-| `armari serve` | ヘッドレス常駐デーモンを起動（`--auto`、`--idle-timeout`、`--http-listen`、`--remote-listen`、`--allow-network-fs`） |
+| `armari serve` | ヘッドレス常駐デーモンを起動（`--auto`、`--version`、`--idle-timeout`、`--drain-linger`、`--standby-interval`、`--http-listen`、`--remote-listen`、`--allow-network-fs`） |
 | `armari mcp` | 常駐デーモンへ中継する stdio MCP クライアントを起動（`--log-file`） |
 | `armari daemon {start,stop,restart,status}` | バックグラウンドデーモンを管理 |
 | `armari healthcheck` | デーモンを自動起動せずに準備完了状態を確認 |
 | `armari doctor` | 設定、DB、シークレットストア、クラウド同期警告、ライブラリ紐付けを診断 |
 | `armari config {list,get,set,unset}` | 常駐デーモン経由で `config.toml` を確認・アトミック更新 |
 | `armari embed {profiles,status,fetch,import,verify}` | SHA-256 検証付きの内蔵埋め込み・リランカーモデルを管理 |
-| `armari library {init,list,move}` | 追加ライブラリの作成、一覧確認、添付フォルダの移動 |
+| `armari library {init,list,move,rename,delete,sync-organized}` | ライブラリの作成・一覧・名称変更・削除・添付フォルダ移動、CSV からの整理済みファイル同期 |
 | `armari backup [<dest-dir>]` | DB と管理ファイルの整合オンラインバックアップを作成（`--include-linked`） |
 | `armari restore <backup-dir> <new-data-dir>` | 新しい空のデータディレクトリへバックアップを復元 |
 | `armari eval {search,metadata}` | 検索品質とメタデータ精度の組み込み評価スイートを実行 |
@@ -43,7 +43,7 @@
 | 分野 | コマンドグループ |
 |---|---|
 | ライブラリ・ファイル | `paper`、`attachment`、`import`、`metadata`、`scrape`、`note`、`annotation`、`annotation-template`、`collection`、`collection-bib`、`tag`、`smart-filter`、`library-setting` |
-| 閲覧・検索・引用 | `fulltext`、`passage`、`search`、`index`、`citation`、`citation-style`、`citation-template`、`reference`、`graph`、`comparison`、`extraction`、`extraction-schema`、`extraction-edit`、`llm`、`model` |
+| 閲覧・検索・引用 | `search`、`index`、`citation`、`citation-style`、`citation-template`、`reference`、`graph`、`comparison`、`extraction`、`extraction-schema`、`extraction-edit`、`llm`、`model` |
 | 探索・購読・同期 | `discover`、`discover-auth`、`feed`、`scholar`、`site`、`subscription`、`sync`、`sync-conflict`、`sync-remote` |
 | プライバシー・MCP・認証 | `app`、`approval`、`audit`、`job`、`locale`、`mcp-client`、`mcp-policy`、`notice`、`oauth-client`、`passkey`、`privacy`、`secret`、`service`、`setting`、`skill`、`token` |
 
@@ -63,5 +63,6 @@
 
 ## 関連ページ
 
+- [操作・CLI リファレンス一覧](operations.md): コードから自動生成された全操作・MCP ツール・フラグ・終了コードの一覧。
 - [CLI 自動化](../integrate/cli.md): `jq` 連携例やジョブ待機パターン。
 - [環境変数リファレンス](environment.md): CLI フラグや既定値を上書きする環境変数。

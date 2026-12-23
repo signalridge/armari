@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-layout-light-title data-layout-light-desc" id="data-layout-light-root">
+<svg id="data-layout-light-root" viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-layout-light-title data-layout-light-desc">
         <title id="data-layout-light-title">armari storage and directory layout</title>
         <desc id="data-layout-light-desc">armari separates config.toml, application dataDir (SQLite, models, sync, daemon runtime), and libraryDir attachments and derived cache.</desc>
         <defs>
@@ -10,11 +10,11 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #data-layout-light-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #data-layout-light-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#data-layout-light-root .diagram-container { overflow-x: visible; }
-}</style>
+            #data-layout-light-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #data-layout-light-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #data-layout-light-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="data-layout-light-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#85807A"/></marker>
           <marker id="data-layout-light-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6E1F36"/></marker>
           <marker id="data-layout-light-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#235E64"/></marker>
@@ -36,8 +36,8 @@
         <rect x="40" y="168" width="160" height="56" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
         <rect x="48" y="174" width="36" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>
         <text x="66" y="182.5" fill="#5B5851" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">ROOT</text>
-        <text x="120" y="197" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari Storage</text>
-        <text x="120" y="213" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OS user paths</text>
+        <text x="120" y="200" fill="#312F2A" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">armari Storage</text>
+        <text x="120" y="215" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">OS user paths</text>
         <rect x="256" y="40" width="208" height="56" rx="6" fill="#FAF9F6"/>
         <rect x="256" y="40" width="208" height="56" rx="6" fill="#FFFFFF" stroke="#312F2A" stroke-width="1"/>
         <rect x="264" y="46" width="30" height="12" rx="2" fill="#FAF9F6" stroke="#5B5851" stroke-width="0.8"/>

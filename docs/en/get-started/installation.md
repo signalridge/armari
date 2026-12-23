@@ -4,7 +4,7 @@ Install armari on macOS, Windows, or Linux, or run the headless server container
 
 ## System requirements
 
-- **macOS desktop app**: macOS 12 Monterey or newer. The WebView UI requires Safari/WebKit 16.2 or newer (for CSS `:has`, `@container`, and `color-mix`).
+- **macOS desktop app**: macOS 13 Ventura or newer. The WebView UI requires Safari/WebKit 16.2 or newer (for CSS `:has`, `@container`, and `color-mix`).
 - **Windows desktop & CLI**: Windows 10/11 (`amd64` or `arm64`) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11).
 - **Linux headless binary**: `amd64` or `arm64` with glibc (`CGO_ENABLED=0` build using pure Go dynamic loading for libc).
 - **Local storage**: store the SQLite data directory on a local filesystem. Network filesystems (NFS, SMB, CIFS, 9p, sshfs) are rejected by default because SQLite locking can corrupt databases over network mounts.
@@ -108,12 +108,49 @@ cd armari
 bun install --frozen-lockfile
 ```
 
-Build the macOS desktop app (`build/darwin-<arch>/armari.app`, e.g. `build/darwin-arm64/armari.app`) or the headless binary (`build/armari`):
+Build the desktop app (`build/darwin-<arch>/armari.app`, e.g. `build/darwin-arm64/armari.app`) or the headless binary (`build/armari`):
 
 ```sh
 make build            # desktop app under build/
 make build-headless   # headless binary with embedded Web UI at build/armari
 ```
+
+## Verify downloads
+
+Every release publishes `SHA256SUMS` and GitHub OIDC build provenance attestations (`gh attestation verify`):
+
+```sh
+# Checksums (use shasum -a 256 on macOS)
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Provenance attestation (archive, installer, or OCI image)
+gh attestation verify armari_<version>_linux_amd64.tar.gz --repo signalridge/armari
+gh attestation verify armari_<version>_darwin_arm64.zip --repo signalridge/armari
+gh attestation verify oci://ghcr.io/signalridge/armari:<version> --repo signalridge/armari
+```
+
+## Upgrade
+
+Database schema changes are applied automatically as numbered forward migrations, with a pre-migration backup (`armari.db.pre-v<N>-to-v<M>.bak`) written next to `armari.db` before upgrading.
+
+The backup is a full copy, so keep free disk space of at least the size of the database. The first start after such an update takes longer for a large library: the default library is upgraded before the window opens, while other libraries are upgraded in the background and shown as "Upgrading…" until they are ready. Once you have checked your library, you can delete the `.bak` file.
+
+```sh
+# macOS (Homebrew)
+brew upgrade --cask armari
+
+# Windows (Scoop)
+scoop update armari-app armari
+
+# Container
+docker pull ghcr.io/signalridge/armari:latest
+```
+
+Quit the running desktop app (or run `armari daemon stop`) before upgrading the binary.
+
+## Uninstall
+
+Remove the installed application or binary using your package manager (`brew uninstall --cask armari`, `scoop uninstall armari-app armari`, or delete `/usr/local/bin/armari`). Your library, database, and config stay untouched on disk; to remove all local state as well, delete `config.toml`, `dataDir`, and `libraryDir` listed in [Files and directories](../reference/files.md).
 
 ## First setup
 

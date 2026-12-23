@@ -53,4 +53,5 @@ armari subscription create --kind query --name "KV cache" --query "kv cache" --s
 
 - RSS フィードは条件付き HTTP GET（`ETag` および `Last-Modified`）を使用し、`purpose = "feed"` のホスト承認が必要です。
 - 取得した新着項目はいったん受信トレイ（`armari feed list`）に入り、メインのライブラリを汚さずに確認して **ライブラリに追加**（`armari feed add --entry-id <entry-id>`）で取り込めます。
+- 項目は 2 秒間開いていると既読になります。未読のみを表示していても、読んでいる項目は一覧に残ります。
 - バックグラウンドスケジューラは `interval_minutes`（既定 `1440` 分＝1 日 1 回）ごとに取得を実行し、エラー時は `last_attempted_at` を記録してバックオフ再試行します。

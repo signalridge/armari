@@ -53,4 +53,5 @@ armari subscription create --kind query --name "KV cache" --query "kv cache" --s
 
 - RSS feeds use conditional HTTP GET (`ETag` and `Last-Modified`) and require outbound approval for `purpose = "feed"`.
 - New items land in the feed triage inbox (`armari feed list`) without cluttering your main library until you click **Add to Library** (`armari feed add --entry-id <entry-id>`).
+- An entry is marked as read after it has been open for two seconds. It stays in the list while you read it, even when only unread entries are shown.
 - Background scheduling checks due subscriptions based on `interval_minutes` (default `1440`, once per day) and updates `last_attempted_at` with backoff on upstream errors.

@@ -54,9 +54,9 @@ regen:
 generate:
 	bunx mygo i18n check >/dev/null
 	bunx mygo generate >/dev/null
-	go run ./internal/tools/armari-gen
-	go run ./internal/tools/gen-assets
-	git diff --exit-code -- src/mygo.ts src/locales.ts locales/catalog_gen.go contracts/ops.lock.json src/api/ops.gen.ts src/api/actions.gen.ts src/api/errs.gen.ts internal/platform/pdfiumwasm/pdfium.wasm.gz
+	go run ./internal/tools/armari-gen -check
+	go run ./internal/tools/gen-assets -check
+	git diff --exit-code -- src/mygo.ts src/locales.ts locales/catalog_gen.go contracts/ops.lock.json src/api/ops.gen.ts src/api/actions.gen.ts src/api/errs.gen.ts docs/en/reference/operations.md docs/zh/reference/operations.md docs/ja/reference/operations.md internal/platform/pdfiumwasm/pdfium.wasm.gz
 
 assets:
 	go run ./internal/tools/gen-assets

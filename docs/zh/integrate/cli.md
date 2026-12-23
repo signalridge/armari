@@ -27,12 +27,12 @@ armari 的每一个桌面交互与 MCP 工具底层都经由同一本地宿主�
 配合 `jq` 进行检索与导出：
 
 ```sh
-# 检索段落并输出论文 ID、页码和命中片段
-armari passage search --query "kv cache quantization" --json \
-  | jq -r '.data[] | "\(.paperId)\tp.\(.locator.page // "-")\t\(.text)"'
+# 检索论文并输出论文 ID、最佳片段页码和标题
+armari paper search --query "kv cache quantization" --json \
+  | jq -r '.data[] | "\(.paperId)\tp.\(.snippets[0].locator.page // "-")\t\(.title)"'
 
 # 分页列出指定命名库 2024 年后的文献
-armari -L lab-reading paper list --filter 'year>=2024 tag:systems' --limit 50 --json
+armari -L lab-reading paper list --filter 'year:>=2024 tag:systems' --limit 50 --json
 
 # 导出某文件夹的 BibTeX
 armari citation export --format bibtex --collection col_01abc...
@@ -47,17 +47,7 @@ job_id=$(armari import file --path /path/to/paper.pdf --json | jq -r '.queuedJob
 
 ## 退出码约定
 
-| 退出码 | 含义 | 常见场景 |
-|---|---|---|
-| `0` | 成功（或非致命警告） | 操作成功完成；`doctor` 出现 `warn` 仍返回 `0` |
-| `1` | 内部或未预期错误 | I/O 失败、`healthcheck` 未就绪或未知异常 |
-| `2` | 参数或输入格式错误 | 未知参数、非法 JSON 载荷或缺少必填字段 |
-| `3` | 权限、作用域或策略拒绝 | 隐私闸门拦截外发请求、令牌权限不足或本地写策略关闭 |
-| `4` | 目标不存在 | 找不到指定论文、文件夹、引用键、任务或 `config.toml` |
-| `5` | 冲突或版本过期 | 乐观锁版本冲突、重复文献、歧义选择器或分页游标失效 |
-| `6` | 暂时不可用 | 守护进程忙碌、无可用执行器、上游限流或超时 |
-| `7` | 后台任务未成功 | `armari job wait`（或 `--wait`）最终状态为 `failed` 或 `canceled` |
-| `130` | 用户中断 | 收到 `SIGINT` 信号 |
+进程退出码（`0`–`7` 与 `130`）由 `internal/platform/errs` 统一映射，完整对应表见[CLI 参考](../reference/cli.md#退出码)与自动生成的[操作与 CLI 完整参考](../reference/operations.md#退出码)。
 
 ## Shell 自动补全
 

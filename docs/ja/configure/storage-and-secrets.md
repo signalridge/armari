@@ -4,7 +4,7 @@ armari はアプリ状態（`dataDir`）、ユーザー添付ファイル（`lib
 
 ## データディレクトリとライブラリディレクトリ
 
-- **`dataDir`**: `device.db`（ライブラリ登録簿・プライバシー設定・OAuth クライアント・トークン）、`armari.db`（既定ライブラリ DB＋FTS5＋int8 ベクトル）、名前付きライブラリの `libraries/<name>/armari.db`、取得済み `models/`、`sync/`、`logs/`、`backups/`、デーモンの Unix ソケット（`armari.sock`）を格納します。
+- **`dataDir`**: `device.db`（ライブラリ登録簿・プライバシー設定・OAuth クライアント・トークン）、`armari.db`（既定ライブラリ DB＋FTS5＋int8 ベクトル）、名前付きライブラリの `libraries/<name>/armari.db`、取得済み `models/`、`sync/`、`logs/`、`backups/`、デーモンの Unix ソケット（`daemon.sock`）を格納します。
 - **`libraryDir`**: 管理 PDF（`papers/<2-hex-shard>/<paper_id>/<filename>`）と解析済み成果物（`derived/<sha256>/<parser>-<version>-<config_hash>/`）を保存します。CLI で追加した名前付きライブラリの既定保存先は `<dataDir>/libraries/<name>/library/` です。
 
 `dataDir` や SQLite ファイルを iCloud Drive・Dropbox・OneDrive などのクラウド同期フォルダや NFS/SMB マウント上に置かないでください。WAL ロック競合によりデータベース破損の恐れがあるため、`armari doctor` がこれらを自動検出して警告・エラーを出します。

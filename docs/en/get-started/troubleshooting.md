@@ -36,13 +36,20 @@ Or open **System Settings > Privacy & Security** and click **Open Anyway**.
 
 ### Blank or broken desktop layout on older macOS
 
-armari requires macOS 12 Monterey or newer with Safari/WebKit 16.2 or newer. Earlier macOS versions lack CSS `:has`, `@container`, and `color-mix` support.
+armari requires macOS 13 Ventura or newer with Safari/WebKit 16.2 or newer. Earlier macOS versions lack CSS `:has`, `@container`, and `color-mix` support.
 
 ### Schema mismatch on startup (`schemaMismatch`)
 
-Before version 1.0, database tables do not migrate incrementally. When `armari.db` or `device.db` has an older schema fingerprint, armari refuses to open it and prints the data directory path instead of deleting your files.
+armari refuses to open a database whose `schema_version` is newer than this build (upgrade armari), or one with no or an unrecognized schema fingerprint (for example pre-release test databases). Older compatible databases are migrated forward automatically after writing a `*.pre-v<N>-to-v<M>.bak` backup next to the database file.
 
-If you have an older pre-1.0 test database with papers you want to keep, export them or back them up with the previous binary before deleting or replacing the data directory and running `armari library init`.
+### After upgrading
+
+When upgrading across a schema change (such as the v0.2 paper-level index migration), armari writes a pre-migration backup (`armari.db.pre-v*-to-v*.bak`), drops old derived tables, and rebuilds full-text and paper-level embeddings in the background. While rebuilding, searches may show `indexBuilding` or `semanticUnavailable` warnings and clear automatically once complete. For large libraries, stop the daemon and run a parallel offline rebuild:
+
+```sh
+armari daemon stop
+armari index rebuild --offline --workers 4
+```
 
 ### Network filesystem error on data directory
 
@@ -87,3 +94,13 @@ armari embed verify --full
 ### Missing CJK glyphs in the PDF reader
 
 When a PDF uses non-embedded CJK fonts, the reader fetches matching system fallback fonts from your OS font directories. If a warning banner lists missing charsets (for example `shiftjis` or `gb2312`), install a matching CJK system font (such as `fonts-noto-cjk` on Linux) and reopen the document.
+
+## Logs and reporting a bug
+
+Rotating daemon, MCP, and parser logs live under `<dataDir>/logs/` (see [Files and directories](../reference/files.md)). To capture verbose diagnostics temporarily:
+
+```sh
+armari config set logging.level=debug
+```
+
+Keep `logging.include_content = false` (the default) when sharing logs so abstracts, notes, and PDF text remain omitted. When opening an issue on [GitHub Issues](https://github.com/signalridge/armari/issues), attach the redacted output of `armari doctor --json` together with the relevant log snippet and your OS version.

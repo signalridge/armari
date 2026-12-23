@@ -27,12 +27,12 @@ armari のデスクトップ操作と MCP ツールはすべて共通のロー�
 `jq` と組み合わせた自動化の例:
 
 ```sh
-# パッセージ検索から論文 ID・ページ番号・抜粋を取得
-armari passage search --query "kv cache quantization" --json \
-  | jq -r '.data[] | "\(.paperId)\tp.\(.locator.page // "-")\t\(.text)"'
+# 論文を検索し、ID・スニペットのページ番号・タイトルを出力
+armari paper search --query "kv cache quantization" --json \
+  | jq -r '.data[] | "\(.paperId)\tp.\(.snippets[0].locator.page // "-")\t\(.title)"'
 
 # 名前付きライブラリの 2024 年以降の論文を 50 件取得
-armari -L lab-reading paper list --filter 'year>=2024 tag:systems' --limit 50 --json
+armari -L lab-reading paper list --filter 'year:>=2024 tag:systems' --limit 50 --json
 
 # コレクションを BibTeX へ書き出し
 armari citation export --format bibtex --collection col_01abc...
@@ -47,17 +47,7 @@ job_id=$(armari import file --path /path/to/paper.pdf --json | jq -r '.queuedJob
 
 ## 終了コード
 
-| コード | 意味 | 主な原因 |
-|---|---|---|
-| `0` | 成功（非致命的な警告を含む） | 正常終了。`doctor` に警告があっても `0` を返す |
-| `1` | 内部エラーまたは想定外エラー | I/O 障害、`healthcheck` 異常終了 |
-| `2` | 引数エラーまたは非対応操作 | 不正フラグ、JSON 構文エラー、必須引数不足 |
-| `3` | 権限・ポリシー拒否 | プライバシーゲートによる遮断、スコープ不足、書き込みポリシー無効 |
-| `4` | 見つからない | 指定の論文・フォルダ・引用キー・ジョブ・`config.toml` が存在しない |
-| `5` | 競合またはリビジョン不一致 | 楽観ロック競合、重複登録、曖昧な指定、カーソル期限切れ |
-| `6` | 一時的に利用不可 | デーモン混雑、実行ワーカー不在、上流レート制限、タイムアウト |
-| `7` | バックグラウンドジョブ失敗 | `armari job wait`（または `--wait`）が `failed` / `canceled` で終了 |
-| `130` | 中断 | `SIGINT` を受信 |
+プロセスの終了コード（`0`〜`7` および `130`）は `internal/platform/errs` から決定論的に対応付けられます。完全な対応表は [CLI リファレンス](../reference/cli.md#終了コード) および自動生成された[操作・CLI リファレンス一覧](../reference/operations.md#終了コード)を参照してください。
 
 ## シェル補完
 

@@ -6,7 +6,7 @@
 
 - **`internal/domain/importer`**（无写副作用的解析、分类与只读迁移包）：
   - 标识符规范化与解析（[`ParseIdentifier`](../../internal/domain/importer/parse.go)、[`ParsedIdentifier`](../../internal/domain/importer/parse.go)）
-  - 书目格式识别与解析（[`ParseBibliography`](../../internal/domain/importer/parse.go)、[`IsBibliographyPath`](../../internal/domain/importer/parse.go)），支持 BibTeX、RIS、CSL-JSON
+  - 书目格式识别与解析（[`ParseBibliography`](../../internal/domain/importer/parse.go)、[`IsBibliographyPath`](../../internal/domain/importer/parse.go)），支持 BibTeX、RIS、EndNote、CSL-JSON
   - 快速粘贴文本自动分类与标识符提取（[`ClassifyPastedText`](../../internal/domain/importer/parse.go)）
   - Zotero 7 SQLite 迁移（[`ImportZoteroSQLite`](../../internal/domain/importer/zotero.go)）：先只读复制到独立临时快照（含并存 `-wal`/`-shm`），以只读方式解析条目、作者角色（含 `fieldMode=1` 机构作者）、嵌套文件夹、彩色与自动标签、HTML 净化转 Markdown 笔记（[`HTMLToMarkdown`](../../internal/domain/importer/zotero_html.go)）、托管/链接附件以及 Zotero 7 原生 PDF 标注（`itemAnnotations`）
   - Zotero / Paperlib CSV 导入（[`ParseZoteroCSV`](../../internal/domain/importer/zotero_csv.go)、[`ParseZoteroCSVReader`](../../internal/domain/importer/zotero_csv.go)）
@@ -39,14 +39,15 @@
    - 书目文件（由 [`IsBibliographyPath`](../../internal/domain/importer/parse.go) 识别 `.bib`、`.bibtex`、`.ris`、`.enw`、`.csl.json`、`.json`、`.csl`）分派至书目解析路径。
 
 2. **标识符导入（`ops` `import.identifier`）**
-   - 通过 [`ParseIdentifier`](../../internal/domain/importer/parse.go) 归一化 DOI / arXiv 编号（`10.48550/arXiv.*` 同时提取 DOI 与 arXiv 编号；版本号写入 `ArXivVersion`）。非标识符 URL 返回 [`ErrInvalidIdentifier`](../../internal/domain/importer/types.go)。
+   - 通过 [`ParseIdentifier`](../../internal/domain/importer/parse.go) 归一化 DOI / arXiv 编号 / PMID（`10.48550/arXiv.*` 同时提取 DOI 与 arXiv 编号；版本号写入 `ArXivVersion`）。非标识符 URL 返回 [`ErrInvalidIdentifier`](../../internal/domain/importer/types.go)。
    - 在单事务内查重、建草稿并排入 `scrape`（以及 arXiv 对应的 `fetch_pdf`）。
 
 3. **书目导入（`ops` `import.bibliography`）**
-   - 通过 [`ParseBibliography`](../../internal/domain/importer/parse.go) 解析 BibTeX / RIS / CSL-JSON，保留单条坏记录错误而不中断其余条目；完整元数据条目设为 `status='ok'` 并分配唯一引用键，否则设为 `status='draft'`。
+   - 通过 [`ParseBibliography`](../../internal/domain/importer/parse.go) 解析 BibTeX / RIS / EndNote / CSL-JSON，保留单条坏记录错误而不中断其余条目；完整元数据条目设为 `status='ok'` 并分配唯一引用键，否则设为 `status='draft'`。
+   - 从文件导入时，条目 `file` 字段里存在且以 `%PDF-` 开头的文件按 `linkMode`（默认 `managed`）添加为附件；失败写入该条目的 `attachmentError`，不影响条目本身。
 
 4. **快速粘贴（`ops` `import.text` / `import.clipboard`）**
-   - 通过 [`ClassifyPastedText`](../../internal/domain/importer/parse.go) 依次检测 BibTeX、RIS、CSL-JSON；若均不匹配则按单个标识符或自由文本内嵌 DOI/arXiv 列表提取去重后分派。
+   - 通过 [`ClassifyPastedText`](../../internal/domain/importer/parse.go) 依次检测 BibTeX、RIS、EndNote、CSL-JSON；若均不匹配则按单个标识符或自由文本内嵌 DOI/arXiv 列表提取去重后分派。
 
 5. **Zotero 7 数据库与 CSV 迁移（`ops` `import.zotero` / `importer` `ImportZoteroSQLite` / `ParseZoteroCSV`）**
    - 桌面端通过 `+ 导入` 弹窗的「从 Zotero 导入」页签与 `文件 > 从 Zotero 导入…`（`file.import.zotero`）菜单项触发，调用原生文件/目录选择器（`Host.PickZoteroSource`）并执行两阶段 `dryRun` 预览与提交。

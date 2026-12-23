@@ -25,14 +25,14 @@ All subcommands accept these global flags anywhere on the command line:
 
 | Command | Summary |
 |---|---|
-| `armari serve` | Run the headless resident daemon (`--auto`, `--idle-timeout`, `--http-listen`, `--remote-listen`, `--allow-network-fs`) |
+| `armari serve` | Run the headless resident daemon (`--auto`, `--version`, `--idle-timeout`, `--drain-linger`, `--standby-interval`, `--http-listen`, `--remote-listen`, `--allow-network-fs`) |
 | `armari mcp` | Run the stdio MCP thin client forwarding to the resident daemon (`--log-file`) |
 | `armari daemon {start,stop,restart,status}` | Manage the background windowless daemon |
 | `armari healthcheck` | Probe whether the resident daemon is ready without auto-starting it |
 | `armari doctor` | Inspect local config, databases, secret store, cloud-sync warnings, and library bindings |
 | `armari config {list,get,set,unset}` | Read or atomically update `config.toml` via the resident daemon |
 | `armari embed {profiles,status,fetch,import,verify}` | Manage pinned SHA-256 built-in embedding and reranker models |
-| `armari library {init,list,move}` | Initialize additional libraries, list device bindings, or move attachment folders |
+| `armari library {init,list,move,rename,delete,sync-organized}` | Initialize, list, rename, delete, or relocate libraries; reconcile an organized folder tree from CSV |
 | `armari backup [<dest-dir>]` | Create a consistent online backup of SQLite databases and files (`--include-linked`) |
 | `armari restore <backup-dir> <new-data-dir>` | Restore a backup archive into a new empty data directory |
 | `armari eval {search,metadata}` | Run built-in retrieval quality and metadata accuracy benchmarks |
@@ -43,7 +43,7 @@ All subcommands accept these global flags anywhere on the command line:
 | Area | Command groups |
 |---|---|
 | Library & files | `paper`, `attachment`, `import`, `metadata`, `scrape`, `note`, `annotation`, `annotation-template`, `collection`, `collection-bib`, `tag`, `smart-filter`, `library-setting` |
-| Reading, search & citations | `fulltext`, `passage`, `search`, `index`, `citation`, `citation-style`, `citation-template`, `reference`, `graph`, `comparison`, `extraction`, `extraction-schema`, `extraction-edit`, `llm`, `model` |
+| Reading, search & citations | `search`, `index`, `citation`, `citation-style`, `citation-template`, `reference`, `graph`, `comparison`, `extraction`, `extraction-schema`, `extraction-edit`, `llm`, `model` |
 | Discovery, feeds & sync | `discover`, `discover-auth`, `feed`, `scholar`, `site`, `subscription`, `sync`, `sync-conflict`, `sync-remote` |
 | Privacy, MCP & auth | `app`, `approval`, `audit`, `job`, `locale`, `mcp-client`, `mcp-policy`, `notice`, `oauth-client`, `passkey`, `privacy`, `secret`, `service`, `setting`, `skill`, `token` |
 
@@ -63,5 +63,6 @@ All subcommands accept these global flags anywhere on the command line:
 
 ## Related pages
 
+- [Operations & CLI reference](operations.md): generated table of every operation, MCP tool, flag, and exit code.
 - [CLI automation](../integrate/cli.md): scripting patterns, `jq` pipelines, and background job waiting.
 - [Environment reference](environment.md): environment variables that override CLI flags or defaults.

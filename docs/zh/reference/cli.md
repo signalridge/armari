@@ -25,14 +25,14 @@
 
 | 命令 | 摘要 |
 |---|---|
-| `armari serve` | 运行无头常驻守护进程（`--auto`、`--idle-timeout`、`--http-listen`、`--remote-listen`、`--allow-network-fs`） |
+| `armari serve` | 运行无头常驻守护进程（`--auto`、`--version`、`--idle-timeout`、`--drain-linger`、`--standby-interval`、`--http-listen`、`--remote-listen`、`--allow-network-fs`） |
 | `armari mcp` | 运行对接常驻守护进程的 stdio MCP 客户端（`--log-file`） |
 | `armari daemon {start,stop,restart,status}` | 启停及查看后台守护进程状态 |
 | `armari healthcheck` | 在不自动拉起进程的前提下探测守护进程就绪状态 |
 | `armari doctor` | 诊断配置文件、数据库、密钥后端、云盘冲突警告及文献库绑定 |
 | `armari config {list,get,set,unset}` | 通过守护进程查询或原子更新 `config.toml` |
 | `armari embed {profiles,status,fetch,import,verify}` | 管理带 SHA-256 校验的内置向量与重排序模型 |
-| `armari library {init,list,move}` | 初始化额外库、查看本机绑定或迁移附件目录 |
+| `armari library {init,list,move,rename,delete,sync-organized}` | 初始化、查看、重命名、删除或迁移文献库；从 CSV 同步预整理目录树 |
 | `armari backup [<dest-dir>]` | 在线创建包含数据库与受管文件的备份（`--include-linked`） |
 | `armari restore <backup-dir> <new-data-dir>` | 将备份恢复至空的新数据目录 |
 | `armari eval {search,metadata}` | 运行内置检索质量与元数据准确率评测集 |
@@ -43,7 +43,7 @@
 | 领域 | 命令组 |
 |---|---|
 | 文献与文件 | `paper`、`attachment`、`import`、`metadata`、`scrape`、`note`、`annotation`、`annotation-template`、`collection`、`collection-bib`、`tag`、`smart-filter`、`library-setting` |
-| 阅读、检索与引用 | `fulltext`、`passage`、`search`、`index`、`citation`、`citation-style`、`citation-template`、`reference`、`graph`、`comparison`、`extraction`、`extraction-schema`、`extraction-edit`、`llm`、`model` |
+| 阅读、检索与引用 | `search`、`index`、`citation`、`citation-style`、`citation-template`、`reference`、`graph`、`comparison`、`extraction`、`extraction-schema`、`extraction-edit`、`llm`、`model` |
 | 发现、订阅与同步 | `discover`、`discover-auth`、`feed`、`scholar`、`site`、`subscription`、`sync`、`sync-conflict`、`sync-remote` |
 | 隐私、MCP 与鉴权 | `app`、`approval`、`audit`、`job`、`locale`、`mcp-client`、`mcp-policy`、`notice`、`oauth-client`、`passkey`、`privacy`、`secret`、`service`、`setting`、`skill`、`token` |
 
@@ -63,5 +63,6 @@
 
 ## 相关页面
 
+- [操作与 CLI 完整参考](operations.md)：由代码自动生成的全部操作、MCP 工具、参数与退出码清单。
 - [CLI 自动化](../integrate/cli.md)：脚本调用模式、`jq` 处理示例与任务等待。
 - [环境变量参考](environment.md)：可替代命令行参数的环境变量清单。

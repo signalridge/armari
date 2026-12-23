@@ -4,7 +4,10 @@ Linux サーバーやコンテナ上で `armari serve` を実行すると、ロ�
 
 ## ローカルデーモンとリモートサーバー
 
-- **ローカル常駐デーモン（`armari serve` / `armari daemon start`）**: `<dataDir>/armari.sock` でローカル CLI と `armari mcp` を受け付けます。`[mcp] http_enabled = true` のときは `127.0.0.1:43115` でも Streamable HTTP を待ち受けます。
+<img src="../../assets/diagrams/server-topology-dark.svg#gh-dark-mode-only" alt="armari ヘッドレスサーバー構成：ローカル daemon.sock UDS、ループバック 127.0.0.1:43115 HTTP/MCP、OAuth 2.1・パスキー・PAT 対応のリモート HTTPS リスナー">
+<img src="../../assets/diagrams/server-topology-light.svg#gh-light-mode-only" alt="armari ヘッドレスサーバー構成：ローカル daemon.sock UDS、ループバック 127.0.0.1:43115 HTTP/MCP、OAuth 2.1・パスキー・PAT 対応のリモート HTTPS リスナー">
+
+- **ローカル常駐デーモン（`armari serve` / `armari daemon start`）**: `<dataDir>/daemon.sock` でローカル CLI と `armari mcp` を受け付けます。`[mcp] http_enabled = true` のときは `127.0.0.1:43115` でも Streamable HTTP を待ち受けます。
 - **リモート HTTPS サーバー（`[remote] enabled = true`）**: `remote.listen` で指定したアドレス上で `/api/v1/*`、`/mcp`、OAuth 2.1 エンドポイント、および（任意で）Web UI を公開します。ネイティブ TLS とリバースプロキシ背後の両構成に対応します。
 
 SQLite のデータディレクトリはローカルファイルシステム（`ext4`、`xfs`、APFS）に配置してください。NFS や SMB 上での WAL ロックは破損の原因となるため、`armari serve` は `--allow-network-fs` を明示しない限り起動を拒否します。
@@ -65,7 +68,11 @@ sudo systemctl enable --now armari
 
 API キー等は `LoadCredential=llm_api_key:/etc/armari/llm.key`（`$CREDENTIALS_DIRECTORY` 経由で自動認識）または `ARMARI_SECRET_*` 環境変数で渡せます。
 
-監視スクリプトやヘルスチェックには、別プロセスを起動せず応答する `armari healthcheck --json` を利用できます。
+監視スクリプトやヘルスチェックでは、別プロセスを起動せずに応答を確認できます：
+
+```sh
+armari healthcheck --json
+```
 
 ## Docker での運用
 

@@ -4,7 +4,10 @@
 
 ## 本地守护进程与远程服务端
 
-- **本地常驻守护进程（`armari serve` / `armari daemon start`）**：监听 `<dataDir>/armari.sock` 服务本机 CLI 与 `armari mcp`。若配置 `[mcp] http_enabled = true`，同时在 `127.0.0.1:43115` 提供回环 Streamable HTTP 接口。
+<img src="../../assets/diagrams/server-topology-dark.svg#gh-dark-mode-only" alt="armari 无头服务端拓扑：本机 daemon.sock UDS、回环 127.0.0.1:43115 HTTP/MCP 与支持 OAuth 2.1、通行密钥和 PAT 的远程 HTTPS 监听">
+<img src="../../assets/diagrams/server-topology-light.svg#gh-light-mode-only" alt="armari 无头服务端拓扑：本机 daemon.sock UDS、回环 127.0.0.1:43115 HTTP/MCP 与支持 OAuth 2.1、通行密钥和 PAT 的远程 HTTPS 监听">
+
+- **本地常驻守护进程（`armari serve` / `armari daemon start`）**：监听 `<dataDir>/daemon.sock` 服务本机 CLI 与 `armari mcp`。若配置 `[mcp] http_enabled = true`，同时在 `127.0.0.1:43115` 提供回环 Streamable HTTP 接口。
 - **远程 HTTPS 服务端（`[remote] enabled = true`）**：在 `remote.listen` 指定地址上暴露 `/api/v1/*`、`/mcp`、OAuth 2.1 端点与（可选的）Web UI，支持原生 TLS 或放在反向代理之后终止 TLS。
 
 请将数据目录留在本地磁盘文件系统（`ext4`、`xfs`、APFS）上。SQLite WAL 锁在 NFS 或 SMB 网络挂载点上并不安全；`armari serve` 默认拒绝在网络文件系统上启动，除非显式传入 `--allow-network-fs`。
@@ -65,7 +68,11 @@ sudo systemctl enable --now armari
 
 在 systemd 单元中，可通过 `LoadCredential=llm_api_key:/etc/armari/llm.key` 注入密钥（`headless_readonly` 会自动读取 `$CREDENTIALS_DIRECTORY`），或直接传入 `ARMARI_SECRET_*` 环境变量。
 
-健康探针命令 `armari healthcheck --json` 会在不拉起额外进程的情况下返回就绪状态。
+在监控脚本或单元健康检查中确认服务就绪，无需额外拉起进程：
+
+```sh
+armari healthcheck --json
+```
 
 ## 使用 Docker 部署
 

@@ -141,6 +141,7 @@ func run(rootDir, ratchetPath string) error {
 	violations = append(violations, checkMyGoVersions(rootDir)...)
 	violations = append(violations, checkMacOSMinVersion(rootDir)...)
 	violations = append(violations, checkWorkflowActionPins(rootDir)...)
+	violations = append(violations, checkMarkdownLinks(rootDir, tracked)...)
 	sort.Strings(violations)
 	if len(violations) > 0 {
 		return fmt.Errorf("failed with %d violation(s):\n  - %s", len(violations), strings.Join(violations, "\n  - "))

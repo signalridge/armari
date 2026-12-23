@@ -20,16 +20,24 @@ func main() {
 	tsPath := flag.String("ts", filepath.Join("src", "api", "ops.gen.ts"), "output path for generated TypeScript client types")
 	actionsPath := flag.String("actions", filepath.Join("src", "api", "actions.gen.ts"), "output path for generated TypeScript UI action table")
 	errsPath := flag.String("errs", filepath.Join("src", "api", "errs.gen.ts"), "output path for generated TypeScript error code list")
+	opsEnPath := flag.String("ops-en", filepath.Join("docs", "en", "reference", "operations.md"), "output path for generated English operations reference")
+	opsZhPath := flag.String("ops-zh", filepath.Join("docs", "zh", "reference", "operations.md"), "output path for generated Chinese operations reference")
+	opsJaPath := flag.String("ops-ja", filepath.Join("docs", "ja", "reference", "operations.md"), "output path for generated Japanese operations reference")
 	checkOnly := flag.Bool("check", false, "verify committed files match regenerated output without writing")
 	flag.Parse()
 
-	if err := run(*snapshotPath, *tsPath, *actionsPath, *errsPath, *checkOnly); err != nil {
+	docPaths := map[string]string{
+		"en": *opsEnPath,
+		"zh": *opsZhPath,
+		"ja": *opsJaPath,
+	}
+	if err := run(*snapshotPath, *tsPath, *actionsPath, *errsPath, docPaths, *checkOnly); err != nil {
 		fmt.Fprintf(os.Stderr, "armari-gen: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(snapshotPath, tsPath, actionsPath, errsPath string, checkOnly bool) error {
+func run(snapshotPath, tsPath, actionsPath, errsPath string, docPaths map[string]string, checkOnly bool) error {
 	reg, err := ops.ContractRegistry()
 	if err != nil {
 		return fmt.Errorf("build contract registry: %w", err)
@@ -49,6 +57,10 @@ func run(snapshotPath, tsPath, actionsPath, errsPath string, checkOnly bool) err
 	}
 
 	errsBytes := errs.GenerateTypeScript()
+	docBytes, err := generateOperationsDocs(reg)
+	if err != nil {
+		return fmt.Errorf("generate operations docs: %w", err)
+	}
 
 	if checkOnly {
 		if err := verifyFile(snapshotPath, snapBytes); err != nil {
@@ -62,6 +74,11 @@ func run(snapshotPath, tsPath, actionsPath, errsPath string, checkOnly bool) err
 		}
 		if err := verifyFile(errsPath, errsBytes); err != nil {
 			return err
+		}
+		for loc, path := range docPaths {
+			if err := verifyFile(path, docBytes[loc]); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
@@ -77,6 +94,11 @@ func run(snapshotPath, tsPath, actionsPath, errsPath string, checkOnly bool) err
 	}
 	if err := writeAtomic(errsPath, errsBytes); err != nil {
 		return err
+	}
+	for loc, path := range docPaths {
+		if err := writeAtomic(path, docBytes[loc]); err != nil {
+			return err
+		}
 	}
 	return nil
 }

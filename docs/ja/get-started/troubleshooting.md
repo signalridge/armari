@@ -36,13 +36,20 @@ xattr -dr com.apple.quarantine /Applications/armari.app
 
 ### 古い macOS でデスクトップ画面が崩れる・真っ白になる
 
-armari は macOS 12 Monterey 以降かつ Safari/WebKit 16.2 以降を前提としています。それより古い環境では CSS の `:has`、`@container`、`color-mix` が動作しません。
+armari は macOS 13 Ventura 以降かつ Safari/WebKit 16.2 以降を前提としています。それより古い環境では CSS の `:has`、`@container`、`color-mix` が動作しません。
 
 ### 起動時のスキーマ不一致エラー（`schemaMismatch`）
 
-1.0 リリース前はデータベースのインクリメンタル移行を行いません。`armari.db` や `device.db` のスキーマ指紋が現在のビルドと異なる場合、armari はデータを削除せずデータディレクトリのパスを表示して停止します。
+データベースの `schema_version` が現在のビルドより新しい場合（armari をアップグレードしてください）、またはスキーマ指紋がない・未知の形式である場合（プレリリース版のテスト DB など）は開かずに停止します。互換性のある古いデータベースは、DB ファイルの横に `*.pre-v<N>-to-v<M>.bak` のバックアップを作成したうえで自動的に前方マイグレーションされます。
 
-古いテストライブラリに保持したいデータがある場合は、以前のバイナリで書誌書き出しまたはバックアップを取得してからディレクトリを空にし、`armari library init` で再初期化してください。
+### アップグレード後の再索引
+
+スキーマ変更を伴うアップグレード（0.2 の論文単位インデックス移行など）では、移行前バックアップ（`armari.db.pre-v*-to-v*.bak`）を作成し、古い派生テーブルを削除してバックグラウンドで全文検索と論文ベクトルを再構築します。再構築中は検索結果に `indexBuilding` または `semanticUnavailable` の警告が出ることがありますが、完了すると自動的に消えます。大規模なライブラリでは、デーモンを停止して並列のオフライン再構築を実行できます。
+
+```sh
+armari daemon stop
+armari index rebuild --offline --workers 4
+```
 
 ### データディレクトリがネットワークファイルシステムと判定された
 
@@ -87,3 +94,13 @@ armari embed verify --full
 ### PDF リーダーで日本語などの CJK 文字が抜ける
 
 PDF に埋め込まれていない CJK フォント（`shiftjis`、`gb2312`、`big5`、`hangeul`）が使われている場合、armari は OS のフォントディレクトリから代替フォントを読み込みます。不足している文字セットの警告バナーが出た場合は、対応するシステムフォント（Linux なら `fonts-noto-cjk` など）をインストールしてドキュメントを開き直してください。
+
+## ログと不具合の報告
+
+ローテーションされるデーモン・MCP・パーサーのログは `<dataDir>/logs/` に保存されます（[ファイルとディレクトリ](../reference/files.md)を参照）。一時的に詳細なデバッグログを取るには次を実行します。
+
+```sh
+armari config set logging.level=debug
+```
+
+ログを共有する際は、抄録・ノート・PDF 本文が含まれないよう `logging.include_content = false`（既定値）のままにしてください。[GitHub Issues](https://github.com/signalridge/armari/issues) へ報告する際は、`armari doctor --json` の出力、関連ログ、OS バージョンを添えてください。

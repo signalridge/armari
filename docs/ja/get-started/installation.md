@@ -4,7 +4,7 @@ armari は macOS、Windows、Linux、またはコンテナイメージ上で動�
 
 ## システム要件
 
-- **macOS デスクトップアプリ**: macOS 12 Monterey 以降。WebView UI は Safari/WebKit 16.2 以降（CSS `:has`、`@container`、`color-mix`）を必要とします。
+- **macOS デスクトップアプリ**: macOS 13 Ventura 以降。WebView UI は Safari/WebKit 16.2 以降（CSS `:has`、`@container`、`color-mix`）を必要とします。
 - **Windows デスクトップ＆CLI**: Windows 10/11（`amd64` または `arm64`）。デスクトップ版は Microsoft Edge WebView2 Runtime が必要です（Windows 11 は標準搭載）。
 - **Linux ヘッドレスバイナリ**: `amd64` または `arm64`（`CGO_ENABLED=0` によるピュア Go 構成で、C コンパイラ不要で動作します）。
 - **ローカルストレージ**: SQLite データディレクトリはローカルファイルシステム上に配置してください。NFS、SMB、CIFS、9p、sshfs などのネットワークマウントは SQLite のロック破損を防ぐため既定で拒否されます。
@@ -114,6 +114,43 @@ macOS デスクトップアプリ（`build/darwin-<arch>/armari.app`、例: `bui
 make build            # デスクトップアプリを build/ に出力
 make build-headless   # 内蔵 Web UI 付きのヘッドレスバイナリ build/armari を出力
 ```
+
+## ダウンロードの検証
+
+各リリースでは `SHA256SUMS` と GitHub OIDC ビルド来歴証明（`gh attestation verify`）が公開されます。
+
+```sh
+# チェックサム検証（macOS は shasum -a 256）
+sha256sum -c SHA256SUMS --ignore-missing
+
+# 来歴証明の検証（アーカイブ、インストーラー、OCI イメージ）
+gh attestation verify armari_<version>_linux_amd64.tar.gz --repo signalridge/armari
+gh attestation verify armari_<version>_darwin_arm64.zip --repo signalridge/armari
+gh attestation verify oci://ghcr.io/signalridge/armari:<version> --repo signalridge/armari
+```
+
+## アップグレード
+
+データベーススキーマの変更は番号付きの前方マイグレーションで自動適用され、アップグレード前に `armari.db` と同じディレクトリへバックアップ（`armari.db.pre-v<N>-to-v<M>.bak`）が書き出されます。
+
+バックアップはデータベース全体のコピーなので、少なくともデータベースと同じ大きさの空き容量を確保してください。更新後の初回起動は、ライブラリが大きいほど時間がかかります。既定のライブラリはウィンドウが開く前にアップグレードされ、ほかのライブラリはバックグラウンドでアップグレードされます（完了まで「アップグレード中…」と表示されます）。ライブラリに問題がないことを確認したら、`.bak` ファイルは削除してかまいません。
+
+```sh
+# macOS (Homebrew)
+brew upgrade --cask armari
+
+# Windows (Scoop)
+scoop update armari-app armari
+
+# コンテナ
+docker pull ghcr.io/signalridge/armari:latest
+```
+
+バイナリを更新する前に、実行中のデスクトップアプリを終了する（または `armari daemon stop` を実行する）ようにしてください。
+
+## アンインストール
+
+パッケージマネージャーからアプリやバイナリを削除します（`brew uninstall --cask armari`、`scoop uninstall armari-app armari`、または `/usr/local/bin/armari` の削除）。ライブラリやデータベース、設定ファイルはディスク上に残ります。すべてのローカルデータも削除する場合は、[ファイルとディレクトリ](../reference/files.md)に記載された `config.toml`、`dataDir`、`libraryDir` を削除してください。
 
 ## 初回セットアップ
 

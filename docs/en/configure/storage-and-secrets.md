@@ -4,7 +4,7 @@ armari separates mutable application state (`dataDir`), user attachment files (`
 
 ## Data directory vs. library directory
 
-- **`dataDir`**: Stores `device.db` (library registry, privacy rules, OAuth clients, tokens), `armari.db` (the default library SQLite database + FTS5 + int8 vectors), additional libraries under `libraries/<name>/armari.db`, downloaded `models/`, `sync/`, `logs/`, `backups/`, and the daemon Unix socket (`armari.sock`).
+- **`dataDir`**: Stores `device.db` (library registry, privacy rules, OAuth clients, tokens), `armari.db` (the default library SQLite database + FTS5 + int8 vectors), additional libraries under `libraries/<name>/armari.db`, downloaded `models/`, `sync/`, `logs/`, `backups/`, and the daemon Unix socket (`daemon.sock`).
 - **`libraryDir`**: Stores managed PDFs (`papers/<2-hex-shard>/<paper_id>/<filename>`) and extracted parse artifacts (`derived/<sha256>/<parser>-<version>-<config_hash>/`). Named libraries created via the CLI default to `<dataDir>/libraries/<name>/library/`.
 
 Avoid putting `dataDir` or SQLite files inside cloud-synced folders (iCloud Drive, Dropbox, OneDrive) or on NFS/SMB network mounts. Concurrent SQLite WAL locking across synced or network filesystems risks database corruption; `armari doctor` flags cloud-synced paths and network mounts automatically.

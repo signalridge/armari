@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 556" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mcp-sequence-light-title mcp-sequence-light-desc" id="mcp-sequence-light-root">
+<svg id="mcp-sequence-light-root" viewBox="0 0 960 556" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mcp-sequence-light-title mcp-sequence-light-desc">
         <title id="mcp-sequence-light-title">armari MCP stdio request sequence</title>
         <desc id="mcp-sequence-light-desc">MCP clients spawn armari mcp over stdio, which connects over Unix socket to the resident daemon and dispatches calls through op.Registry.</desc>
         <defs>
@@ -10,11 +10,11 @@
       --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
       --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-      #mcp-sequence-light-root { font-family: var(--font-sans); color: var(--color-ink); }
-      #mcp-sequence-light-root .diagram-container { width: 100%; overflow-x: auto; }
-      @media print {
-#mcp-sequence-light-root .diagram-container { overflow-x: visible; }
-}</style>
+            #mcp-sequence-light-root { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--color-ink); }
+            #mcp-sequence-light-root .diagram-container { width: 100%; overflow-x: auto; }
+            @media print {
+      #mcp-sequence-light-root .diagram-container { overflow-x: visible; }
+      }</style>
           <marker id="mcp-sequence-light-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#85807A"/></marker>
           <marker id="mcp-sequence-light-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6E1F36"/></marker>
           <marker id="mcp-sequence-light-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#235E64"/></marker>
@@ -94,6 +94,6 @@
         <text x="358" y="518" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Registry result</text>
         <line x1="524" y1="514" x2="548" y2="514" stroke="#85807A" stroke-width="1.2" marker-end="url(#mcp-sequence-light-arrow)"/>
         <text x="556" y="518" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Control / UDS</text>
-        <line x1="722" y1="514" x2="746" y2="514" stroke="#85807A" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#mcp-sequence-light-arrow)"/>
+        <line x1="722" y1="514" x2="746" y2="514" stroke="#6E1F36" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#mcp-sequence-light-arrow-accent)"/>
         <text x="754" y="518" fill="#5B5851" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Return message</text>
       </svg>

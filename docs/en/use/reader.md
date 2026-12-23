@@ -17,9 +17,14 @@ The reader runs PDFium compiled to WebAssembly inside a dedicated Web Worker (`@
 
 Select a tool from the reader toolbar or select text directly on the page:
 
-- **Highlight, underline, squiggly, and note**: select text or place a sticky note, pick a semantic color, and add a comment. Annotations save immediately to SQLite and index into `chunk_fts` so you can search both quoted text and your comments in **By Passage** search.
+- **Highlight, underline, and note**: select text or place a sticky note, pick a semantic color, and add a comment. Annotations save immediately to SQLite and their quoted text and comments are indexed with the paper, so search finds them and shows the matching annotation as a snippet.
 - **Region capture (`image`)**: drag a box over a figure, table, or equation to save a cropped PNG preview attached to the annotation. Previews appear in the annotation sidebar and can be copied, downloaded, or embedded into Markdown exports.
 - **Sidebar tabs**: switch between thumbnails, document outline, and annotations filtered by color or type.
+- **Copy with citation**: after selecting text, or in an annotation, copy the quote together with its citation key and page, such as `“…” [@smith2024attention, p. 5]`. If Quick Paste is set to LaTeX keys, the quote uses `\cite[p.~5]{…}`.
+
+## Links and navigation
+
+Links inside the PDF are clickable. A citation, figure, or section link jumps to its target; go back with `Cmd+[` (`Alt+Left`) and forward with `Cmd+]` (`Alt+Right`), or use the toolbar arrows. Web links show their address and ask before they open in your browser.
 
 ## Embedded PDF annotations (import and export)
 

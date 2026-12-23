@@ -20,6 +20,8 @@ Press `Cmd+Shift+P` (`Ctrl+Shift+P`) anywhere to open **Quick Paste**:
 - `Cmd+Enter` (`Ctrl+Enter`) copies a BibTeX entry.
 - `Shift+Enter` copies a formatted reference string.
 
+The selector at the bottom sets how `Enter` writes the key: the bare key, `\cite{key}` for LaTeX, or `[@key]` for Pandoc and Quarto.
+
 From the CLI, export in `bibtex`, `biblatex`, `ris`, or `csl-json`:
 
 ```sh
@@ -45,6 +47,18 @@ Format either a bibliography or in-text citations, passing explicit `--ids` when
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mode bibliography
 ```
 
+### Your own CSL styles
+
+Add any CSL 1.0.2 style, for example one downloaded from the [Zotero style repository](https://www.zotero.org/styles). It is stored on this device and works in every library. In the desktop app, choose **Add style…** in the export dialog, or run:
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+Adding the same style again replaces the earlier copy. Dependent styles, which only point to a parent style, are refused; add the parent instead. Datasets and software are cited with their own CSL types.
+
 ## Folder auto-`.bib` sync and citation checking
 
 Bind a collection to a local `.bib` file so armari atomically rewrites it whenever papers in that folder change:
@@ -63,12 +77,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## Structured paper cards (`extraction`)
 
-When an LLM provider is configured under **Settings > Parsers & Models** (see [External services](../configure/services.md)), armari can extract a structured `paper_card` (`tldr`, `paperType`, `method`, `results`, `code_url`, etc.) from parsed document chunks.
+When an LLM provider is configured under **Settings > Parsers & Models** (see [External services](../configure/services.md)), armari can extract a structured `paper_card` (`tldr`, `paperType`, `method`, `results`, `code_url`, etc.) from the parsed paper text.
 
-Every extracted claim is checked against the paper's chunks and labeled with an evidence level:
+Every extracted claim is checked against the parsed paper text and labeled with an evidence level:
 
-- `no_quote`: quote not found in chunks.
-- `quote_found`: quote matched in chunks.
+- `no_quote`: quote not found in the paper text.
+- `quote_found`: quote matched in the paper text.
 - `value_in_quote`: numeric value, metric, and dataset in `results` matched the quote.
 - `confirmed`: explicitly confirmed by the user.
 

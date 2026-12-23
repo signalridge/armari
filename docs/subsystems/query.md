@@ -18,7 +18,7 @@
    - 空串或纯空白返回 `(nil, nil)`。
    - 运算符优先级：括号 `(...)` > 前缀 `-` > `OR`（全大写）> 空格分隔的隐式 `AND`。
    - 支持双引号短语（含 `\"`、`\\` 转义）及嵌套括号分组 `(...)`（如 `(tag:ml OR tag:nlp) year:>=2023`、`(attention OR transformer) -survey`、`-(a OR b)`）；最大括号深度限制 64，不匹配括号、空括号 `()`、`tag:(...)` 等均返回带 1-based 位置的 `SyntaxError`。
-   - 支持字段：`tag`、`year`（支持 `=`/`>`/`>=`/`<`/`<=`）、`author`、`venue`、`rating`（0–5，支持比较运算符）、`is`（`unread`/`reading`/`read`/`flagged`/`private`/`draft`/`needs_review`/`ok`/`retracted`/`concern`；后两者读取 `extra.retraction.status`）、`has`（`pdf`/`attachment`/`note`/`notes`/`abstract`/`doi`/`arxiv`）、`type`（`article`/`conference`/`preprint`/`book`/`chapter`/`thesis`/`report`/`other`）、`collection`、`origin`（精确匹配或按 `<prefix>:%` 前缀匹配，如 `origin:mcp` 匹配 `'mcp'` 及 `'mcp:*'`）、`sha256`（8–64 位十六进制前缀）。
+   - 支持字段：`tag`、`year`（支持 `=`/`>`/`>=`/`<`/`<=`）、`added`（本地日历的年/月/日，支持比较运算符；或 `7d`/`2w`/`3m`/`1y` 时间段，见 [`added.go`](../../internal/domain/library/query/added.go)）、`title`（子串）、`key`（引用键，不分大小写）、`author`、`venue`、`rating`（0–5，支持比较运算符）、`is`（`unread`/`reading`/`read`/`flagged`/`private`/`draft`/`needs_review`/`ok`/`retracted`/`concern`/`unfiled`；`retracted` 与 `concern` 读取 `extra.retraction.status`）、`has`（`pdf`/`attachment`/`note`/`notes`/`abstract`/`doi`/`arxiv`/`annotation`/`tag`）、`type`（`article`/`conference`/`preprint`/`book`/`chapter`/`thesis`/`report`/`other`）、`collection`、`origin`（精确匹配或按 `<prefix>:%` 前缀匹配，如 `origin:mcp` 匹配 `'mcp'` 及 `'mcp:*'`）、`sha256`（8–64 位十六进制前缀）。
 2. **拆分（[`Split`](../../internal/domain/library/query/split.go)）**：
    - 将顶层隐式 `AND` 链拆分为纯元数据 [`Filter`](../../internal/domain/library/query/ast.go) 与纯全文 [`Text`](../../internal/domain/library/query/ast.go)。
    - 遇到 `OR` 或其他复合表达式两侧混用过滤条件与检索词时，返回带位置的 [`SyntaxError`](../../internal/domain/library/query/ast.go)。
@@ -30,7 +30,7 @@
 
 ## 重要约束
 
-- 未知字段（如 `title:...`、`doi:...`）、非法枚举值、越界数值、不成对引号、空引号、不成对括号、空括号 `()`、超出最大嵌套深度、连续 `--`、悬挂 `-` 或首尾 `OR` 均必须在 `Parse` 阶段报错并给出准确的字符位置。
+- 未知字段（如 `abstract:...`、`doi:...`）、非法枚举值、越界数值、不成对引号、空引号、不成对括号、空括号 `()`、超出最大嵌套深度、连续 `--`、悬挂 `-` 或首尾 `OR` 均必须在 `Parse` 阶段报错并给出准确的字符位置。
 - `CompileFilter` 仅接受纯过滤 AST；若传入包含 `TermExpr` 的节点或非法字段参数，直接返回错误。
 
 ## 失败时的行为

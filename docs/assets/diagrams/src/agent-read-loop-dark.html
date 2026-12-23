@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>armari agentic paper-reading loop</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #201F1C;
+      --color-ink:     #ECE8E0;
+      --color-muted:   #BEB8AC;
+      --color-accent:  #F2B4C4;
+      --font-sans:     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-serif:    "New York", "Iowan Old Style", Georgia, serif;
+      --font-mono:     ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw + 0.75rem, 1.9rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Agentic RAG · MCP</p>
+    <h1>armari agentic paper-reading loop</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="agent-read-loop-dark-title agent-read-loop-dark-desc">
+        <title id="agent-read-loop-dark-title">armari agentic paper-reading loop</title>
+        <desc id="agent-read-loop-dark-desc">Five-tool MCP reading loop: search_papers (papers or forest mode) discovers candidates, get_paper_outline inspects section hashes and tables without decompressing full text, read_paper, search_in_paper, and render_paper_page retrieve grounded evidence with known hash deduplication and locators.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#837D72"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F2B4C4"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#84C6CC"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#201F1C"/>
+
+        <!-- Step 1 -> Step 2 -->
+        <line x1="216" y1="168" x2="262" y2="168" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- Step 2 -> Step 3a / 3b / 3c -->
+        <path d="M 442,148 H 462 Q 470,148 470,140 V 82 Q 470,74 478,74 H 496" fill="none" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="442" y1="168" x2="496" y2="168" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 442,188 H 462 Q 470,188 470,196 V 254 Q 470,262 478,262 H 496" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Step 3 -> Step 4 -->
+        <path d="M 692,74 H 712 Q 720,74 720,82 V 146 Q 720,154 728,154 H 744" fill="none" stroke="#F2B4C4" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="692" y1="168" x2="744" y2="168" stroke="#84C6CC" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 692,262 H 712 Q 720,262 720,254 V 190 Q 720,182 728,182 H 744" fill="none" stroke="#837D72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Next node: read_paper skips the hashes passed as known -->
+        <path d="M 594,40 V 30 Q 594,22 586,22 H 360 Q 352,22 352,30 V 128" fill="none" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="394" y="14" width="156" height="14" rx="2" fill="#201F1C"/>
+        <text x="472" y="25" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">next node · known:[hash]</text>
+
+        <!-- Step 1: search_papers -->
+        <rect x="36" y="130" width="180" height="76" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="44" y="136" width="44" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="66" y="144.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 1</text>
+        <text x="126" y="166" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">search_papers</text>
+        <text x="126" y="182" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">papers or mode=forest</text>
+        <text x="126" y="195" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">snippets · node hashes</text>
+
+        <!-- Step 2: get_paper_outline -->
+        <rect x="262" y="130" width="180" height="76" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="270" y="136" width="44" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="292" y="144.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 2</text>
+        <text x="352" y="166" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">get_paper_outline</text>
+        <text x="352" y="182" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">outline · tables · pages</text>
+        <text x="352" y="195" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">no text decompression</text>
+
+        <!-- Step 3a: read_paper -->
+        <rect x="496" y="40" width="196" height="68" rx="6" fill="#302126" stroke="#F2B4C4" stroke-width="1.4"/>
+        <rect x="504" y="46" width="44" height="12" rx="2" fill="#201F1C" stroke="#F2B4C4" stroke-width="0.8"/>
+        <text x="526" y="54.5" fill="#F2B4C4" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 3</text>
+        <text x="594" y="76" fill="#F2B4C4" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">read_paper</text>
+        <text x="594" y="92" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">node · pages · table · maxTokens</text>
+
+        <!-- Step 3b: search_in_paper -->
+        <rect x="496" y="134" width="196" height="68" rx="6" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <rect x="504" y="140" width="44" height="12" rx="2" fill="#201F1C" stroke="#84C6CC" stroke-width="0.8"/>
+        <text x="526" y="148.5" fill="#84C6CC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 3</text>
+        <text x="594" y="170" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">search_in_paper</text>
+        <text x="594" y="186" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">RE2 regex / grep · 1-20 papers</text>
+
+        <!-- Step 3c: render_paper_page -->
+        <rect x="496" y="228" width="196" height="68" rx="6" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <rect x="504" y="234" width="44" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="526" y="242.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 3</text>
+        <text x="594" y="264" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">render_paper_page</text>
+        <text x="594" y="280" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">PNG page + crop · PDFium</text>
+
+        <!-- Step 4: Cited Answer -->
+        <rect x="744" y="130" width="180" height="76" rx="6" fill="#252420" stroke="#ECE8E0" stroke-width="1"/>
+        <rect x="752" y="136" width="38" height="12" rx="2" fill="#201F1C" stroke="#BEB8AC" stroke-width="0.8"/>
+        <text x="771" y="144.5" fill="#BEB8AC" font-size="7" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CITE</text>
+        <text x="834" y="166" fill="#ECE8E0" font-size="11.5" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, &quot;SF Pro Text&quot;, &quot;Segoe UI&quot;, system-ui, sans-serif" text-anchor="middle">Cited Answer</text>
+        <text x="834" y="182" fill="#BEB8AC" font-size="8.5" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">[citationKey] · p. N</text>
+        <text x="834" y="195" fill="#A8A296" font-size="8" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" text-anchor="middle">openUrl (local) · armari:content</text>
+
+        <!-- Legend -->
+        <line x1="36" y1="364" x2="924" y2="364" stroke="#44413B" stroke-width="1"/>
+        <text x="36" y="388" fill="#BEB8AC" font-size="8" font-weight="500" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="124" y="378" width="18" height="12" rx="3" fill="#302126" stroke="#F2B4C4" stroke-width="1.2"/>
+        <text x="150" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Targeted read</text>
+        <rect x="324" y="378" width="18" height="12" rx="3" fill="#1E3436" stroke="#84C6CC" stroke-width="1"/>
+        <text x="350" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Search &amp; grep</text>
+        <rect x="524" y="378" width="18" height="12" rx="3" fill="#2B2A26" stroke="#837D72" stroke-width="1"/>
+        <text x="550" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Outline &amp; render</text>
+        <line x1="724" y1="384" x2="748" y2="384" stroke="#837D72" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="756" y="388" fill="#BEB8AC" font-size="9" font-family="ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace">Next node, known skipped</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

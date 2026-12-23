@@ -12,13 +12,15 @@ armari citation regenerate --paper '{"id":"<id>"}'
 
 **設定 > ストレージ**（または `armari citation-template set --template "{author}_{year}"`）からライブラリ単位でテンプレートを変更できます。区切り文字 `_`、`-`、`:` はそのまま保持されます。
 
-## Quick Paste と書誌ファイル書き出し
+## クイックペースト と書誌ファイル書き出し
 
-任意のアプリ上で `Cmd+Shift+P`（Linux では `Ctrl+Shift+P`）を押して **Quick Paste** を開きます。
+任意のアプリ上で `Cmd+Shift+P`（`Ctrl+Shift+P`）を押して **クイックペースト** を開きます。
 
 - `Enter`: 引用キー（例: `smith2024attention`）をコピー
 - `Cmd+Enter`（`Ctrl+Enter`）: BibTeX エントリーをコピー
 - `Shift+Enter`: 整形済みの参考文献テキストをコピー
+
+下部の選択欄で、`Enter` でコピーする引用キーの形式を選べます。キーのみ、LaTeX の `\cite{key}`、Pandoc と Quarto の `[@key]` があります。
 
 CLI から `bibtex`、`biblatex`、`ris`、`csl-json` 形式で書き出せます。
 
@@ -45,6 +47,18 @@ armari はピュア Go 製の `citeproc-go` エンジンを採用し、4 つの 
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale ja-JP --mode bibliography
 ```
 
+### 独自の CSL スタイルを追加する
+
+[Zotero スタイルリポジトリ](https://www.zotero.org/styles)などから入手した CSL 1.0.2 スタイルを追加できます。スタイルはこの端末に保存され、すべてのライブラリで使えます。デスクトップでは書き出しダイアログの **スタイルを追加…** から、CLI では次のコマンドで追加します。
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+同じスタイルを再度追加すると以前のものを置き換えます。親スタイルを指すだけの従属スタイル（dependent style）は追加できないため、親スタイルを追加してください。データセットとソフトウェアはそれぞれの CSL タイプで整形されます。
+
 ## フォルダ `.bib` 自動同期と原稿チェック
 
 コレクションをローカルの `.bib` ファイルへ紐付けると、フォルダ内の論文が変わるたびに `.bib` をアトミックに再生成します。
@@ -63,12 +77,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## 構造化論文カード（`extraction`）
 
-**設定 > パーサーとモデル**（[AI・解析サービス](../configure/services.md)参照）で LLM を設定すると、解析済みチャンクから構造化された `paper_card`（`tldr`、`paperType`、`method`、`results`、`code_url` など）を抽出できます。
+**設定 > パーサーとモデル**（[AI・解析サービス](../configure/services.md)参照）で LLM を設定すると、解析済み本文テキストから構造化された `paper_card`（`tldr`、`paperType`、`method`、`results`、`code_url` など）を抽出できます。
 
-抽出された各項目は本文チャンクと照合され、根拠レベルが付与されます。
+抽出された各項目は解析済み本文テキストと照合され、根拠レベルが付与されます。
 
-- `no_quote`: 本文チャンク内に該当する引用箇所が見つからない
-- `quote_found`: 本文中に引用テキストが一致した
+- `no_quote`: 本文テキスト内に該当する引用箇所が見つからない
+- `quote_found`: 本文テキスト内に引用文が一致した
 - `value_in_quote`: `results` の数値・指標・データセット名が引用文内に含まれている
 - `confirmed`: ユーザーが手動で確認済み
 

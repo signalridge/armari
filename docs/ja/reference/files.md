@@ -21,6 +21,7 @@ armari は設定ファイル、SQLite のアプリ状態、ユーザー添付フ
 dataDir/
 ├── device.db                 # デバイス全体のライブラリ一覧・OAuth クライアント・トークン・送信許可
 ├── armari.db                 # 既定ライブラリの SQLite DB（-wal / -shm を含む）
+├── armari.db.pre-v1-to-v2.bak  # マイグレーション前の自動バックアップ（7 日後に削除）
 ├── libraries/
 │   └── <name>/
 │       ├── armari.db         # 名前付きライブラリの SQLite DB
@@ -31,7 +32,8 @@ dataDir/
 ├── parse-services/           # パーサー死活監視キャッシュおよび一時ファイル
 ├── backups/                  # 同期前の自動セーフティスナップショット（pre-sync-*.db）
 ├── logs/                     # ローテーションされるデーモン・MCP・パーサーのログ
-├── armari.sock               # 常駐デーモンの Unix ドメインソケット（--runtime-dir 指定時はそちら）
+├── daemon.sock               # 常駐デーモンの Unix ドメインソケット（--runtime-dir 指定時はそちら）
+├── daemon.json               # 稼働中デーモンの検出情報（pid、version、socket）
 └── armari.lock               # 単一インスタンス排他ロックファイル
 ```
 

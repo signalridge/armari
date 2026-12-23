@@ -86,7 +86,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 	en: {
 		metaTitle: 'armari — Local-first reference manager and PDF reader',
 		metaDescription:
-			'Keep PDFs, notes, annotations, and full-text search on your machine in SQLite. One pure-Go binary for macOS, CLI, MCP, and headless Linux.',
+			'Keep PDFs, notes, annotations, and full-text search on your machine in SQLite. One pure-Go binary for macOS, Windows, CLI, MCP, and headless Linux.',
 		nav: {
 			aria: 'Primary navigation',
 			docs: 'Docs',
@@ -100,7 +100,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		hero: {
 			eyebrow: 'Offline-first · Pure Go · SQLite',
 			title: 'A local-first reference manager and PDF reader.',
-			lead: 'armari keeps PDFs, notes, highlights, and full-text indexes on your machine in SQLite. One binary runs the macOS desktop app, the CLI, the MCP server, and a headless Linux daemon.',
+			lead: 'armari keeps PDFs, notes, highlights, and full-text indexes on your machine in SQLite. One binary runs the macOS and Windows desktop apps, the CLI, the MCP server, and a headless Linux daemon.',
 			primaryCta: 'Read the docs',
 			secondaryCta: 'Install',
 			imageAlt: 'armari library workspace showing folders, tags, paper list, and metadata inspector',
@@ -122,14 +122,14 @@ export const COPY: Record<Lang, HomeCopy> = {
 			{
 				id: 'search',
 				kicker: 'Hybrid Search',
-				title: 'Jump from a passage query straight to the PDF page',
-				body: 'Every imported paper is parsed locally into sections and indexed with SQLite FTS5 plus local int8 embeddings, then fused with Reciprocal Rank Fusion.',
-				detail: 'Search by paper or by passage with structured filters such as tag:ml, year:>=2023, or author:"Y. Bengio".',
+				title: 'Two-stage paper search grounded to exact pages',
+				body: 'Every imported paper is parsed locally into a structured document tree and full body text, indexed in SQLite FTS5 plus an optional paper-level vector, and ranked across metadata, full text, and in-paper BM25.',
+				detail: 'Filter with tag:ml, year:>=2023, or author:"Y. Bengio", and read matched section snippets with page numbers or outline sub-forests.',
 				linkLabel: 'Search syntax and indexing',
 				linkHref: 'use/search/',
 				lightSrc: 'assets/screenshots/search-light.png',
 				darkSrc: 'assets/screenshots/search-dark.png',
-				alt: 'armari passage and command search palette jumping to matched text',
+				alt: 'armari command and hybrid search palette jumping to matched text',
 			},
 			{
 				id: 'graph',
@@ -158,7 +158,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		],
 		install: {
 			heading: 'Install armari',
-			lead: 'macOS desktop builds ship via Homebrew Cask and GitHub Releases; Linux headless servers run the static binary or container image.',
+			lead: 'macOS and Windows desktop builds ship via Homebrew Cask, Scoop, and GitHub Releases; Linux headless servers run the static binary or container image.',
 			copy: 'Copy',
 			copied: 'Copied',
 			tabs: [
@@ -167,6 +167,12 @@ export const COPY: Record<Lang, HomeCopy> = {
 					label: 'macOS (Homebrew)',
 					note: 'Installs armari.app in /Applications and links the armari CLI onto PATH.',
 					code: 'brew tap signalridge/tap\nbrew trust signalridge/tap\nbrew install --cask signalridge/tap/armari',
+				},
+				{
+					id: 'windows',
+					label: 'Windows (Scoop)',
+					note: 'Installs the Windows desktop app and the console CLI, daemon, and MCP binary.',
+					code: 'scoop bucket add signalridge https://github.com/signalridge/scoop-bucket\nscoop install signalridge/armari-app\nscoop install signalridge/armari',
 				},
 				{
 					id: 'linux',
@@ -217,7 +223,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 	},
 	'zh-cn': {
 		metaTitle: 'armari — 本地优先的文献管理与 PDF 阅读器',
-		metaDescription: '将 PDF、笔记、批注与全文索引保存在本机 SQLite 中。单个纯 Go 二进制同时提供 macOS 桌面应用、命令行、MCP 服务与无头 Linux 服务端。',
+		metaDescription: '将 PDF、笔记、批注与全文索引保存在本机 SQLite 中。单个纯 Go 二进制同时提供 macOS 与 Windows 桌面应用、命令行、MCP 服务与无头 Linux 服务端。',
 		nav: {
 			aria: '主导航',
 			docs: '文档',
@@ -231,7 +237,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		hero: {
 			eyebrow: '默认离线 · 纯 Go · SQLite',
 			title: '本地优先的文献管理与 PDF 阅读器。',
-			lead: 'armari 把 PDF 文件、批注、笔记和全文索引存放在本机 SQLite 中。同一个纯 Go 二进制提供 macOS 桌面应用、命令行工具、MCP 服务以及无头 Linux 服务端。',
+			lead: 'armari 把 PDF 文件、批注、笔记和全文索引存放在本机 SQLite 中。同一个纯 Go 二进制提供 macOS 与 Windows 桌面应用、命令行工具、MCP 服务以及无头 Linux 服务端。',
 			primaryCta: '阅读文档',
 			secondaryCta: '安装',
 			imageAlt: 'armari 桌面端文献库界面，展示文件夹、标签、论文列表和元数据检查器',
@@ -253,14 +259,14 @@ export const COPY: Record<Lang, HomeCopy> = {
 			{
 				id: 'search',
 				kicker: '混合检索',
-				title: '从段落匹配直接跳转到对应 PDF 页码',
-				body: '导入的论文会在本地解析分块，写入 SQLite FTS5 全文索引与 int8 语义向量，通过 RRF 融合排序返回带页码与坐标的原文片段。',
-				detail: '支持按论文或按段落检索，并组合 tag:ml、year:>=2023、author:"Y. Bengio" 等结构化过滤条件。',
+				title: '两阶段论文级检索，直达对应 PDF 页码',
+				body: '导入的论文会在本地解析为结构化文档树与全文，写入 SQLite FTS5 与可选论文级语义向量，再综合元数据、正文与篇内 BM25 精排。',
+				detail: '支持 tag:ml、year:>=2023、author:"Y. Bengio" 等结构化过滤，返回带章节上下文与页码的原文片段或目录子树。',
 				linkLabel: '检索语法与索引机制',
 				linkHref: 'use/search/',
 				lightSrc: 'assets/screenshots/search-light.png',
 				darkSrc: 'assets/screenshots/search-dark.png',
-				alt: 'armari 命令与段落检索面板，显示命中的论文片段与跳转定位',
+				alt: 'armari 命令与混合检索面板，显示命中的论文章节与跳转定位',
 			},
 			{
 				id: 'graph',
@@ -289,7 +295,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		],
 		install: {
 			heading: '安装 armari',
-			lead: 'macOS 可通过 Homebrew Cask 或 GitHub Releases 安装；Linux 服务端提供静态二进制与容器镜像。',
+			lead: 'macOS 与 Windows 可通过 Homebrew Cask、Scoop 或 GitHub Releases 安装；Linux 服务端提供静态二进制与容器镜像。',
 			copy: '复制',
 			copied: '已复制',
 			tabs: [
@@ -298,6 +304,12 @@ export const COPY: Record<Lang, HomeCopy> = {
 					label: 'macOS (Homebrew)',
 					note: '安装 armari.app 到 /Applications，并将 armari 命令链接到 PATH。',
 					code: 'brew tap signalridge/tap\nbrew trust signalridge/tap\nbrew install --cask signalridge/tap/armari',
+				},
+				{
+					id: 'windows',
+					label: 'Windows (Scoop)',
+					note: '分别安装 Windows 桌面端与控制台 CLI、服务端及 MCP 二进制。',
+					code: 'scoop bucket add signalridge https://github.com/signalridge/scoop-bucket\nscoop install signalridge/armari-app\nscoop install signalridge/armari',
 				},
 				{
 					id: 'linux',
@@ -348,7 +360,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 	},
 	ja: {
 		metaTitle: 'armari — ローカルファーストの文献管理・PDF リーダー',
-		metaDescription: 'PDF、ノート、注釈、全文検索インデックスを手元の SQLite に保管します。単一の Pure Go バイナリで macOS アプリ、CLI、MCP、ヘッドレス Linux サーバーとして動作します。',
+		metaDescription: 'PDF、ノート、注釈、全文検索インデックスを手元の SQLite に保管します。単一の Pure Go バイナリで macOS・Windows デスクトップ版、CLI、MCP、ヘッドレス Linux サーバーとして動作します。',
 		nav: {
 			aria: 'メインナビゲーション',
 			docs: 'ドキュメント',
@@ -362,7 +374,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		hero: {
 			eyebrow: '既定でオフライン · Pure Go · SQLite',
 			title: 'ローカルファーストの文献管理・PDF リーダー。',
-			lead: 'armari は PDF、ノート、ハイライト、全文検索インデックスを端末内の SQLite に保管します。単一のバイナリで macOS デスクトップ版、CLI、MCP サーバー、ヘッドレス Linux デーモンを提供できます。',
+			lead: 'armari は PDF、ノート、ハイライト、全文検索インデックスを端末内の SQLite に保管します。単一のバイナリで macOS・Windows デスクトップ版、CLI、MCP サーバー、ヘッドレス Linux デーモンを提供できます。',
 			primaryCta: 'ドキュメントを読む',
 			secondaryCta: 'インストール',
 			imageAlt: 'armari のライブラリ画面。フォルダー、タグ、論文一覧、メタデータパネルを表示',
@@ -384,14 +396,14 @@ export const COPY: Record<Lang, HomeCopy> = {
 			{
 				id: 'search',
 				kicker: 'ハイブリッド検索',
-				title: 'パッセージ検索から PDF の該当ページへ移動',
-				body: '取り込んだ PDF を端末内でセクション分割し、SQLite FTS5 と int8 ベクトルで索引付けしたうえで Reciprocal Rank Fusion により統合順位付けします。',
-				detail: '論文単位とパッセージ単位の検索を切り替えられ、tag:ml や year:>=2023 などのフィルターも使えます。',
+				title: '2 段階の論文検索で該当 PDF ページへ移動',
+				body: '取り込んだ PDF を端末内で構造化ドキュメントツリーと本文に解析し、SQLite FTS5 と任意の論文単位ベクトルで索引付けしたうえでメタデータ・本文・論文内 BM25 を統合順位付けします。',
+				detail: 'tag:ml や year:>=2023、author:"Y. Bengio" で絞り込み、セクション文脈とページ番号付きのスニペットや目次サブフォレストを取得できます。',
 				linkLabel: '検索構文とインデックス',
 				linkHref: 'use/search/',
 				lightSrc: 'assets/screenshots/search-light.png',
 				darkSrc: 'assets/screenshots/search-dark.png',
-				alt: 'armari のコマンド・パッセージ検索パレット',
+				alt: 'armari のコマンド・ハイブリッド検索パレット',
 			},
 			{
 				id: 'graph',
@@ -420,7 +432,7 @@ export const COPY: Record<Lang, HomeCopy> = {
 		],
 		install: {
 			heading: 'インストール',
-			lead: 'macOS は Homebrew Cask と GitHub Releases から導入できます。Linux 向けには静的バイナリとコンテナイメージを用意しています。',
+			lead: 'macOS・Windows 版は Homebrew Cask、Scoop、GitHub Releases から導入できます。Linux 向けには静的バイナリとコンテナイメージを用意しています。',
 			copy: 'コピー',
 			copied: 'コピー済み',
 			tabs: [
@@ -429,6 +441,12 @@ export const COPY: Record<Lang, HomeCopy> = {
 					label: 'macOS (Homebrew)',
 					note: '/Applications に armari.app を配置し、armari CLI を PATH へリンクします。',
 					code: 'brew tap signalridge/tap\nbrew trust signalridge/tap\nbrew install --cask signalridge/tap/armari',
+				},
+				{
+					id: 'windows',
+					label: 'Windows (Scoop)',
+					note: 'Windows デスクトップアプリとコンソール CLI・サーバー・MCP バイナリを導入します。',
+					code: 'scoop bucket add signalridge https://github.com/signalridge/scoop-bucket\nscoop install signalridge/armari-app\nscoop install signalridge/armari',
 				},
 				{
 					id: 'linux',

@@ -4,7 +4,7 @@ armari 支持在 macOS、Windows 和 Linux 上运行，或通过容器镜像启�
 
 ## 系统要求
 
-- **macOS 桌面应用**：macOS 12 Monterey 或更高版本；WebView 界面依赖 Safari/WebKit 16.2+（需要 `:has`、`@container` 与 `color-mix` 支持）。
+- **macOS 桌面应用**：macOS 13 Ventura 或更高版本；WebView 界面依赖 Safari/WebKit 16.2+（需要 `:has`、`@container` 与 `color-mix` 支持）。
 - **Windows 桌面与 CLI**：Windows 10/11（`amd64` 或 `arm64`），桌面端需要 Microsoft Edge WebView2 运行时（Windows 11 默认预装）。
 - **Linux 无头二进制**：`amd64` 或 `arm64`（纯 Go `CGO_ENABLED=0` 构建，无需 C 编译器即可运行）。
 - **本地文件系统**：SQLite 数据目录必须放在本地磁盘。默认拒绝 NFS、SMB、CIFS、9p、sshfs 等网络挂载目录，以免并发加锁损坏数据库。
@@ -114,6 +114,43 @@ bun install --frozen-lockfile
 make build            # 构建桌面应用
 make build-headless   # 构建内嵌 Web UI 的无头二进制
 ```
+
+## 验证下载产物
+
+每个发布版本都会提供 `SHA256SUMS` 与 GitHub OIDC 构建来源证明（`gh attestation verify`）：
+
+```sh
+# 校验和（macOS 请使用 shasum -a 256）
+sha256sum -c SHA256SUMS --ignore-missing
+
+# 构建来源证明（压缩包、安装包或 OCI 镜像）
+gh attestation verify armari_<version>_linux_amd64.tar.gz --repo signalridge/armari
+gh attestation verify armari_<version>_darwin_arm64.zip --repo signalridge/armari
+gh attestation verify oci://ghcr.io/signalridge/armari:<version> --repo signalridge/armari
+```
+
+## 升级
+
+数据库结构变更会通过带编号的前向迁移自动完成，并在升级前于 `armari.db` 同目录自动写出备份（`armari.db.pre-v<N>-to-v<M>.bak`）。
+
+备份是整个数据库的副本，请至少预留与数据库同样大小的磁盘空间。文献库较大时，更新后第一次启动会慢一些：默认文献库在窗口打开前升级，其他文献库在后台升级，完成前显示“升级中…”。确认文献库无误后，可以删除 `.bak` 文件。
+
+```sh
+# macOS (Homebrew)
+brew upgrade --cask armari
+
+# Windows (Scoop)
+scoop update armari-app armari
+
+# 容器镜像
+docker pull ghcr.io/signalridge/armari:latest
+```
+
+升级前请先退出正在运行的桌面应用（或执行 `armari daemon stop`）。
+
+## 卸载
+
+通过对应的包管理器移除应用或二进制（`brew uninstall --cask armari`、`scoop uninstall armari-app armari`，或删除 `/usr/local/bin/armari`）。文献库、数据库和配置文件不会被删除；如需彻底清理本地数据，请按[文件布局](../reference/files.md)删除 `config.toml`、`dataDir` 与 `libraryDir`。
 
 ## 首次初始化
 

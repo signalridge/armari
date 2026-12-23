@@ -14,11 +14,13 @@ armari citation regenerate --paper '{"id":"<id>"}'
 
 ## 快速粘贴与书目导出
 
-任意时刻按 `Cmd+Shift+P`（Linux 为 `Ctrl+Shift+P`）唤出**快速粘贴**：
+任意时刻按 `Cmd+Shift+P`（`Ctrl+Shift+P`）唤出**快速粘贴**：
 
 - `Enter` 复制引用键（如 `smith2024attention`）。
 - `Cmd+Enter`（`Ctrl+Enter`）复制 BibTeX 条目。
 - `Shift+Enter` 复制按当前样式排版后的参考文献条目。
+
+底部的选择框决定 `Enter` 复制引用键的写法：仅引用键、LaTeX 的 `\cite{key}`，或 Pandoc 与 Quarto 的 `[@key]`。
 
 在命令行导出为 `bibtex`、`biblatex`、`ris` 或 `csl-json`：
 
@@ -45,6 +47,18 @@ armari 内置基于纯 Go `citeproc-go` 的排版引擎，二进制内直接打�
 armari citation format --ids id1,id2 --style gb-t-7714-2015 --locale zh-CN --mode bibliography
 ```
 
+### 添加自己的 CSL 样式
+
+可以添加任意 CSL 1.0.2 样式，例如从 [Zotero 样式库](https://www.zotero.org/styles)下载的文件。样式保存在本机，所有文献库都能用。桌面端可在导出对话框中点**添加样式…**，或执行：
+
+```sh
+armari citation-style add --path ~/Downloads/nature.csl
+armari citation format --ids id1,id2 --style nature
+armari citation-style remove --id nature
+```
+
+再次添加同一样式会替换旧的一份。只指向父样式的从属样式（dependent style）会被拒绝，请改为添加它的父样式。数据集和软件按各自的 CSL 类型排版。
+
 ## 文件夹 `.bib` 自动同步与文稿引用校验
 
 将某个文献库文件夹绑定到本地 `.bib` 文件后，每次文件夹内容变化时 armari 会原子更新该 `.bib` 文件：
@@ -63,12 +77,12 @@ armari citation check --text "$(cat draft.tex)"
 
 ## 结构化论文卡片（`extraction`）
 
-在**设置 > 解析器与模型**（详见[AI 与解析服务](../configure/services.md)）配置 LLM 后，可对已解析文献提取结构化 `paper_card`（涵盖 `tldr`、`paperType`、`method`、`results`、`code_url` 等字段）。
+在**设置 > 解析器与模型**（详见[AI 与解析服务](../configure/services.md)）配置 LLM 后，可从已解析论文正文中提取结构化 `paper_card`（涵盖 `tldr`、`paperType`、`method`、`results`、`code_url` 等字段）。
 
-提取出的每条论断都会与原文切分块核对，并标注证据可信等级：
+提取出的每条论断都会与论文正文文本核对，并标注证据可信等级：
 
-- `no_quote`：未在正文中定位到引文片段。
-- `quote_found`：已在正文中核对到引用原话。
+- `no_quote`：未在论文正文中定位到引文片段。
+- `quote_found`：已在论文正文中核对到引用原话。
 - `value_in_quote`：`results` 中的数值、指标与数据集均在引文原话中出现。
 - `confirmed`：经人工核验确认。
 
