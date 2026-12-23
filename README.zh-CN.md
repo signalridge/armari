@@ -20,6 +20,7 @@
 <p>
   <img src="docs/assets/screenshots/library-dark.png#gh-dark-mode-only" width="820" alt="armari 深色模式主界面，展示文件夹、标签、文献列表与元数据检查器">
   <img src="docs/assets/screenshots/library-light.png#gh-light-mode-only" width="820" alt="armari 浅色模式主界面，展示文件夹、标签、文献列表与元数据检查器">
+  <br><sub>截图为网页版界面，桌面应用布局相同。</sub>
 </p>
 
 </div>
@@ -67,8 +68,8 @@ armari library init && armari serve
 <table>
   <tr>
     <td align="center">
-      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari 深色模式 PDF 阅读器，显示暖暗纸面、目录大纲与绿色高亮">
-      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari 浅色模式 PDF 阅读器，显示白纸纸面、目录大纲与绿色高亮">
+      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari 深色模式 PDF 阅读器，显示白纸页面、批注侧栏与高亮">
+      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari 浅色模式 PDF 阅读器，显示白纸页面、批注侧栏与高亮">
       <br><sub>PDF 阅读器：目录大纲、批注与纸面明暗切换</sub>
     </td>
     <td align="center">
@@ -80,8 +81,8 @@ armari library init && armari serve
 </table>
 
 <p align="center">
-  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari 深色模式引用图谱，展示 20 篇论文与 41 条引用关系">
-  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari 浅色模式引用图谱，展示 20 篇论文与 41 条引用关系">
+  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari 深色模式引用图谱，展示一篇论文及其 40 个引用邻居">
+  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari 浅色模式引用图谱，展示一篇论文及其 40 个引用邻居">
   <br><sub>本地引用图谱：按发表年份着色，右侧可查看相邻文献与引用上下文</sub>
 </p>
 

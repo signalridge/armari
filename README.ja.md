@@ -20,6 +20,7 @@
 <p>
   <img src="docs/assets/screenshots/library-dark.png#gh-dark-mode-only" width="820" alt="armari ダークモードのライブラリ画面。フォルダー、タグ、論文一覧、詳細インスペクターを表示">
   <img src="docs/assets/screenshots/library-light.png#gh-light-mode-only" width="820" alt="armari ライトモードのライブラリ画面。フォルダー、タグ、論文一覧、詳細インスペクターを表示">
+  <br><sub>スクリーンショットは Web 版の画面です。デスクトップアプリも同じレイアウトです。</sub>
 </p>
 
 </div>
@@ -67,8 +68,8 @@ armari library init && armari serve
 <table>
   <tr>
     <td align="center">
-      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari ダークモードの PDF リーダー。ウォームダーク紙面、目次、緑のハイライトを表示">
-      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari ライトモードの PDF リーダー。白紙紙面、目次、緑のハイライトを表示">
+      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari ダークモードの PDF リーダー。白いページ、注釈サイドバー、ハイライトを表示">
+      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari ライトモードの PDF リーダー。白いページ、注釈サイドバー、ハイライトを表示">
       <br><sub>目次・注釈・紙面トーン切り替えを備えた PDF リーダー</sub>
     </td>
     <td align="center">
@@ -80,8 +81,8 @@ armari library init && armari serve
 </table>
 
 <p align="center">
-  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari ダークモードの引用グラフ。20 本の論文と 41 本の引用エッジを表示">
-  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari ライトモードの引用グラフ。20 本の論文と 41 本の引用エッジを表示">
+  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari ダークモードの引用グラフ。1 本の論文と 40 件の引用関係を表示">
+  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari ライトモードの引用グラフ。1 本の論文と 40 件の引用関係を表示">
   <br><sub>発行年別の配色で隣接文献と文脈を確認できるローカル引用グラフ</sub>
 </p>
 

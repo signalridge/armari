@@ -18,8 +18,9 @@
 </p>
 
 <p>
-  <img src="docs/assets/screenshots/library-dark.png#gh-dark-mode-only" width="820" alt="armari desktop library workspace in dark mode showing folders, tags, paper list, and metadata inspector">
-  <img src="docs/assets/screenshots/library-light.png#gh-light-mode-only" width="820" alt="armari desktop library workspace in light mode showing folders, tags, paper list, and metadata inspector">
+  <img src="docs/assets/screenshots/library-dark.png#gh-dark-mode-only" width="820" alt="armari library workspace in dark mode showing folders, tags, paper list, and metadata inspector">
+  <img src="docs/assets/screenshots/library-light.png#gh-light-mode-only" width="820" alt="armari library workspace in light mode showing folders, tags, paper list, and metadata inspector">
+  <br><sub>Screenshots show the web interface; the desktop app has the same layout.</sub>
 </p>
 
 </div>
@@ -67,8 +68,8 @@ armari library init && armari serve
 <table>
   <tr>
     <td align="center">
-      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari PDF reader in dark mode with warm-dark paper, outline sidebar, and green highlight">
-      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari PDF reader in light mode with white paper, outline sidebar, and green highlight">
+      <img src="docs/assets/screenshots/reader-dark.png#gh-dark-mode-only" width="400" alt="armari PDF reader in dark mode with a white page, the annotations sidebar, and highlights">
+      <img src="docs/assets/screenshots/reader-light.png#gh-light-mode-only" width="400" alt="armari PDF reader in light mode with a white page, the annotations sidebar, and highlights">
       <br><sub>PDF reader with outline, annotations, and paper-surface toggle</sub>
     </td>
     <td align="center">
@@ -80,8 +81,8 @@ armari library init && armari serve
 </table>
 
 <p align="center">
-  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari citation graph in dark mode showing 20 papers and 41 citation edges">
-  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari citation graph in light mode showing 20 papers and 41 citation edges">
+  <img src="docs/assets/screenshots/graph-dark.png#gh-dark-mode-only" width="820" alt="armari citation graph in dark mode showing one paper with its 40 citation neighbors">
+  <img src="docs/assets/screenshots/graph-light.png#gh-light-mode-only" width="820" alt="armari citation graph in light mode showing one paper with its 40 citation neighbors">
   <br><sub>Local citation graph colored by publication year with neighbor context</sub>
 </p>
 
