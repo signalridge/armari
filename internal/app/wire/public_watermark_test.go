@@ -52,14 +52,14 @@ func TestPolledChangeTickIsPublicOnlyWhenPublicWatermarkMoves(t *testing.T) {
 	}
 
 	exec(`UPDATE papers SET title = 'edited', updated_at = 6000 WHERE id = 'pub'`)
-	if private, ok := tick.next(10 * time.Second); !ok || private {
-		t.Fatalf("public external change: got a tick (ok=%v private=%v), want a public tick", ok, private)
+	if !tick.nextPublic(10 * time.Second) {
+		t.Fatal("public external change: got no public tick")
 	}
 
 	// A public paper turning private moves the watermark too (count changes).
 	exec(`UPDATE papers SET private = 1 WHERE id = 'pub'`)
-	if private, ok := tick.next(10 * time.Second); !ok || private {
-		t.Fatalf("public->private change: got a tick (ok=%v private=%v), want a public tick", ok, private)
+	if !tick.nextPublic(10 * time.Second) {
+		t.Fatal("public->private change: got no public tick")
 	}
 }
 
@@ -85,6 +85,21 @@ func (w *tickWatcher) next(timeout time.Duration) (private, ok bool) {
 			}
 		case <-deadline:
 			return false, false
+		}
+	}
+}
+
+// nextPublic waits for a public tick. It skips local-only ticks: the job
+// scheduler's own housekeeping writes cause those at any time.
+func (w *tickWatcher) nextPublic(timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for {
+		private, ok := w.next(time.Until(deadline))
+		if !ok {
+			return false
+		}
+		if !private {
+			return true
 		}
 	}
 }
@@ -175,7 +190,8 @@ func TestUnreadableWatermarkKeepsTickLocalAndRecovers(t *testing.T) {
 		}
 	}
 	exec(`INSERT INTO papers (id, seq, status, type, title, year, citation_key, private, added_at, updated_at)
-		VALUES ('pub', 1, 'ok', 'article', 'T', 2024, 'kpub', 0, 1000, 1000)`)
+		VALUES ('pub', 1, 'ok', 'article', 'T', 2024, 'kpub', 0, 1000, 1000),
+		       ('priv', 2, 'ok', 'article', 'T', 2024, 'kpriv', 1, 1000, 1000)`)
 	sub := c.Events.Subscribe(64)
 	defer sub.Close()
 	rt, err := c.StartRuntime(ctx, RuntimeOptions{WatchDBInterval: 25 * time.Millisecond})
@@ -183,36 +199,22 @@ func TestUnreadableWatermarkKeepsTickLocalAndRecovers(t *testing.T) {
 		t.Fatalf("StartRuntime: %v", err)
 	}
 	defer func() { _ = rt.Stop(context.Background()) }()
-	collect := func(window time.Duration) (public, private int) {
-		deadline := time.After(window)
-		for {
-			select {
-			case env := <-sub.C():
-				if env.Domain != event.DomainPaper && env.Domain != event.DomainJob {
-					continue
-				}
-				if env.Private {
-					private++
-				} else {
-					public++
-				}
-			case <-deadline:
-				return
-			}
-		}
-	}
-	collect(500 * time.Millisecond)
+	tick := newTickWatcher(t, sub)
+	tick.settle(ctx, t, c)
 
 	saved := publicWatermarkTimeoutNS.Load()
+	defer publicWatermarkTimeoutNS.Store(saved)
 	publicWatermarkTimeoutNS.Store(int64(time.Nanosecond)) // every read now times out
 	exec(`UPDATE papers SET title = 'x', updated_at = 7000 WHERE id = 'pub'`)
-	pub, priv := collect(700 * time.Millisecond)
-	if pub != 0 || priv == 0 {
-		t.Fatalf("failing watermark: public=%d private=%d, want 0 public and a local tick", pub, priv)
+	if private, ok := tick.next(10 * time.Second); !ok || !private {
+		t.Fatalf("failing watermark: got a tick (ok=%v private=%v), want a local-only tick", ok, private)
+	}
+	if pub := tick.publicWithin(300 * time.Millisecond); pub != 0 {
+		t.Fatalf("failing watermark was followed by %d public ticks", pub)
 	}
 	publicWatermarkTimeoutNS.Store(saved)
 	exec(`UPDATE papers SET title = 'y' WHERE id = 'pub'`) // wakes the poller
-	if pub, _ := collect(700 * time.Millisecond); pub == 0 {
+	if !tick.nextPublic(10 * time.Second) {
 		t.Fatal("recovered watermark did not report the public change made while reads failed")
 	}
 }
