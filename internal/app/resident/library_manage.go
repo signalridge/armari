@@ -144,6 +144,9 @@ func (h *Host) RenameLibrary(ctx context.Context, selector, newName string, dryR
 		sk.Name = updated.Name
 		h.skipped[target.ID] = sk
 	}
+	if _, ok := h.upgrading[target.ID]; ok {
+		h.upgrading[target.ID] = updated.Name
+	}
 	if lerr == nil {
 		h.recomputeDefaultLocked(libs)
 	}
@@ -274,6 +277,9 @@ func (h *Host) DeleteLibrary(ctx context.Context, selector string, opts ops.Libr
 	h.mu.Lock()
 	h.deleting[target.ID] = struct{}{}
 	inFlight := h.opening[target.ID]
+	if _, ok := h.upgrading[target.ID]; ok && inFlight != nil {
+		inFlight.cancel() // do not wait minutes for a library that is going away
+	}
 	h.mu.Unlock()
 	defer func() {
 		h.mu.Lock()

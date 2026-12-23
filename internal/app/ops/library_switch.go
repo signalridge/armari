@@ -19,6 +19,9 @@ type LibraryEntry struct {
 	// unmounted database, schema mismatch, ...); Reason says why.
 	Available bool
 	Reason    string
+	// Upgrading is true while an unavailable library's database is upgraded in
+	// the background after an app update.
+	Upgrading bool
 	// PaperCount is the number of non-deleted papers, or -1 when unknown
 	// (unavailable library).
 	PaperCount int64
@@ -85,6 +88,9 @@ type LibraryItemView struct {
 	Available bool `json:"available"`
 	// UnavailableReason explains why an unavailable library could not be opened.
 	UnavailableReason string `json:"unavailableReason,omitzero"`
+	// Upgrading is true while the library's database is being upgraded; it
+	// becomes available by itself.
+	Upgrading bool `json:"upgrading,omitzero"`
 	// PaperCount counts non-deleted papers the caller may see; omitted when unknown.
 	PaperCount *int64 `json:"paperCount,omitzero"`
 }
@@ -224,6 +230,7 @@ func handleLibraryList(ctx context.Context, deps LibraryDeps, caller op.Caller) 
 			v.AttachmentDir = e.AttachmentDir
 		}
 		if !e.Available {
+			v.Upgrading = e.Upgrading
 			v.UnavailableReason = e.Reason
 			if !showPaths {
 				v.UnavailableReason = genericUnavailableReason

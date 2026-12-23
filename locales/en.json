@@ -5890,6 +5890,14 @@
   "@libSwitchUnavailable": {
     "description": "Short secondary line of a library the app could not open; the technical cause is only in the tooltip."
   },
+  "libSwitchUpgrading": "Upgrading…",
+  "@libSwitchUpgrading": {
+    "description": "Short secondary line of a library whose database is being upgraded after an app update."
+  },
+  "libSwitchUpgradingHint": "The library database is being upgraded after the app update. It becomes available by itself when that finishes.",
+  "@libSwitchUpgradingHint": {
+    "description": "Tooltip and settings text explaining libSwitchUpgrading."
+  },
   "libManageSectionTitle": "Libraries",
   "@libManageSectionTitle": {
     "description": "Section title for managing bound libraries in Settings -> Storage."

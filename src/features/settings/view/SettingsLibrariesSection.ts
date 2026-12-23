@@ -119,7 +119,9 @@ export function renderLibrariesSection(onRefresh?: () => void): TemplateResult |
           ${items.map((lib) => {
             const name = libraryDisplayName(lib, m);
             const desc = !lib.available
-              ? [m.libSwitchUnavailable(), lib.unavailableReason].filter(Boolean).join(": ")
+              ? lib.upgrading
+                ? m.libSwitchUpgradingHint()
+                : [m.libSwitchUnavailable(), lib.unavailableReason].filter(Boolean).join(": ")
               : app.canExposePaths && lib.attachmentDir
                 ? lib.attachmentDir
                 : m.settingsValueNotSet();
@@ -130,7 +132,7 @@ export function renderLibrariesSection(onRefresh?: () => void): TemplateResult |
                 ${lib.available && lib.paperCount != null
                   ? badge({ label: m.toolbarResultCount(lib.paperCount) })
                   : nothing}
-                ${!lib.available ? badge({ label: m.libSwitchUnavailable(), tone: "warn" }) : nothing}
+                ${!lib.available ? badge({ label: lib.upgrading ? m.libSwitchUpgrading() : m.libSwitchUnavailable(), tone: "warn" }) : nothing}
               </div>`,
               description: desc,
               descriptionClass: lib.available && app.canExposePaths && lib.attachmentDir ? "mono" : undefined,

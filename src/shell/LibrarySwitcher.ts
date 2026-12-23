@@ -25,7 +25,9 @@ function libraryMenuItem(lib: LibraryItemView, m: Messages): MenuItem {
   const count = lib.paperCount;
   // The menu shows a short localized label; the technical cause is only a tooltip.
   const description = !lib.available
-    ? m.libSwitchUnavailable()
+    ? lib.upgrading
+      ? m.libSwitchUpgrading()
+      : m.libSwitchUnavailable()
     : count != null
       ? m.toolbarResultCount(count)
       : undefined;
@@ -40,7 +42,9 @@ function libraryMenuItem(lib: LibraryItemView, m: Messages): MenuItem {
       ? lib.attachmentDir
         ? `${libraryDisplayName(lib, m)} · ${lib.attachmentDir}`
         : description
-      : [description, lib.unavailableReason].filter(Boolean).join(": "),
+      : lib.upgrading
+        ? m.libSwitchUpgradingHint()
+        : [description, lib.unavailableReason].filter(Boolean).join(": "),
     onSelect: () => {
       void switchLibrary(lib);
     },

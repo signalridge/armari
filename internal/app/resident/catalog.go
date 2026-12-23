@@ -31,6 +31,11 @@ func (c hostLibraryCatalog) Libraries(ctx context.Context, includePrivate bool) 
 			AttachmentDir: b.AttachmentDir,
 			PaperCount:    -1,
 		}
+		if c.h.isUpgrading(b.ID) {
+			e.Upgrading, e.Reason = true, upgradingReason
+			out = append(out, e)
+			continue
+		}
 		// Known-unavailable libraries are reported from the host's cache so a
 		// listing never re-attempts a slow or hung open while holding the host
 		// lock; switching to one retries the open.

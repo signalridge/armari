@@ -7660,6 +7660,18 @@ export interface Messages {
    */
   libSwitchUnavailable(): string;
   /**
+   * Short secondary line of a library whose database is being upgraded after an app update.
+   *
+   * `Upgrading…`
+   */
+  libSwitchUpgrading(): string;
+  /**
+   * Tooltip and settings text explaining libSwitchUpgrading.
+   *
+   * `The library database is being upgraded after the app update. It becomes available by itself when that finishes.`
+   */
+  libSwitchUpgradingHint(): string;
+  /**
    * Section title for managing bound libraries in Settings -> Storage.
    *
    * `Libraries`
@@ -12406,6 +12418,8 @@ const catalog = createCatalog<Messages>({
     "libSwitchAria": [],
     "libSwitchSettings": [],
     "libSwitchUnavailable": [],
+    "libSwitchUpgrading": [],
+    "libSwitchUpgradingHint": [],
     "libManageSectionTitle": [],
     "libManageSectionDesc": [],
     "libManageCurrentBadge": [],
@@ -14285,6 +14299,8 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "Switch library",
       "libSwitchSettings": "Library settings…",
       "libSwitchUnavailable": "Unavailable",
+      "libSwitchUpgrading": "Upgrading…",
+      "libSwitchUpgradingHint": "The library database is being upgraded after the app update. It becomes available by itself when that finishes.",
       "libManageSectionTitle": "Libraries",
       "libManageSectionDesc": "Switch, rename, or remove libraries bound on this device.",
       "libManageCurrentBadge": "Current",
@@ -16163,6 +16179,8 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "Bibliothek wechseln",
       "libSwitchSettings": "Bibliothekseinstellungen…",
       "libSwitchUnavailable": "Nicht verfügbar",
+      "libSwitchUpgrading": "Wird aktualisiert…",
+      "libSwitchUpgradingHint": "Die Datenbank dieser Bibliothek wird nach dem App-Update aktualisiert. Danach ist sie automatisch wieder verfügbar.",
       "libManageSectionTitle": "Bibliotheken",
       "libManageSectionDesc": "Bibliotheken auf diesem Gerät wechseln, umbenennen oder entfernen.",
       "libManageCurrentBadge": "Aktiv",
@@ -18041,6 +18059,8 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "ライブラリを切り替え",
       "libSwitchSettings": "ライブラリ設定…",
       "libSwitchUnavailable": "利用不可",
+      "libSwitchUpgrading": "アップグレード中…",
+      "libSwitchUpgradingHint": "アプリの更新に伴い、このライブラリのデータベースをアップグレードしています。完了すると自動的に利用できるようになります。",
       "libManageSectionTitle": "ライブラリ管理",
       "libManageSectionDesc": "このデバイスに紐づくライブラリの切り替え・名前変更・削除を行います。",
       "libManageCurrentBadge": "現在",
@@ -19919,6 +19939,8 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "切换文献库",
       "libSwitchSettings": "文献库设置…",
       "libSwitchUnavailable": "不可用",
+      "libSwitchUpgrading": "升级中…",
+      "libSwitchUpgradingHint": "应用更新后正在升级此文献库的数据库，完成后会自动恢复可用。",
       "libManageSectionTitle": "文献库管理",
       "libManageSectionDesc": "切换、重命名或删除此设备上绑定的文献库。",
       "libManageCurrentBadge": "当前",
@@ -21797,6 +21819,8 @@ const catalog = createCatalog<Messages>({
       "libSwitchAria": "切換文獻庫",
       "libSwitchSettings": "文獻庫設定…",
       "libSwitchUnavailable": "無法使用",
+      "libSwitchUpgrading": "升級中…",
+      "libSwitchUpgradingHint": "應用程式更新後正在升級此文獻庫的資料庫，完成後會自動恢復可用。",
       "libManageSectionTitle": "文獻庫管理",
       "libManageSectionDesc": "切換、重新命名或刪除此裝置上綁定的文獻庫。",
       "libManageCurrentBadge": "目前",

@@ -378,6 +378,22 @@ func inspectSchema(ctx context.Context, dbPath string) (schemaState, error) {
 	return state, nil
 }
 
+// NeedsUpgrade reports whether the library database at dbPath has an older
+// schema than this build, so that opening it runs migrations. The backup and
+// integrity checks around them take minutes on a multi-gigabyte library. It
+// never modifies the file.
+func NeedsUpgrade(ctx context.Context, dbPath string) (bool, error) {
+	plan, err := loadMigrations(nil)
+	if err != nil {
+		return false, fmt.Errorf("load schema: %w", err)
+	}
+	state, err := inspectSchema(ctx, dbPath)
+	if err != nil {
+		return false, err
+	}
+	return state.hasExisting && state.version > 0 && state.version < plan.targetVersion(), nil
+}
+
 // initSchema creates a fresh database by executing all migration steps 1..N
 // inside a single atomic transaction and recording schema metadata.
 func initSchema(ctx context.Context, dbPath string, plan *migrationPlan) error {

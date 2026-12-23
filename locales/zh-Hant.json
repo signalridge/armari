@@ -1276,6 +1276,8 @@
   "libSwitchAria": "切換文獻庫",
   "libSwitchSettings": "文獻庫設定…",
   "libSwitchUnavailable": "無法使用",
+  "libSwitchUpgrading": "升級中…",
+  "libSwitchUpgradingHint": "應用程式更新後正在升級此文獻庫的資料庫，完成後會自動恢復可用。",
   "libManageSectionTitle": "文獻庫管理",
   "libManageSectionDesc": "切換、重新命名或刪除此裝置上綁定的文獻庫。",
   "libManageCurrentBadge": "目前",

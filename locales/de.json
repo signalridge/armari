@@ -1276,6 +1276,8 @@
   "libSwitchAria": "Bibliothek wechseln",
   "libSwitchSettings": "Bibliothekseinstellungen…",
   "libSwitchUnavailable": "Nicht verfügbar",
+  "libSwitchUpgrading": "Wird aktualisiert…",
+  "libSwitchUpgradingHint": "Die Datenbank dieser Bibliothek wird nach dem App-Update aktualisiert. Danach ist sie automatisch wieder verfügbar.",
   "libManageSectionTitle": "Bibliotheken",
   "libManageSectionDesc": "Bibliotheken auf diesem Gerät wechseln, umbenennen oder entfernen.",
   "libManageCurrentBadge": "Aktiv",

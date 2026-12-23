@@ -20603,6 +20603,40 @@ func (msgs Messages) LibSwitchUnavailable() string {
 	return Catalog.Format(msgs.locale, "libSwitchUnavailable", nil)
 }
 
+// LibSwitchUpgrading says "Upgrading…"
+// in the language the app shows.
+//
+// Short secondary line of a library whose database is being upgraded after
+// an app update.
+func LibSwitchUpgrading() string {
+	return Catalog.Say("libSwitchUpgrading", nil)
+}
+
+// LibSwitchUpgrading says "Upgrading…"
+// in the language of msgs.
+//
+// Short secondary line of a library whose database is being upgraded after
+// an app update.
+func (msgs Messages) LibSwitchUpgrading() string {
+	return Catalog.Format(msgs.locale, "libSwitchUpgrading", nil)
+}
+
+// LibSwitchUpgradingHint says "The library database is being upgraded after the app update. It becomes available by itself when that finishes."
+// in the language the app shows.
+//
+// Tooltip and settings text explaining libSwitchUpgrading.
+func LibSwitchUpgradingHint() string {
+	return Catalog.Say("libSwitchUpgradingHint", nil)
+}
+
+// LibSwitchUpgradingHint says "The library database is being upgraded after the app update. It becomes available by itself when that finishes."
+// in the language of msgs.
+//
+// Tooltip and settings text explaining libSwitchUpgrading.
+func (msgs Messages) LibSwitchUpgradingHint() string {
+	return Catalog.Format(msgs.locale, "libSwitchUpgradingHint", nil)
+}
+
 // LibManageSectionTitle says "Libraries"
 // in the language the app shows.
 //

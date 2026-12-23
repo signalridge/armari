@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -243,8 +244,13 @@ func TestMultiAttachmentPaperDocPreservesPaperVector(t *testing.T) {
 // paper's canonical title in the same transaction.
 func TestPostScrapeAutoMergeMovesPaperDocAndEmbedsKeptPaper(t *testing.T) {
 	ctx := testContext(t)
-	var seenInputs []string
+	var (
+		seenMu     sync.Mutex
+		seenInputs []string
+	)
 	srv := newTopicEmbedServer(t, 4, func(txt string) []float32 {
+		seenMu.Lock()
+		defer seenMu.Unlock()
 		seenInputs = append(seenInputs, txt)
 		return []float32{1, 0, 0, 0}
 	})
@@ -389,6 +395,8 @@ func TestPostScrapeAutoMergeMovesPaperDocAndEmbedsKeptPaper(t *testing.T) {
 	if movedPaperID != kept.ID {
 		t.Fatalf("moved paper_docs.paper_id = %q, want %q", movedPaperID, kept.ID)
 	}
+	seenMu.Lock()
+	defer seenMu.Unlock()
 	foundKept := false
 	for _, in := range seenInputs {
 		if strings.Contains(in, keptCanonicalTitle) {
