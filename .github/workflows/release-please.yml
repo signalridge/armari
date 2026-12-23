@@ -42,7 +42,7 @@ jobs:
           TAG_NAME: ${{ steps.release.outputs.tag_name }}
         run: |
           if [ -z "$GH_PAT" ]; then
-            gh workflow run release.yml -f tag="$TAG_NAME"
+            gh workflow run release.yml --repo "$GITHUB_REPOSITORY" -f tag="$TAG_NAME"
           fi
       - name: Summarize release creation
         if: steps.release.outputs.release_created == 'true'
