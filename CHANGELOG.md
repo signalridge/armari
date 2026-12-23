@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.0](https://github.com/signalridge/armari/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **core:** extend import, search, and citation styles, and fix sync, metadata, and backup ([#18](https://github.com/signalridge/armari/issues/18)) ([ca573b0](https://github.com/signalridge/armari/commit/ca573b05a07b284b702d6c6791c1765e62891cc1))
+* **ui:** add in-PDF links and batch shortcuts, fix reader and library state ([#15](https://github.com/signalridge/armari/issues/15)) ([6f151f2](https://github.com/signalridge/armari/commit/6f151f2e9e66aadf6b8a0c9acf5463d404b99c22))
+* **ui:** merge tags on rename, manage CSL styles, and copy quotes with citations ([#19](https://github.com/signalridge/armari/issues/19)) ([221531c](https://github.com/signalridge/armari/commit/221531c74e9494bd14b37e66505a0b09c20f4e00))
+* **ui:** redesign the library layout and return search to the list header ([#20](https://github.com/signalridge/armari/issues/20)) ([1e6b4a2](https://github.com/signalridge/armari/commit/1e6b4a2131aaf17e54a2abeef31b9f844edd372c))
+
+
+### Bug Fixes
+
+* **ci:** harden build, packaging, and release automation ([#13](https://github.com/signalridge/armari/issues/13)) ([b5c3a42](https://github.com/signalridge/armari/commit/b5c3a428c1cba91dc019bfec422cf3761ca362a9))
+* **core:** harden bulk operations, PDF workers, WebDAV transfers, and library opening ([#14](https://github.com/signalridge/armari/issues/14)) ([f00d747](https://github.com/signalridge/armari/commit/f00d74772e101a31306823fb1507b6d19238f1dd))
+* **core:** upgrade large libraries in the background at startup ([#28](https://github.com/signalridge/armari/issues/28)) ([b427226](https://github.com/signalridge/armari/commit/b427226b79b58faf915b31a90c526a4f48f3b6b0))
+* **transport:** correct job waiting, ranged downloads, and web library selection ([#16](https://github.com/signalridge/armari/issues/16)) ([255e48d](https://github.com/signalridge/armari/commit/255e48dae8f4542b596adc059bd94fe85a077804))
+
 ## [0.3.0](https://github.com/signalridge/armari/compare/v0.2.1...v0.3.0) (2026-12-21)
 
 
