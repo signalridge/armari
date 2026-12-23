@@ -1747,6 +1747,7 @@ export interface LibraryItemView {
   current: boolean;
   available: boolean;
   unavailableReason?: string;
+  upgrading?: boolean;
   paperCount?: number | null;
 }
 

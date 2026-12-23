@@ -1276,6 +1276,8 @@
   "libSwitchAria": "切换文献库",
   "libSwitchSettings": "文献库设置…",
   "libSwitchUnavailable": "不可用",
+  "libSwitchUpgrading": "升级中…",
+  "libSwitchUpgradingHint": "应用更新后正在升级此文献库的数据库，完成后会自动恢复可用。",
   "libManageSectionTitle": "文献库管理",
   "libManageSectionDesc": "切换、重命名或删除此设备上绑定的文献库。",
   "libManageCurrentBadge": "当前",

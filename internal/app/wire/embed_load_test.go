@@ -81,7 +81,9 @@ func TestKill9MidRunRecovery(t *testing.T) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	// Generous: under the race detector on a slow CI runner, seeding and the
+	// child process alone can take half a minute.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
 	dir := t.TempDir()
@@ -226,7 +228,7 @@ func TestKill9MidRunRecovery(t *testing.T) {
 		t.Fatalf("StartSched recover: %v", err)
 	}
 
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		var completed int
 		if err := cRecovered.DB.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM river_job WHERE kind = 'embed' AND state = 'completed'`).Scan(&completed); err != nil {
@@ -253,7 +255,7 @@ func TestKill9MidRunRecovery(t *testing.T) {
 
 func runKill9Helper(t *testing.T) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
 	dataDir := os.Getenv("ARMARI_SCHED_DATA_DIR")

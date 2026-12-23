@@ -1276,6 +1276,8 @@
   "libSwitchAria": "ライブラリを切り替え",
   "libSwitchSettings": "ライブラリ設定…",
   "libSwitchUnavailable": "利用不可",
+  "libSwitchUpgrading": "アップグレード中…",
+  "libSwitchUpgradingHint": "アプリの更新に伴い、このライブラリのデータベースをアップグレードしています。完了すると自動的に利用できるようになります。",
   "libManageSectionTitle": "ライブラリ管理",
   "libManageSectionDesc": "このデバイスに紐づくライブラリの切り替え・名前変更・削除を行います。",
   "libManageCurrentBadge": "現在",

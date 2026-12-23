@@ -93,6 +93,9 @@ type HostOptions struct {
 	// library, or (when callerIsDesktop is true and !dryRun) switch away from
 	// deletingID to fallbackID and return the resulting active library ID.
 	OnBeforeLibraryDelete func(ctx context.Context, deletingID, fallbackID string, callerIsDesktop, dryRun bool) (string, error)
+
+	// testOpenHook seeds Host.testOpenHook before startup opens begin.
+	testOpenHook func(id string)
 }
 
 // Host manages the set of bound libraries open inside a resident process.
@@ -121,7 +124,11 @@ type Host struct {
 	// opening tracks per-library singleflight opens in flight outside h.mu so
 	// lazy opens do not stall other libraries or concurrent waiters.
 	opening map[string]*openCall
-	closed  bool
+	// upgrading maps binding IDs to names of libraries whose database is being
+	// upgraded in the background after startup. Resolve reports them as
+	// unavailable at once instead of blocking for minutes.
+	upgrading map[string]string
+	closed    bool
 	// needsSetup is true while the host runs without any library, waiting for
 	// the first-run wizard (HostOptions.FirstRun).
 	needsSetup bool
@@ -133,8 +140,10 @@ type Host struct {
 
 type openCall struct {
 	done chan struct{}
-	lib  *Library
-	err  error
+	// cancel aborts the open while it is still in flight.
+	cancel context.CancelFunc
+	lib    *Library
+	err    error
 }
 
 // skippedLibrary describes a bound library the host could not open.
@@ -181,6 +190,8 @@ func NewHost(ctx context.Context, dataDir, defaultLibDir, version string, opts H
 		skipped:       make(map[string]skippedLibrary),
 		deleting:      make(map[string]struct{}),
 		opening:       make(map[string]*openCall),
+		upgrading:     make(map[string]string),
+		testOpenHook:  opts.testOpenHook,
 	}
 
 	devPath := filepath.Join(dataDir, device.DBFileName)
@@ -282,7 +293,7 @@ func (h *Host) initLibraries(ctx context.Context, devExisted bool) error {
 	}
 
 	var firstErr error
-	for _, b := range libs {
+	open := func(b device.LibraryBinding) error {
 		lib, oerr := h.openLibraryAt(ctx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
 		if oerr != nil {
 			// The default / data-dir library fails closed (spec M-H-05); any
@@ -298,7 +309,7 @@ func (h *Host) initLibraries(ctx context.Context, devExisted bool) error {
 			if h.opts.Logger != nil {
 				h.opts.Logger.Warn("skipping unavailable library binding", "library", b.Name, "error", oerr)
 			}
-			continue
+			return nil
 		}
 		h.byID[lib.ID] = lib
 		// The binding named "default" wins; otherwise the one whose database
@@ -309,12 +320,72 @@ func (h *Host) initLibraries(ctx context.Context, devExisted bool) error {
 		if h.schemaReg == nil {
 			h.schemaReg = lib.Reg
 		}
+		return nil
+	}
+
+	// Upgrading a large database takes minutes, so libraries that need it open
+	// in the background while the others already serve.
+	var upgrades []device.LibraryBinding
+	for _, b := range libs {
+		if !h.isDefaultBinding(b) {
+			// An unreadable database is reported by the normal open below.
+			if old, err := store.NeedsUpgrade(ctx, b.DBPath); err == nil && old {
+				upgrades = append(upgrades, b)
+				continue
+			}
+		}
+		if err := open(b); err != nil {
+			return err
+		}
+	}
+	if len(h.byID) == 0 {
+		// Nothing else can serve meanwhile: wait for the upgrades.
+		for _, b := range upgrades {
+			if err := open(b); err != nil {
+				return err
+			}
+		}
+		upgrades = nil
 	}
 	if len(h.byID) == 0 && firstErr != nil {
 		return firstErr
 	}
 	h.refreshSchedSnapLocked()
+	if len(upgrades) > 0 {
+		for _, b := range upgrades {
+			h.upgrading[b.ID] = b.Name
+		}
+		go h.openUpgrades(upgrades)
+	}
 	return nil
+}
+
+// upgradingReason explains why a library in h.upgrading cannot be used yet.
+const upgradingReason = "its database is being upgraded for this version of armari; it opens by itself when the upgrade finishes"
+
+// openUpgrades opens libs one after another; opening runs their migrations.
+func (h *Host) openUpgrades(libs []device.LibraryBinding) {
+	log := h.opts.Logger
+	if log == nil {
+		log = slog.Default()
+	}
+	for _, b := range libs {
+		start := time.Now()
+		log.Info("upgrading library database in the background", "library", b.Name)
+		_, err := h.openOrJoin(h.runtimeCtx, b, true)
+		h.mu.Lock()
+		delete(h.upgrading, b.ID)
+		closed := h.closed
+		h.mu.Unlock()
+		if closed {
+			return
+		}
+		if err != nil {
+			log.Warn("library database upgrade failed", "library", b.Name, "error", err)
+		} else {
+			log.Info("library database upgraded", "library", b.Name, "duration", time.Since(start).Round(time.Second))
+		}
+	}
 }
 
 // isDefaultBinding reports whether b is the default library: the binding named
@@ -639,6 +710,9 @@ func (h *Host) Resolve(ctx context.Context, selector string) (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
+	if h.isUpgrading(b.ID) {
+		return nil, errs.New(errs.CodeUnavailable, fmt.Sprintf("library %q is not available yet: %s", b.Name, upgradingReason))
+	}
 	return h.openOrJoin(ctx, b, true)
 }
 
@@ -658,7 +732,10 @@ func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSk
 	}
 	call, inFlight := h.opening[b.ID]
 	if !inFlight {
-		call = &openCall{done: make(chan struct{})}
+		// Canceled only to abort an unfinished open: an opened library keeps
+		// using openCtx for its lifetime.
+		openCtx, cancel := context.WithCancel(h.runtimeCtx)
+		call = &openCall{done: make(chan struct{}), cancel: cancel}
 		h.opening[b.ID] = call
 		hook := h.testOpenHook
 		h.mu.Unlock()
@@ -675,13 +752,17 @@ func (h *Host) openOrJoin(ctx context.Context, b device.LibraryBinding, recordSk
 			gone := openErr != nil
 			if openErr == nil {
 				b = current
-				lib, openErr = h.openLibraryAt(h.runtimeCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
+				lib, openErr = h.openLibraryAt(openCtx, b.ID, b.Name, filepath.Dir(b.DBPath), filepath.Base(b.DBPath), b.AttachmentDir)
 			}
 
 			var discardLib *Library
 			var onOpened func()
 			var retLib *Library
 			var retErr error
+
+			if openErr != nil {
+				cancel()
+			}
 
 			h.mu.Lock()
 			if openErr != nil {
@@ -798,6 +879,9 @@ func (h *Host) Ready(ctx context.Context) error {
 		if _, ok := skipped[b.ID]; ok {
 			continue // reported as degraded in ExternalStatus, not a host failure
 		}
+		if h.isUpgrading(b.ID) {
+			continue // likewise: it opens when its upgrade finishes
+		}
 		lib := byID[b.ID]
 		if !isOpenLibHealthy(lib) {
 			return errs.New(errs.CodeUnavailable, fmt.Sprintf("bound library %q is not ready", b.Name))
@@ -843,22 +927,32 @@ func (h *Host) ExternalStatus(_ context.Context) map[string]any {
 	if len(dirs) > 0 {
 		out["attachmentDirs"] = dirs
 	}
-	if len(h.skipped) > 0 {
-		ids := make([]string, 0, len(h.skipped))
+	if len(h.skipped)+len(h.upgrading) > 0 {
+		ids := make([]string, 0, len(h.skipped)+len(h.upgrading))
 		for id := range h.skipped {
 			ids = append(ids, id)
+		}
+		for id := range h.upgrading {
+			if _, skipped := h.skipped[id]; !skipped && h.byID[id] == nil {
+				ids = append(ids, id)
+			}
 		}
 		slices.Sort(ids)
 		list := make([]map[string]any, 0, len(ids))
 		for _, id := range ids {
-			sk := h.skipped[id]
+			sk, ok := h.skipped[id]
+			if !ok {
+				sk = skippedLibrary{Name: h.upgrading[id], Reason: upgradingReason, Code: string(errs.CodeUnavailable)}
+			}
 			entry := map[string]any{"id": id, "name": sk.Name, "reason": sk.Reason}
 			if sk.Code != "" {
 				entry["code"] = sk.Code
 			}
 			list = append(list, entry)
 		}
-		out["unavailableLibraries"] = list
+		if len(list) > 0 {
+			out["unavailableLibraries"] = list
+		}
 	}
 	if h.defaultLib != nil && h.defaultLib.Container != nil && h.defaultLib.Container.ServiceMgr != nil {
 		out["servicesCount"] = len(h.defaultLib.Container.ServiceStatuses())
@@ -886,6 +980,15 @@ func (h *Host) cachedLibraryState(id string) (lib *Library, skipReason string, k
 		return nil, sk.Reason, true
 	}
 	return nil, "", false
+}
+
+// isUpgrading reports whether id's database is still being upgraded in the
+// background and the library is not open yet.
+func (h *Host) isUpgrading(id string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_, upgrading := h.upgrading[id]
+	return upgrading && h.byID[id] == nil
 }
 
 // skippedSnapshot copies the skipped-binding map under the host lock.
@@ -1018,6 +1121,7 @@ func (h *Host) CloseAllContext(ctx context.Context) {
 	h.closed = true
 	inflight := make([]*openCall, 0, len(h.opening))
 	for _, call := range h.opening {
+		call.cancel() // an upgrade rolls back and runs again on the next start
 		inflight = append(inflight, call)
 	}
 	h.mu.Unlock()

@@ -15015,6 +15015,9 @@
                 "unavailableReason": {
                   "type": "string"
                 },
+                "upgrading": {
+                  "type": "boolean"
+                },
                 "paperCount": {
                   "type": [
                     "null",
