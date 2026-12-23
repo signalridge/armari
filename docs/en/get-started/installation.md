@@ -131,7 +131,9 @@ gh attestation verify oci://ghcr.io/signalridge/armari:<version> --repo signalri
 
 ## Upgrade
 
-Database schema changes are applied automatically as numbered forward migrations, with a pre-migration backup (`armari.db.pre-v<N>-to-v<M>.bak`) written next to `armari.db` before upgrading:
+Database schema changes are applied automatically as numbered forward migrations, with a pre-migration backup (`armari.db.pre-v<N>-to-v<M>.bak`) written next to `armari.db` before upgrading.
+
+The backup is a full copy, so keep free disk space of at least the size of the database. The first start after such an update takes longer for a large library: the default library is upgraded before the window opens, while other libraries are upgraded in the background and shown as "Upgrading…" until they are ready. Once you have checked your library, you can delete the `.bak` file.
 
 ```sh
 # macOS (Homebrew)

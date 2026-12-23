@@ -131,7 +131,9 @@ gh attestation verify oci://ghcr.io/signalridge/armari:<version> --repo signalri
 
 ## 升级
 
-数据库结构变更会通过带编号的前向迁移自动完成，并在升级前于 `armari.db` 同目录自动写出备份（`armari.db.pre-v<N>-to-v<M>.bak`）：
+数据库结构变更会通过带编号的前向迁移自动完成，并在升级前于 `armari.db` 同目录自动写出备份（`armari.db.pre-v<N>-to-v<M>.bak`）。
+
+备份是整个数据库的副本，请至少预留与数据库同样大小的磁盘空间。文献库较大时，更新后第一次启动会慢一些：默认文献库在窗口打开前升级，其他文献库在后台升级，完成前显示“升级中…”。确认文献库无误后，可以删除 `.bak` 文件。
 
 ```sh
 # macOS (Homebrew)

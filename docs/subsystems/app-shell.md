@@ -40,6 +40,7 @@
 ### 2. 生产组合根一致性
 
 - **桌面端**（[`DesktopRuntime.Start`](../../internal/app/shell/lifecycle.go)）与**无头常驻服务**（[`resident.NewHost`](../../internal/app/resident/host.go) + [`serve.Run`](../../internal/transport/serve/run.go)）共同使用 [`Container.RegisterOps`](../../internal/app/wire/ops_deps.go) 与 [`Container.StartRuntime`](../../internal/app/wire/runtime.go)（无头多库宿主运维、备份/恢复与调度器收敛至 [`internal/app/resident`](../../internal/app/resident/doc.go)），且两者均先获取 UDS 所有权再打开库与启动 River/探测/配置热重载。
+- **后台升级**：`resident.NewHost` 用 `store.NeedsUpgrade` 只读检查每个非默认库；结构较旧的库不阻塞启动，由 `openUpgrades` 在后台逐个打开并迁移。期间 `Resolve` 立即返回 `unavailable`，`library.list` 标记 `upgrading`；关闭应用会取消迁移，下次启动重新执行。默认库仍在启动时同步升级；没有其他库可用时也会同步等待。
 - [`ops.RegisterAll`](../../internal/app/ops/register.go) 不再从 `PaperDeps` 回退推导 `CommonDeps`，所有公共依赖由 `CommonDeps` 显式提供。
 - [`TestProductionCompositionRootAllOpsWired`](../../internal/transport/parity/composition_test.go) 在 parity 级预置文献库上构建唯一生产组合根 `resident.Host`（无头与桌面两种配置），向每个已注册操作传入 schema 合法输入，断言全部真正进入处理器且零 `CodeUnavailable` 与零预分发拒绝。
 
